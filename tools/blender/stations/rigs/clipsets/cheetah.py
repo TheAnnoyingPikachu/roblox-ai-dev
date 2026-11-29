@@ -37,8 +37,10 @@ def idle_restless(t):  # cannot stand still: shifts its weight, paws once at the
 
 # --- walks and runs -------------------------------------------------------------------------------------------------
 def walk_stalk(t):  # the game's pace: a slinking four-beat walk, shoulder blades rolling, the head dead level
-    return gait(t, 0.78, {"hl": 0.0, "fl": 0.25, "hr": 0.5, "fr": 0.75}, 0.58, 0.1, 0.04,
-                lambda c: {"body": [0, -0.016 + 0.004 * math.cos(2 * TAU * c + 0.5), -2, 2.5 * math.sin(TAU * c + 0.4),
+    # (a cheetah's legs are long and thin: a stride that sinks its hips folds them like a deckchair, so it steps short and
+    # walks tall, its legs near straight)
+    return gait(t, 0.78, {"hl": 0.0, "fl": 0.25, "hr": 0.5, "fr": 0.75}, 0.62, 0.062, 0.028,
+                lambda c: {"body": [0, -0.004 + 0.003 * math.cos(2 * TAU * c + 0.5), -2, 2.5 * math.sin(TAU * c + 0.4),
                                     1.2 * math.sin(TAU * c + 0.4), 0.005 * math.sin(TAU * c + 0.4)],
                            "spine": [-1, 7 * math.sin(TAU * c + 1.2)], "neck": [-7, -4 * math.sin(TAU * c + 0.4)],
                            "head": [6 + math.cos(2 * TAU * c + 1.5), -3 * math.sin(TAU * c + 0.4)],
@@ -71,12 +73,14 @@ ATTACKS = {
         (0.52, {"body": [0.165, -0.016, -5], "fl": [0, 0.2, 0], "fr": [0, 0.2, 0], "hl": [0, 0.1, 0], "hr": [0, 0.1, 0], "head": [0], "tail": [18, 14, 6]}, "out"),
         (0.78, {"body": [0.07, -0.006, -1], "fl": [0, 0.09, 0], "fr": [0, 0.09, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0], "tail": [8, -10, 4]}),
         (0.95, {})]),
+    # (a cheetah's thin legs: the paw swipes of the sweep and the wind blades reach two thirds as far as first keyed, so the
+    # shoulder is not dragged out of the body)
     "attack_sweep": ("Leg sweep", "Drops flat and whips a forepaw across at ankle height, its tail lashing the other way.", 0.95, [
         (0.0, {}),
-        (0.18, {"body": [-0.01, -0.05, -6, 10], "spine": [-6, 6], "fr": [-0.08, 0.06, 0.05], "neck": [-6, 10], "head": [8, 12], "tail": [-4, -24]}, "out"),
-        (0.44, {"body": [0.04, -0.055, -8, -14], "spine": [-6, -8], "fr": [0.13, 0.12, 0.012], "neck": [-8, -12], "head": [6, -22], "tail": [-4, 34]}, "in"),
-        (0.52, {"body": [0.04, -0.05, -7, -17], "spine": [-5, -9], "fr": [0.14, 0.09, 0], "neck": [-8, -14], "head": [6, -26], "tail": [-2, 40]}, "out"),
-        (0.76, {"body": [0.015, -0.02, -3, -6], "fr": [0.05, 0.04, 0], "head": [4, -8], "tail": [2, 12]}),
+        (0.18, {"body": [-0.01, -0.03, -6, 10], "spine": [-6, 6], "fr": [-0.05, 0.04, 0.04], "neck": [-6, 10], "head": [8, 12], "tail": [-4, -24]}, "out"),
+        (0.44, {"body": [0.04, -0.035, -8, -14], "spine": [-6, -8], "fr": [0.08, 0.08, 0.012], "neck": [-8, -12], "head": [6, -22], "tail": [-4, 34]}, "in"),
+        (0.52, {"body": [0.04, -0.03, -7, -17], "spine": [-5, -9], "fr": [0.085, 0.06, 0], "neck": [-8, -14], "head": [6, -26], "tail": [-2, 40]}, "out"),
+        (0.76, {"body": [0.015, -0.012, -3, -6], "fr": [0.03, 0.03, 0], "head": [4, -8], "tail": [2, 12]}),
         (0.95, {})]),
     "attack_bite": ("Throat lunge", "Low, then up and in from underneath, jaws snapping shut at the top.", 0.95, [
         (0.0, {}),
@@ -123,10 +127,10 @@ POWERS = {
     # both at 0.86 that lands at 0.92)
     "power_blades": ("Wind blades", "A right swipe, a left swipe, then it rears and brings both forepaws down and through.", 1.6, [
         (0.0, {}),
-        (0.30, {"body": [-0.02, 0.015, 10, 8], "carry": [1, 0, 0, 0], "fl": [0, 0.02, 0.02], "fr": [-0.07, 0.08, 0.13], "head": [-4, 12], "tail": [10, -18]}, "out"),
-        (0.50, {"body": [0.02, 0.006, 7, -10], "carry": [1, 0, 0, 0], "fl": [0, 0.03, 0.01], "fr": [0.1, 0.13, 0.04], "head": [-6, -16], "tail": [10, 24]}, "in"),
-        (0.58, {"body": [0, 0.015, 10, -8], "carry": [0, 1, 0, 0], "fr": [0, 0.03, 0.02], "fl": [0.07, 0.08, 0.13], "head": [-4, -12], "tail": [8, 10]}, "out"),
-        (0.70, {"body": [0.02, 0.006, 7, 10], "carry": [0, 1, 0, 0], "fl": [-0.1, 0.13, 0.04], "fr": [0, 0.03, 0.01], "head": [-6, 16], "tail": [10, -24]}, "in"),
+        (0.30, {"body": [-0.02, 0.015, 10, 8], "carry": [1, 0, 0, 0], "fl": [0, 0.02, 0.02], "fr": [-0.045, 0.055, 0.1], "head": [-4, 12], "tail": [10, -18]}, "out"),
+        (0.50, {"body": [0.02, 0.006, 7, -10], "carry": [1, 0, 0, 0], "fl": [0, 0.03, 0.01], "fr": [0.06, 0.085, 0.04], "head": [-6, -16], "tail": [10, 24]}, "in"),
+        (0.58, {"body": [0, 0.015, 10, -8], "carry": [0, 1, 0, 0], "fr": [0, 0.03, 0.02], "fl": [0.045, 0.055, 0.1], "head": [-4, -12], "tail": [8, 10]}, "out"),
+        (0.70, {"body": [0.02, 0.006, 7, 10], "carry": [0, 1, 0, 0], "fl": [-0.06, 0.085, 0.04], "fr": [0, 0.03, 0.01], "head": [-6, 16], "tail": [10, -24]}, "in"),
         (0.80, {"body": [-0.01, 0.035, 20], "spine": [8], "carry": [1, 1, 0, 0], "fl": [0.04, 0.02, 0.09], "fr": [-0.04, 0.02, 0.09], "neck": [8], "head": [8], "tail": [26]}, "out"),
         (0.89, {"body": [0.06, -0.03, -10], "spine": [-7], "fl": [-0.02, 0.12, 0], "fr": [0.02, 0.12, 0], "neck": [-10], "head": [-4], "tail": [36, 0, 10]}, "in"),
         (1.00, {"body": [0.055, -0.018, -6], "fl": [-0.02, 0.12, 0], "fr": [0.02, 0.12, 0], "neck": [-6], "tail": [20, 12]}, "out"),

@@ -43,7 +43,7 @@ flipped = 0
 # seen in the game as patches drawn inside out)
 shared = [e for e in bm.edges if len(e.link_faces) == 2]
 clash = sum(1 for e in shared if e.link_loops[0].vert == e.link_loops[1].vert)
-as_made = clash < 0.01 * max(1, len(shared))
+as_made = clash < 0.01 * max(1, len(shared)) or os.environ.get("WINDING") == "asmade"  # (WINDING=asmade: keep a model's faces whatever)
 print("WINDING", clash, "of", len(shared), "shared edges clash:", "kept as made" if as_made else "every face turned out by rays")
 for f in ([] if as_made else bm.faces):
     n = f.normal
