@@ -1,0 +1,42 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-213",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The cheetahs' legs and the rhinos' size, from SHANNON's look at every animal on a stage (2026-11-29): 'the cheetahs all need tuning their legs still behave weird', then 'the paw swipe is the only issue'; 'all the rhinos are a bit small'; 'the rhinos are good'.",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0133-animal-stations-baked-clips.md"
+ ],
+ "dependencies": [
+  "STATION-211"
+ ],
+ "files": [
+  "src/stations-client/Clips/creature_cheetah*.luau",
+  "src/stations-client/Clips/creature_rhino*.luau",
+  "src/shared/AnimalRig.luau",
+  "src/shared/StationAssets.luau",
+  "tools/blender/stations/manifest.json",
+  "tools/blender/stations/uploaded.json",
+  "tools/blender/stations/rigs/**",
+  "studio/tasks/STATION-213.json",
+  "assets/stations/creature_cheetah*_forge.fbx",
+  "assets/stations/creature_rhino*_forge.fbx"
+ ],
+ "tests": [
+  "StationAssets.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "The four cheetahs walk with short steps and their hips high, their legs near straight (clipsets/cheetah.py, walk_stalk)",
+  "Their paw swipes (the leg sweep and the wind blades) reach two thirds as far and drop the body less",
+  "The four rhinos are 15 % bigger: 16.0, 18.4, 21.3 and 21.3 studs long",
+  "The three older cheetahs and the Crystal and Lava Rhinos keep the faces their models were made with (transfer_rig.py)",
+  "Uploaded and seen in Studio"
+ ],
+ "verification": "Upload run 46290087716 (the eight models). Studio (build dev, rad-game7-herd/build/herd-stage3.rbxl): all eight on a stage, each bone resting 0.00 studs from the manifest's joints, the rhinos at their new lengths, the Thunder Cheetah drawn and textured (an earlier upload of it, run 46288552173, drew nothing but its shadow). Blender: the Cheetah's walk stretches 7 % of its surface (it was 13 %). Lune 845/845. Not checked: the swipes side by side with the old ones in Studio, a wave fight, a phone.",
+ "output_artifacts": [],
+ "risk_level": "medium",
+ "status": "in_review",
+ "notes": "Not fixed: the plain Rhino's patches drawn inside out. Its model was generated with about 7 % of its shared edges at odds; no repair tried (rays, recalculated normals, the proxy's skin) beat the faces as made, so they are kept (WINDING=asmade); a new model is the cure. Not in this task: the Sahara Guardian, Sahara Mammoth and Sunfire War-Tortoise were tried on the pipeline's bones and SHANNON judged the old models to collide with the new rig; they stay as they were and need a pass of their own. quadrig.py gains an off-by-default face_rigid option from that trial."
+}

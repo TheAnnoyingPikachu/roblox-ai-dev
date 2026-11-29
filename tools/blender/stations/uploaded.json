@@ -735,8 +735,8 @@
     "texture": null
   },
   "creature_rhino_forge": {
-    "model": 135192378476576,
-    "decal": 122140805116027,
+    "model": 98764374617505,
+    "decal": 101624425576428,
     "texture": null
   },
   "creature_rhino_forge_rainbow": {
@@ -745,8 +745,8 @@
     "texture": null
   },
   "creature_rhino_crystal_forge": {
-    "model": 118263760800950,
-    "decal": 121368465702592,
+    "model": 88153663457188,
+    "decal": 95236322327097,
     "texture": null
   },
   "creature_rhino_crystal_forge_rainbow": {
@@ -755,8 +755,8 @@
     "texture": null
   },
   "creature_rhino_lava_forge": {
-    "model": 110030610387682,
-    "decal": 75562633713089,
+    "model": 97488966338895,
+    "decal": 123487278585358,
     "texture": null
   },
   "creature_rhino_lava_forge_rainbow": {
@@ -815,8 +815,8 @@
     "texture": null
   },
   "creature_cheetah_forge": {
-    "model": 105281573824865,
-    "decal": 126424934799483,
+    "model": 88224413258310,
+    "decal": 90328796035182,
     "texture": null
   },
   "creature_cheetah_forge_rainbow": {
@@ -825,8 +825,8 @@
     "texture": null
   },
   "creature_cheetah_lightning_forge": {
-    "model": 75660423790457,
-    "decal": 119186136789608,
+    "model": 75556888373085,
+    "decal": 101167245587465,
     "texture": null
   },
   "creature_cheetah_lightning_forge_rainbow": {
@@ -835,8 +835,8 @@
     "texture": null
   },
   "creature_cheetah_thunder_forge": {
-    "model": 74741806356015,
-    "decal": 111597850630490,
+    "model": 78957545988483,
+    "decal": 119388806135255,
     "texture": null
   },
   "creature_cheetah_thunder_forge_rainbow": {
@@ -1130,8 +1130,8 @@
     "texture": null
   },
   "creature_rhino_earth_forge": {
-    "model": 113524863027699,
-    "decal": 118044811677836,
+    "model": 106160206983610,
+    "decal": 111961636352941,
     "texture": null
   },
   "creature_rhino_earth_forge_rainbow": {
@@ -1140,8 +1140,8 @@
     "texture": null
   },
   "creature_cheetah_hurricane_forge": {
-    "model": 103096914110158,
-    "decal": 107506118393086,
+    "model": 74705552472921,
+    "decal": 139572731863550,
     "texture": null
   },
   "creature_cheetah_hurricane_forge_rainbow": {
