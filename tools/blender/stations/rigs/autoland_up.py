@@ -128,6 +128,8 @@ S = {"name": "", "clips": clipset, "upright": True, "floor": round(floor, 3),
      "spine": [r3(p) for p in spine], "tail": [r3(p) for p in tail], "trunk": [], "extras": [], "legs": legs,
      "head_from_z": round(neck_z + 0.01, 3), "head_from_y": -99, "leg_from_z": round(hip_z + 0.01, 3), "leg_band": 0.04,
      "back_z": 99, "smooth": [0.8, 100]}
+if tucked:
+    S["arms_fused"] = True  # (quadrig.py: tucked arms are one skin with the body and ride with the chest)
 json.dump(S, open(out, "w"), indent=1)
 print("AUTOLAND arms", "tucked in front" if tucked else "hanging clear", "body", round(front_y, 3), round(back_y, 3))
 print("AUTOLAND upright: feet", round(fx, 3), round(fy, 3), "crotch", round(crotch, 3), "hips", round(hip_z, 3), "neck", round(neck_z, 3), "reach", round(reach, 3))

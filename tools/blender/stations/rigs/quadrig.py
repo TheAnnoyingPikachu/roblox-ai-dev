@@ -123,6 +123,10 @@ for v in body.data.vertices:
         unweighted += 1
     if sum(x for k, x in w.items() if k.startswith(EXTRA)) > 0.5:  # an ear or a banner keeps what bone heat gave it
         continue
+    if S.get("arms_fused"):  # arms made tucked against the body are one skin with it: they ride with the chest
+        fused = sum(w.pop(g) for g in list(w) if g.endswith(("_fl", "_fr")))
+        if fused:
+            w["chest"] = w.get("chest", 0) + fused
     keep = ramp(S["leg_from_z"], S["leg_from_z"] - S.get("leg_band", 0.08), p.z)  # no leg above the belly line
     for g in legs:
         if g in w:
