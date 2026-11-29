@@ -695,33 +695,33 @@
     "texture": null
   },
   "creature_jackal_forge": {
-    "model": 87363284132347,
-    "decal": 88853090199462,
+    "model": 101462716146455,
+    "decal": 77273888548351,
     "texture": null
   },
   "creature_jackal_forge_rainbow": {
     "model": null,
-    "decal": 82658028249221,
+    "decal": 123651086538706,
     "texture": null
   },
   "creature_tortoise_forge": {
-    "model": 122971514199545,
-    "decal": 93546567021536,
+    "model": 97903685154363,
+    "decal": 85700341799901,
     "texture": null
   },
   "creature_tortoise_forge_rainbow": {
     "model": null,
-    "decal": 89790640839692,
+    "decal": 102112928885461,
     "texture": null
   },
   "creature_jackal_pharaoh_forge": {
-    "model": 126901381768094,
-    "decal": 124436597650582,
+    "model": 130692472909810,
+    "decal": 117556524644396,
     "texture": null
   },
   "creature_jackal_pharaoh_forge_rainbow": {
     "model": null,
-    "decal": 84132895172566,
+    "decal": 139648254153545,
     "texture": null
   },
   "creature_jackal_sphinx_forge": {
@@ -765,13 +765,13 @@
     "texture": null
   },
   "creature_tortoise_island_forge": {
-    "model": 92151239170912,
-    "decal": 99559541015671,
+    "model": 109578820860531,
+    "decal": 75526538672501,
     "texture": null
   },
   "creature_tortoise_island_forge_rainbow": {
     "model": null,
-    "decal": 113869157353737,
+    "decal": 76209563128576,
     "texture": null
   },
   "creature_tortoise_gemshell_forge": {
@@ -815,33 +815,33 @@
     "texture": null
   },
   "creature_cheetah_forge": {
-    "model": 72277952355150,
-    "decal": 80239905411430,
+    "model": 105281573824865,
+    "decal": 126424934799483,
     "texture": null
   },
   "creature_cheetah_forge_rainbow": {
     "model": null,
-    "decal": 111077284531297,
+    "decal": 77862624572130,
     "texture": null
   },
   "creature_cheetah_lightning_forge": {
-    "model": 117031150558013,
-    "decal": 102658956224889,
+    "model": 75660423790457,
+    "decal": 119186136789608,
     "texture": null
   },
   "creature_cheetah_lightning_forge_rainbow": {
     "model": null,
-    "decal": 111631984612006,
+    "decal": 117990393201364,
     "texture": null
   },
   "creature_cheetah_thunder_forge": {
-    "model": 116196805660799,
-    "decal": 132511917673487,
+    "model": 74741806356015,
+    "decal": 111597850630490,
     "texture": null
   },
   "creature_cheetah_thunder_forge_rainbow": {
     "model": null,
-    "decal": 94633690503455,
+    "decal": 76162011870002,
     "texture": null
   },
   "creature_flamingo_forge": {
@@ -895,8 +895,8 @@
     "texture": null
   },
   "creature_giraffe_forge": {
-    "model": 114470887867018,
-    "decal": 117722785985151,
+    "model": 98089427389775,
+    "decal": 90525141104842,
     "texture": null
   },
   "creature_giraffe_forge_rainbow": {
@@ -905,8 +905,8 @@
     "texture": null
   },
   "creature_giraffe_diamond_forge": {
-    "model": 107593614400418,
-    "decal": 113082645831379,
+    "model": 113519689394485,
+    "decal": 114431317942195,
     "texture": null
   },
   "creature_giraffe_diamond_forge_rainbow": {
@@ -915,8 +915,8 @@
     "texture": null
   },
   "creature_giraffe_acacia_forge": {
-    "model": 120395570714080,
-    "decal": 114380546201860,
+    "model": 137426485620652,
+    "decal": 99551362255287,
     "texture": null
   },
   "creature_giraffe_acacia_forge_rainbow": {
@@ -925,33 +925,33 @@
     "texture": null
   },
   "creature_elephant_forge": {
-    "model": 106319267913727,
-    "decal": 106975902603310,
+    "model": 107078406441645,
+    "decal": 84551569668453,
     "texture": null
   },
   "creature_elephant_forge_rainbow": {
     "model": null,
-    "decal": 133613520000731,
+    "decal": 125788558667434,
     "texture": null
   },
   "creature_elephant_frost_forge": {
-    "model": 111738461398024,
-    "decal": 138059257420429,
+    "model": 106464887414046,
+    "decal": 102691433778071,
     "texture": null
   },
   "creature_elephant_frost_forge_rainbow": {
     "model": null,
-    "decal": 76763736594047,
+    "decal": 138656865937719,
     "texture": null
   },
   "creature_elephant_war_forge": {
-    "model": 111971045849834,
-    "decal": 108096260885399,
+    "model": 95041365043239,
+    "decal": 135265518578467,
     "texture": null
   },
   "creature_elephant_war_forge_rainbow": {
     "model": null,
-    "decal": 95048097284468,
+    "decal": 116632636109788,
     "texture": null
   },
   "foe_knight_forge": {

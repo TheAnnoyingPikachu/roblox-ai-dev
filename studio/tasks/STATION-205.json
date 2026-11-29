@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-205",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Giraffe, the Acacia Giraffe and the Diamond Giraffe on the pipeline's rig with baked clips (decision 0133): SHANNON's own models kept as they are, only rigged anew (SHANNON, 2026-11-29: 'update the rigs for the giraffes'), with a giraffe clip set and a power attack keyed for each one's spell.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-200",
+    "STATION-204"
+  ],
+  "files": [
+    "src/stations-client/Clips/creature_giraffe*.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationAssets.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/**",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-205.json",
+    "assets/stations/creature_giraffe_forge.fbx",
+    "assets/stations/creature_giraffe_acacia_forge.fbx",
+    "assets/stations/creature_giraffe_diamond_forge.fbx"
+  ],
+  "tests": [
+    "StationAssets.spec.luau",
+    "AnimalMoves.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A giraffe's neck is three bones followed up from its shoulders, and its head what is above them (autoland.py); the Acacia Giraffe's tree stays with its back, not its neck or head (quadrig.py)",
+    "The three play the giraffe set: a pacing walk, the Sky kick, and Sky lance, Thorn grove and Diamond prison for their spells (head to the sky from 0.3 s and the nod at 0.92; the stamp at 0.45; the horns' throw from 0.62 and the nod at 0.92)",
+    "Each is the size it was (the same model): 19.58, 25.85 and 25.17 studs long",
+    "No clip any of the three plays stretches more than 7 % of its surface",
+    "Uploaded and seen in Studio with the build stamp"
+  ],
+  "verification": "Upload run 46243378723 (the three giraffe models; their textures and rainbow coats are the files they were). Blender, every clip the three play: the Giraffe stretches at most 2.3 % of its surface, the Acacia Giraffe 3.4 % (its fall), the Diamond Giraffe 6.9 % (its fall). Studio (build dev, rad-game7-herd/build/herd-test5.rbxl): 24 bones each, resting 0.00 studs from the manifest's joints though all three stand over 20 studs tall (23.6, 24.1 and 24.5: sent in at 20, the old uploads' skeletons were not); every bone posed in the idle; the planted forefoot sweeps back at 10.36, 11.08 and 10.76 studs a second against bodies moving at 10.54, 11.11 and 11.01; at 0.6 s of the power attack the Giraffe's head points up its Sky Lance's beam, the Acacia Giraffe leans over its roots and the Diamond Giraffe's lowered horns flash. Lune 845/845. Not checked: a wave fight, a phone; SHANNON has not yet looked at the clip picks (boards/giraffes.html).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Same asset names and the same textures (only the models' skins and bones are uploaded anew), so species entries, spells, coats and drops are unchanged; the previous model uploads are left for archiving by hand. Scope: rigpose.py's hands-held-up for an upright animal and autoland_up.py's measuring of a model made with tucked arms ride here with the pipeline (the meerkats that use them are not in this task: SHANNON is choosing between their old and new models). The clip picks are mine and can change without a new upload (only the Clips modules change). Rides in the PR of STATION-203 and STATION-204 (one PR at a time behind #92)."
+}

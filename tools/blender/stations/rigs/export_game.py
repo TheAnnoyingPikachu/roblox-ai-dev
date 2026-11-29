@@ -201,15 +201,19 @@ for v in body.data.vertices:
         groups[g].add([v.index], w / total, "REPLACE")
 print("WEIGHTS", cut, "vertices cut to four bones")
 
-place = Matrix.Scale(U, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
+# Roblox shrinks a mesh more than 2048 units long on import (20.48 studs at its 0.01 scale) but leaves its bones where
+# the file put them, so a big animal's skeleton came in a fifth too wide for its skin. A big model goes in at 20 studs
+# instead; the game scales every model to its manifest size, skin and bones together (Creatures.build).
+size = (hi - lo) * U
+fit = min(1.0, 20.0 / max(size))
+place = Matrix.Scale(U * fit, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
 body.data.transform(place)
 arm.data.transform(place)
 body.data.update()
 bpy.context.view_layer.update()
 body.name = f"{asset}_body"
 arm.name = f"{asset}_rig"
-size = (hi - lo) * U
-joints = {b.name: b.head_local.copy() for b in arm.data.bones}
+joints = {b.name: b.head_local / fit for b in arm.data.bones}  # (in studs at its real size, as the manifest has them)
 
 out = os.path.join(repo, "build", "blender", "stations")
 os.makedirs(out, exist_ok=True)
@@ -280,4 +284,5 @@ return {{
 """
 os.makedirs(os.path.join(repo, "src", "stations-client", "Clips"), exist_ok=True)
 open(os.path.join(repo, "src", "stations-client", "Clips", f"{asset}.luau"), "w", encoding="utf-8", newline="\n").write(src)
-print(f"[stations] {asset}: {tris} tris, {len(names)} bones, size {manifest[asset]['size_studs']}, leg joint {roblox(joints['leg_fl'])}")
+print(f"[stations] {asset}: {tris} tris, {len(names)} bones, size {manifest[asset]['size_studs']}, leg joint {roblox(joints['leg_fl'])}"
+      + (f", sent in at {fit:.3f} of its size" if fit < 1 else ""))

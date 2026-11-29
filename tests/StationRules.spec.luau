@@ -126,10 +126,12 @@ describe("StationConfig", function()
 				expect(egg.xp > 0).toBeTruthy()
 				wave, price = egg.wave or 0, egg.price
 				expect(egg.only == (k >= 8) or (egg.only == nil and k < 8)).toBeTruthy()
-				if k <= 2 then
-					expect(egg.wave).toBeNil() -- the Meadow and Wild Eggs are open from the start
+				if k == 1 then
+					expect(egg.wave).toBeNil() -- the Meadow Egg is open from the start
+				elseif k == 2 then
+					expect(egg.wave).toBe(5) -- the Wild Egg opens at wave 5 (decision 0134)
 				end
-				if egg.wave then -- each opens on a boss wave, before the wall (decision 0132)
+				if egg.wave and k > 2 then -- each later egg opens on a boss wave, before the wall (decision 0132)
 					expect(egg.wave % LevelRules.BOSS_EVERY).toBe(0)
 					expect(egg.wave < LevelRules.END_FROM + 20).toBeTruthy()
 				end

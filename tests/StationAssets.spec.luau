@@ -242,6 +242,8 @@ describe("StationAssets", function()
 					and string.find(part, "_lower_[fb][lr]$") == nil
 					and string.find(part, "_foot_[fb][lr]$") == nil
 					and string.find(part, "_tail%d$") == nil
+					and string.find(part, "_trunk%d$") == nil -- (nor an elephant's trunk and ears)
+					and string.find(part, "_ear_[lr]$") == nil
 				then
 					turning += 1
 				end

@@ -99,9 +99,13 @@ fx, fy = float(np.abs(front[:, 0]).mean()), float(front[:, 1].mean())
 hx, hy = float(np.abs(hind[:, 0]).mean()), float(hind[:, 1].mean())
 
 
-def column(x, y):
-    """A leg's centre line: [(z, x, y)] followed up from its foot, using both sides mirrored."""
-    pts = P.copy(); pts[:, 0] = np.abs(pts[:, 0])
+def column(x, y, own=False):
+    """A leg's centre line: [(z, x, y)] followed up from its foot, using both sides mirrored (own: its side only)."""
+    pts = P.copy()
+    if own:
+        pts = pts[pts[:, 0] * x > 0]
+    else:
+        pts[:, 0] = np.abs(pts[:, 0])
     c, line = np.array([x, y]), []
     for z in np.arange(floor, floor + 0.7 * height, 0.02):
         s = pts[(pts[:, 2] >= z) & (pts[:, 2] < z + 0.02)]
@@ -142,7 +146,7 @@ rump_top = min(rl) if rl else floor + 0.8 * height
 joint_z = belly + 0.65 * (rump_top - belly)  # the line of the shoulders and hips
 # a variant's crest, cloud or saddle stands on its rump and lifts the line: its joints can be no higher over its belly
 # than its family's build allows (the share of the belly's clearance, measured on each family's base model, and half more)
-CAP = {"cheetah": 0.26, "jackal": 0.43, "lion": 1.0, "rhino": 1.4, "elephant": 1.35}
+CAP = {"cheetah": 0.26, "jackal": 0.43, "lion": 1.0, "rhino": 1.4, "elephant": 1.35, "giraffe": 0.4}
 if clipset in CAP:
     joint_z = min(joint_z, belly + CAP[clipset] * (belly - floor))
 if clipset == "tortoise":  # its legs come out from under a shell that must not bend: their joints are at its underside
@@ -162,6 +166,23 @@ for key, x, y in (("f", fx, fy), ("h", hx, hy)):
     # dead-straight leg gives the rig no direction to bend it in
     legs[key] = {"top": r3((sx * 0.9, sy, joint_z)), "knee": r3((sx, sy + bend, knee_z)), "ankle": r3((ax, ay, ankle_z)),
                  "toe": r3((ax, ay - 0.16 * leg, floor + 0.004))}
+# a model made mid-stride (a pair's feet apart along its body): a mirrored leg lies in neither real leg, so each leg of
+# that pair is measured by itself, down its own slant from the pair's shared joint line ("fl", "fr", "hl", "hr";
+# rigpose stands the animal level when it plays)
+STRIDE = 0.03
+for key, pair in (("f", front), ("h", hind)):
+    if abs(pair[0, 1] - pair[1, 1]) <= STRIDE:
+        continue
+    for x, y in pair:
+        ax, ay = at(column(float(x), float(y), own=True), ankle_z)
+        tx, ty = math.copysign(legs[key]["top"][0], x), legs[key]["top"][1]  # (the shoulders and hips are the pair's)
+        bend = (0.06 if key == "f" else -0.06) * leg
+        # its knee: on the line from its joint to its ankle, bent the way the knee folds (the leg's own curve is the
+        # stride's, and can fold the other way)
+        legs[key + ("l" if x > 0 else "r")] = {
+            "top": r3((tx, ty, joint_z)), "knee": r3(((tx + ax) / 2, (ty + ay) / 2 + bend, knee_z)),
+            "ankle": r3((ax, ay, ankle_z)), "toe": r3((ax, ay - 0.16 * leg, floor + 0.004))}
+    print("AUTOLAND mid-stride:", key, "feet", round(float(abs(pair[0, 1] - pair[1, 1])), 3), "apart; each leg measured by itself")
 f_top_y, h_top_y = legs["f"]["top"][1], legs["h"]["top"][1]
 nose_y = float(lo[1])
 neck_end_y = f_top_y + 0.4 * (nose_y - f_top_y)
@@ -206,6 +227,37 @@ if len(tail) < 3:  # no tail found: a stub, so the rig's shape is the same for e
 
 # --- what a family has more ---------------------------------------------------------------------------------------------
 trunk, extras = [], []
+giraffe = {}
+if clipset == "giraffe":
+    # its neck stands up from its shoulders: followed up slice by slice from where it leaves the back, keeping to its own
+    # column (a tree or crystals standing beside it are left out), to where it reaches forward into the head
+    NR = 0.1  # how far from the column's centre a point still belongs to it
+    mid = P[(np.abs(P[:, 0]) < 0.09) & (P[:, 1] < 0.5 * (fy + hy))]
+    z0 = joint_z + 0.08  # (not from the rump's top: a tree or a crest stands on it)
+    low = mid[(mid[:, 2] >= z0) & (mid[:, 2] < z0 + 0.03)]
+    c = float(np.median(low[:, 1])) if len(low) else f_top_y
+    col = []  # (z, the column's centre y, its front edge, its back edge)
+    for z in np.arange(z0, float(hi[2]), 0.02):
+        s_ = mid[(mid[:, 2] >= z) & (mid[:, 2] < z + 0.02)]
+        near = s_[np.abs(s_[:, 1] - c) < NR]
+        if len(near) < 8:
+            break
+        c = 0.5 * c + 0.5 * float(near[:, 1].mean())
+        ahead = s_[(s_[:, 1] < c + NR) & (s_[:, 1] > c - 0.4)]
+        col.append((z + 0.01, c, float(ahead[:, 1].min()), float(near[:, 1].max())))
+    col = np.array(col)
+    reach = col[:, 1] - col[:, 2]  # how far ahead of its centre the column reaches: the muzzle, at the head
+    half = float(np.median(reach[: max(3, len(col) // 2)]))
+    hd = next((i for i in range(len(col) // 2, len(col)) if reach[i] > 1.7 * half + 0.02), max(0, len(col) - 7))
+    head_z = float(col[hd, 0])
+    hp = mid[(mid[:, 2] > head_z) & (np.abs(mid[:, 1] - col[hd, 1]) < 0.4)]
+    nose = hp[hp[:, 1] < np.percentile(hp[:, 1], 3)]
+    idx = np.linspace(0, hd, 4).round().astype(int)
+    line = [(0, float(col[i, 1]), float(col[i, 0])) for i in idx]  # the neck's base, two joints, the head's base
+    spine = spine[:3] + line + [(0, float(nose[:, 1].mean()), float(nose[:, 2].mean()))]
+    giraffe = {"head_from_z": round(head_z, 3), "head_back_y": round(float(col[hd:, 3].max()) + 0.02, 3),
+               "neck": {"line": [r3(p[1:]) for p in line], "r": round(1.6 * half + 0.04, 3)}}
+    print("AUTOLAND giraffe neck", [r3(p) for p in line], "head from z", round(head_z, 3), "nose", r3(spine[-1]), "half", round(half, 3))
 if clipset == "elephant":
     # the trunk: the run along the middle that hangs from the face ahead of the forelegs. Followed up from its tip in
     # slices; it ends where it thickens into the face.
@@ -236,6 +288,7 @@ S = {"name": "", "clips": clipset, "floor": round(floor, 3),
      "back_z": round(rump_top + 0.07, 3), "smooth": [0.8, 100]}
 if clipset == "tortoise":
     S.update({"leg_band": 0.03, "loose_head": True})  # (its head and neck slide into the shell as one piece)
+S.update(giraffe)  # (its head is what is above its neck, and its neck is no saddle)
 json.dump(S, open(out, "w"), indent=1)
 print("AUTOLAND belly", round(belly, 3), "rump", round(rump_top, 3), "joint", round(joint_z, 3), "feet f", round(fx, 3), round(fy, 3), "h", round(hx, 3), round(hy, 3))
 print("AUTOLAND legs", legs)

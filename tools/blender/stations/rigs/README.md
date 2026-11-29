@@ -20,12 +20,17 @@ drawn fronts only as Roblox draws it: look at a new model's legs there before an
 | rhino, lion, cheetah, jackal | `autoland.py` | nothing: the four-legged rig as it is |
 | elephant | `autoland.py` (clip set `elephant`) | four trunk bones (`"trunk": [curl up, sway]`) and an `ear_l` and `ear_r` (posed by name), all on springs |
 | tortoise | `autoland.py` (clip set `tortoise`) | leg joints at the shell's underside so the shell never bends; a head that slides (`"pull": [d]`) |
-| meerkat | `autoland_up.py` | stood up: its "hind legs" are its legs, planted; its "front legs" are its arms, which ride with the body and are posed by where the hands go |
+| giraffe | `autoland.py` (clip set `giraffe`) | a neck that stands up: followed from the shoulders into `neck1` to `neck3` (`"neck": [pitch, turn, swing]`); its head is what is above the neck (`head_from_z`, `head_back_y`), and the neck's own line (`neck`) keeps it out of the saddle rule, so a tree or crystals on its back stay with its back |
+| meerkat | `autoland_up.py` | stood up: its "hind legs" are its legs, planted; its "front legs" are its arms, which ride with the body and are posed by where the hands go; they are held up by its sides, paws at its belly, in every pose, whatever pose the model was made in (`rigpose.py`, `TUCK`), and a model made with its arms already tucked and its tail curled up behind is measured that way |
 
 `"drop": [1]` sets any of them down on the ground (a meerkat on its haunches). A topple's `root` pivot is measured
 from the root bone: `[roll, pivot x, pivot height above the floor, up, yaw]`.
 
-The model must face -Y (its head at -Y), stand in a neutral stance with its legs straight, and be one textured mesh.
+Roblox shrinks a mesh more than 2048 units long on import (20.48 studs) but leaves its bones where the file put
+them. `export_game.py` therefore sends a bigger model in at 20 studs; the game scales every model to its manifest
+size, skin and bones together.
+
+The model must face -Y (its head at -Y), stand in a neutral stance with its legs straight, and be one textured mesh. A model made mid-stride still works: when a pair's feet are more than 0.03 apart along its body, `autoland.py` measures each leg of that pair by itself (`legs.fl`, `fr`, `hl`, `hr`), `quadrig.py` keeps a leg that reaches ahead of the head line out of the head's weights, and `rigpose.py` stands each pair level in every pose.
 
 | Step | Script | What it does |
 |---|---|---|
@@ -48,7 +53,7 @@ moves between two keys is lifted in an arc; hips that would pull a planted foot 
 A clip set is `CLIPS = {key: (name, kind, description, seconds, function, loops)}`. Lengths are the game's: an idle
 loops in 4.8 s, an attack is 0.95 s with its blow at 0.44, a power attack 1.6 s with its blow at 0.92, a hit 0.4 s,
 a fall 1.2 s. `clipsets/quad.py` is the fallback for any four-legged animal; a species has its own
-(`clipsets/rhino.py`, `lion.py`, `cheetah.py`, `jackal.py`, `elephant.py`, `meerkat.py`, `tortoise.py`), and a variant's own power attack sits beside its species'
+(`clipsets/rhino.py`, `lion.py`, `cheetah.py`, `jackal.py`, `elephant.py`, `meerkat.py`, `tortoise.py`, `giraffe.py`), and a variant's own power attack sits beside its species'
 (`power_prism`). Distances are in model units, so a set fits its family's build; `"drop": [1]` lays the belly on the
 ground whatever the build. Every set has a walk at the game's pace: `Creatures.speed` is about 0.4 of a body length
 a second, which is a walk, not a trot.

@@ -66,10 +66,10 @@ for i in range(len(tl) - 1):
     bone(f"tail{i + 1}", tl[i], tl[i + 1], "hips" if i == 0 else f"tail{i}", i > 0)
 LEGS = {}
 for end, parent in (("f", "chest"), ("h", "hips")):
-    L = S["legs"][end]
     for side, s in (("l", 1), ("r", -1)):
-        m = lambda p: (s * p[0], p[1], p[2])
         n = f"{end}{side}"
+        L = S["legs"].get(n) or S["legs"][end]  # (its own landmarks when the model was made mid-stride: autoland.py)
+        m = (lambda p: tuple(p)) if n in S["legs"] else (lambda p, s=s: (s * p[0], p[1], p[2]))
         bone(f"upper_{n}", m(L["top"]), m(L["knee"]), parent)
         bone(f"lower_{n}", m(L["knee"]), m(L["ankle"]), f"upper_{n}", True)
         bone(f"foot_{n}", m(L["ankle"]), m(L["toe"]), f"lower_{n}", True)
@@ -99,6 +99,16 @@ bpy.ops.object.parent_set(type="ARMATURE_AUTO")
 
 def ramp(a, b, x):
     return max(0.0, min(1.0, (x - a) / (b - a)))
+NECK = S.get("neck")  # a neck that stands up over the back (a giraffe's): its line in y and z, and how thick it is
+def in_neck(p):
+    if not NECK or abs(p.x) > NECK["r"]:
+        return False
+    q, best = Vector((p.y, p.z)), 1e9
+    for a, b in zip(NECK["line"], NECK["line"][1:]):
+        a, b = Vector(a), Vector(b)
+        t = max(0.0, min(1.0, (q - a).dot(b - a) / (b - a).length_squared))
+        best = min(best, (q - (a + t * (b - a))).length)
+    return best < NECK["r"]
 groups = {g.name: g for g in body.vertex_groups}
 legs = [g for g in groups if g.startswith(("upper_", "lower_", "foot_"))]
 if S.get("upright"):  # an upright animal's front "legs" are its arms, high on its body: only its legs keep below the hips
@@ -113,6 +123,10 @@ for v in body.data.vertices:
         unweighted += 1
     if sum(x for k, x in w.items() if k.startswith(EXTRA)) > 0.5:  # an ear or a banner keeps what bone heat gave it
         continue
+    if S.get("arms_fused"):  # arms made tucked against the body are one skin with it: they ride with the chest
+        fused = sum(w.pop(g) for g in list(w) if g.endswith(("_fl", "_fr")))
+        if fused:
+            w["chest"] = w.get("chest", 0) + fused
     keep = ramp(S["leg_from_z"], S["leg_from_z"] - S.get("leg_band", 0.08), p.z)  # no leg above the belly line
     for g in legs:
         if g in w:
@@ -120,7 +134,11 @@ for v in body.data.vertices:
     head = ramp(S["head_from_y"], S["head_from_y"] - 0.04, p.y)
     if "head_from_z" in S:  # (an upright animal's head is what is above its neck)
         head = ramp(S["head_from_z"], S["head_from_z"] + 0.04, p.z)
-    if p.z > S["back_z"] and head == 0:  # the saddle and the crest: the back only
+    if "head_back_y" in S:  # (a giraffe: what stands behind its head at the head's height, a tree's crown, is not its head)
+        head *= ramp(S["head_back_y"] + 0.03, S["head_back_y"], p.y)
+    if head > 0 and sum(w.get(g, 0) for g in legs) > 0.5 * sum(w.values()):
+        head = 0  # a foreleg striding out ahead of the head line is still a leg (a model made mid-stride)
+    if p.z > S["back_z"] and head == 0 and not in_neck(p):  # the saddle and the crest: the back only
         w = {k: x for k, x in w.items() if k in ("hips", "spine", "chest")}
     if head > 0:  # the whole head is one rigid block (a trunk keeps its own)
         trunk = sum(w.get(k, 0) for k in trunks) if abs(p.x) < 0.07 else 0

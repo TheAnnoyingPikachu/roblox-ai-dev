@@ -127,6 +127,40 @@ POWERS = {
         (1.02, {"body": [0.036, -0.006, -1], "neck": [3], "head": [8], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "trunk": [100, 8], **ears(40), "tail": [24, 8]}, "out"),
         (1.28, {"body": [0.032, -0.006, -1], "neck": [3], "head": [7], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "trunk": [96, -8], **ears(46), "tail": [22, -8]}),
         (1.6, {})]),
+    # the Elephant's own (Titan Orb: a huge orb gathers at its trunk's tip from 0.25 s while it rears; it throws it with
+    # its trunk at 0.88)
+    "power_orb": ("Titan orb", "Rears with its trunk held high while the orb swells at its tip, then comes down and hurls it with a whip of the trunk.", 1.6, [
+        (0.0, {}),
+        (0.25, {"body": [-0.01, -0.016, -3], "neck": [-6], "head": [-6], "trunk": [60, 0], **ears(-8), "tail": [-6]}, "out"),
+        (0.55, {"body": [-0.035, 0.026, 16], "spine": [6], **UP, "neck": [8], "head": [12], "trunk": [140, 0], **ears(30), "tail": [22]}, "out"),
+        (0.80, {"body": [-0.038, 0.03, 18], "spine": [7], **UP, "neck": [10], "head": [16], "trunk": [156, 6], **ears(36), "tail": [26, 8]}),
+        (0.89, {"body": [0.03, -0.024, -6], "spine": [-4], **DOWN, "neck": [-8], "head": [-6], "trunk": [56, 0], **ears(-14), "tail": [38, 0, 10]}, "in"),
+        (0.98, {"body": [0.03, -0.012, -3], **DOWN, "neck": [-4], "head": [-2], "trunk": [20, 0], **ears(10), "tail": [22]}, "out"),
+        (1.30, {"body": [0.014, -0.004, 0], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "trunk": [10, 0], **ears(8)}),
+        (1.6, {})]),
+    # the Frost Mammoth's own (Frozen Tomb: it trumpets a swirl of frost from its trunk from 0.3 to 0.8 s, slams down at
+    # 0.82 and the ice spikes race from under its chest to the target by 0.92)
+    "power_frost": ("Frozen tomb", "Trumpets with its trunk straight out while the frost swirls, snatches its forefeet up and slams them down; the ice runs from under it.", 1.6, [
+        (0.0, {}),
+        (0.28, {"body": [-0.01, -0.01, -2], "neck": [-4], "head": [-4], "trunk": [70, 0], **ears(-10)}, "out"),
+        (0.46, {"body": [-0.02, 0.006, 5], "spine": [3], "neck": [6], "head": [10], "trunk": [100, 0], **ears(40), "tail": [14]}, "out"),
+        (0.66, {"body": [-0.022, 0.008, 6], "spine": [3], "neck": [7, 4], "head": [12, 5], "trunk": [104, 8], **ears(34), "tail": [16, 8]}),
+        (0.74, {"body": [-0.034, 0.024, 15], "spine": [6], **UP, "neck": [8], "head": [12], "trunk": [120, 0], **ears(30), "tail": [24]}, "out"),
+        (0.82, {"body": [0.03, -0.03, -8], "spine": [-5], **DOWN, "neck": [-12], "head": [-10], "trunk": [20, 0], **ears(-16), "tail": [40, 0, 10]}, "in"),
+        (0.92, {"body": [0.03, -0.018, -4], "spine": [-3], **DOWN, "neck": [-7], "head": [-5], "trunk": [8, 0], **ears(6), "tail": [24]}, "out"),
+        (1.25, {"body": [0.026, -0.016, -4], "spine": [-3], **DOWN, "neck": [-6], "head": [-4], "trunk": [6, 0], **ears(8), "tail": [12]}),
+        (1.6, {})]),
+    # the War Elephant's own (War Axe: the axe in its trunk grows from 0.25 s; it swings it up over its head and brings
+    # it down through the target from 0.76 to 0.92)
+    "power_axe": ("War axe", "Lifts the axe in its trunk back over its own head as it grows, holds it there, and brings it down with a step.", 1.6, [
+        (0.0, {}),
+        (0.25, {"body": [-0.008, -0.008, -2], "neck": [-4], "head": [-4], "trunk": [50, 0], **ears(-8)}, "out"),
+        (0.50, {"body": [-0.03, 0.012, 8], "spine": [4], "neck": [10], "head": [16], "trunk": [150, 0], **ears(26), "tail": [16]}, "out"),
+        (0.76, {"body": [-0.036, 0.016, 10], "spine": [5], "neck": [12], "head": [20], "trunk": [176, 0], **ears(34), "tail": [20, 6]}),
+        (0.92, {"body": [0.06, -0.02, -7], "spine": [-4], "neck": [-10], "head": [-12], "fl": [0, 0.08, 0], "fr": [0, 0.05, 0], "trunk": [26, 0], **ears(-18), "tail": [38, 0, 10]}, "in"),
+        (1.02, {"body": [0.056, -0.012, -4], "spine": [-2], "neck": [-6], "head": [-6], "fl": [0, 0.08, 0], "fr": [0, 0.05, 0], "trunk": [14, 0], **ears(8), "tail": [22]}, "out"),
+        (1.32, {"body": [0.03, -0.004, -1], "fl": [0, 0.04, 0], "fr": [0, 0.025, 0], "trunk": [10, 0], **ears(8)}),
+        (1.6, {})]),
 }
 
 HITS = {

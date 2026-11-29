@@ -6318,62 +6318,137 @@
     "png": "build/blender/stations/creature_jackal_forge.png",
     "preview": "build/blender/stations/previews/creature_jackal_forge_rest.png",
     "size_studs": [
-      2.81,
-      5.18,
+      2.07,
+      5.47,
       7.4
     ],
-    "tris": 5027,
+    "tris": 14036,
     "parts": {
-      "creature_jackal_forge_body": 5027
+      "creature_jackal_forge_body": 14036
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Jackal: SHANNON's Jackal in Profile from ForgeGUI (artifact 0a34fc4d), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_jackal_forge_body": [
         0.0,
-        2.591,
+        2.737,
         -0.0
       ]
     },
     "joints": {
+      "creature_jackal_forge_root": [
+        0.0,
+        0.002,
+        0.002
+      ],
+      "creature_jackal_forge_spine": [
+        0.0,
+        2.661,
+        0.103
+      ],
+      "creature_jackal_forge_chest": [
+        0.0,
+        2.739,
+        1.109
+      ],
+      "creature_jackal_forge_neck1": [
+        0.0,
+        2.817,
+        2.122
+      ],
       "creature_jackal_forge_head": [
         0.0,
-        3.524,
-        2.393
+        3.113,
+        2.621
       ],
       "creature_jackal_forge_leg_fl": [
-        0.618,
-        1.67,
-        1.697
+        0.507,
+        2.427,
+        1.904
+      ],
+      "creature_jackal_forge_lower_fl": [
+        0.561,
+        1.211,
+        1.756
+      ],
+      "creature_jackal_forge_foot_fl": [
+        0.577,
+        0.291,
+        1.998
       ],
       "creature_jackal_forge_leg_fr": [
-        -0.618,
-        1.67,
-        1.697
+        -0.507,
+        2.427,
+        1.904
       ],
-      "creature_jackal_forge_leg_bl": [
-        0.927,
-        1.824,
-        -1.006
+      "creature_jackal_forge_lower_fr": [
+        -0.561,
+        1.211,
+        1.756
       ],
-      "creature_jackal_forge_leg_br": [
-        -0.927,
-        1.824,
-        -1.006
+      "creature_jackal_forge_foot_fr": [
+        -0.577,
+        0.291,
+        1.998
       ],
       "creature_jackal_forge_tail": [
         0.0,
-        2.597,
-        -1.624
+        2.482,
+        -0.996
+      ],
+      "creature_jackal_forge_tail2": [
+        0.0,
+        2.427,
+        -1.69
+      ],
+      "creature_jackal_forge_tail3": [
+        0.0,
+        2.31,
+        -2.298
+      ],
+      "creature_jackal_forge_tail4": [
+        0.0,
+        2.217,
+        -2.851
+      ],
+      "creature_jackal_forge_leg_bl": [
+        0.53,
+        2.427,
+        -0.676
+      ],
+      "creature_jackal_forge_lower_bl": [
+        0.585,
+        1.211,
+        -0.528
+      ],
+      "creature_jackal_forge_foot_bl": [
+        0.616,
+        0.291,
+        -0.645
+      ],
+      "creature_jackal_forge_leg_br": [
+        -0.53,
+        2.427,
+        -0.676
+      ],
+      "creature_jackal_forge_lower_br": [
+        -0.585,
+        1.211,
+        -0.528
+      ],
+      "creature_jackal_forge_foot_br": [
+        -0.616,
+        0.291,
+        -0.645
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      2.597,
-      0.307
+      2.505,
+      -0.91
     ]
   },
   "creature_tortoise_forge": {
@@ -6381,62 +6456,132 @@
     "png": "build/blender/stations/creature_tortoise_forge.png",
     "preview": "build/blender/stations/previews/creature_tortoise_forge_rest.png",
     "size_studs": [
-      7.06,
-      6.33,
+      6.87,
+      4.91,
       10.1
     ],
-    "tris": 3047,
+    "tris": 15441,
     "parts": {
-      "creature_tortoise_forge_body": 3047
+      "creature_tortoise_forge_body": 15441
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Tortoise: SHANNON's Low-Poly Stone Tortoise from ForgeGUI (artifact ea214a64), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 21 bones, clips baked from the tortoise set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_tortoise_forge_body": [
         0.0,
-        3.165,
+        2.454,
         -0.0
       ]
     },
     "joints": {
+      "creature_tortoise_forge_root": [
+        0.0,
+        0.002,
+        -0.016
+      ],
+      "creature_tortoise_forge_spine": [
+        0.0,
+        1.796,
+        -1.024
+      ],
+      "creature_tortoise_forge_chest": [
+        0.0,
+        1.902,
+        0.685
+      ],
+      "creature_tortoise_forge_neck1": [
+        0.0,
+        2.008,
+        2.383
+      ],
       "creature_tortoise_forge_head": [
         0.0,
-        2.858,
-        3.584
+        2.39,
+        3.232
       ],
       "creature_tortoise_forge_leg_fl": [
-        2.43,
-        1.379,
-        2.528
+        1.709,
+        1.478,
+        2.022
+      ],
+      "creature_tortoise_forge_lower_fl": [
+        1.9,
+        0.735,
+        1.937
+      ],
+      "creature_tortoise_forge_foot_fl": [
+        1.9,
+        0.172,
+        2.022
       ],
       "creature_tortoise_forge_leg_fr": [
-        -2.43,
-        1.379,
-        2.528
+        -1.709,
+        1.478,
+        2.022
       ],
-      "creature_tortoise_forge_leg_bl": [
-        2.113,
-        1.379,
-        -3.388
+      "creature_tortoise_forge_lower_fr": [
+        -1.9,
+        0.735,
+        1.937
       ],
-      "creature_tortoise_forge_leg_br": [
-        -2.113,
-        1.379,
-        -3.388
+      "creature_tortoise_forge_foot_fr": [
+        -1.9,
+        0.172,
+        2.022
       ],
       "creature_tortoise_forge_tail": [
         0.0,
-        1.062,
-        -4.233
+        1.849,
+        -4.017
+      ],
+      "creature_tortoise_forge_tail2": [
+        0.0,
+        1.817,
+        -4.409
+      ],
+      "creature_tortoise_forge_tail3": [
+        0.0,
+        1.764,
+        -4.643
+      ],
+      "creature_tortoise_forge_leg_bl": [
+        1.634,
+        1.478,
+        -2.403
+      ],
+      "creature_tortoise_forge_lower_bl": [
+        1.815,
+        0.735,
+        -2.319
+      ],
+      "creature_tortoise_forge_foot_bl": [
+        1.804,
+        0.172,
+        -2.414
+      ],
+      "creature_tortoise_forge_leg_br": [
+        -1.634,
+        1.478,
+        -2.403
+      ],
+      "creature_tortoise_forge_lower_br": [
+        -1.815,
+        0.735,
+        -2.319
+      ],
+      "creature_tortoise_forge_foot_br": [
+        -1.804,
+        0.172,
+        -2.414
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      3.175,
-      -0.008
+      1.584,
+      -2.722
     ]
   },
   "creature_jackal_pharaoh_forge": {
@@ -6444,62 +6589,137 @@
     "png": "build/blender/stations/creature_jackal_pharaoh_forge.png",
     "preview": "build/blender/stations/previews/creature_jackal_pharaoh_forge_rest.png",
     "size_studs": [
-      3.09,
-      5.7,
-      9.1
+      2.62,
+      6.26,
+      7.4
     ],
-    "tris": 3135,
+    "tris": 14873,
     "parts": {
-      "creature_jackal_pharaoh_forge_body": 3135
+      "creature_jackal_pharaoh_forge_body": 14873
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Pharaoh Jackal: SHANNON's Anubis Guardian from ForgeGUI (artifact 518bf4a5), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_jackal_pharaoh_forge_body": [
         0.0,
-        2.849,
+        3.128,
         -0.0
       ]
     },
     "joints": {
+      "creature_jackal_pharaoh_forge_root": [
+        0.0,
+        0.003,
+        0.013
+      ],
+      "creature_jackal_pharaoh_forge_spine": [
+        0.0,
+        3.191,
+        -0.615
+      ],
+      "creature_jackal_pharaoh_forge_chest": [
+        0.0,
+        3.269,
+        0.61
+      ],
+      "creature_jackal_pharaoh_forge_neck1": [
+        0.0,
+        3.346,
+        1.828
+      ],
       "creature_jackal_pharaoh_forge_head": [
         0.0,
-        3.828,
-        2.862
+        3.781,
+        2.425
       ],
       "creature_jackal_pharaoh_forge_leg_fl": [
-        1.039,
-        1.939,
-        2.485
+        0.683,
+        2.958,
+        1.572
+      ],
+      "creature_jackal_pharaoh_forge_lower_fl": [
+        0.76,
+        1.485,
+        1.394
+      ],
+      "creature_jackal_pharaoh_forge_foot_fl": [
+        0.776,
+        0.352,
+        1.72
       ],
       "creature_jackal_pharaoh_forge_leg_fr": [
-        -1.039,
-        1.939,
-        2.485
+        -0.683,
+        2.958,
+        1.572
       ],
-      "creature_jackal_pharaoh_forge_leg_bl": [
-        0.944,
-        2.223,
-        -0.725
+      "creature_jackal_pharaoh_forge_lower_fr": [
+        -0.76,
+        1.485,
+        1.394
       ],
-      "creature_jackal_pharaoh_forge_leg_br": [
-        -0.944,
-        2.223,
-        -0.725
+      "creature_jackal_pharaoh_forge_foot_fr": [
+        -0.776,
+        0.352,
+        1.72
       ],
       "creature_jackal_pharaoh_forge_tail": [
         0.0,
-        2.506,
-        -1.481
+        3.183,
+        -2.127
+      ],
+      "creature_jackal_pharaoh_forge_tail2": [
+        0.0,
+        2.819,
+        -2.593
+      ],
+      "creature_jackal_pharaoh_forge_tail3": [
+        0.0,
+        2.377,
+        -3.05
+      ],
+      "creature_jackal_pharaoh_forge_tail4": [
+        0.0,
+        2.005,
+        -3.306
+      ],
+      "creature_jackal_pharaoh_forge_leg_bl": [
+        0.706,
+        2.958,
+        -1.6
+      ],
+      "creature_jackal_pharaoh_forge_lower_bl": [
+        0.783,
+        1.485,
+        -1.422
+      ],
+      "creature_jackal_pharaoh_forge_foot_bl": [
+        0.814,
+        0.352,
+        -1.515
+      ],
+      "creature_jackal_pharaoh_forge_leg_br": [
+        -0.706,
+        2.958,
+        -1.6
+      ],
+      "creature_jackal_pharaoh_forge_lower_br": [
+        -0.783,
+        1.485,
+        -1.422
+      ],
+      "creature_jackal_pharaoh_forge_foot_br": [
+        -0.814,
+        0.352,
+        -1.515
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      2.884,
-      0.785
+      3.036,
+      -1.833
     ]
   },
   "creature_jackal_sphinx_forge": {
@@ -6974,62 +7194,122 @@
     "png": "build/blender/stations/creature_tortoise_island_forge.png",
     "preview": "build/blender/stations/previews/creature_tortoise_island_forge_rest.png",
     "size_studs": [
-      10.34,
-      9.84,
+      10.17,
+      10.31,
       14.8
     ],
-    "tris": 2933,
+    "tris": 14688,
     "parts": {
-      "creature_tortoise_island_forge_body": 2933
+      "creature_tortoise_island_forge_body": 14688
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Island Tortoise: SHANNON's Low-Poly Stone Tortoise (with an island) from ForgeGUI (artifact e1ded7d6), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 19 bones, clips baked from the tortoise set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_tortoise_island_forge_body": [
         0.0,
-        4.921,
+        5.155,
         -0.0
       ]
     },
     "joints": {
+      "creature_tortoise_island_forge_root": [
+        -0.004,
+        0.003,
+        -0.0
+      ],
+      "creature_tortoise_island_forge_spine": [
+        -0.004,
+        2.43,
+        -1.901
+      ],
+      "creature_tortoise_island_forge_chest": [
+        -0.004,
+        2.584,
+        1.02
+      ],
+      "creature_tortoise_island_forge_neck1": [
+        -0.004,
+        2.739,
+        3.941
+      ],
       "creature_tortoise_island_forge_head": [
-        0.117,
-        4.491,
-        5.255
+        -0.004,
+        3.775,
+        5.039
       ],
       "creature_tortoise_island_forge_leg_fl": [
-        3.672,
-        2.327,
-        3.71
+        3.118,
+        1.966,
+        3.462
+      ],
+      "creature_tortoise_island_forge_lower_fl": [
+        3.458,
+        0.992,
+        3.354
+      ],
+      "creature_tortoise_island_forge_foot_fl": [
+        3.443,
+        0.235,
+        3.308
       ],
       "creature_tortoise_island_forge_leg_fr": [
-        -3.438,
-        2.327,
-        3.71
+        -3.126,
+        1.966,
+        3.462
       ],
-      "creature_tortoise_island_forge_leg_bl": [
-        3.208,
-        2.327,
-        -4.328
+      "creature_tortoise_island_forge_lower_fr": [
+        -3.466,
+        0.992,
+        3.354
       ],
-      "creature_tortoise_island_forge_leg_br": [
-        -2.974,
-        2.327,
-        -4.328
+      "creature_tortoise_island_forge_foot_fr": [
+        -3.451,
+        0.235,
+        3.308
       ],
       "creature_tortoise_island_forge_tail": [
-        0.117,
-        1.863,
-        -5.41
+        -0.004,
+        3.45,
+        -7.141
+      ],
+      "creature_tortoise_island_forge_leg_bl": [
+        3.211,
+        1.966,
+        -4.359
+      ],
+      "creature_tortoise_island_forge_lower_bl": [
+        3.567,
+        0.992,
+        -4.235
+      ],
+      "creature_tortoise_island_forge_foot_bl": [
+        3.551,
+        0.235,
+        -4.421
+      ],
+      "creature_tortoise_island_forge_leg_br": [
+        -3.219,
+        1.966,
+        -4.359
+      ],
+      "creature_tortoise_island_forge_lower_br": [
+        -3.574,
+        0.992,
+        -4.235
+      ],
+      "creature_tortoise_island_forge_foot_br": [
+        -3.559,
+        0.235,
+        -4.421
       ]
     },
     "skinned": true,
     "root": [
-      0.117,
-      4.955,
-      -0.0
+      -0.004,
+      2.121,
+      -4.822
     ]
   },
   "creature_tortoise_gemshell_forge": {
@@ -7289,62 +7569,132 @@
     "png": "build/blender/stations/creature_cheetah_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_forge_rest.png",
     "size_studs": [
-      3.76,
-      4.52,
+      3.2,
+      5.99,
       10.85
     ],
-    "tris": 5102,
+    "tris": 15249,
     "parts": {
-      "creature_cheetah_forge_body": 5102
+      "creature_cheetah_forge_body": 15249
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Cheetah: SHANNON's Angular Roblox-Style Cheetah from ForgeGUI (artifact 1a08317f), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 21 bones, clips baked from the cheetah set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_cheetah_forge_body": [
         0.0,
-        2.259,
+        2.995,
         -0.0
       ]
     },
     "joints": {
+      "creature_cheetah_forge_root": [
+        0.02,
+        -0.0,
+        -0.02
+      ],
+      "creature_cheetah_forge_spine": [
+        0.02,
+        3.118,
+        -0.134
+      ],
+      "creature_cheetah_forge_chest": [
+        0.02,
+        3.233,
+        1.517
+      ],
+      "creature_cheetah_forge_neck1": [
+        0.02,
+        3.348,
+        3.179
+      ],
       "creature_cheetah_forge_head": [
-        -0.218,
-        3.397,
-        3.632
+        0.02,
+        4.162,
+        3.89
       ],
       "creature_cheetah_forge_leg_fl": [
-        1.311,
-        1.585,
-        3.293
+        0.662,
+        2.774,
+        2.87
+      ],
+      "creature_cheetah_forge_lower_fl": [
+        0.73,
+        1.387,
+        2.709
+      ],
+      "creature_cheetah_forge_foot_fl": [
+        0.73,
+        0.332,
+        2.973
       ],
       "creature_cheetah_forge_leg_fr": [
-        -1.294,
-        1.585,
-        3.293
+        -0.622,
+        2.774,
+        2.87
       ],
-      "creature_cheetah_forge_leg_bl": [
-        1.141,
-        1.585,
-        -0.898
+      "creature_cheetah_forge_lower_fr": [
+        -0.691,
+        1.387,
+        2.709
       ],
-      "creature_cheetah_forge_leg_br": [
-        -1.294,
-        1.585,
-        -1.238
+      "creature_cheetah_forge_foot_fr": [
+        -0.691,
+        0.332,
+        2.973
       ],
       "creature_cheetah_forge_tail": [
-        -0.218,
-        2.265,
-        -2.144
+        0.02,
+        1.937,
+        -2.852
+      ],
+      "creature_cheetah_forge_tail2": [
+        0.02,
+        1.559,
+        -3.723
+      ],
+      "creature_cheetah_forge_tail3": [
+        0.02,
+        1.387,
+        -4.56
+      ],
+      "creature_cheetah_forge_leg_bl": [
+        0.88,
+        2.774,
+        -1.453
+      ],
+      "creature_cheetah_forge_lower_bl": [
+        0.971,
+        1.387,
+        -0.891
+      ],
+      "creature_cheetah_forge_foot_bl": [
+        1.063,
+        0.332,
+        -0.673
+      ],
+      "creature_cheetah_forge_leg_br": [
+        -0.84,
+        2.774,
+        -1.453
+      ],
+      "creature_cheetah_forge_lower_br": [
+        -0.932,
+        1.387,
+        -1.602
+      ],
+      "creature_cheetah_forge_foot_br": [
+        -1.024,
+        0.332,
+        -2.072
       ]
     },
     "skinned": true,
     "root": [
-      0.008,
-      2.604,
-      0.575
+      0.02,
+      2.889,
+      -1.797
     ]
   },
   "creature_cheetah_lightning_forge": {
@@ -7352,62 +7702,122 @@
     "png": "build/blender/stations/creature_cheetah_lightning_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_lightning_forge_rest.png",
     "size_studs": [
-      4.06,
-      8.3,
+      5.15,
+      7.13,
       13.86
     ],
-    "tris": 1991,
+    "tris": 15084,
     "parts": {
-      "creature_cheetah_lightning_forge_body": 1991
+      "creature_cheetah_lightning_forge_body": 15084
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Lightning Cheetah: the big cheetah of SHANNON's ForgeGUI concept sheet (artifact d4747ca8), cut out and turned straight, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 19 bones, clips baked from the cheetah set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_cheetah_lightning_forge_body": [
         0.0,
-        4.149,
+        3.566,
         -0.0
       ]
     },
     "joints": {
+      "creature_cheetah_lightning_forge_root": [
+        0.009,
+        -0.003,
+        0.094
+      ],
+      "creature_cheetah_lightning_forge_spine": [
+        0.009,
+        3.483,
+        0.412
+      ],
+      "creature_cheetah_lightning_forge_chest": [
+        0.009,
+        3.627,
+        2.567
+      ],
+      "creature_cheetah_lightning_forge_neck1": [
+        0.009,
+        3.772,
+        4.721
+      ],
       "creature_cheetah_lightning_forge_head": [
-        -0.099,
-        5.957,
-        5.661
+        0.009,
+        4.567,
+        5.416
       ],
       "creature_cheetah_lightning_forge_leg_fl": [
-        0.87,
-        3.253,
-        5.436
+        1.368,
+        3.049,
+        4.418
+      ],
+      "creature_cheetah_lightning_forge_lower_fl": [
+        1.527,
+        1.53,
+        4.23
+      ],
+      "creature_cheetah_lightning_forge_foot_fl": [
+        1.541,
+        0.359,
+        4.548
       ],
       "creature_cheetah_lightning_forge_leg_fr": [
-        -1.271,
-        3.253,
-        4.76
+        -1.351,
+        3.049,
+        4.418
       ],
-      "creature_cheetah_lightning_forge_leg_bl": [
-        1.343,
-        3.253,
-        0.703
+      "creature_cheetah_lightning_forge_lower_fr": [
+        -1.51,
+        1.53,
+        4.23
       ],
-      "creature_cheetah_lightning_forge_leg_br": [
-        -1.001,
-        3.253,
-        -1.325
+      "creature_cheetah_lightning_forge_foot_fr": [
+        -1.524,
+        0.359,
+        4.548
       ],
       "creature_cheetah_lightning_forge_tail": [
-        0.126,
-        4.154,
-        -2.452
+        0.009,
+        3.049,
+        -6.067
+      ],
+      "creature_cheetah_lightning_forge_leg_bl": [
+        1.599,
+        3.049,
+        -1.309
+      ],
+      "creature_cheetah_lightning_forge_lower_bl": [
+        1.758,
+        1.53,
+        -0.832
+      ],
+      "creature_cheetah_lightning_forge_foot_bl": [
+        1.932,
+        0.359,
+        -0.73
+      ],
+      "creature_cheetah_lightning_forge_leg_br": [
+        -1.582,
+        3.049,
+        -1.309
+      ],
+      "creature_cheetah_lightning_forge_lower_br": [
+        -1.712,
+        1.53,
+        -1.222
+      ],
+      "creature_cheetah_lightning_forge_foot_br": [
+        -1.857,
+        0.359,
+        -1.497
       ]
     },
     "skinned": true,
     "root": [
-      0.013,
-      4.83,
-      2.055
+      0.009,
+      3.193,
+      -1.743
     ]
   },
   "creature_cheetah_thunder_forge": {
@@ -7415,62 +7825,127 @@
     "png": "build/blender/stations/creature_cheetah_thunder_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_thunder_forge_rest.png",
     "size_studs": [
-      5.66,
-      8.81,
+      6.26,
+      8.43,
       13.5
     ],
-    "tris": 14869,
+    "tris": 15058,
     "parts": {
-      "creature_cheetah_thunder_forge_body": 14869
+      "creature_cheetah_thunder_forge_body": 15058
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Thunder Cheetah (the Fire Cheetah's place): SHANNON's storm-cloud cheetah from ForgeGUI (artifact 91e6733c), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the cheetah set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_cheetah_thunder_forge_body": [
         0.0,
-        4.404,
+        4.213,
         -0.0
       ]
     },
     "joints": {
+      "creature_cheetah_thunder_forge_root": [
+        0.034,
+        0.004,
+        0.19
+      ],
+      "creature_cheetah_thunder_forge_spine": [
+        0.034,
+        4.23,
+        -0.273
+      ],
+      "creature_cheetah_thunder_forge_chest": [
+        0.034,
+        4.366,
+        1.976
+      ],
+      "creature_cheetah_thunder_forge_neck1": [
+        0.034,
+        4.503,
+        4.239
+      ],
       "creature_cheetah_thunder_forge_head": [
-        -0.457,
-        6.084,
-        4.64
+        0.034,
+        4.734,
+        5.043
       ],
       "creature_cheetah_thunder_forge_leg_fl": [
-        1.798,
-        2.984,
-        4.076
+        1.247,
+        3.821,
+        3.898
+      ],
+      "creature_cheetah_thunder_forge_lower_fl": [
+        1.342,
+        1.913,
+        3.271
+      ],
+      "creature_cheetah_thunder_forge_foot_fl": [
+        1.438,
+        0.454,
+        3.107
       ],
       "creature_cheetah_thunder_forge_leg_fr": [
-        -1.866,
-        2.984,
-        4.076
+        -1.18,
+        3.821,
+        3.898
       ],
-      "creature_cheetah_thunder_forge_leg_bl": [
-        1.798,
-        2.984,
-        -2.124
+      "creature_cheetah_thunder_forge_lower_fr": [
+        -1.248,
+        1.913,
+        4.511
       ],
-      "creature_cheetah_thunder_forge_leg_br": [
-        -1.866,
-        2.984,
-        -2.124
+      "creature_cheetah_thunder_forge_foot_fr": [
+        -1.316,
+        0.454,
+        5.575
       ],
       "creature_cheetah_thunder_forge_tail": [
-        -0.457,
-        5.521,
-        -3.674
+        0.034,
+        3.821,
+        -5.931
+      ],
+      "creature_cheetah_thunder_forge_tail2": [
+        0.034,
+        3.685,
+        -6.339
+      ],
+      "creature_cheetah_thunder_forge_leg_bl": [
+        1.683,
+        3.821,
+        -2.127
+      ],
+      "creature_cheetah_thunder_forge_lower_bl": [
+        1.806,
+        1.913,
+        -1.582
+      ],
+      "creature_cheetah_thunder_forge_foot_bl": [
+        1.928,
+        0.454,
+        -1.487
+      ],
+      "creature_cheetah_thunder_forge_leg_br": [
+        -1.616,
+        3.821,
+        -2.127
+      ],
+      "creature_cheetah_thunder_forge_lower_br": [
+        -1.698,
+        1.913,
+        -2.195
+      ],
+      "creature_cheetah_thunder_forge_foot_br": [
+        -1.793,
+        0.454,
+        -2.713
       ]
     },
     "skinned": true,
     "root": [
-      -0.034,
-      5.098,
-      0.694
+      0.034,
+      3.957,
+      -2.536
     ]
   },
   "creature_flamingo_forge": {
@@ -7943,7 +8418,7 @@
     "png": "build/blender/stations/creature_giraffe_forge.png",
     "preview": "build/blender/stations/previews/creature_giraffe_forge_rest.png",
     "size_studs": [
-      7.92,
+      7.93,
       23.46,
       19.58
     ],
@@ -7952,53 +8427,138 @@
       "creature_giraffe_forge_body": 5192
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Giraffe: SHANNON's giraffe from ForgeGUI (artifact c2e4bf29), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 24 bones, clips baked from the giraffe set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_giraffe_forge_body": [
         0.0,
-        11.73,
+        11.732,
         -0.0
       ]
     },
     "joints": {
+      "creature_giraffe_forge_root": [
+        0.0,
+        -0.004,
+        -0.006
+      ],
+      "creature_giraffe_forge_spine": [
+        0.0,
+        11.08,
+        -2.297
+      ],
+      "creature_giraffe_forge_chest": [
+        0.0,
+        11.326,
+        0.684
+      ],
+      "creature_giraffe_forge_neck1": [
+        0.0,
+        12.558,
+        2.211
+      ],
+      "creature_giraffe_forge_neck2": [
+        0.0,
+        15.021,
+        2.457
+      ],
+      "creature_giraffe_forge_neck3": [
+        0.0,
+        17.977,
+        3.713
+      ],
       "creature_giraffe_forge_head": [
         0.0,
-        13.196,
-        3.688
+        20.44,
+        4.846
       ],
       "creature_giraffe_forge_leg_fl": [
-        1.724,
-        9.255,
-        3.195
+        1.429,
+        10.341,
+        2.802
+      ],
+      "creature_giraffe_forge_lower_fl": [
+        1.576,
+        5.168,
+        2.186
+      ],
+      "creature_giraffe_forge_foot_fl": [
+        1.675,
+        1.252,
+        2.999
       ],
       "creature_giraffe_forge_leg_fr": [
-        -1.724,
-        9.255,
-        3.195
+        -1.429,
+        10.341,
+        2.802
       ],
-      "creature_giraffe_forge_leg_bl": [
-        1.847,
-        9.255,
-        -3.946
+      "creature_giraffe_forge_lower_fr": [
+        -1.576,
+        5.168,
+        2.186
       ],
-      "creature_giraffe_forge_leg_br": [
-        -1.847,
-        9.255,
-        -3.946
+      "creature_giraffe_forge_foot_fr": [
+        -1.675,
+        1.252,
+        2.999
       ],
       "creature_giraffe_forge_tail": [
         0.0,
-        11.718,
-        -5.178
+        10.858,
+        -4.957
+      ],
+      "creature_giraffe_forge_tail2": [
+        0.0,
+        9.922,
+        -6.755
+      ],
+      "creature_giraffe_forge_tail3": [
+        0.0,
+        8.198,
+        -7.839
+      ],
+      "creature_giraffe_forge_tail4": [
+        0.0,
+        6.597,
+        -8.701
+      ],
+      "creature_giraffe_forge_leg_bl": [
+        1.527,
+        10.341,
+        -4.514
+      ],
+      "creature_giraffe_forge_lower_bl": [
+        1.7,
+        5.168,
+        -3.898
+      ],
+      "creature_giraffe_forge_foot_bl": [
+        1.798,
+        1.252,
+        -4.415
+      ],
+      "creature_giraffe_forge_leg_br": [
+        -1.527,
+        10.341,
+        -4.514
+      ],
+      "creature_giraffe_forge_lower_br": [
+        -1.7,
+        5.168,
+        -3.898
+      ],
+      "creature_giraffe_forge_foot_br": [
+        -1.798,
+        1.252,
+        -4.415
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      10.487,
-      -0.006
+      10.587,
+      -5.252
     ]
   },
   "creature_giraffe_diamond_forge": {
@@ -8015,53 +8575,138 @@
       "creature_giraffe_diamond_forge_body": 3152
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Diamond Giraffe: SHANNON's diamond giraffe from ForgeGUI (artifact f1abf347), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 24 bones, clips baked from the giraffe set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_giraffe_diamond_forge_body": [
         0.0,
-        12.195,
+        12.193,
         -0.0
       ]
     },
     "joints": {
+      "creature_giraffe_diamond_forge_root": [
+        0.026,
+        0.004,
+        -0.006
+      ],
+      "creature_giraffe_diamond_forge_spine": [
+        0.026,
+        12.075,
+        -0.848
+      ],
+      "creature_giraffe_diamond_forge_chest": [
+        0.026,
+        12.338,
+        2.992
+      ],
+      "creature_giraffe_diamond_forge_neck1": [
+        0.026,
+        13.653,
+        3.833
+      ],
+      "creature_giraffe_diamond_forge_neck2": [
+        0.026,
+        16.283,
+        4.964
+      ],
+      "creature_giraffe_diamond_forge_neck3": [
+        0.026,
+        18.387,
+        5.964
+      ],
       "creature_giraffe_diamond_forge_head": [
         0.026,
-        13.76,
-        5.78
+        21.017,
+        7.515
       ],
       "creature_giraffe_diamond_forge_leg_fl": [
-        2.656,
-        9.815,
-        6.306
+        2.314,
+        11.286,
+        6.069
+      ],
+      "creature_giraffe_diamond_forge_lower_fl": [
+        2.55,
+        5.632,
+        5.385
+      ],
+      "creature_giraffe_diamond_forge_foot_fl": [
+        2.682,
+        1.345,
+        6.279
       ],
       "creature_giraffe_diamond_forge_leg_fr": [
-        -2.605,
-        9.815,
-        6.306
+        -2.262,
+        11.286,
+        6.069
       ],
-      "creature_giraffe_diamond_forge_leg_bl": [
-        2.656,
-        9.815,
-        -3.689
+      "creature_giraffe_diamond_forge_lower_fr": [
+        -2.499,
+        5.632,
+        5.385
       ],
-      "creature_giraffe_diamond_forge_leg_br": [
-        -2.605,
-        9.815,
-        -3.689
+      "creature_giraffe_diamond_forge_foot_fr": [
+        -2.631,
+        1.345,
+        6.279
       ],
       "creature_giraffe_diamond_forge_tail": [
         0.026,
-        12.182,
-        -5.004
+        11.891,
+        -5.109
+      ],
+      "creature_giraffe_diamond_forge_tail2": [
+        0.026,
+        10.865,
+        -7.633
+      ],
+      "creature_giraffe_diamond_forge_tail3": [
+        0.026,
+        8.761,
+        -9.343
+      ],
+      "creature_giraffe_diamond_forge_tail4": [
+        0.026,
+        7.394,
+        -10.868
+      ],
+      "creature_giraffe_diamond_forge_leg_bl": [
+        2.235,
+        11.286,
+        -3.925
+      ],
+      "creature_giraffe_diamond_forge_lower_bl": [
+        2.498,
+        5.632,
+        -3.241
+      ],
+      "creature_giraffe_diamond_forge_foot_bl": [
+        2.656,
+        1.345,
+        -3.873
+      ],
+      "creature_giraffe_diamond_forge_leg_br": [
+        -2.184,
+        11.286,
+        -3.925
+      ],
+      "creature_giraffe_diamond_forge_lower_br": [
+        -2.447,
+        5.632,
+        -3.241
+      ],
+      "creature_giraffe_diamond_forge_foot_br": [
+        -2.604,
+        1.345,
+        -3.873
       ]
     },
     "skinned": true,
     "root": [
       0.026,
-      11.393,
-      1.309
+      11.549,
+      -4.714
     ]
   },
   "creature_giraffe_acacia_forge": {
@@ -8078,53 +8723,138 @@
       "creature_giraffe_acacia_forge_body": 15066
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Acacia Giraffe: SHANNON's giraffe with acacias growing on it, from ForgeGUI (artifact 6e93bd49), one mesh, skinned to the Stations rig (decisions 0102, 0103).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 24 bones, clips baked from the giraffe set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_giraffe_acacia_forge_body": [
         0.0,
-        12.0,
+        12.001,
         -0.0
       ]
     },
     "joints": {
+      "creature_giraffe_acacia_forge_root": [
+        0.0,
+        -0.011,
+        0.013
+      ],
+      "creature_giraffe_acacia_forge_spine": [
+        0.0,
+        12.312,
+        -0.852
+      ],
+      "creature_giraffe_acacia_forge_chest": [
+        0.0,
+        12.582,
+        2.31
+      ],
+      "creature_giraffe_acacia_forge_neck1": [
+        0.0,
+        13.933,
+        4.337
+      ],
+      "creature_giraffe_acacia_forge_neck2": [
+        0.0,
+        16.095,
+        5.715
+      ],
+      "creature_giraffe_acacia_forge_neck3": [
+        0.0,
+        18.798,
+        6.499
+      ],
       "creature_giraffe_acacia_forge_head": [
         0.0,
-        13.634,
-        4.877
+        20.96,
+        7.715
       ],
       "creature_giraffe_acacia_forge_leg_fl": [
-        2.567,
-        9.311,
-        4.877
+        2.243,
+        11.501,
+        4.445
+      ],
+      "creature_giraffe_acacia_forge_lower_fl": [
+        2.486,
+        5.745,
+        3.743
+      ],
+      "creature_giraffe_acacia_forge_foot_fl": [
+        2.594,
+        1.367,
+        4.607
       ],
       "creature_giraffe_acacia_forge_leg_fr": [
-        -2.567,
-        9.311,
-        4.877
+        -2.243,
+        11.501,
+        4.445
       ],
-      "creature_giraffe_acacia_forge_leg_bl": [
-        2.567,
-        9.311,
-        -3.094
+      "creature_giraffe_acacia_forge_lower_fr": [
+        -2.486,
+        5.745,
+        3.743
       ],
-      "creature_giraffe_acacia_forge_leg_br": [
-        -2.567,
-        9.311,
-        -3.094
+      "creature_giraffe_acacia_forge_foot_fr": [
+        -2.594,
+        1.367,
+        4.607
       ],
       "creature_giraffe_acacia_forge_tail": [
         0.0,
-        12.013,
-        -6.202
+        11.933,
+        -7.148
+      ],
+      "creature_giraffe_acacia_forge_tail2": [
+        0.0,
+        9.393,
+        -10.148
+      ],
+      "creature_giraffe_acacia_forge_tail3": [
+        0.0,
+        8.474,
+        -10.445
+      ],
+      "creature_giraffe_acacia_forge_tail4": [
+        0.0,
+        6.285,
+        -9.932
+      ],
+      "creature_giraffe_acacia_forge_leg_bl": [
+        2.135,
+        11.501,
+        -3.203
+      ],
+      "creature_giraffe_acacia_forge_lower_bl": [
+        2.378,
+        5.745,
+        -2.5
+      ],
+      "creature_giraffe_acacia_forge_foot_bl": [
+        2.513,
+        1.367,
+        -3.176
+      ],
+      "creature_giraffe_acacia_forge_leg_br": [
+        -2.135,
+        11.501,
+        -3.203
+      ],
+      "creature_giraffe_acacia_forge_lower_br": [
+        -2.378,
+        5.745,
+        -2.5
+      ],
+      "creature_giraffe_acacia_forge_foot_br": [
+        -2.513,
+        1.367,
+        -3.176
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      11.203,
-      0.013
+      11.771,
+      -4.013
     ]
   },
   "creature_elephant_forge": {
@@ -8132,62 +8862,167 @@
     "png": "build/blender/stations/creature_elephant_forge.png",
     "preview": "build/blender/stations/previews/creature_elephant_forge_rest.png",
     "size_studs": [
-      20.42,
-      14.82,
+      19.54,
+      14.39,
       24.51
     ],
-    "tris": 4817,
+    "tris": 15182,
     "parts": {
-      "creature_elephant_forge_body": 4817
+      "creature_elephant_forge_body": 15182
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Elephant (the Titan): SHANNON's second regular elephant from ForgeGUI (artifact fc30d94a), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 28 bones, clips baked from the elephant set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_elephant_forge_body": [
         0.0,
-        7.411,
+        7.195,
         -0.0
       ]
     },
     "joints": {
+      "creature_elephant_forge_root": [
+        0.05,
+        0.001,
+        0.013
+      ],
+      "creature_elephant_forge_spine": [
+        0.05,
+        8.879,
+        -3.884
+      ],
+      "creature_elephant_forge_chest": [
+        0.05,
+        9.137,
+        -0.478
+      ],
+      "creature_elephant_forge_neck1": [
+        0.05,
+        9.395,
+        2.929
+      ],
       "creature_elephant_forge_head": [
-        -0.013,
-        9.993,
-        5.705
+        0.05,
+        9.395,
+        5.897
+      ],
+      "creature_elephant_forge_trunk1": [
+        0.05,
+        6.969,
+        6.8
+      ],
+      "creature_elephant_forge_trunk2": [
+        0.05,
+        5.42,
+        8.736
+      ],
+      "creature_elephant_forge_trunk3": [
+        0.05,
+        3.872,
+        8.994
+      ],
+      "creature_elephant_forge_trunk4": [
+        0.05,
+        2.84,
+        8.013
+      ],
+      "creature_elephant_forge_ear_l": [
+        2.76,
+        10.711,
+        3.677
+      ],
+      "creature_elephant_forge_ear_r": [
+        -2.659,
+        10.711,
+        3.677
       ],
       "creature_elephant_forge_leg_fl": [
-        2.558,
-        5.624,
-        3.134
+        2.425,
+        8.104,
+        1.664
+      ],
+      "creature_elephant_forge_lower_fl": [
+        2.683,
+        4.053,
+        1.174
+      ],
+      "creature_elephant_forge_foot_fl": [
+        2.709,
+        0.981,
+        1.819
       ],
       "creature_elephant_forge_leg_fr": [
-        -2.583,
-        5.624,
-        3.134
+        -2.324,
+        8.104,
+        1.664
       ],
-      "creature_elephant_forge_leg_bl": [
-        2.66,
-        5.624,
-        -5.347
+      "creature_elephant_forge_lower_fr": [
+        -2.582,
+        4.053,
+        1.174
       ],
-      "creature_elephant_forge_leg_br": [
-        -2.686,
-        5.624,
-        -5.347
+      "creature_elephant_forge_foot_fr": [
+        -2.608,
+        0.981,
+        1.819
       ],
       "creature_elephant_forge_tail": [
-        -0.013,
-        8.708,
-        -8.432
+        0.05,
+        9.369,
+        -8.194
+      ],
+      "creature_elephant_forge_tail2": [
+        0.05,
+        8.388,
+        -9.846
+      ],
+      "creature_elephant_forge_tail3": [
+        0.05,
+        6.788,
+        -11.291
+      ],
+      "creature_elephant_forge_tail4": [
+        0.05,
+        4.646,
+        -11.549
+      ],
+      "creature_elephant_forge_leg_bl": [
+        2.244,
+        8.104,
+        -6.517
+      ],
+      "creature_elephant_forge_lower_bl": [
+        2.476,
+        4.053,
+        -6.052
+      ],
+      "creature_elephant_forge_foot_bl": [
+        2.554,
+        0.981,
+        -6.439
+      ],
+      "creature_elephant_forge_leg_br": [
+        -2.143,
+        8.104,
+        -6.517
+      ],
+      "creature_elephant_forge_lower_br": [
+        -2.376,
+        4.053,
+        -6.052
+      ],
+      "creature_elephant_forge_foot_br": [
+        -2.453,
+        0.981,
+        -6.439
       ]
     },
     "skinned": true,
     "root": [
-      -0.013,
-      8.708,
-      -0.721
+      0.05,
+      8.363,
+      -7.291
     ]
   },
   "creature_elephant_frost_forge": {
@@ -8195,62 +9030,157 @@
     "png": "build/blender/stations/creature_elephant_frost_forge.png",
     "preview": "build/blender/stations/previews/creature_elephant_frost_forge_rest.png",
     "size_studs": [
-      18.81,
-      17.04,
-      29.97
+      9.76,
+      17.27,
+      26.2
     ],
-    "tris": 5316,
+    "tris": 14077,
     "parts": {
-      "creature_elephant_frost_forge_body": 5316
+      "creature_elephant_frost_forge_body": 14077
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Frost Mammoth: SHANNON's Frostfur Mammoth with Crystal Tusks from ForgeGUI (artifact 29d6a1a2), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 26 bones, clips baked from the elephant set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_elephant_frost_forge_body": [
         0.0,
-        8.519,
+        8.637,
         -0.0
       ]
     },
     "joints": {
+      "creature_elephant_frost_forge_root": [
+        0.0,
+        0.004,
+        -0.047
+      ],
+      "creature_elephant_frost_forge_spine": [
+        0.0,
+        10.725,
+        -5.16
+      ],
+      "creature_elephant_frost_forge_chest": [
+        0.0,
+        11.0,
+        -1.174
+      ],
+      "creature_elephant_frost_forge_neck1": [
+        0.0,
+        11.275,
+        2.812
+      ],
       "creature_elephant_frost_forge_head": [
-        0.008,
-        11.623,
-        6.238
+        0.0,
+        11.275,
+        6.083
+      ],
+      "creature_elephant_frost_forge_trunk1": [
+        0.0,
+        4.925,
+        8.859
+      ],
+      "creature_elephant_frost_forge_trunk2": [
+        0.0,
+        3.825,
+        9.107
+      ],
+      "creature_elephant_frost_forge_trunk3": [
+        0.0,
+        2.726,
+        9.079
+      ],
+      "creature_elephant_frost_forge_trunk4": [
+        0.0,
+        2.176,
+        8.474
       ],
       "creature_elephant_frost_forge_leg_fl": [
-        2.822,
-        4.744,
-        1.548
+        2.501,
+        9.9,
+        1.41
+      ],
+      "creature_elephant_frost_forge_lower_fl": [
+        2.776,
+        4.952,
+        0.805
+      ],
+      "creature_elephant_frost_forge_foot_fl": [
+        2.776,
+        1.186,
+        1.327
       ],
       "creature_elephant_frost_forge_leg_fr": [
-        -2.806,
-        4.744,
-        1.548
+        -2.501,
+        9.9,
+        1.41
       ],
-      "creature_elephant_frost_forge_leg_bl": [
-        2.822,
-        4.744,
-        -7.989
+      "creature_elephant_frost_forge_lower_fr": [
+        -2.776,
+        4.952,
+        0.805
       ],
-      "creature_elephant_frost_forge_leg_br": [
-        -2.806,
-        4.744,
-        -7.989
+      "creature_elephant_frost_forge_foot_fr": [
+        -2.776,
+        1.186,
+        1.327
       ],
       "creature_elephant_frost_forge_tail": [
-        0.008,
-        9.434,
-        -10.646
+        0.0,
+        6.602,
+        -10.713
+      ],
+      "creature_elephant_frost_forge_tail2": [
+        0.0,
+        8.004,
+        -11.125
+      ],
+      "creature_elephant_frost_forge_tail3": [
+        0.0,
+        9.186,
+        -11.097
+      ],
+      "creature_elephant_frost_forge_tail4": [
+        0.0,
+        12.347,
+        -11.317
+      ],
+      "creature_elephant_frost_forge_leg_bl": [
+        2.529,
+        9.9,
+        -8.321
+      ],
+      "creature_elephant_frost_forge_lower_bl": [
+        2.804,
+        4.952,
+        -7.744
+      ],
+      "creature_elephant_frost_forge_foot_bl": [
+        2.749,
+        1.186,
+        -8.294
+      ],
+      "creature_elephant_frost_forge_leg_br": [
+        -2.529,
+        9.9,
+        -8.321
+      ],
+      "creature_elephant_frost_forge_lower_br": [
+        -2.804,
+        4.952,
+        -7.744
+      ],
+      "creature_elephant_frost_forge_foot_br": [
+        -2.749,
+        1.186,
+        -8.294
       ]
     },
     "skinned": true,
     "root": [
-      0.008,
-      10.06,
-      -2.517
+      0.0,
+      10.175,
+      -9.146
     ]
   },
   "creature_elephant_war_forge": {
@@ -8258,62 +9188,167 @@
     "png": "build/blender/stations/creature_elephant_war_forge.png",
     "preview": "build/blender/stations/previews/creature_elephant_war_forge_rest.png",
     "size_studs": [
-      12.86,
-      13.96,
-      27.0
+      17.6,
+      15.39,
+      23.0
     ],
-    "tris": 5298,
+    "tris": 14903,
     "parts": {
-      "creature_elephant_war_forge_body": 5298
+      "creature_elephant_war_forge_body": 14903
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "War Elephant: SHANNON's armoured war mammoth with a trunk axe from ForgeGUI (artifact 90a97f25), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 28 bones, clips baked from the elephant set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_elephant_war_forge_body": [
         0.0,
-        6.981,
+        7.694,
         -0.0
       ]
     },
     "joints": {
+      "creature_elephant_war_forge_root": [
+        -0.035,
+        -0.0,
+        0.035
+      ],
+      "creature_elephant_war_forge_spine": [
+        -0.035,
+        9.675,
+        -3.749
+      ],
+      "creature_elephant_war_forge_chest": [
+        -0.035,
+        9.914,
+        -0.54
+      ],
+      "creature_elephant_war_forge_neck1": [
+        -0.035,
+        10.154,
+        2.645
+      ],
       "creature_elephant_war_forge_head": [
-        0.0,
-        9.115,
-        3.401
+        -0.035,
+        10.154,
+        5.471
+      ],
+      "creature_elephant_war_forge_trunk1": [
+        -0.035,
+        4.31,
+        7.77
+      ],
+      "creature_elephant_war_forge_trunk2": [
+        -0.035,
+        3.353,
+        8.177
+      ],
+      "creature_elephant_war_forge_trunk3": [
+        -0.035,
+        2.874,
+        7.291
+      ],
+      "creature_elephant_war_forge_trunk4": [
+        -0.035,
+        2.395,
+        7.171
+      ],
+      "creature_elephant_war_forge_ear_l": [
+        3.27,
+        10.058,
+        3.244
+      ],
+      "creature_elephant_war_forge_ear_r": [
+        -3.34,
+        10.058,
+        3.244
       ],
       "creature_elephant_war_forge_leg_fl": [
-        2.202,
-        4.316,
-        0.014
+        2.048,
+        8.956,
+        1.448
+      ],
+      "creature_elephant_war_forge_lower_fl": [
+        2.264,
+        4.478,
+        0.921
+      ],
+      "creature_elephant_war_forge_foot_fl": [
+        2.288,
+        1.078,
+        1.472
       ],
       "creature_elephant_war_forge_leg_fr": [
-        -2.202,
-        4.316,
-        0.014
+        -2.118,
+        8.956,
+        1.448
       ],
-      "creature_elephant_war_forge_leg_bl": [
-        2.315,
-        4.316,
-        -8.059
+      "creature_elephant_war_forge_lower_fr": [
+        -2.334,
+        4.478,
+        0.921
       ],
-      "creature_elephant_war_forge_leg_br": [
-        -2.315,
-        4.316,
-        -8.059
+      "creature_elephant_war_forge_foot_fr": [
+        -2.358,
+        1.078,
+        1.472
       ],
       "creature_elephant_war_forge_tail": [
-        0.0,
-        8.268,
-        -9.866
+        -0.035,
+        9.77,
+        -8.37
+      ],
+      "creature_elephant_war_forge_tail2": [
+        -0.035,
+        8.07,
+        -9.28
+      ],
+      "creature_elephant_war_forge_tail3": [
+        -0.035,
+        6.49,
+        -10.358
+      ],
+      "creature_elephant_war_forge_tail4": [
+        -0.035,
+        4.454,
+        -10.789
+      ],
+      "creature_elephant_war_forge_leg_bl": [
+        2.0,
+        8.956,
+        -6.215
+      ],
+      "creature_elephant_war_forge_lower_bl": [
+        2.216,
+        4.478,
+        -5.664
+      ],
+      "creature_elephant_war_forge_foot_bl": [
+        2.264,
+        1.078,
+        -6.239
+      ],
+      "creature_elephant_war_forge_leg_br": [
+        -2.071,
+        8.956,
+        -6.215
+      ],
+      "creature_elephant_war_forge_lower_br": [
+        -2.286,
+        4.478,
+        -5.664
+      ],
+      "creature_elephant_war_forge_foot_br": [
+        -2.334,
+        1.078,
+        -6.239
       ]
     },
     "skinned": true,
     "root": [
-      0.0,
-      8.268,
-      -3.373
+      -0.035,
+      9.196,
+      -6.934
     ]
   },
   "foe_knight_forge": {

@@ -65,7 +65,11 @@ describe("StationRewards planners", function()
 	it("gives the best egg unlocked and the one below it", function()
 		local p = fresh()
 		local best, below = StationRewards.bestEgg(p)
-		expect(best).toBe("wild") -- the Wild Egg is for sale from the start
+		expect(best).toBe("meadow") -- only the Meadow Egg is for sale from the start (decision 0134)
+		expect(below).toBe("meadow")
+		p.best = 5 -- beating wave 5 opens the Wild Egg
+		best, below = StationRewards.bestEgg(p)
+		expect(best).toBe("wild")
 		expect(below).toBe("meadow")
 		p.best = 10 -- beating wave 10 opens the Safari Egg (decision 0132)
 		best, below = StationRewards.bestEgg(p)

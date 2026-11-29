@@ -1,0 +1,49 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-204",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Cheetah, the Lightning Cheetah and the Thunder Cheetah on the pipeline's rig with baked clips (decision 0133), with the fault SHANNON saw put right (2026-11-29: 'the left front leg is weird on the cheetahs'; then 'ok push the cheetahs into the game'): their models were made mid-stride, so a mirrored skeleton lay outside their real legs, and the Thunder Cheetah's forward foreleg was skinned to its head.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-202",
+    "STATION-203"
+  ],
+  "files": [
+    "src/stations-client/Clips/creature_cheetah*.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationAssets.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/**",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-204.json",
+    "assets/stations/creature_cheetah_forge*",
+    "assets/stations/sources/creature_cheetah_forge.glb",
+    "assets/stations/creature_cheetah_lightning_forge*",
+    "assets/stations/sources/creature_cheetah_lightning_forge.glb",
+    "assets/stations/creature_cheetah_thunder_forge*",
+    "assets/stations/sources/creature_cheetah_thunder_forge.glb"
+  ],
+  "tests": [
+    "StationAssets.spec.luau",
+    "AnimalMoves.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The three cheetahs play the cheetah set: a stalking walk, and Wind blades, Tail bolt and Thunderhead for their spells",
+    "A pair of feet made more than 0.03 apart along the body has each leg measured and built by itself (autoland.py, quadrig.py), and every pose stands the pair level (rigpose.py)",
+    "A leg that reaches ahead of the head line is not weighted to the head (quadrig.py): the Thunder Cheetah's right foreleg stretches under 1 % of the surface in its idle, from 4.7 %",
+    "No clip any of the three plays stretches more than 7 % of its surface",
+    "Uploaded and seen in Studio with the build stamp"
+  ],
+  "verification": "Upload run 46241617946 (six assets: the three cheetahs and their rainbow coats). Blender, every clip the three play: the Cheetah stretches at most 3.2 % of its surface, the Lightning Cheetah 2.9 %, the Thunder Cheetah 4.1 % (its fall); the Thunder Cheetah's right foreleg quarter 0.7 % in its idle, from 4.7 %. Studio (build dev, rad-game7-herd/build/herd-test4.rbxl): 21, 19 and 20 bones, each resting 0.00 studs from the manifest's joints; every bone posed in the idle; the Thunder Cheetah's feet stay planted (0.01 studs) while its head moves 0.82; the right forefoot sweeps back at 5.32, 5.58 and 6.27 studs a second against bodies moving at 5.46, 5.72 and 6.40. Lune 845/845. Not checked: a wave fight, a phone, the Hurricane Cheetah (no game entry yet).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Same asset names, so species entries, spells, coats and drops are unchanged; the previous uploads are left for archiving by hand. The Thunder Cheetah is the asset of the species id fire_cheetah (StationRules.FORGE). The lions, jackals, elephants and tortoises stand square (their pairs of feet measured under 0.02 apart), so their rigs are unchanged by this. Rides in the PR of STATION-203 (one PR at a time behind #92)."
+}
