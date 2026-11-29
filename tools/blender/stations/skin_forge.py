@@ -1839,7 +1839,7 @@ def main():
     fit = min(1.0, 20.0 / max((hi - lo) * scale))
     if fit < 1:
         bpy.context.view_layer.objects.active = arm
-        arm.scale = body.scale = (fit, fit, fit)
+        arm.scale = (fit, fit, fit)  # (the body is its child: it shrinks with it)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         print(f"[stations] {name}: sent in at {fit:.3f} of its size")
     bpy.context.view_layer.objects.active = arm
