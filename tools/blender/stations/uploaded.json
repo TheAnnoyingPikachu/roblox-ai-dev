@@ -845,8 +845,8 @@
     "texture": null
   },
   "creature_flamingo_forge": {
-    "model": 104908576853430,
-    "decal": 117268092667503,
+    "model": 126116233320175,
+    "decal": 100024885001794,
     "texture": null
   },
   "creature_flamingo_forge_rainbow": {
@@ -855,8 +855,8 @@
     "texture": null
   },
   "creature_flamingo_peacock_forge": {
-    "model": 76868167666508,
-    "decal": 113878734093677,
+    "model": 118731251103249,
+    "decal": 135219472326771,
     "texture": null
   },
   "creature_flamingo_peacock_forge_rainbow": {
@@ -865,8 +865,8 @@
     "texture": null
   },
   "creature_flamingo_phoenix_forge": {
-    "model": 94903916292958,
-    "decal": 94388244003809,
+    "model": 85698867583762,
+    "decal": 118356964988697,
     "texture": null
   },
   "creature_flamingo_phoenix_forge_rainbow": {

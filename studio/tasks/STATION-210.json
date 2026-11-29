@@ -1,0 +1,46 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-210",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The Flamingo, the King Flamingo and the Phoenix Flamingo on the pipeline's bird rig with baked clips (decision 0133): the models the game has, kept as they are and only rigged anew (SHANNON, 2026-11-29, on the Workboard: 'Are the five flamingos good to go in?' 'Yes, with the clips marked').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0133-animal-stations-baked-clips.md",
+  "docs/assets/register.md"
+ ],
+ "dependencies": [
+  "STATION-207"
+ ],
+ "files": [
+  "src/stations-client/Clips/creature_flamingo*.luau",
+  "src/stations/Creatures.luau",
+  "src/shared/AnimalRig.luau",
+  "src/shared/StationAssets.luau",
+  "tools/blender/stations/manifest.json",
+  "tools/blender/stations/uploaded.json",
+  "tools/blender/stations/rigs/**",
+  "tools/blender/stations/moves/rig.py",
+  "studio/tasks/STATION-210.json",
+  "assets/stations/creature_flamingo_forge.fbx",
+  "assets/stations/creature_flamingo_peacock_forge.fbx",
+  "assets/stations/creature_flamingo_phoenix_forge.fbx"
+ ],
+ "tests": [
+  "StationAssets.spec.luau",
+  "AnimalMoves.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "The three stand on two legs that bend backwards, a three-bone neck and a stiff tail, and play the flamingo clip set (rigs/clipsets/flamingo.py): the clips SHANNON left marked on each card",
+  "A bird's body is one rigid piece (quadrig.py, bird); its folded wings are one skin with it and keep a trace on each wing bone; its tail bones lag at most 10 degrees (LIMIT)",
+  "The server marks a pipeline flamingo Biped: its legs are its hind pair now, and its wing joints are not far enough above its hips for the height rule",
+  "Each is the size it was: 6.28, 6.96 and 9.94 studs deep",
+  "Uploaded and seen in Studio"
+ ],
+ "verification": "Upload run 46273543800 (the three flamingo models; their rainbow coats are the files they were). Blender: the picked clips stretch at most 8.0 % of the Flamingo (its Fold fall), 3.3 % of the King and 7.6 % of the Phoenix (its Fold fall); the rest are under 4 %. Studio (build dev, rad-game7-herd/build/herd-test9.rbxl): 20 bones each, resting 0.00 studs from the manifest's joints; the server marks all three Biped; all 20 bones posed in the idle; attack, magic, die, win and walk looped and one attack frame looked at. Lune 845/845. Not checked: a wave fight, a phone, every clip frame by frame in Studio.",
+ "output_artifacts": [],
+ "risk_level": "medium",
+ "status": "in_review",
+ "notes": "Same asset names and textures, so species entries, spells, coats and drops are unchanged; the previous model uploads are left for archiving by hand. New in rigs/: autoland_bird.py (a bird's landmarks), clipsets/flamingo.py; quadrig.py gains bird, knee_back and beak; clips.py and export_game.py pass a clip set's LIMIT to the bake. The wings stay folded: no clip opens them. The Thunderbird and Frost Phoenix Flamingos are rigged on the same rig and go in with the new animals."
+}
