@@ -25,6 +25,10 @@ drawn fronts only as Roblox draws it: look at a new model's legs there before an
 `"drop": [1]` sets any of them down on the ground (a meerkat on its haunches). A topple's `root` pivot is measured
 from the root bone: `[roll, pivot x, pivot height above the floor, up, yaw]`.
 
+Roblox shrinks a mesh more than 2048 units long on import (20.48 studs) but leaves its bones where the file put
+them. `export_game.py` therefore sends a bigger model in at 20 studs; the game scales every model to its manifest
+size, skin and bones together.
+
 The model must face -Y (its head at -Y), stand in a neutral stance with its legs straight, and be one textured mesh.
 
 | Step | Script | What it does |

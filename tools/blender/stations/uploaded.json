@@ -925,33 +925,33 @@
     "texture": null
   },
   "creature_elephant_forge": {
-    "model": 87402121684876,
-    "decal": 108497771884548,
+    "model": 107078406441645,
+    "decal": 84551569668453,
     "texture": null
   },
   "creature_elephant_forge_rainbow": {
     "model": null,
-    "decal": 98300112323704,
+    "decal": 125788558667434,
     "texture": null
   },
   "creature_elephant_frost_forge": {
-    "model": 100366902639462,
-    "decal": 110560244410195,
+    "model": 106464887414046,
+    "decal": 102691433778071,
     "texture": null
   },
   "creature_elephant_frost_forge_rainbow": {
     "model": null,
-    "decal": 86468408091563,
+    "decal": 138656865937719,
     "texture": null
   },
   "creature_elephant_war_forge": {
-    "model": 89284072583740,
-    "decal": 77899348137072,
+    "model": 95041365043239,
+    "decal": 135265518578467,
     "texture": null
   },
   "creature_elephant_war_forge_rainbow": {
     "model": null,
-    "decal": 100679157886676,
+    "decal": 116632636109788,
     "texture": null
   },
   "foe_knight_forge": {
