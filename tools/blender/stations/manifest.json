@@ -6180,62 +6180,137 @@
     "png": "build/blender/stations/creature_lion_forge.png",
     "preview": "build/blender/stations/previews/creature_lion_forge_rest.png",
     "size_studs": [
-      5.01,
-      7.63,
+      4.98,
+      8.02,
       13.0
     ],
-    "tris": 5222,
+    "tris": 15069,
     "parts": {
-      "creature_lion_forge_body": 5222
+      "creature_lion_forge_body": 15069
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Lion: SHANNON's lion (now do it again following this reference) from ForgeGUI (artifact c46416c2), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_lion_forge_body": [
         0.0,
-        3.816,
+        4.009,
         -0.0
       ]
     },
     "joints": {
+      "creature_lion_forge_root": [
+        0.0,
+        -0.004,
+        0.003
+      ],
+      "creature_lion_forge_spine": [
+        0.0,
+        3.854,
+        0.356
+      ],
+      "creature_lion_forge_chest": [
+        0.0,
+        3.99,
+        2.462
+      ],
+      "creature_lion_forge_neck1": [
+        0.0,
+        4.125,
+        4.554
+      ],
       "creature_lion_forge_head": [
-        -0.003,
-        5.19,
-        4.095
+        0.0,
+        4.886,
+        5.179
       ],
       "creature_lion_forge_leg_fl": [
-        1.357,
-        3.285,
-        3.686
+        1.005,
+        3.446,
+        4.296
+      ],
+      "creature_lion_forge_lower_fl": [
+        1.114,
+        1.721,
+        4.092
+      ],
+      "creature_lion_forge_foot_fl": [
+        1.114,
+        0.417,
+        4.337
       ],
       "creature_lion_forge_leg_fr": [
-        -1.364,
-        3.285,
-        3.686
+        -1.005,
+        3.446,
+        4.296
       ],
-      "creature_lion_forge_leg_bl": [
-        1.357,
-        3.421,
-        -1.755
+      "creature_lion_forge_lower_fr": [
+        -1.114,
+        1.721,
+        4.092
       ],
-      "creature_lion_forge_leg_br": [
-        -1.364,
-        3.421,
-        -1.755
+      "creature_lion_forge_foot_fr": [
+        -1.114,
+        0.417,
+        4.337
       ],
       "creature_lion_forge_tail": [
-        -0.003,
-        4.102,
-        -3.388
+        0.0,
+        3.528,
+        -3.067
+      ],
+      "creature_lion_forge_tail2": [
+        0.0,
+        1.938,
+        -3.895
+      ],
+      "creature_lion_forge_tail3": [
+        0.0,
+        1.83,
+        -4.425
+      ],
+      "creature_lion_forge_tail4": [
+        0.0,
+        1.626,
+        -5.226
+      ],
+      "creature_lion_forge_leg_bl": [
+        1.236,
+        3.446,
+        -1.328
+      ],
+      "creature_lion_forge_lower_bl": [
+        1.372,
+        1.721,
+        -1.124
+      ],
+      "creature_lion_forge_foot_bl": [
+        1.413,
+        0.417,
+        -1.341
+      ],
+      "creature_lion_forge_leg_br": [
+        -1.236,
+        3.446,
+        -1.328
+      ],
+      "creature_lion_forge_lower_br": [
+        -1.372,
+        1.721,
+        -1.124
+      ],
+      "creature_lion_forge_foot_br": [
+        -1.413,
+        0.417,
+        -1.341
       ]
     },
     "skinned": true,
     "root": [
-      -0.003,
-      4.51,
-      1.102
+      0.0,
+      3.582,
+      -1.735
     ]
   },
   "creature_jackal_forge": {
@@ -7592,62 +7667,137 @@
     "png": "build/blender/stations/creature_lion_shadow_forge.png",
     "preview": "build/blender/stations/previews/creature_lion_shadow_forge_rest.png",
     "size_studs": [
-      6.12,
-      8.62,
+      6.04,
+      8.57,
       15.03
     ],
-    "tris": 15063,
+    "tris": 14508,
     "parts": {
-      "creature_lion_shadow_forge_body": 15063
+      "creature_lion_shadow_forge_body": 14508
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Shadow Lion: SHANNON's Shadowfang Purple Lion from ForgeGUI (artifact 68e2e5b5), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_lion_shadow_forge_body": [
         0.0,
-        4.312,
+        4.285,
         -0.0
       ]
     },
     "joints": {
+      "creature_lion_shadow_forge_root": [
+        0.0,
+        0.003,
+        0.008
+      ],
+      "creature_lion_shadow_forge_spine": [
+        0.0,
+        3.817,
+        1.116
+      ],
+      "creature_lion_shadow_forge_chest": [
+        0.0,
+        3.975,
+        3.489
+      ],
+      "creature_lion_shadow_forge_neck1": [
+        0.0,
+        4.134,
+        5.863
+      ],
       "creature_lion_shadow_forge_head": [
         0.0,
-        5.862,
-        4.758
+        4.893,
+        6.386
       ],
       "creature_lion_shadow_forge_leg_fl": [
-        1.577,
-        3.654,
-        4.285
+        1.187,
+        3.342,
+        5.642
+      ],
+      "creature_lion_shadow_forge_lower_fl": [
+        1.314,
+        1.665,
+        5.436
+      ],
+      "creature_lion_shadow_forge_foot_fl": [
+        1.282,
+        0.399,
+        5.705
       ],
       "creature_lion_shadow_forge_leg_fr": [
-        -1.577,
-        3.654,
-        4.285
+        -1.187,
+        3.342,
+        5.642
       ],
-      "creature_lion_shadow_forge_leg_bl": [
-        1.577,
-        3.812,
-        -2.023
+      "creature_lion_shadow_forge_lower_fr": [
+        -1.314,
+        1.665,
+        5.436
       ],
-      "creature_lion_shadow_forge_leg_br": [
-        -1.577,
-        3.812,
-        -2.023
+      "creature_lion_shadow_forge_foot_fr": [
+        -1.282,
+        0.399,
+        5.705
       ],
       "creature_lion_shadow_forge_tail": [
-        -0.788,
-        4.6,
-        -3.915
+        0.0,
+        4.07,
+        -2.208
+      ],
+      "creature_lion_shadow_forge_tail2": [
+        0.0,
+        3.675,
+        -3.49
+      ],
+      "creature_lion_shadow_forge_tail3": [
+        0.0,
+        1.981,
+        -4.661
+      ],
+      "creature_lion_shadow_forge_tail4": [
+        0.0,
+        2.456,
+        -6.244
+      ],
+      "creature_lion_shadow_forge_leg_bl": [
+        1.25,
+        3.342,
+        -0.784
+      ],
+      "creature_lion_shadow_forge_lower_bl": [
+        1.393,
+        1.665,
+        -0.578
+      ],
+      "creature_lion_shadow_forge_foot_bl": [
+        1.377,
+        0.399,
+        -0.879
+      ],
+      "creature_lion_shadow_forge_leg_br": [
+        -1.25,
+        3.342,
+        -0.784
+      ],
+      "creature_lion_shadow_forge_lower_br": [
+        -1.393,
+        1.665,
+        -0.578
+      ],
+      "creature_lion_shadow_forge_foot_br": [
+        -1.377,
+        0.399,
+        -0.879
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      5.073,
-      1.288
+      3.501,
+      -1.258
     ]
   },
   "creature_lion_sun_forge": {
@@ -7655,62 +7805,137 @@
     "png": "build/blender/stations/creature_lion_sun_forge.png",
     "preview": "build/blender/stations/previews/creature_lion_sun_forge_rest.png",
     "size_studs": [
-      6.61,
-      9.49,
+      5.51,
+      9.66,
       16.05
     ],
-    "tris": 3156,
+    "tris": 14943,
     "parts": {
-      "creature_lion_sun_forge_body": 3156
+      "creature_lion_sun_forge_body": 14943
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Sun Lion: SHANNON's Fierce Low-Poly Sunmane Lion from ForgeGUI (artifact efa580ee), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_lion_sun_forge_body": [
         0.0,
-        4.747,
+        4.83,
         -0.0
       ]
     },
     "joints": {
+      "creature_lion_sun_forge_root": [
+        0.0,
+        -0.003,
+        0.065
+      ],
+      "creature_lion_sun_forge_spine": [
+        0.0,
+        4.818,
+        1.229
+      ],
+      "creature_lion_sun_forge_chest": [
+        0.0,
+        4.985,
+        3.573
+      ],
+      "creature_lion_sun_forge_neck1": [
+        0.0,
+        5.151,
+        5.917
+      ],
       "creature_lion_sun_forge_head": [
         0.0,
-        6.444,
-        5.046
+        5.699,
+        6.599
       ],
       "creature_lion_sun_forge_leg_fl": [
-        1.68,
-        4.091,
-        4.541
+        1.097,
+        4.319,
+        5.635
+      ],
+      "creature_lion_sun_forge_lower_fl": [
+        1.214,
+        2.158,
+        5.369
+      ],
+      "creature_lion_sun_forge_foot_fl": [
+        1.23,
+        0.512,
+        5.635
       ],
       "creature_lion_sun_forge_leg_fr": [
-        -1.68,
-        4.091,
-        4.541
+        -1.097,
+        4.319,
+        5.635
       ],
-      "creature_lion_sun_forge_leg_bl": [
-        1.68,
-        4.259,
-        -2.181
+      "creature_lion_sun_forge_lower_fr": [
+        -1.214,
+        2.158,
+        5.369
       ],
-      "creature_lion_sun_forge_leg_br": [
-        -1.68,
-        4.259,
-        -2.181
+      "creature_lion_sun_forge_foot_fr": [
+        -1.23,
+        0.512,
+        5.635
       ],
       "creature_lion_sun_forge_tail": [
         0.0,
-        5.099,
-        -4.197
+        4.901,
+        -1.747
+      ],
+      "creature_lion_sun_forge_tail2": [
+        0.0,
+        3.771,
+        -3.709
+      ],
+      "creature_lion_sun_forge_tail3": [
+        0.0,
+        4.103,
+        -5.305
+      ],
+      "creature_lion_sun_forge_tail4": [
+        0.0,
+        4.569,
+        -6.27
+      ],
+      "creature_lion_sun_forge_leg_bl": [
+        1.397,
+        4.319,
+        -0.617
+      ],
+      "creature_lion_sun_forge_lower_bl": [
+        1.546,
+        2.158,
+        -0.351
+      ],
+      "creature_lion_sun_forge_foot_bl": [
+        1.629,
+        0.512,
+        -0.567
+      ],
+      "creature_lion_sun_forge_leg_br": [
+        -1.397,
+        4.319,
+        -0.617
+      ],
+      "creature_lion_sun_forge_lower_br": [
+        -1.546,
+        2.158,
+        -0.351
+      ],
+      "creature_lion_sun_forge_foot_br": [
+        -1.629,
+        0.512,
+        -0.567
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      5.604,
-      1.348
+      4.486,
+      -1.116
     ]
   },
   "creature_giraffe_forge": {
