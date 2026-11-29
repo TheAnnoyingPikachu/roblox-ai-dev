@@ -539,7 +539,8 @@ StationConfig.FOES = {
 
 -- Eggs (decisions 0056, 0110). A hatch first rolls the egg's rare drops: each variant it lists is a drop of
 -- its own, `ppm` hatches in a million (shown as "1 in N", so every ppm divides a million). If none
--- hits, it rolls a basic animal by `odds`. Twelve eggs, one opening every 10 to 50 waves, each holding two
+-- hits, it rolls a basic animal by `odds`. Twelve eggs, the Meadow Egg open from the start, the Wild Egg from wave 5
+-- (decision 0134) and then one opening every 10 to 50 waves, each holding two
 -- or three animals and its own variants and signature coat, so collecting means working up through them.
 -- The first seven drop animals and, rarely, variants; the last five (`only`) drop nothing but variants,
 -- rarer and stronger egg by egg up to the Crown Egg for clearing the last wave. Every hatch from the
@@ -572,6 +573,7 @@ StationConfig.EGGS = {
 		price = 1500,
 		xp = 40,
 		hatch = 600,
+		wave = 5, -- decision 0134: was open from the start
 		odds = { { id = "jackal", bp = 3000 }, { id = "tortoise", bp = 3500 }, { id = "cheetah", bp = 3500 } },
 		rare = { r("tortoise", "gemshell_tortoise", 4000), r("cheetah", "fire_cheetah", 4000) },
 		coat = "storm",

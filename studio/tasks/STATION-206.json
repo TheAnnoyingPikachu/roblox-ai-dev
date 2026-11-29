@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-206",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Wild Egg opens at wave 5 instead of from the start (SHANNON, 2026-11-29: 'can we lock the wild egg behind wave 5 please'; decision 0134).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0132-animal-stations-eggs-by-wave.md"
+  ],
+  "dependencies": [
+    "STATION-195"
+  ],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationRules.spec.luau",
+    "tests/StationRewards.spec.luau",
+    "docs/decisions/0134-animal-stations-wild-egg-wave-5.md",
+    "studio/tasks/STATION-206.json"
+  ],
+  "tests": [
+    "StationProgress.spec.luau",
+    "StationRules.spec.luau",
+    "StationRewards.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A player whose best wave is under 5 cannot buy the Wild Egg (code 'locked'); at 5 they can",
+    "The best egg unlocked is the Meadow Egg until wave 5",
+    "The Meadow Egg stays open from the start and every later egg stays on its boss wave"
+  ],
+  "verification": "Lune 845/845 (StationProgress, StationRules and StationRewards specs updated for the new unlock). Not checked: the egg vendor's lock chip in Studio (it reads the egg's wave as it does for the Safari Egg).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The goal 'Train a stat up a level' still pays a Wild Egg before wave 5 (decision 0134 says why; SHANNON was told). Rides in the PR of STATION-203 to 205 (one PR at a time behind #92)."
+}

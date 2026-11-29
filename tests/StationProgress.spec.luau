@@ -192,6 +192,7 @@ describe("StationProgress admin tools (SHANNON, 2026-11-27)", function()
 	it("finishes every hatching egg at once, and leaves stored ones alone", function()
 		local p = fresh()
 		p.coins = 1e6
+		p.best = 5 -- (the Wild Egg opens at wave 5: decision 0134)
 		p = StationProgress.buy(p, "wild", { s = "jackal", stats = {} :: any })
 		p = StationProgress.buy(p, "wild", { s = "jackal", stats = {} :: any })
 		p = StationProgress.start(p, 1, 100)
@@ -337,6 +338,9 @@ describe("StationProgress.buy", function()
 		expect(ok).toBe(false)
 		expect(code).toBe("egg")
 		_, ok, code = StationProgress.buy(p, "wild", hatched("rhino"))
+		expect(code).toBe("locked") -- (the Wild Egg opens at wave 5: decision 0134)
+		p.best = 5
+		_, ok, code = StationProgress.buy(p, "wild", hatched("rhino"))
 		expect(code).toBe("coins")
 		p.coins = 1e9
 		for _ = 1, 3 + 8 do -- a new ranch: three nests and room for eight in the storage
@@ -348,12 +352,15 @@ describe("StationProgress.buy", function()
 	end)
 
 	it(
-		"opens the Meadow and Wild Eggs from the start and unlocks the others with the waves: Safari at 10, Golden at 20",
+		"opens the Meadow Egg from the start and unlocks the others with the waves: Wild at 5, Safari at 10, Golden at 20",
 		function()
 			local p = fresh()
 			p.coins = 1e9
 			p.xp = StationProgress.xpFor(100) -- the player level no longer opens an egg: the waves do (decision 0132)
 			expect((StationProgress.canBuy(p, "meadow"))).toBe(true)
+			p.best = 4
+			expect((StationProgress.canBuy(p, "wild"))).toBe(false) -- decision 0134
+			p.best = 5
 			expect((StationProgress.canBuy(p, "wild"))).toBe(true)
 			p.best = 9
 			local _, ok, code = StationProgress.buy(p, "safari", hatched("lion"))
@@ -520,6 +527,7 @@ describe("StationProgress.buy", function()
 	it("keeps eggs through sanitize, drops broken ones, and hides their animals from the client", function()
 		local p = fresh()
 		p.coins = 1e9
+		p.best = 5
 		p = StationProgress.buy(p, "wild", hatched("cheetah"))
 		p = StationProgress.buy(p, "wild", hatched("rhino"))
 		p = StationProgress.start(p, 1, 50)
@@ -890,6 +898,7 @@ describe("StationProgress ranch upgrades", function()
 	it("hatches faster with the Brooder, rounded up to whole seconds", function()
 		local egg = StationConfig.egg("wild") :: StationConfig.Egg
 		local p = rich()
+		p.best = 5 -- (the Wild Egg opens at wave 5: decision 0134)
 		expect(StationProgress.hatchSeconds(p, egg)).toBe(egg.hatch)
 		p = StationProgress.buy(p, "wild", hatched("rhino"))
 		p = StationProgress.start(p, 1, 100)
