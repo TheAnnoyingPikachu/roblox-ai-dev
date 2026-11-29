@@ -815,33 +815,33 @@
     "texture": null
   },
   "creature_cheetah_forge": {
-    "model": 132571140667563,
-    "decal": 123569482068030,
+    "model": 72277952355150,
+    "decal": 80239905411430,
     "texture": null
   },
   "creature_cheetah_forge_rainbow": {
     "model": null,
-    "decal": 99487473586045,
+    "decal": 111077284531297,
     "texture": null
   },
   "creature_cheetah_lightning_forge": {
-    "model": 97594647505838,
-    "decal": 77278114933952,
+    "model": 117031150558013,
+    "decal": 102658956224889,
     "texture": null
   },
   "creature_cheetah_lightning_forge_rainbow": {
     "model": null,
-    "decal": 81989794480433,
+    "decal": 111631984612006,
     "texture": null
   },
   "creature_cheetah_thunder_forge": {
-    "model": 110847385776007,
-    "decal": 98697383006370,
+    "model": 116196805660799,
+    "decal": 132511917673487,
     "texture": null
   },
   "creature_cheetah_thunder_forge_rainbow": {
     "model": null,
-    "decal": 120244038843843,
+    "decal": 94633690503455,
     "texture": null
   },
   "creature_flamingo_forge": {

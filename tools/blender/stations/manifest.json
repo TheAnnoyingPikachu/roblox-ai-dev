@@ -7289,132 +7289,62 @@
     "png": "build/blender/stations/creature_cheetah_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_forge_rest.png",
     "size_studs": [
-      3.2,
-      5.99,
+      3.76,
+      4.52,
       10.85
     ],
-    "tris": 15249,
+    "tris": 5102,
     "parts": {
-      "creature_cheetah_forge_body": 15249
+      "creature_cheetah_forge_body": 5102
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/rigs/export_game.py",
-    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 21 bones, clips baked from the cheetah set into src/stations-client/Clips.",
+    "script": "tools/blender/stations/skin_forge.py",
+    "notes": "Cheetah: SHANNON's Angular Roblox-Style Cheetah from ForgeGUI (artifact 1a08317f), one mesh, skinned to the Stations rig (decision 0102).",
     "glow": {},
     "centres": {
       "creature_cheetah_forge_body": [
         0.0,
-        2.995,
+        2.259,
         -0.0
       ]
     },
     "joints": {
-      "creature_cheetah_forge_root": [
-        0.02,
-        -0.0,
-        -0.02
-      ],
-      "creature_cheetah_forge_spine": [
-        0.02,
-        2.992,
-        0.003
-      ],
-      "creature_cheetah_forge_chest": [
-        0.02,
-        3.107,
-        1.631
-      ],
-      "creature_cheetah_forge_neck1": [
-        0.02,
-        3.221,
-        3.248
-      ],
       "creature_cheetah_forge_head": [
-        0.02,
-        4.127,
-        3.936
+        -0.218,
+        3.397,
+        3.632
       ],
       "creature_cheetah_forge_leg_fl": [
-        0.65,
-        2.648,
-        2.95
-      ],
-      "creature_cheetah_forge_lower_fl": [
-        0.719,
-        1.33,
-        2.79
-      ],
-      "creature_cheetah_forge_foot_fl": [
-        0.708,
-        0.321,
-        2.962
+        1.311,
+        1.585,
+        3.293
       ],
       "creature_cheetah_forge_leg_fr": [
-        -0.611,
-        2.648,
-        2.95
-      ],
-      "creature_cheetah_forge_lower_fr": [
-        -0.68,
-        1.33,
-        2.79
-      ],
-      "creature_cheetah_forge_foot_fr": [
-        -0.668,
-        0.321,
-        2.962
-      ],
-      "creature_cheetah_forge_tail": [
-        0.02,
-        1.857,
-        -2.875
-      ],
-      "creature_cheetah_forge_tail2": [
-        0.02,
-        1.57,
-        -3.815
-      ],
-      "creature_cheetah_forge_tail3": [
-        0.02,
-        1.421,
-        -4.686
+        -1.294,
+        1.585,
+        3.293
       ],
       "creature_cheetah_forge_leg_bl": [
-        0.88,
-        2.648,
-        -1.269
-      ],
-      "creature_cheetah_forge_lower_bl": [
-        0.971,
-        1.33,
-        -1.109
-      ],
-      "creature_cheetah_forge_foot_bl": [
-        1.017,
-        0.321,
-        -1.304
+        1.141,
+        1.585,
+        -0.898
       ],
       "creature_cheetah_forge_leg_br": [
-        -0.84,
-        2.648,
-        -1.269
+        -1.294,
+        1.585,
+        -1.238
       ],
-      "creature_cheetah_forge_lower_br": [
-        -0.932,
-        1.33,
-        -1.109
-      ],
-      "creature_cheetah_forge_foot_br": [
-        -0.978,
-        0.321,
-        -1.304
+      "creature_cheetah_forge_tail": [
+        -0.218,
+        2.265,
+        -2.144
       ]
     },
     "skinned": true,
     "root": [
-      0.02,
-      2.763,
-      -1.613
+      0.008,
+      2.604,
+      0.575
     ]
   },
   "creature_cheetah_lightning_forge": {
@@ -7422,122 +7352,62 @@
     "png": "build/blender/stations/creature_cheetah_lightning_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_lightning_forge_rest.png",
     "size_studs": [
-      5.15,
-      7.13,
+      4.06,
+      8.3,
       13.86
     ],
-    "tris": 15084,
+    "tris": 1991,
     "parts": {
-      "creature_cheetah_lightning_forge_body": 15084
+      "creature_cheetah_lightning_forge_body": 1991
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/rigs/export_game.py",
-    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 19 bones, clips baked from the cheetah set into src/stations-client/Clips.",
+    "script": "tools/blender/stations/skin_forge.py",
+    "notes": "Lightning Cheetah: the big cheetah of SHANNON's ForgeGUI concept sheet (artifact d4747ca8), cut out and turned straight, skinned to the Stations rig (decision 0102).",
     "glow": {},
     "centres": {
       "creature_cheetah_lightning_forge_body": [
         0.0,
-        3.566,
+        4.149,
         -0.0
       ]
     },
     "joints": {
-      "creature_cheetah_lightning_forge_root": [
-        0.009,
-        -0.003,
-        0.094
-      ],
-      "creature_cheetah_lightning_forge_spine": [
-        0.009,
-        3.483,
-        0.412
-      ],
-      "creature_cheetah_lightning_forge_chest": [
-        0.009,
-        3.627,
-        2.567
-      ],
-      "creature_cheetah_lightning_forge_neck1": [
-        0.009,
-        3.772,
-        4.721
-      ],
       "creature_cheetah_lightning_forge_head": [
-        0.009,
-        4.567,
-        5.416
+        -0.099,
+        5.957,
+        5.661
       ],
       "creature_cheetah_lightning_forge_leg_fl": [
-        1.368,
-        3.049,
-        4.418
-      ],
-      "creature_cheetah_lightning_forge_lower_fl": [
-        1.527,
-        1.53,
-        4.23
-      ],
-      "creature_cheetah_lightning_forge_foot_fl": [
-        1.541,
-        0.359,
-        4.548
+        0.87,
+        3.253,
+        5.436
       ],
       "creature_cheetah_lightning_forge_leg_fr": [
-        -1.351,
-        3.049,
-        4.418
-      ],
-      "creature_cheetah_lightning_forge_lower_fr": [
-        -1.51,
-        1.53,
-        4.23
-      ],
-      "creature_cheetah_lightning_forge_foot_fr": [
-        -1.524,
-        0.359,
-        4.548
-      ],
-      "creature_cheetah_lightning_forge_tail": [
-        0.009,
-        3.049,
-        -6.067
+        -1.271,
+        3.253,
+        4.76
       ],
       "creature_cheetah_lightning_forge_leg_bl": [
-        1.599,
-        3.049,
-        -1.309
-      ],
-      "creature_cheetah_lightning_forge_lower_bl": [
-        1.773,
-        1.53,
-        -1.135
-      ],
-      "creature_cheetah_lightning_forge_foot_bl": [
-        1.845,
-        0.359,
-        -1.193
+        1.343,
+        3.253,
+        0.703
       ],
       "creature_cheetah_lightning_forge_leg_br": [
-        -1.582,
-        3.049,
-        -1.309
+        -1.001,
+        3.253,
+        -1.325
       ],
-      "creature_cheetah_lightning_forge_lower_br": [
-        -1.756,
-        1.53,
-        -1.135
-      ],
-      "creature_cheetah_lightning_forge_foot_br": [
-        -1.828,
-        0.359,
-        -1.193
+      "creature_cheetah_lightning_forge_tail": [
+        0.126,
+        4.154,
+        -2.452
       ]
     },
     "skinned": true,
     "root": [
-      0.009,
-      3.193,
-      -1.743
+      0.013,
+      4.83,
+      2.055
     ]
   },
   "creature_cheetah_thunder_forge": {
@@ -7545,127 +7415,62 @@
     "png": "build/blender/stations/creature_cheetah_thunder_forge.png",
     "preview": "build/blender/stations/previews/creature_cheetah_thunder_forge_rest.png",
     "size_studs": [
-      6.26,
-      8.43,
+      5.66,
+      8.81,
       13.5
     ],
-    "tris": 15058,
+    "tris": 14869,
     "parts": {
-      "creature_cheetah_thunder_forge_body": 15058
+      "creature_cheetah_thunder_forge_body": 14869
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/rigs/export_game.py",
-    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the cheetah set into src/stations-client/Clips.",
+    "script": "tools/blender/stations/skin_forge.py",
+    "notes": "Thunder Cheetah (the Fire Cheetah's place): SHANNON's storm-cloud cheetah from ForgeGUI (artifact 91e6733c), one mesh, skinned to the Stations rig (decision 0102).",
     "glow": {},
     "centres": {
       "creature_cheetah_thunder_forge_body": [
         0.0,
-        4.213,
+        4.404,
         -0.0
       ]
     },
     "joints": {
-      "creature_cheetah_thunder_forge_root": [
-        0.034,
-        0.004,
-        0.19
-      ],
-      "creature_cheetah_thunder_forge_spine": [
-        0.034,
-        4.23,
-        -0.273
-      ],
-      "creature_cheetah_thunder_forge_chest": [
-        0.034,
-        4.366,
-        1.976
-      ],
-      "creature_cheetah_thunder_forge_neck1": [
-        0.034,
-        4.503,
-        4.239
-      ],
       "creature_cheetah_thunder_forge_head": [
-        0.034,
-        4.734,
-        5.043
+        -0.457,
+        6.084,
+        4.64
       ],
       "creature_cheetah_thunder_forge_leg_fl": [
-        1.247,
-        3.821,
-        3.898
-      ],
-      "creature_cheetah_thunder_forge_lower_fl": [
-        1.383,
-        1.913,
-        3.68
-      ],
-      "creature_cheetah_thunder_forge_foot_fl": [
-        1.397,
-        0.454,
-        4.089
+        1.798,
+        2.984,
+        4.076
       ],
       "creature_cheetah_thunder_forge_leg_fr": [
-        -1.18,
-        3.821,
-        3.898
-      ],
-      "creature_cheetah_thunder_forge_lower_fr": [
-        -1.316,
-        1.913,
-        3.68
-      ],
-      "creature_cheetah_thunder_forge_foot_fr": [
-        -1.33,
-        0.454,
-        4.089
-      ],
-      "creature_cheetah_thunder_forge_tail": [
-        0.034,
-        3.821,
-        -5.931
-      ],
-      "creature_cheetah_thunder_forge_tail2": [
-        0.034,
-        3.685,
-        -6.339
+        -1.866,
+        2.984,
+        4.076
       ],
       "creature_cheetah_thunder_forge_leg_bl": [
-        1.683,
-        3.821,
-        -2.127
-      ],
-      "creature_cheetah_thunder_forge_lower_bl": [
-        1.86,
-        1.913,
-        -1.896
-      ],
-      "creature_cheetah_thunder_forge_foot_bl": [
-        1.888,
-        0.454,
-        -2.1
+        1.798,
+        2.984,
+        -2.124
       ],
       "creature_cheetah_thunder_forge_leg_br": [
-        -1.616,
-        3.821,
-        -2.127
+        -1.866,
+        2.984,
+        -2.124
       ],
-      "creature_cheetah_thunder_forge_lower_br": [
-        -1.793,
-        1.913,
-        -1.896
-      ],
-      "creature_cheetah_thunder_forge_foot_br": [
-        -1.82,
-        0.454,
-        -2.1
+      "creature_cheetah_thunder_forge_tail": [
+        -0.457,
+        5.521,
+        -3.674
       ]
     },
     "skinned": true,
     "root": [
-      0.034,
-      3.957,
-      -2.536
+      -0.034,
+      5.098,
+      0.694
     ]
   },
   "creature_flamingo_forge": {
