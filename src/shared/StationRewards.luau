@@ -134,7 +134,7 @@ end
 function StationRewards.bestEgg(p: Profile): (string, string)
 	local best, below = StationConfig.EGGS[1].id, StationConfig.EGGS[1].id
 	for _, e in StationConfig.EGGS do
-		if e.wave == nil or p.best >= e.wave then
+		if not e.gamble and (e.wave == nil or p.best >= e.wave) then -- (the Golden Egg is a gamble, not a rung)
 			below, best = best, e.id
 		end
 	end

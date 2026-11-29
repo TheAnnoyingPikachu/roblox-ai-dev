@@ -1,0 +1,44 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-212",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "Every egg's animals, rates, wave and price as SHANNON picked them on the Workboard (decision 0137; SHANNON, 2026-11-29: 'Go: my picks are final').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0110-animal-stations-eggs-rarities-coats.md",
+  "docs/decisions/0136-animal-stations-new-animals-power-picks.md",
+  "docs/decisions/0137-animal-stations-egg-picks.md"
+ ],
+ "dependencies": [
+  "STATION-211"
+ ],
+ "files": [
+  "src/shared/StationConfig.luau",
+  "src/shared/StationRules.luau",
+  "src/shared/StationProgress.luau",
+  "src/shared/StationRewards.luau",
+  "tests/StationRules.spec.luau",
+  "tests/StationProgress.spec.luau",
+  "docs/decisions/0137-animal-stations-egg-picks.md",
+  "studio/tasks/STATION-212.json"
+ ],
+ "tests": [
+  "StationRules.spec.luau",
+  "StationProgress.spec.luau",
+  "StationRewards.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "Each egg holds exactly the animals whose Workboard cards list it, at the rates on its Eggs tab card",
+  "The Golden Egg opens at wave 5 for 60,000 and is never the 'best egg' of a reward",
+  "The Dusk and Oasis Eggs open at waves 20 and 40 for 30,000 and 150,000",
+  "The empty Crown Egg cannot be bought and hatches nothing",
+  "All twelve new animals hatch from an egg"
+ ],
+ "verification": "Lune 845/845: odds sum to 10,000 and a variant-only egg's rows to a million; the Golden Egg locks until wave 5 and the Crown Egg always; hatches from the Meadow, Safari, Wild and Golden Eggs counted against their rates. Not checked: Studio (the egg vendor's cards and odds text), a hatch in play, the economy.",
+ "output_artifacts": [],
+ "risk_level": "medium",
+ "status": "in_review",
+ "notes": "The contents are generated from the Workboard's saved picks (the board is the source). The Dusk and Oasis waves differ from the board's 25 and 45: decision 0137 says why."
+}

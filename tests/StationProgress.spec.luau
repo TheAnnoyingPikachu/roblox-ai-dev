@@ -352,7 +352,7 @@ describe("StationProgress.buy", function()
 	end)
 
 	it(
-		"opens the Meadow Egg from the start and unlocks the others with the waves: Wild at 5, Safari at 10, Golden at 20",
+		"opens the Meadow Egg from the start and unlocks the others with the waves: Wild at 5, Safari at 10, Dusk at 20",
 		function()
 			local p = fresh()
 			p.coins = 1e9
@@ -369,10 +369,10 @@ describe("StationProgress.buy", function()
 			p.best = 10
 			_, ok = StationProgress.buy(p, "safari", hatched("lion"))
 			expect(ok).toBe(true)
-			_, ok, code = StationProgress.buy(p, "golden", hatched("lion"))
+			_, ok, code = StationProgress.buy(p, "dusk", hatched("lion"))
 			expect(code).toBe("locked")
 			p.best = 20
-			_, ok = StationProgress.buy(p, "golden", hatched("lion"))
+			_, ok = StationProgress.buy(p, "dusk", hatched("lion"))
 			expect(ok).toBe(true)
 		end
 	)
@@ -560,26 +560,31 @@ describe("StationProgress.buy", function()
 		expect(seen.coins).toBe(p.coins)
 	end)
 
-	it("keeps the Golden Egg locked until wave 20 is beaten, whatever the coins", function()
-		local p = fresh()
-		p.coins = 1e9
-		p.best = 19
-		local ok, code = StationProgress.canBuy(p, "golden")
-		expect(ok).toBe(false)
-		expect(code).toBe("locked")
-		local _, bought = StationProgress.buy(p, "golden", hatched("elephant"))
-		expect(bought).toBe(false)
-		expect(#p.animals).toBe(0)
-		expect(p.coins).toBe(1e9)
-		p.best = 20
-		expect((StationProgress.canBuy(p, "golden"))).toBe(true)
-		p, bought = StationProgress.buy(p, "golden", hatched("elephant"))
-		expect(bought).toBe(true)
-		expect(p.coins).toBe(1e9 - (StationConfig.egg("golden") :: StationConfig.Egg).price)
-		p = StationProgress.start(p, 1, 0)
-		p = StationProgress.crack(p, 1, 1e9)
-		expect(p.titan).toBe(1) -- the Titan takes its slot when the egg opens
-	end)
+	it(
+		"keeps the Golden Egg locked until wave 5 is beaten, whatever the coins, and the empty Crown Egg always",
+		function()
+			local p = fresh()
+			p.coins = 1e9
+			p.best = 999
+			expect((StationProgress.canBuy(p, "crown"))).toBe(false) -- nothing in it yet (decision 0137)
+			p.best = 4
+			local ok, code = StationProgress.canBuy(p, "golden")
+			expect(ok).toBe(false)
+			expect(code).toBe("locked")
+			local _, bought = StationProgress.buy(p, "golden", hatched("elephant"))
+			expect(bought).toBe(false)
+			expect(#p.animals).toBe(0)
+			expect(p.coins).toBe(1e9)
+			p.best = 5
+			expect((StationProgress.canBuy(p, "golden"))).toBe(true)
+			p, bought = StationProgress.buy(p, "golden", hatched("elephant"))
+			expect(bought).toBe(true)
+			expect(p.coins).toBe(1e9 - (StationConfig.egg("golden") :: StationConfig.Egg).price)
+			p = StationProgress.start(p, 1, 0)
+			p = StationProgress.crack(p, 1, 1e9)
+			expect(p.titan).toBe(1) -- the Titan takes its slot when the egg opens
+		end
+	)
 
 	it("works with a real seeded hatch", function()
 		local a = StationRules.hatch("meadow", Rng.seed(3)) :: StationRules.Owned

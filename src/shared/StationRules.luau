@@ -106,7 +106,7 @@ end
 -- the jackpot (and its stat when it hits), the coat (`coatOf`).
 function StationRules.hatch(eggId: string, rng: Rng.State): (Owned?, Rng.State)
 	local egg = StationConfig.egg(eggId)
-	if egg == nil then
+	if egg == nil or (#egg.odds == 0 and #egg.rare == 0) then -- (an egg kept empty for later holds nothing)
 		return nil, rng
 	end
 	local r, t

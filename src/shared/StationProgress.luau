@@ -549,6 +549,8 @@ function StationProgress.canBuy(p: Profile, eggId: string): (boolean, string?)
 		return false, "egg"
 	elseif egg.wave and p.best < egg.wave then -- by the best wave (decision 0132)
 		return false, "locked"
+	elseif #egg.odds == 0 and #egg.rare == 0 then -- kept empty for later creatures (decision 0137)
+		return false, "locked"
 	elseif #p.eggs >= StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar") then
 		return false, "eggs_full"
 	elseif p.coins < egg.price then

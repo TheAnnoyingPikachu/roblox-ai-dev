@@ -42,15 +42,14 @@ describe("StationConfig", function()
 				expect(listed[row.v]).toBeNil()
 				listed[row.v] = true
 				rare += row.ppm
-				if not egg.only then
-					expect(row.ppm > 0 and StationRules.PPM % row.ppm == 0).toBeTruthy() -- shown as "1 in N"
-				end
+				expect(row.ppm > 0 and row.ppm % 1 == 0).toBeTruthy()
 			end
 			if egg.only then -- variants only (decision 0110): no animals, and a variant every time
 				expect(#egg.odds).toBe(0)
-				expect(rare).toBe(StationRules.PPM)
+				expect(rare).toBe(if #egg.rare == 0 then 0 else StationRules.PPM) -- (the Crown Egg is empty for now)
 			else
 				expect(sum).toBe(10000)
+				expect(rare < StationRules.PPM).toBeTruthy() -- its basic animals still hatch
 			end
 			expect(egg.coat == nil or StationConfig.coat(egg.coat) ~= nil).toBeTruthy()
 		end
@@ -125,17 +124,21 @@ describe("StationConfig", function()
 			expect(#StationConfig.EGGS).toBe(12)
 			local wave, price, least = -1, 0, 0
 			for k, egg in StationConfig.EGGS do
-				expect((egg.wave or 0) >= wave).toBeTruthy()
-				expect(egg.price > price).toBeTruthy()
 				expect(egg.xp > 0).toBeTruthy()
-				wave, price = egg.wave or 0, egg.price
+				if egg.gamble then -- the Golden Egg: open early and dear (decision 0137)
+					expect(egg.id).toBe("golden")
+				else
+					expect((egg.wave or 0) >= wave).toBeTruthy()
+					expect(egg.price > price).toBeTruthy()
+					wave, price = egg.wave or 0, egg.price
+				end
 				expect(egg.only == (k >= 8) or (egg.only == nil and k < 8)).toBeTruthy()
 				if k == 1 then
 					expect(egg.wave).toBeNil() -- the Meadow Egg is open from the start
 				elseif k == 2 then
 					expect(egg.wave).toBe(5) -- the Wild Egg opens at wave 5 (decision 0134)
 				end
-				if egg.wave and k > 2 then -- each later egg opens on a boss wave, before the wall (decision 0132)
+				if egg.wave and k > 2 and not egg.gamble then -- each later egg opens on a boss wave, before the wall (decision 0132)
 					expect(egg.wave % LevelRules.BOSS_EVERY).toBe(0)
 					expect(egg.wave < LevelRules.END_FROM + 20).toBeTruthy()
 				end
@@ -148,12 +151,6 @@ describe("StationConfig", function()
 					expect(low >= rank.epic).toBeTruthy()
 					expect(low >= least).toBeTruthy()
 					least = low
-				end
-				for _, o in egg.odds do -- the plain Titan hatches only from the Golden and Ivory Eggs
-					local sp = StationConfig.species(o.id) :: StationConfig.Species
-					if sp.role == StationConfig.TITAN then
-						expect(egg.id == "golden" or egg.id == "ivory").toBeTruthy()
-					end
 				end
 			end
 			expect(StationConfig.EGGS[12].wave).toBe(260) -- the Crown Egg: for the highest players
@@ -189,7 +186,7 @@ describe("StationConfig", function()
 	end)
 
 	it(
-		"gives every animal and variant the rarity its power earns, and keeps variants rare in the animal eggs",
+		"gives every animal and variant the rarity its power earns, and leaves room for basic animals in the animal eggs",
 		function()
 			for _, sp in StationConfig.SPECIES do
 				local titan = sp.role == StationConfig.TITAN
@@ -205,9 +202,8 @@ describe("StationConfig", function()
 					local sum = 0
 					for _, row in egg.rare do
 						sum += row.ppm
-						expect(row.ppm <= 2500).toBeTruthy() -- 1 in 400 or rarer
 					end
-					expect(sum <= 10000).toBeTruthy() -- at most 1 hatch in 100 is a variant
+					expect(sum < StationRules.PPM).toBeTruthy() -- how often is SHANNON's, egg by egg (decision 0137)
 				end
 			end
 		end
@@ -388,24 +384,24 @@ end)
 describe("StationRules.hatch", function()
 	it("picks species by cumulative basis points at the boundaries", function()
 		local odds = (StationConfig.egg("meadow") :: StationConfig.Egg).odds
-		expect(StationRules.pick(odds, 1)).toBe("jackal")
-		expect(StationRules.pick(odds, 5000)).toBe("jackal")
-		expect(StationRules.pick(odds, 5001)).toBe("meerkat")
+		expect(StationRules.pick(odds, 1)).toBe("flamingo")
+		expect(StationRules.pick(odds, 3334)).toBe("flamingo")
+		expect(StationRules.pick(odds, 3335)).toBe("jackal")
 		expect(StationRules.pick(odds, 10000)).toBe("meerkat")
 		expect(StationRules.pick({}, 1)).toBe("") -- a variant-only egg: its rare drops always hit first
 	end)
 
 	it("picks an egg's rare drops in the order it lists them, a basic animal past their total", function()
-		local rare = (StationConfig.egg("meadow") :: StationConfig.Egg).rare
+		local rare = (StationConfig.egg("safari") :: StationConfig.Egg).rare -- six epic variants, 3,571 in a million each
 		local function drop(r: number): string?
 			local row = StationRules.pickRare(rare, r)
 			return row and row.v
 		end
-		expect(drop(1)).toBe("pharaoh_jackal")
-		expect(drop(200)).toBe("pharaoh_jackal")
-		expect(drop(201)).toBe("storm_meerkat")
-		expect(drop(400)).toBe("storm_meerkat")
-		expect(drop(401)).toBeNil()
+		expect(drop(1)).toBe("amber_giraffe")
+		expect(drop(3571)).toBe("amber_giraffe")
+		expect(drop(3572)).toBe("earth_rhino")
+		expect(drop(21426)).toBe("storm_meerkat")
+		expect(drop(21427)).toBeNil()
 		expect(drop(1_000_000)).toBeNil()
 	end)
 
@@ -416,7 +412,7 @@ describe("StationRules.hatch", function()
 			listed[row.v] = true
 		end
 		local shadow = 0
-		for _ = 1, 60000 do -- the Safari Egg lists the King Flamingo at 1 in 2,000: about 30 here
+		for _ = 1, 60000 do -- the Safari Egg lists the King Flamingo at 1 in 280: about 214 here
 			local a
 			a, rng = StationRules.hatch("safari", rng)
 			local animal = a :: StationRules.Owned
@@ -425,7 +421,7 @@ describe("StationRules.hatch", function()
 			end
 			shadow += if animal.v == "peacock_flamingo" then 1 else 0
 		end
-		expect(shadow >= 12 and shadow <= 55).toBeTruthy()
+		expect(shadow >= 150 and shadow <= 290).toBeTruthy()
 	end)
 
 	it("refuses an unknown egg without using the rng", function()
@@ -495,8 +491,7 @@ describe("StationRules.hatch", function()
 		for _, o in (StationConfig.egg("meadow") :: StationConfig.Egg).odds do
 			expect(seen[o.id]).toBe(true)
 		end
-		-- the Meadow Egg lists three legendary variants at 200 ppm each: 12 in 20000; allow wide seeded noise
-		expect(variants >= 2 and variants <= 25).toBeTruthy()
+		expect(variants).toBe(0) -- the Meadow Egg holds only the commons (decision 0137)
 		-- 120,000 base levels: low numbers are common, a 15 is rare but happens
 		expect(tally[1] > tally[5] and tally[5] > tally[10] and tally[10] > tally[15]).toBeTruthy()
 		expect(tally[15] > 0).toBeTruthy()
@@ -538,13 +533,14 @@ describe("StationRules.hatch", function()
 			end
 			expect((tally.storm or 0) > 3 * (tally.ember or 0)).toBeTruthy()
 			local prismatic = 0
+			expect((StationRules.hatch("crown", rng))).toBeNil() -- empty for now (decision 0137)
+			local crown = StationConfig.egg("crown") :: StationConfig.Egg
 			for _ = 1, 2000 do -- the Crown Egg: always a coat, Prismatic about 1 in 9
-				local a
-				a, rng = StationRules.hatch("crown", rng)
-				local animal = a :: StationRules.Owned
-				expect(animal.coat ~= nil).toBeTruthy()
-				expect(animal.v ~= nil).toBeTruthy() -- variants only
-				prismatic += if animal.coat == "prismatic" then 1 else 0
+				local roll
+				roll, rng = Rng.int(rng, 1, StationRules.PPM)
+				local coat = StationRules.pickCoat(crown, roll)
+				expect(coat ~= nil).toBeTruthy()
+				prismatic += if coat == "prismatic" then 1 else 0
 			end
 			expect(prismatic >= 150 and prismatic <= 280).toBeTruthy()
 		end
@@ -619,7 +615,7 @@ describe("StationRules.hatch", function()
 		expect(good).toBe(true)
 	end)
 
-	it("drops the plain Titan from the Golden Egg about 1 time in 20, and its variants never from it", function()
+	it("drops a Titan from the Golden Egg about 1 time in 600: the gamble", function()
 		local rng = Rng.seed(9)
 		local titans, special = 0, 0
 		for _ = 1, 40000 do
@@ -631,8 +627,8 @@ describe("StationRules.hatch", function()
 				special += if animal.v then 1 else 0
 			end
 		end
-		expect(titans >= 1700 and titans <= 2300).toBeTruthy() -- 5% of 40,000 = 2,000
-		expect(special).toBe(0) -- the War Elephant is the Ivory Egg's, the Frost Mammoth the top eggs'
+		expect(titans >= 30 and titans <= 110).toBeTruthy() -- the Elephant is one of seven epics sharing 1 in 100: about 60
+		expect(special <= 12).toBeTruthy() -- its variants: a few in a million each
 	end)
 
 	it("reports the variant tier as the rarity, else the species rarity", function()
