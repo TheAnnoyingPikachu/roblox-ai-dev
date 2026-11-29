@@ -9,11 +9,12 @@ Every angle is about the world's axes (relative to the parent), so a pose reads 
   carry [fl, fr, hl, hr]    0..1: how far each foot is carried with the body (a leap, a rear-up) instead of planted
   root  [roll, pivot_x, pivot_z, up, yaw]  the whole animal (a fall onto its side, a spin in the air)
 Distances are in the model's units (the cheetah is about 0.96 long)."""
-import bpy, math
+import bpy, math, os
 import numpy as np
 from mathutils import Vector, Matrix
 
 FEET = ("fl", "fr", "hl", "hr")
+TUCK = tuple(float(x) for x in os.environ.get("TUCK", "0.65,0.42,0.72").split(","))
 
 
 def R(pitch=0.0, yaw=0.0, roll=0.0):
@@ -51,6 +52,7 @@ class Rig:
         self.face_edges = [[eid[tuple(sorted(k))] for k in p.edge_keys] for p in me.polygons]
         self.area = np.array([p.area for p in me.polygons])
         self.level = {n: Vector((0, 0, 0)) for n in FEET}
+        self.tuck = {n: Vector((0, 0, 0)) for n in FEET}
         self.apply({})
         self.rest_len = self.lengths()  # (as it was made, before it is stood level)
         # a model made mid-stride: every pose stands each pair of feet level, midway between where they were made
@@ -58,6 +60,15 @@ class Rig:
             mid = (self.ank[a].y + self.ank[b].y) / 2
             for n in (a, b):
                 self.level[n] = Vector((0, mid - self.ank[n].y, 0))
+        # an upright animal holds its hands up by its sides, paws at its chest, whatever pose it was made in (arms made
+        # hanging straight down are lifted; arms made tucked are already there): TUCK = how far in, forward and down
+        # of the shoulder the paw is held, in arm lengths
+        if self.upright:
+            ti, tf, td = TUCK
+            for n in ("fl", "fr"):
+                top = self.B[f"upper_{n}"].head_local
+                arm = self.B[f"upper_{n}"].length + self.B[f"lower_{n}"].length
+                self.tuck[n] = Vector((ti * top.x, top.y - tf * arm, top.z - td * arm)) - self.ank[n]
 
     def setrot(self, name, M3):
         Rr = self.B[name].matrix_local.to_3x3()
@@ -94,9 +105,9 @@ class Rig:
         sp, sy, sr = g("spine", 3)
         for b in ("spine", "chest"):
             self.setrot(b, R(sp / 2, sy / 2, sr / 2))
-        npi, nya = g("neck", 2)
+        npi, nya, nro = g("neck", 3)  # (the third: the whole neck swung out to one side, for a neck that stands up)
         for b in self.necks:
-            self.setrot(b, R(npi / len(self.necks), nya / len(self.necks)))
+            self.setrot(b, R(npi / len(self.necks), nya / len(self.necks), nro / len(self.necks)))
         hp, hy, hr = g("head", 3)
         self.setrot("head", R(hp, hy, hr))
         self.setloc("head", (0, g("pull", 1)[0], 0))  # "pull": [d] draws a tortoise's head back into its shell
@@ -117,7 +128,7 @@ class Rig:
             carry[0] = carry[1] = 1.0
         for j, ft in enumerate(FEET):
             s, fw, up_ = g(ft, 3)
-            moved = self.hip + Mb @ (self.ank[ft] - self.hip) + Vector((si, -f, u))
+            moved = self.hip + Mb @ (self.ank[ft] + self.tuck[ft] - self.hip) + Vector((si, -f, u))
             self.setloc(f"ik_{ft}", carry[j] * (moved - self.ank[ft]) + Vector((s, -fw, up_)) + self.level[ft])
         bpy.context.view_layer.update()
         # planted feet stay planted: when a pose pulls a foot's target out of its leg's reach (a straight-legged
