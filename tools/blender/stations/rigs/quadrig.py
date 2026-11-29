@@ -193,6 +193,21 @@ if sm[1]:
         acc = np.zeros_like(W)
         np.add.at(acc, E[:, 0], W[E[:, 1]]); np.add.at(acc, E[:, 1], W[E[:, 0]])
         W = (1 - sm[0]) * W + sm[0] * acc / np.maximum(deg, 1)
+    if S.get("face_rigid"):  # the smoothing lets the neck's turn leak into the face: everything ahead of the head line is
+        # given back to the head alone (an ear, a mane or a trunk keeps its own bone), so the blend is behind the jaw.
+        # Off unless a species asks: SHANNON liked it on the Sahara Guardian's old rig and not on the Lion (2026-11-29)
+        hi_, own_ = names.index("head"), [i for i, n in enumerate(names) if n.startswith(EXTRA) or n.startswith("trunk")]
+        line = S["head_from_y"] - 0.04
+        pinned = 0
+        for v in me.vertices:
+            p = body.matrix_world @ v.co
+            if p.y < line and W[v.index, hi_] > 0.5:
+                kept = W[v.index, own_].sum() if own_ else 0.0
+                rest = W[v.index].sum() - kept
+                W[v.index, [i for i in range(len(names)) if i not in own_]] = 0
+                W[v.index, hi_] = rest
+                pinned += 1
+        print("FACE pinned", pinned, "vertices to the head")
     for v in me.vertices:
         row = W[v.index]
         keep = np.argsort(-row)[:4]
