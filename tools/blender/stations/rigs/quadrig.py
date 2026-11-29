@@ -75,7 +75,8 @@ for end, parent in (("f", "chest"), ("h", "hips")):
         bone(f"foot_{n}", m(L["ankle"]), m(L["toe"]), f"lower_{n}", True)
         bone(f"ik_{n}", m(L["ankle"]), m(L["toe"]), "root", deform=False)  # along the foot: copying its turn keeps it
         k = m(L["knee"])
-        pole = (k[0], k[1] + (0.3 if end == "f" else -0.3), k[2])
+        back = end == "f" or S.get("knee_back")  # (a bird's leg bends backwards at its middle joint)
+        pole = (k[0], k[1] + (0.3 if back else -0.3), k[2])
         bone(f"pole_{n}", pole, (pole[0], pole[1], pole[2] + 0.04), "root", deform=False)
         LEGS[n] = Vector(m(L["ankle"]))
 
@@ -130,6 +131,10 @@ for v in body.data.vertices:
         if fused:
             w["chest"] = w.get("chest", 0) + fused - sum(keep_arm.values())
             w.update({g: x for g, x in keep_arm.items() if x > 0})
+    if S.get("bird"):  # a bird's body is one rigid egg: its back does not bend
+        rigid = sum(w.pop(g, 0) for g in ("spine", "chest"))
+        if rigid:
+            w["hips"] = w.get("hips", 0) + rigid
     keep = ramp(S["leg_from_z"], S["leg_from_z"] - S.get("leg_band", 0.08), p.z)  # no leg above the belly line
     for g in legs:
         if g in w:
@@ -139,6 +144,8 @@ for v in body.data.vertices:
         head = ramp(S["head_from_z"], S["head_from_z"] + 0.04, p.z)
     if "head_back_y" in S:  # (a giraffe: what stands behind its head at the head's height, a tree's crown, is not its head)
         head *= ramp(S["head_back_y"] + 0.03, S["head_back_y"], p.y)
+    if "beak" in S and abs(p.x) < 0.08 and p.z > S["beak"][1]:  # (a bird's beak hangs below its head, ahead of its neck)
+        head = max(head, ramp(S["beak"][0], S["beak"][0] - 0.03, p.y))
     if head > 0 and sum(w.get(g, 0) for g in legs) > 0.5 * sum(w.values()):
         head = 0  # a foreleg striding out ahead of the head line is still a leg (a model made mid-stride)
     if p.z > S["back_z"] and head == 0 and not in_neck(p):  # the saddle and the crest: the back only
@@ -246,7 +253,7 @@ def place(n, offset):
     P[f"ik_{n}"].matrix = m
 
 for n, ankle in LEGS.items():  # front knees bend back, hind knees forward: try the pole angles and keep the right one
-    want = 1 if n[0] == "f" else -1
+    want = 1 if n[0] == "f" or S.get("knee_back") else -1
     c = P[f"lower_{n}"].constraints["IK"]
     best = None
     for deg in (-90, 90, 0, 180):

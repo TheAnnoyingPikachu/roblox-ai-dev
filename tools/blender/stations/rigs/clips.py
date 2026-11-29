@@ -27,7 +27,7 @@ for key, (name, kind, desc, secs, fn, loop) in S.CLIPS.items():
         continue
     d = os.path.join(outdir, key)
     os.makedirs(d, exist_ok=True)
-    frames = rig.bake(fn, secs, loop, BAKE, getattr(S, "SPRING", (2.6, 0.32)))
+    frames = rig.bake(fn, secs, loop, BAKE, getattr(S, "SPRING", (2.6, 0.32)), getattr(S, "LIMIT", 55.0))
     fps = SHOW.get(kind, 20)
     picks = frames[:: BAKE // fps]
     worst = [0.0, 0.0, 0.0]

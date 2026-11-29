@@ -17,7 +17,9 @@ class Rig:
     def __init__(self, asset, view=(-0.8, -1.0, 0.3), res=(480, 400), dist=1.0):
         entry = json.load(open(f"{ROOT}/tools/blender/stations/manifest.json", encoding="utf-8"))[asset]
         j = entry["joints"]
-        self.upright = j[f"{asset}_leg_fl"][1] > 2 * j[f"{asset}_leg_bl"][1]
+        # (a pipeline flamingo stands on its hind pair too: its front pair are its folded wings, not far above its hips)
+        bird = "flamingo" in asset and asset.endswith("_forge")
+        self.upright = bird or j[f"{asset}_leg_fl"][1] > 2 * j[f"{asset}_leg_bl"][1]
         self.scale = j[f"{asset}_leg_bl" if self.upright else f"{asset}_leg_fl"][1] / 1.45
         bpy.ops.wm.read_factory_settings(use_empty=True)
         bpy.ops.import_scene.fbx(filepath=f"{ROOT}/build/blender/stations/{asset}.fbx", axis_forward="-Z", axis_up="Y",

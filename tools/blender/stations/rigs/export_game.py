@@ -138,7 +138,7 @@ def stride(frames, secs):
 done = {}
 for name in ("idle", "walk", "attack", "magic", "hit", "die", "win"):
     title, kind, desc, secs, fn, loop = S.CLIPS[picks[name]]
-    frames = rig.bake(fn, secs, loop, BAKE, getattr(S, "SPRING", (2.6, 0.32)))
+    frames = rig.bake(fn, secs, loop, BAKE, getattr(S, "SPRING", (2.6, 0.32)), getattr(S, "LIMIT", 55.0))
     done[name] = (frames, [own(f) for f in frames])
     if name == "attack":  # for a check in Studio: where four bones' joints are at its blow, in the Root's axes, studs
         mid = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
