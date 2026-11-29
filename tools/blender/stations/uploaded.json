@@ -1090,13 +1090,13 @@
     "texture": null
   },
   "creature_lion_sahara_forge": {
-    "model": 71820258774007,
-    "decal": 98224065055569,
+    "model": 106880093861109,
+    "decal": 130419715673075,
     "texture": null
   },
   "creature_elephant_sahara_forge": {
-    "model": 105048997639532,
-    "decal": 131518600306284,
+    "model": 136671399384609,
+    "decal": 125468576996941,
     "texture": null
   },
   "creature_elephant_sahara_forge_rainbow": {
@@ -1115,8 +1115,8 @@
     "texture": null
   },
   "creature_rhino_sahara_forge": {
-    "model": 114239826368368,
-    "decal": 117013743671525,
+    "model": 108626273739108,
+    "decal": 94487595967639,
     "texture": null
   },
   "creature_rhino_sahara_forge_rainbow": {

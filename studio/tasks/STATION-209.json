@@ -28,9 +28,9 @@
     "skin_forge.py sends a model over 20 studs in at 20 (the manifest keeps its real size and joints)",
     "In Studio each of the three rests its bones on the manifest's joints"
   ],
-  "verification": "(filled in after the upload and the Studio check)",
+  "verification": "Upload run 46258013286 (the three models; run 46257591160 before it was wrong: the body, the armature's child, was shrunk twice, and Studio showed the Mammoth's bones 20.4 studs off). The corrected Mammoth FBX measures 20.0 units long with its bones in proportion. Studio (build dev, rad-game7-herd/build/herd-test8.rbxl): the Sahara Mammoth, Molten Sun Rhino and Sahara Guardian each rest their 7 bones 0.00 studs from the manifest's joints at 39.0, 24.0 and 22.0 studs long. Lune 845/845. Not checked: how far off the old uploads were (not measured before replacing them), a wave fight, a phone.",
   "output_artifacts": [],
   "risk_level": "medium",
-  "status": "in_progress",
+  "status": "in_review",
   "notes": "Same models, rigs, textures and manifest entries: only the three FBX files are smaller by 0.513, 0.833 and 0.909. The previous uploads are left for archiving by hand."
 }
