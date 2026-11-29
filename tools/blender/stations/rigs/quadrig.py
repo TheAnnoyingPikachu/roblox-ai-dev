@@ -162,6 +162,14 @@ for v in body.data.vertices:
     for k, x in sorted(w.items(), key=lambda kv: -kv[1])[:4]:  # Roblox keeps four bones a vertex
         if x / total > 0.01:
             groups[k].add([v.index], x / total, "REPLACE")
+if S.get("arms_fused"):  # (a lopsided model may give one arm no skin at all: the vertices nearest its shoulder carry the trace)
+    for side in ("fl", "fr"):
+        g = groups[f"upper_{side}"]
+        if not any(x.group == g.index and x.weight > 0.01 for v in body.data.vertices for x in v.groups):
+            at = B[f"upper_{side}"][0]
+            near = sorted(body.data.vertices, key=lambda v: (body.matrix_world @ v.co - at).length)[:12]
+            g.add([v.index for v in near], 0.05, "REPLACE")
+            print("TRACE given to", g.name)
 print("BODY unweighted before the rules:", unweighted, "of", len(body.data.vertices))
 # smooth the weights so no region changes bone abruptly (stretched faces sat inside one bone's area), then keep four
 # bones a vertex, normalised

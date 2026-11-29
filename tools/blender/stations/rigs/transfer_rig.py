@@ -107,6 +107,16 @@ for i, w in enumerate(W):
     for g, x in top:
         if x / t > 0.01:
             groups[g].add([i], x / t, "REPLACE")
+if arm.get("upright"):  # an arm one skin with the body keeps a trace of skin (quadrig.py): a lopsided model may lose one side's
+    for n in ("upper_fl", "upper_fr"):
+        g = groups.get(n)
+        if g and not any(x.group == g.index and x.weight > 1e-3 for v in me.vertices for x in v.groups):
+            at = arm.data.bones[n].head_local
+            for v in sorted(me.vertices, key=lambda v: (v.co - at).length)[:12]:
+                big = max(v.groups, key=lambda x: x.weight)
+                model.vertex_groups[big.group].add([v.index], big.weight - 0.05, "REPLACE")
+                g.add([v.index], 0.05, "REPLACE")
+            print("TRACE given to", n)
 print("WEIGHTS", len(W), "vertices,", rigid, "small pieces rigid")
 
 # the original model replaces the proxy and the kit
