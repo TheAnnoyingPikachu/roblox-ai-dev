@@ -69,6 +69,7 @@ export type Egg = {
 	coat: string?, -- its signature coat: COAT_TIMES (or `times`) as likely
 	times: number?,
 	always: boolean?, -- every hatch has a coat (the coats' odds scaled to a million)
+	gamble: boolean?, -- the Golden Egg (decision 0137): every animal at a small chance, open early and dear; not a step on the ladder
 }
 export type Coat = {
 	id: string,
@@ -549,20 +550,15 @@ StationConfig.FOES = {
 	},
 } :: { Foe }
 
--- Eggs (decisions 0056, 0110). A hatch first rolls the egg's rare drops: each variant it lists is a drop of
--- its own, `ppm` hatches in a million (shown as "1 in N", so every ppm divides a million). If none
--- hits, it rolls a basic animal by `odds`. Twelve eggs, the Meadow Egg open from the start, the Wild Egg from wave 5
--- (decision 0134) and then one opening every 10 to 50 waves, each holding two
--- or three animals and its own variants and signature coat, so collecting means working up through them.
--- The first seven drop animals and, rarely, variants; the last five (`only`) drop nothing but variants,
--- rarer and stronger egg by egg up to the Crown Egg for clearing the last wave. Every hatch from the
--- Celestial and Crown Eggs has a coat, and the Crown Egg's Prismatic is far likelier (decision 0110, which
--- replaces decision 0031's "no legendary-only egg"). Draft numbers: a price is about 250 first clears of
--- the wave that opens the egg.
-local function r(species: string, variant: string, oneIn: number): Rare
-	return { s = species, v = variant, ppm = 1_000_000 / oneIn }
-end
-local function w(species: string, variant: string, ppm: number): Rare -- a variant-only egg's share
+-- Eggs (decisions 0056, 0110, 0137). A hatch first rolls the egg's rare drops: each variant it lists is a drop of
+-- its own, `ppm` hatches in a million. If none hits, it rolls a basic animal by `odds`. Twelve eggs up the waves.
+-- Which animals an egg holds and how often each rarity hatches are SHANNON's, set on the Workboard (decision 0137):
+-- an egg holds a few neighbouring rarities, its lowest the likeliest, the animals of a rarity sharing its chance
+-- evenly. The first seven hold basic animals too; the last five (`only`) nothing but variants. The Golden Egg is the
+-- gamble: every animal at a small chance, open at wave 5 and dear. The Crown Egg is empty for later creatures and
+-- cannot be bought. Every hatch from the Celestial and Crown Eggs has a coat, and the Crown Egg's Prismatic is far
+-- likelier (decision 0110). The contents are generated: do not hand-tune a row, change the Workboard pick.
+local function w(species: string, variant: string, ppm: number): Rare -- a variant's hatches in a million
 	return { s = species, v = variant, ppm = ppm }
 end
 local function egg(e: any): Egg
@@ -576,71 +572,159 @@ StationConfig.EGGS = {
 		price = 100,
 		xp = 10,
 		hatch = 60,
-		odds = { { id = "jackal", bp = 5000 }, { id = "meerkat", bp = 5000 } },
-		rare = { r("jackal", "pharaoh_jackal", 5000), r("meerkat", "storm_meerkat", 5000) },
+		odds = {
+			{ id = "flamingo", bp = 3334 },
+			{ id = "jackal", bp = 3333 },
+			{ id = "meerkat", bp = 3333 },
+		},
+		rare = {},
 	}),
 	egg({
 		id = "wild",
 		name = "Wild Egg",
-		price = 1500,
+		price = 1_500,
 		xp = 40,
 		hatch = 600,
 		wave = 5, -- decision 0134: was open from the start
-		odds = { { id = "jackal", bp = 3000 }, { id = "tortoise", bp = 3500 }, { id = "cheetah", bp = 3500 } },
-		rare = { r("tortoise", "gemshell_tortoise", 4000), r("cheetah", "fire_cheetah", 4000) },
+		odds = {
+			{ id = "flamingo", bp = 2222 },
+			{ id = "jackal", bp = 2222 },
+			{ id = "meerkat", bp = 2222 },
+			{ id = "cheetah", bp = 1667 },
+			{ id = "tortoise", bp = 1667 },
+		},
+		rare = {},
 		coat = "storm",
 	}),
 	egg({
 		id = "safari",
 		name = "Safari Egg",
-		price = 6000, -- decision 0121: was 15,000, a 10x jump from the Wild Egg
+		price = 6_000, -- decision 0121: was 15,000, a 10x jump from the Wild Egg
 		xp = 150,
 		hatch = 3600,
 		wave = 10,
-		odds = { { id = "meerkat", bp = 3000 }, { id = "flamingo", bp = 3500 }, { id = "rhino", bp = 3500 } },
-		rare = { r("flamingo", "peacock_flamingo", 2000), r("meerkat", "star_meerkat", 10000) },
+		odds = {
+			{ id = "cheetah", bp = 3704 },
+			{ id = "tortoise", bp = 3704 },
+			{ id = "giraffe", bp = 852 },
+			{ id = "lion", bp = 852 },
+			{ id = "rhino", bp = 852 },
+			{ id = "elephant", bp = 36 },
+		},
+		rare = {
+			w("giraffe", "amber_giraffe", 3571),
+			w("rhino", "earth_rhino", 3571),
+			w("cheetah", "lightning_cheetah", 3571),
+			w("tortoise", "mesa_tortoise", 3571),
+			w("flamingo", "peacock_flamingo", 3571),
+			w("meerkat", "storm_meerkat", 3571),
+		},
 		coat = "ember",
 	}),
 	egg({
 		id = "golden",
 		name = "Golden Egg",
-		price = 40_000,
+		gamble = true,
+		price = 60_000,
 		xp = 500,
 		hatch = 14400,
-		wave = 20,
+		wave = 5,
 		odds = {
-			{ id = "cheetah", bp = 3000 },
-			{ id = "lion", bp = 3500 },
-			{ id = "giraffe", bp = 3000 },
-			{ id = "elephant", bp = 500 },
+			{ id = "flamingo", bp = 1647 },
+			{ id = "jackal", bp = 1645 },
+			{ id = "meerkat", bp = 1645 },
+			{ id = "cheetah", bp = 1683 },
+			{ id = "tortoise", bp = 1683 },
+			{ id = "giraffe", bp = 561 },
+			{ id = "lion", bp = 561 },
+			{ id = "rhino", bp = 561 },
+			{ id = "elephant", bp = 14 },
 		},
-		rare = { r("cheetah", "fire_cheetah", 2000), r("cheetah", "lightning_cheetah", 25000) },
+		rare = {
+			w("giraffe", "amber_giraffe", 1428),
+			w("rhino", "earth_rhino", 1428),
+			w("cheetah", "lightning_cheetah", 1428),
+			w("tortoise", "mesa_tortoise", 1428),
+			w("flamingo", "peacock_flamingo", 1428),
+			w("meerkat", "storm_meerkat", 1428),
+			w("giraffe", "acacia_giraffe", 111),
+			w("flamingo", "frost_flamingo", 111),
+			w("cheetah", "hurricane_cheetah", 111),
+			w("rhino", "lava_rhino", 111),
+			w("flamingo", "phoenix_flamingo", 111),
+			w("meerkat", "star_meerkat", 111),
+			w("flamingo", "thunderbird_flamingo", 111),
+			w("tortoise", "woodland_tortoise", 111),
+			w("jackal", "zeus_jackal", 111),
+			w("meerkat", "blackhole_meerkat", 19),
+			w("giraffe", "diamond_giraffe", 19),
+			w("cheetah", "fire_cheetah", 19),
+			w("tortoise", "island_tortoise", 19),
+			w("jackal", "pharaoh_jackal", 19),
+			w("lion", "shadow_lion", 19),
+			w("elephant", "war_elephant", 19),
+			w("rhino", "crystal_rhino", 26),
+			w("elephant", "frost_elephant", 26),
+			w("lion", "moon_lion", 26),
+			w("jackal", "odin_jackal", 26),
+			w("lion", "sun_lion", 26),
+			w("elephant", "dino_elephant", 13),
+		},
 		coat = "gilded",
 	}),
 	egg({
 		id = "dusk",
 		name = "Dusk Egg",
-		price = 85_000,
+		price = 30_000,
 		xp = 800,
 		hatch = 6 * 3600,
-		wave = 40,
-		odds = { { id = "tortoise", bp = 3500 }, { id = "rhino", bp = 3500 }, { id = "jackal", bp = 3000 } },
+		wave = 20,
+		odds = {
+			{ id = "giraffe", bp = 3219 },
+			{ id = "lion", bp = 3218 },
+			{ id = "rhino", bp = 3218 },
+			{ id = "elephant", bp = 345 },
+		},
 		rare = {
-			r("tortoise", "island_tortoise", 5000),
-			r("jackal", "sphinx_jackal", 5000),
-			r("rhino", "lava_rhino", 8000),
+			w("giraffe", "amber_giraffe", 28571),
+			w("rhino", "earth_rhino", 28571),
+			w("cheetah", "lightning_cheetah", 28571),
+			w("tortoise", "mesa_tortoise", 28571),
+			w("flamingo", "peacock_flamingo", 28571),
+			w("meerkat", "storm_meerkat", 28571),
 		},
 		coat = "obsidian",
 	}),
 	egg({
 		id = "oasis",
 		name = "Oasis Egg",
-		price = 185_000,
+		price = 150_000,
 		xp = 1200,
 		hatch = 8 * 3600,
-		wave = 50,
-		odds = { { id = "flamingo", bp = 3500 }, { id = "giraffe", bp = 3000 }, { id = "meerkat", bp = 3500 } },
-		rare = { r("flamingo", "phoenix_flamingo", 5000), r("giraffe", "acacia_giraffe", 20000) },
+		wave = 40,
+		odds = {
+			{ id = "giraffe", bp = 2829 },
+			{ id = "lion", bp = 2828 },
+			{ id = "rhino", bp = 2828 },
+			{ id = "elephant", bp = 1515 },
+		},
+		rare = {
+			w("giraffe", "amber_giraffe", 71428),
+			w("rhino", "earth_rhino", 71428),
+			w("cheetah", "lightning_cheetah", 71428),
+			w("tortoise", "mesa_tortoise", 71428),
+			w("flamingo", "peacock_flamingo", 71428),
+			w("meerkat", "storm_meerkat", 71428),
+			w("giraffe", "acacia_giraffe", 11111),
+			w("flamingo", "frost_flamingo", 11111),
+			w("cheetah", "hurricane_cheetah", 11111),
+			w("rhino", "lava_rhino", 11111),
+			w("flamingo", "phoenix_flamingo", 11111),
+			w("meerkat", "star_meerkat", 11111),
+			w("flamingo", "thunderbird_flamingo", 11111),
+			w("tortoise", "woodland_tortoise", 11111),
+			w("jackal", "zeus_jackal", 11111),
+		},
 		coat = "verdant",
 	}),
 	egg({
@@ -650,8 +734,26 @@ StationConfig.EGGS = {
 		xp = 2000,
 		hatch = 12 * 3600,
 		wave = 80,
-		odds = { { id = "elephant", bp = 4000 }, { id = "rhino", bp = 3000 }, { id = "lion", bp = 3000 } },
-		rare = { r("elephant", "war_elephant", 5000), r("lion", "shadow_lion", 20000) },
+		odds = {
+			{ id = "elephant", bp = 10000 },
+		},
+		rare = {
+			w("giraffe", "amber_giraffe", 114285),
+			w("rhino", "earth_rhino", 114285),
+			w("cheetah", "lightning_cheetah", 114285),
+			w("tortoise", "mesa_tortoise", 114285),
+			w("flamingo", "peacock_flamingo", 114285),
+			w("meerkat", "storm_meerkat", 114285),
+			w("giraffe", "acacia_giraffe", 22222),
+			w("flamingo", "frost_flamingo", 22222),
+			w("cheetah", "hurricane_cheetah", 22222),
+			w("rhino", "lava_rhino", 22222),
+			w("flamingo", "phoenix_flamingo", 22222),
+			w("meerkat", "star_meerkat", 22222),
+			w("flamingo", "thunderbird_flamingo", 22222),
+			w("tortoise", "woodland_tortoise", 22222),
+			w("jackal", "zeus_jackal", 22222),
+		},
 		coat = "frost",
 	}),
 	egg({
@@ -663,17 +765,23 @@ StationConfig.EGGS = {
 		wave = 100,
 		only = true,
 		odds = {},
-		rare = { -- epic 80%, legendary 20%
-			w("jackal", "pharaoh_jackal", 160000),
-			w("meerkat", "storm_meerkat", 160000),
-			w("tortoise", "gemshell_tortoise", 160000),
-			w("flamingo", "peacock_flamingo", 160000),
-			w("cheetah", "fire_cheetah", 160000),
-			w("jackal", "sphinx_jackal", 40000),
-			w("meerkat", "star_meerkat", 40000),
-			w("tortoise", "island_tortoise", 40000),
-			w("flamingo", "phoenix_flamingo", 40000),
-			w("rhino", "lava_rhino", 40000),
+		rare = {
+			w("giraffe", "acacia_giraffe", 88899),
+			w("flamingo", "frost_flamingo", 88888),
+			w("cheetah", "hurricane_cheetah", 88888),
+			w("rhino", "lava_rhino", 88888),
+			w("flamingo", "phoenix_flamingo", 88888),
+			w("meerkat", "star_meerkat", 88888),
+			w("flamingo", "thunderbird_flamingo", 88888),
+			w("tortoise", "woodland_tortoise", 88888),
+			w("jackal", "zeus_jackal", 88888),
+			w("meerkat", "blackhole_meerkat", 28571),
+			w("giraffe", "diamond_giraffe", 28571),
+			w("cheetah", "fire_cheetah", 28571),
+			w("tortoise", "island_tortoise", 28571),
+			w("jackal", "pharaoh_jackal", 28571),
+			w("lion", "shadow_lion", 28571),
+			w("elephant", "war_elephant", 28571),
 		},
 		coat = "spectral",
 	}),
@@ -686,16 +794,19 @@ StationConfig.EGGS = {
 		wave = 140,
 		only = true,
 		odds = {},
-		rare = { -- legendary 85%, mythic 15%
-			w("jackal", "sphinx_jackal", 170000),
-			w("meerkat", "star_meerkat", 170000),
-			w("tortoise", "island_tortoise", 170000),
-			w("flamingo", "phoenix_flamingo", 170000),
-			w("rhino", "lava_rhino", 170000),
-			w("cheetah", "lightning_cheetah", 37500),
-			w("lion", "shadow_lion", 37500),
-			w("giraffe", "acacia_giraffe", 37500),
-			w("elephant", "war_elephant", 37500),
+		rare = {
+			w("meerkat", "blackhole_meerkat", 114290),
+			w("giraffe", "diamond_giraffe", 114285),
+			w("cheetah", "fire_cheetah", 114285),
+			w("tortoise", "island_tortoise", 114285),
+			w("jackal", "pharaoh_jackal", 114285),
+			w("lion", "shadow_lion", 114285),
+			w("elephant", "war_elephant", 114285),
+			w("rhino", "crystal_rhino", 40000),
+			w("elephant", "frost_elephant", 40000),
+			w("lion", "moon_lion", 40000),
+			w("jackal", "odin_jackal", 40000),
+			w("lion", "sun_lion", 40000),
 		},
 		coat = "galaxy",
 	}),
@@ -708,13 +819,13 @@ StationConfig.EGGS = {
 		wave = 180,
 		only = true,
 		odds = {},
-		rare = { -- mythic 90%, divine 10%
-			w("cheetah", "lightning_cheetah", 225000),
-			w("lion", "shadow_lion", 225000),
-			w("giraffe", "acacia_giraffe", 225000),
-			w("elephant", "war_elephant", 225000),
-			w("rhino", "crystal_rhino", 50000),
-			w("giraffe", "diamond_giraffe", 50000),
+		rare = {
+			w("rhino", "crystal_rhino", 160000),
+			w("elephant", "frost_elephant", 160000),
+			w("lion", "moon_lion", 160000),
+			w("jackal", "odin_jackal", 160000),
+			w("lion", "sun_lion", 160000),
+			w("elephant", "dino_elephant", 200000),
 		},
 		coat = "prismatic",
 	}),
@@ -727,11 +838,8 @@ StationConfig.EGGS = {
 		wave = 230,
 		only = true,
 		odds = {},
-		rare = { -- divine 95%, celestial 5%
-			w("rhino", "crystal_rhino", 475000),
-			w("giraffe", "diamond_giraffe", 475000),
-			w("lion", "sun_lion", 30000),
-			w("elephant", "frost_elephant", 20000),
+		rare = {
+			w("elephant", "dino_elephant", 1000000),
 		},
 		always = true,
 	}),
@@ -744,7 +852,7 @@ StationConfig.EGGS = {
 		wave = 260,
 		only = true,
 		odds = {},
-		rare = { w("lion", "sun_lion", 600000), w("elephant", "frost_elephant", 400000) },
+		rare = {}, -- empty on purpose, for later creatures (decision 0137): it cannot be bought
 		coat = "prismatic",
 		times = 20,
 		always = true,
