@@ -202,8 +202,10 @@ StationConfig.SPECIES = {
 		rarity = "common",
 		stats = s(42, 22, 15, 18, 30, 10),
 		variants = {
-			v("pharaoh_jackal", "Pharaoh Jackal", "epic", "mana", 2.8),
+			v("pharaoh_jackal", "Pharaoh Jackal", "mythic", "mana", 5.75),
 			v("sphinx_jackal", "Sphinx Jackal", "legendary", "speed", 4),
+			v("odin_jackal", "Odin Jackal", "divine", "strength", 8.1), -- decision 0136
+			v("zeus_jackal", "Zeus Jackal", "legendary", "speed", 4.05), -- decision 0136
 		},
 	},
 	{
@@ -215,7 +217,9 @@ StationConfig.SPECIES = {
 		stats = s(5, 25, 48, 20, 55, 50),
 		variants = {
 			v("gemshell_tortoise", "Gemshell Tortoise", "epic", "defence", 2),
-			v("island_tortoise", "Island Tortoise", "legendary", "health", 3),
+			v("island_tortoise", "Island Tortoise", "mythic", "health", 4.05),
+			v("woodland_tortoise", "Woodland Tortoise", "legendary", "stamina", 2.85), -- decision 0136
+			v("mesa_tortoise", "Mesa Tortoise", "epic", "strength", 2), -- decision 0136
 			v("sahara_tortoise", "Sunfire War-Tortoise", "eternal", "defence", 11, true), -- decision 0117
 		},
 	},
@@ -230,6 +234,7 @@ StationConfig.SPECIES = {
 			-- the ids stay so saves and eggs keep them; SHANNON renamed them to fit their models (decision 0102)
 			v("storm_meerkat", "Alien Meerkat", "epic", "mana", 2.9),
 			v("star_meerkat", "Comet Meerkat", "legendary", "speed", 4),
+			v("blackhole_meerkat", "Black Hole Meerkat", "mythic", "mana", 6.1), -- decision 0136
 		},
 	},
 	{
@@ -240,9 +245,10 @@ StationConfig.SPECIES = {
 		rarity = "uncommon",
 		stats = s(70, 35, 20, 20, 45, 15),
 		variants = {
-			v("lightning_cheetah", "Lightning Cheetah", "mythic", "speed", 3.8),
+			v("lightning_cheetah", "Lightning Cheetah", "epic", "speed", 2),
 			-- the id stays "fire_cheetah" so saves and eggs keep it; SHANNON made it the Thunder Cheetah (decision 0102)
-			v("fire_cheetah", "Thunder Cheetah", "epic", "strength", 2),
+			v("fire_cheetah", "Thunder Cheetah", "mythic", "strength", 4),
+			v("hurricane_cheetah", "Hurricane Cheetah", "legendary", "stamina", 2.8), -- decision 0136
 		},
 	},
 	{
@@ -255,6 +261,7 @@ StationConfig.SPECIES = {
 		variants = {
 			v("lava_rhino", "Lava Rhino", "legendary", "strength", 2),
 			v("crystal_rhino", "Crystal Rhino", "divine", "defence", 4),
+			v("earth_rhino", "Earth Rhino", "epic", "health", 1.55), -- decision 0136
 			v("sahara_rhino", "Molten Sun Rhino", "eternal", "strength", 8, true), -- decision 0117
 		},
 	},
@@ -263,11 +270,13 @@ StationConfig.SPECIES = {
 		name = "Flamingo",
 		role = "utility",
 		group = "pack",
-		rarity = "uncommon",
-		stats = s(30, 10, 30, 65, 50, 15),
+		rarity = "common",
+		stats = s(27, 9, 27, 58, 45, 13),
 		variants = {
 			v("phoenix_flamingo", "Phoenix Flamingo", "legendary", "mana", 3),
-			v("peacock_flamingo", "King Flamingo", "epic", "stamina", 2), -- renamed by SHANNON (decision 0102); the id stays
+			v("peacock_flamingo", "King Flamingo", "epic", "stamina", 2.25), -- renamed by SHANNON (decision 0102); the id stays
+			v("thunderbird_flamingo", "Thunderbird Flamingo", "legendary", "speed", 3.2), -- decision 0136
+			v("frost_flamingo", "Frost Phoenix Flamingo", "legendary", "defence", 3.2), -- decision 0136
 		},
 	},
 	{
@@ -278,8 +287,9 @@ StationConfig.SPECIES = {
 		rarity = "rare",
 		stats = s(55, 90, 40, 25, 70, 30),
 		variants = {
-			v("sun_lion", "Sun Lion", "celestial", "strength", 5),
+			v("sun_lion", "Sun Lion", "divine", "strength", 3.85),
 			v("shadow_lion", "Shadow Lion", "mythic", "speed", 2.6),
+			v("moon_lion", "Moon Lion", "divine", "mana", 3.85), -- decision 0136
 			v("sahara_lion", "Sahara Guardian", "eternal", "strength", 7, true), -- decision 0117
 		},
 	},
@@ -291,8 +301,9 @@ StationConfig.SPECIES = {
 		rarity = "rare",
 		stats = s(50, 60, 45, 55, 80, 25),
 		variants = {
-			v("diamond_giraffe", "Diamond Giraffe", "divine", "defence", 3.6),
-			v("acacia_giraffe", "Acacia Giraffe", "mythic", "health", 2.6), -- decision 0103
+			v("diamond_giraffe", "Diamond Giraffe", "mythic", "defence", 2.7),
+			v("acacia_giraffe", "Acacia Giraffe", "legendary", "health", 1.9), -- decision 0103
+			v("amber_giraffe", "Amber Giraffe", "epic", "stamina", 1.35), -- decision 0136
 		},
 	},
 	{
@@ -303,8 +314,9 @@ StationConfig.SPECIES = {
 		rarity = "epic",
 		stats = s(30, 160, 180, 60, 200, 120),
 		variants = {
-			v("frost_elephant", "Frost Mammoth", "celestial", "health", 3.4),
+			v("frost_elephant", "Frost Mammoth", "divine", "health", 2.65),
 			v("war_elephant", "War Elephant", "mythic", "strength", 2),
+			v("dino_elephant", "Dino-Elephant", "celestial", "stamina", 3.8), -- decision 0136
 			v("sahara_elephant", "Sahara Mammoth", "eternal", "strength", 5, true), -- decision 0117
 		},
 	},

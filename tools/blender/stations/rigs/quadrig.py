@@ -92,6 +92,9 @@ for name, (h, t, parent, connect, deform) in B.items():
         eb = arm_data.edit_bones[name]; eb.parent = arm_data.edit_bones[parent]; eb.use_connect = connect
 bpy.ops.object.mode_set(mode="OBJECT")
 arm["upright"] = 1 if S.get("upright") else 0
+arm["stiff"] = float(S.get("stiff", 1.0)) if S.get("rigid_body") else 1.0  # (rigpose.py: a rigid torso's spine does not turn; its neck turns this much)
+arm["rigid_body"] = 1 if S.get("rigid_body") else 0
+arm["pose_scale"] = float(S.get("pose_scale", 1.0))  # (rigpose.py: a short-legged animal moves less far)
 
 # --- body weights: bone heat, then the rules ------------------------------------------------------------------------
 bpy.ops.object.select_all(action="DESELECT"); body.select_set(True); arm.select_set(True)
@@ -131,7 +134,7 @@ for v in body.data.vertices:
         if fused:
             w["chest"] = w.get("chest", 0) + fused - sum(keep_arm.values())
             w.update({g: x for g, x in keep_arm.items() if x > 0})
-    if S.get("bird"):  # a bird's body is one rigid egg: its back does not bend
+    if S.get("bird") or S.get("rigid_body"):  # a bird's body is one rigid egg; rigid_body: a back of big plates a bending spine would shear
         rigid = sum(w.pop(g, 0) for g in ("spine", "chest"))
         if rigid:
             w["hips"] = w.get("hips", 0) + rigid
@@ -146,6 +149,8 @@ for v in body.data.vertices:
         head *= ramp(S["head_back_y"] + 0.03, S["head_back_y"], p.y)
     if "beak" in S and abs(p.x) < 0.08 and p.z > S["beak"][1]:  # (a bird's beak hangs below its head, ahead of its neck)
         head = max(head, ramp(S["beak"][0], S["beak"][0] - 0.03, p.y))
+    if "head_top" in S and p.z > S["head_top"][1]:  # (a frill standing up behind the head, over the neck, is the head's)
+        head = max(head, ramp(S["head_top"][0], S["head_top"][0] - 0.03, p.y))
     if head > 0 and sum(w.get(g, 0) for g in legs) > 0.5 * sum(w.values()):
         head = 0  # a foreleg striding out ahead of the head line is still a leg (a model made mid-stride)
     if p.z > S["back_z"] and head == 0 and not in_neck(p):  # the saddle and the crest: the back only
@@ -162,6 +167,14 @@ for v in body.data.vertices:
     for k, x in sorted(w.items(), key=lambda kv: -kv[1])[:4]:  # Roblox keeps four bones a vertex
         if x / total > 0.01:
             groups[k].add([v.index], x / total, "REPLACE")
+if S.get("arms_fused"):  # (a lopsided model may give one arm no skin at all: the vertices nearest its shoulder carry the trace)
+    for side in ("fl", "fr"):
+        g = groups[f"upper_{side}"]
+        if not any(x.group == g.index and x.weight > 0.01 for v in body.data.vertices for x in v.groups):
+            at = B[f"upper_{side}"][0]
+            near = sorted(body.data.vertices, key=lambda v: (body.matrix_world @ v.co - at).length)[:12]
+            g.add([v.index for v in near], 0.05, "REPLACE")
+            print("TRACE given to", g.name)
 print("BODY unweighted before the rules:", unweighted, "of", len(body.data.vertices))
 # smooth the weights so no region changes bone abruptly (stretched faces sat inside one bone's area), then keep four
 # bones a vertex, normalised

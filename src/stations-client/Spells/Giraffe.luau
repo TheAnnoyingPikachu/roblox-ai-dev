@@ -129,5 +129,43 @@ return function(S: any)
 			end
 			S.impact(f, C.DIAMOND, 3.5, 85)
 		end,
+
+		-- Amber Burst: resin wells up on its crown and is flung at the target; it hardens round it into a block of amber
+		-- that holds it, then cracks apart
+		creature_giraffe_amber_forge = function(f)
+			local k, t = f.k, f.t
+			local crown = f.A.crown
+			local g = env(t, 0.25, 0.65, 0.8, 0.88)
+			if g > 0 then
+				f.kit:orb(crown, 0.6 * k * g, C.AMBER, 9, g, nil, 3 * g)
+			end
+			local u = seg(t, 0.62, 0.9)
+			if u ~= nil then -- three globs of resin arc over to the target
+				for i = -1, 1 do
+					local v = math.clamp(u * 1.15 - 0.07 * (i + 1), 0, 1)
+					local p = bez(crown, (crown + f.TC) / 2 + Z(4 * k) + f.V(i * 1.2, 0, 0) * k, f.TC, ease(v))
+					f.kit:ball(p, 0.35 * k, C.AMBER, 6, 1)
+				end
+			end
+			u = seg(t, 0.88, 1.55)
+			if u ~= nil then -- the resin hardens round it, holds, then cracks apart
+				local grow = ease(math.min(1, (t - 0.88) / (S.IMPACT - 0.88)))
+				local crack = seg(t, 1.2, 1.55)
+				if crack == nil then
+					f.kit:orb(f.TC, 2.2 * k * grow, C.AMBER, 5, 0.75, false)
+					f.kit:ring(f.T + Z(0.2 * k), 2.4 * k * grow, 0.14 * k, C.AMBER, 7, 1)
+				else
+					for i = 0, 7 do
+						local a = i / 8 * TAU
+						local d = f.V(math.cos(a), math.sin(a), 0)
+						local q = f.TC
+							+ d * (1.2 + 3 * crack) * k
+							+ Z((i % 3) * 0.8 * k + 2 * k * crack - 3 * k * crack * crack)
+						f.kit:diamond(q, 0.35 * k, 0.7 * k, C.AMBER, 7, 1 - crack, t * 9 + i)
+					end
+				end
+			end
+			S.impact(f, C.AMBER, 3.5, 87)
+		end,
 	}
 end

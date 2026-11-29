@@ -38,7 +38,14 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
 bm.faces.ensure_lookup_table()
 tree = BVHTree.FromBMesh(bm)
 flipped = 0
-for f in bm.faces:
+# a model whose faces already agree with their neighbours (a generated one: under 1 % of its shared edges clash) is
+# left as made: the ray test below wrongly turns faces in folds and under plates (up to 2.4 % of a model's surface,
+# seen in the game as patches drawn inside out)
+shared = [e for e in bm.edges if len(e.link_faces) == 2]
+clash = sum(1 for e in shared if e.link_loops[0].vert == e.link_loops[1].vert)
+as_made = clash < 0.01 * max(1, len(shared))
+print("WINDING", clash, "of", len(shared), "shared edges clash:", "kept as made" if as_made else "every face turned out by rays")
+for f in ([] if as_made else bm.faces):
     n = f.normal
     if n.length < 0.5:
         continue
@@ -107,6 +114,16 @@ for i, w in enumerate(W):
     for g, x in top:
         if x / t > 0.01:
             groups[g].add([i], x / t, "REPLACE")
+if arm.get("upright"):  # an arm one skin with the body keeps a trace of skin (quadrig.py): a lopsided model may lose one side's
+    for n in ("upper_fl", "upper_fr"):
+        g = groups.get(n)
+        if g and not any(x.group == g.index and x.weight > 1e-3 for v in me.vertices for x in v.groups):
+            at = arm.data.bones[n].head_local
+            for v in sorted(me.vertices, key=lambda v: (v.co - at).length)[:12]:
+                big = max(v.groups, key=lambda x: x.weight)
+                model.vertex_groups[big.group].add([v.index], big.weight - 0.05, "REPLACE")
+                g.add([v.index], 0.05, "REPLACE")
+            print("TRACE given to", n)
 print("WEIGHTS", len(W), "vertices,", rigid, "small pieces rigid")
 
 # the original model replaces the proxy and the kit

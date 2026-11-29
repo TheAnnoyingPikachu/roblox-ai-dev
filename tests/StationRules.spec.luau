@@ -103,7 +103,11 @@ describe("StationConfig", function()
 					titans += 1
 					expect(sp.id).toBe("elephant")
 					expect(sp.rarity).toBe("epic")
-					expect(sp.variants[1].tier).toBe("celestial")
+					local top = false
+					for _, va in sp.variants do
+						top = top or va.tier == "celestial"
+					end
+					expect(top).toBe(true)
 					expect(total(sp.stats) > biggest).toBeTruthy()
 				end
 			end
@@ -169,7 +173,7 @@ describe("StationConfig", function()
 			for _, va in sp.variants do
 				fromEggs += if va.exclusive then 0 else 1
 			end
-			expect(fromEggs).toBe(2) -- and any exclusive ones besides (decision 0117)
+			expect(fromEggs >= 2 and fromEggs <= 4).toBe(true) -- and any exclusive ones besides (decisions 0117, 0136)
 			if sp.role ~= StationConfig.TITAN then
 				expect(table.find(StationConfig.BASIC_RARITIES, sp.rarity) ~= nil).toBeTruthy()
 			end
@@ -232,7 +236,8 @@ describe("StationConfig", function()
 						dropped = dropped or (row.s == sp.id and row.v == va.id)
 					end
 				end
-				expect(dropped).toBe(not va.exclusive) -- an exclusive one never hatches (decision 0117)
+				-- an exclusive one never hatches (decision 0117); one in no egg is still to be decided (decision 0136)
+				expect(dropped and va.exclusive == true).toBe(false)
 			end
 		end
 	end)
@@ -260,10 +265,10 @@ end)
 
 describe("StationRules.versionStats", function()
 	it("multiplies a variant's stats by its own mult and adds TWIST_PER x mult to its twist", function()
-		local st = StationRules.versionStats("jackal", "pharaoh_jackal") :: StationConfig.Stats -- x2.8, +56 mana
-		expect(st.speed).toBe(117)
-		expect(st.mana).toBe(106)
-		expect(st.defence).toBe(28)
+		local st = StationRules.versionStats("jackal", "pharaoh_jackal") :: StationConfig.Stats -- x5.75, +115 mana
+		expect(st.speed).toBe(241)
+		expect(st.mana).toBe(218)
+		expect(st.defence).toBe(57)
 	end)
 
 	it("refuses unknown species and mismatched variants", function()
@@ -632,9 +637,9 @@ describe("StationRules.hatch", function()
 
 	it("reports the variant tier as the rarity, else the species rarity", function()
 		expect(StationRules.rarity(owned("lion"))).toBe("rare")
-		expect(StationRules.rarity(owned("cheetah", "lightning_cheetah"))).toBe("mythic")
+		expect(StationRules.rarity(owned("cheetah", "lightning_cheetah"))).toBe("epic")
 		expect(StationRules.rarity(owned("elephant"))).toBe("epic")
-		expect(StationRules.rarity(owned("lion", "sun_lion"))).toBe("celestial")
+		expect(StationRules.rarity(owned("lion", "sun_lion"))).toBe("divine")
 	end)
 end)
 
