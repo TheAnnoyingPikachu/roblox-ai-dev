@@ -895,8 +895,8 @@
     "texture": null
   },
   "creature_giraffe_forge": {
-    "model": 114470887867018,
-    "decal": 117722785985151,
+    "model": 98089427389775,
+    "decal": 90525141104842,
     "texture": null
   },
   "creature_giraffe_forge_rainbow": {
@@ -905,8 +905,8 @@
     "texture": null
   },
   "creature_giraffe_diamond_forge": {
-    "model": 107593614400418,
-    "decal": 113082645831379,
+    "model": 113519689394485,
+    "decal": 114431317942195,
     "texture": null
   },
   "creature_giraffe_diamond_forge_rainbow": {
@@ -915,8 +915,8 @@
     "texture": null
   },
   "creature_giraffe_acacia_forge": {
-    "model": 120395570714080,
-    "decal": 114380546201860,
+    "model": 137426485620652,
+    "decal": 99551362255287,
     "texture": null
   },
   "creature_giraffe_acacia_forge_rainbow": {
