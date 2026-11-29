@@ -8127,53 +8127,118 @@
       "creature_flamingo_forge_body": 5001
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Flamingo: SHANNON's pink flamingo from ForgeGUI (artifact c9dca2cc), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the flamingo set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_flamingo_forge_body": [
         0.0,
-        4.0,
+        4.002,
         -0.0
       ]
     },
     "joints": {
+      "creature_flamingo_forge_root": [
+        -0.002,
+        -0.001,
+        -0.006
+      ],
+      "creature_flamingo_forge_spine": [
+        -0.002,
+        3.454,
+        0.397
+      ],
+      "creature_flamingo_forge_chest": [
+        -0.002,
+        3.933,
+        1.12
+      ],
+      "creature_flamingo_forge_neck1": [
+        -0.002,
+        4.412,
+        1.835
+      ],
+      "creature_flamingo_forge_neck2": [
+        -0.002,
+        5.084,
+        1.709
+      ],
+      "creature_flamingo_forge_neck3": [
+        -0.002,
+        5.673,
+        1.12
+      ],
       "creature_flamingo_forge_head": [
         -0.002,
-        5.006,
-        1.422
+        6.345,
+        0.826
       ],
       "creature_flamingo_forge_leg_fl": [
-        0.502,
-        2.99,
-        -0.3
+        0.923,
+        3.865,
+        0.759
       ],
       "creature_flamingo_forge_leg_fr": [
-        -0.582,
-        2.99,
-        -0.762
-      ],
-      "creature_flamingo_forge_leg_bl": [
-        0.754,
-        4.67,
-        0.582
-      ],
-      "creature_flamingo_forge_leg_br": [
-        -0.758,
-        4.67,
-        0.582
+        -0.927,
+        3.865,
+        0.759
       ],
       "creature_flamingo_forge_tail": [
         -0.002,
-        3.998,
-        -1.098
+        3.613,
+        -0.822
+      ],
+      "creature_flamingo_forge_tail2": [
+        -0.002,
+        3.79,
+        -1.452
+      ],
+      "creature_flamingo_forge_tail3": [
+        -0.002,
+        3.924,
+        -1.637
+      ],
+      "creature_flamingo_forge_tail4": [
+        -0.002,
+        3.991,
+        -1.898
+      ],
+      "creature_flamingo_forge_leg_bl": [
+        0.494,
+        2.806,
+        -0.048
+      ],
+      "creature_flamingo_forge_lower_bl": [
+        0.544,
+        1.402,
+        -0.3
+      ],
+      "creature_flamingo_forge_foot_bl": [
+        0.544,
+        0.402,
+        -0.048
+      ],
+      "creature_flamingo_forge_leg_br": [
+        -0.439,
+        2.806,
+        -0.586
+      ],
+      "creature_flamingo_forge_lower_br": [
+        -0.49,
+        1.402,
+        -0.838
+      ],
+      "creature_flamingo_forge_foot_br": [
+        -0.49,
+        0.402,
+        -0.586
       ]
     },
     "skinned": true,
     "root": [
       -0.002,
-      3.998,
-      -0.006
+      2.974,
+      -0.317
     ]
   },
   "creature_flamingo_peacock_forge": {
@@ -8181,7 +8246,7 @@
     "png": "build/blender/stations/creature_flamingo_peacock_forge.png",
     "preview": "build/blender/stations/previews/creature_flamingo_peacock_forge_rest.png",
     "size_studs": [
-      8.72,
+      8.73,
       9.8,
       6.96
     ],
@@ -8190,53 +8255,118 @@
       "creature_flamingo_peacock_forge_body": 14686
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "King Flamingo: SHANNON's peacock flamingo with a crown from ForgeGUI (artifact a84542a7), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the flamingo set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_flamingo_peacock_forge_body": [
         0.0,
-        4.9,
+        4.901,
         -0.0
       ]
     },
     "joints": {
+      "creature_flamingo_peacock_forge_root": [
+        0.0,
+        -0.002,
+        0.008
+      ],
+      "creature_flamingo_peacock_forge_spine": [
+        0.0,
+        3.757,
+        0.523
+      ],
+      "creature_flamingo_peacock_forge_chest": [
+        0.0,
+        4.375,
+        1.408
+      ],
+      "creature_flamingo_peacock_forge_neck1": [
+        0.0,
+        4.993,
+        2.294
+      ],
+      "creature_flamingo_peacock_forge_neck2": [
+        0.0,
+        5.714,
+        2.294
+      ],
+      "creature_flamingo_peacock_forge_neck3": [
+        0.0,
+        6.435,
+        1.573
+      ],
       "creature_flamingo_peacock_forge_head": [
         0.0,
-        5.518,
-        1.861
+        7.156,
+        1.161
       ],
       "creature_flamingo_peacock_forge_leg_fl": [
-        0.515,
-        3.149,
-        -0.404
+        1.329,
+        4.272,
+        0.965
       ],
       "creature_flamingo_peacock_forge_leg_fr": [
-        -0.515,
-        3.149,
-        -0.404
-      ],
-      "creature_flamingo_peacock_forge_leg_bl": [
-        1.03,
-        5.106,
-        0.728
-      ],
-      "creature_flamingo_peacock_forge_leg_br": [
-        -1.03,
-        5.106,
-        0.728
+        -1.329,
+        4.272,
+        0.965
       ],
       "creature_flamingo_peacock_forge_tail": [
         0.0,
-        4.282,
-        -1.228
+        3.963,
+        -0.981
+      ],
+      "creature_flamingo_peacock_forge_tail2": [
+        0.0,
+        4.581,
+        -1.949
+      ],
+      "creature_flamingo_peacock_forge_tail3": [
+        0.0,
+        4.756,
+        -2.289
+      ],
+      "creature_flamingo_peacock_forge_tail4": [
+        0.0,
+        5.961,
+        -2.598
+      ],
+      "creature_flamingo_peacock_forge_leg_bl": [
+        0.484,
+        2.923,
+        -0.363
+      ],
+      "creature_flamingo_peacock_forge_lower_bl": [
+        0.546,
+        1.461,
+        -0.672
+      ],
+      "creature_flamingo_peacock_forge_foot_bl": [
+        0.546,
+        0.493,
+        -0.363
+      ],
+      "creature_flamingo_peacock_forge_leg_br": [
+        -0.515,
+        2.923,
+        -0.353
+      ],
+      "creature_flamingo_peacock_forge_lower_br": [
+        -0.566,
+        1.461,
+        -0.662
+      ],
+      "creature_flamingo_peacock_forge_foot_br": [
+        -0.566,
+        0.493,
+        -0.353
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      4.282,
-      0.008
+      3.129,
+      -0.363
     ]
   },
   "creature_flamingo_phoenix_forge": {
@@ -8253,53 +8383,118 @@
       "creature_flamingo_phoenix_forge_body": 15029
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Phoenix Flamingo: SHANNON's Flamingo of Fire from ForgeGUI (artifact 675a6361), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the flamingo set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_flamingo_phoenix_forge_body": [
         0.0,
-        5.65,
+        5.648,
         -0.0
       ]
     },
     "joints": {
+      "creature_flamingo_phoenix_forge_root": [
+        0.0,
+        -0.002,
+        -0.041
+      ],
+      "creature_flamingo_phoenix_forge_spine": [
+        0.0,
+        4.52,
+        1.301
+      ],
+      "creature_flamingo_phoenix_forge_chest": [
+        0.0,
+        5.078,
+        2.369
+      ],
+      "creature_flamingo_phoenix_forge_neck1": [
+        0.0,
+        5.636,
+        3.425
+      ],
+      "creature_flamingo_phoenix_forge_neck2": [
+        0.0,
+        6.467,
+        3.188
+      ],
+      "creature_flamingo_phoenix_forge_neck3": [
+        0.0,
+        7.298,
+        2.476
+      ],
       "creature_flamingo_phoenix_forge_head": [
         0.0,
-        7.075,
-        2.334
+        8.129,
+        2.001
       ],
       "creature_flamingo_phoenix_forge_leg_fl": [
-        1.045,
-        3.275,
-        0.197
+        1.769,
+        5.043,
+        1.835
       ],
       "creature_flamingo_phoenix_forge_leg_fr": [
-        -1.045,
-        3.275,
-        0.197
-      ],
-      "creature_flamingo_phoenix_forge_leg_bl": [
-        1.306,
-        6.6,
-        0.791
-      ],
-      "creature_flamingo_phoenix_forge_leg_br": [
-        -1.306,
-        6.6,
-        0.791
+        -1.769,
+        5.043,
+        1.835
       ],
       "creature_flamingo_phoenix_forge_tail": [
         0.0,
-        5.294,
-        -1.465
+        4.687,
+        -0.468
+      ],
+      "creature_flamingo_phoenix_forge_tail2": [
+        0.0,
+        5.684,
+        -1.453
+      ],
+      "creature_flamingo_phoenix_forge_tail3": [
+        0.0,
+        5.921,
+        -1.797
+      ],
+      "creature_flamingo_phoenix_forge_tail4": [
+        0.0,
+        6.633,
+        -2.355
+      ],
+      "creature_flamingo_phoenix_forge_leg_bl": [
+        0.819,
+        3.725,
+        0.244
+      ],
+      "creature_flamingo_phoenix_forge_lower_bl": [
+        0.914,
+        1.862,
+        -0.112
+      ],
+      "creature_flamingo_phoenix_forge_foot_bl": [
+        0.914,
+        0.568,
+        0.244
+      ],
+      "creature_flamingo_phoenix_forge_leg_br": [
+        -0.843,
+        3.725,
+        0.244
+      ],
+      "creature_flamingo_phoenix_forge_lower_br": [
+        -0.938,
+        1.862,
+        -0.112
+      ],
+      "creature_flamingo_phoenix_forge_foot_br": [
+        -0.938,
+        0.568,
+        0.244
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      5.294,
-      -0.041
+      3.963,
+      0.244
     ]
   },
   "creature_lion_shadow_forge": {

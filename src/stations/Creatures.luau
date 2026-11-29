@@ -287,6 +287,8 @@ local function build(name: string): Model?
 	-- an animal that stands upright is the same (the meerkats, decision 0055): its arms hang far above its hips
 	local upright = (hexbound and not mounted)
 		or entry.joints[`{name}_leg_fl`][2] > 2 * entry.joints[`{name}_leg_bl`][2]
+		-- a flamingo on the bird rig too: its front pair are its folded wings, not far above its hips
+		or string.find(name, "^creature_flamingo.*_forge$") ~= nil
 	local unit = entry.joints[if upright then `{name}_leg_bl` else `{name}_leg_fl`][2] / POSE_LEGS
 	model:SetAttribute("Scale", unit)
 	model:SetAttribute("Stride", STRIDE / math.sqrt(unit))
