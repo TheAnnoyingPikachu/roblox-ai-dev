@@ -66,10 +66,10 @@ for i in range(len(tl) - 1):
     bone(f"tail{i + 1}", tl[i], tl[i + 1], "hips" if i == 0 else f"tail{i}", i > 0)
 LEGS = {}
 for end, parent in (("f", "chest"), ("h", "hips")):
-    L = S["legs"][end]
     for side, s in (("l", 1), ("r", -1)):
-        m = lambda p: (s * p[0], p[1], p[2])
         n = f"{end}{side}"
+        L = S["legs"].get(n) or S["legs"][end]  # (its own landmarks when the model was made mid-stride: autoland.py)
+        m = (lambda p: tuple(p)) if n in S["legs"] else (lambda p, s=s: (s * p[0], p[1], p[2]))
         bone(f"upper_{n}", m(L["top"]), m(L["knee"]), parent)
         bone(f"lower_{n}", m(L["knee"]), m(L["ankle"]), f"upper_{n}", True)
         bone(f"foot_{n}", m(L["ankle"]), m(L["toe"]), f"lower_{n}", True)
@@ -120,6 +120,8 @@ for v in body.data.vertices:
     head = ramp(S["head_from_y"], S["head_from_y"] - 0.04, p.y)
     if "head_from_z" in S:  # (an upright animal's head is what is above its neck)
         head = ramp(S["head_from_z"], S["head_from_z"] + 0.04, p.z)
+    if head > 0 and sum(w.get(g, 0) for g in legs) > 0.5 * sum(w.values()):
+        head = 0  # a foreleg striding out ahead of the head line is still a leg (a model made mid-stride)
     if p.z > S["back_z"] and head == 0:  # the saddle and the crest: the back only
         w = {k: x for k, x in w.items() if k in ("hips", "spine", "chest")}
     if head > 0:  # the whole head is one rigid block (a trunk keeps its own)

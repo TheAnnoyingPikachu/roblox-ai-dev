@@ -29,7 +29,7 @@ Roblox shrinks a mesh more than 2048 units long on import (20.48 studs) but leav
 them. `export_game.py` therefore sends a bigger model in at 20 studs; the game scales every model to its manifest
 size, skin and bones together.
 
-The model must face -Y (its head at -Y), stand in a neutral stance with its legs straight, and be one textured mesh.
+The model must face -Y (its head at -Y), stand in a neutral stance with its legs straight, and be one textured mesh. A model made mid-stride still works: when a pair's feet are more than 0.03 apart along its body, `autoland.py` measures each leg of that pair by itself (`legs.fl`, `fr`, `hl`, `hr`), `quadrig.py` keeps a leg that reaches ahead of the head line out of the head's weights, and `rigpose.py` stands each pair level in every pose.
 
 | Step | Script | What it does |
 |---|---|---|

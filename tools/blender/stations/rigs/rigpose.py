@@ -50,8 +50,14 @@ class Rig:
         eid = {tuple(sorted(e)): i for i, e in enumerate(self.edges.tolist())}
         self.face_edges = [[eid[tuple(sorted(k))] for k in p.edge_keys] for p in me.polygons]
         self.area = np.array([p.area for p in me.polygons])
+        self.level = {n: Vector((0, 0, 0)) for n in FEET}
         self.apply({})
-        self.rest_len = self.lengths()
+        self.rest_len = self.lengths()  # (as it was made, before it is stood level)
+        # a model made mid-stride: every pose stands each pair of feet level, midway between where they were made
+        for a, b in (("fl", "fr"), ("hl", "hr")):
+            mid = (self.ank[a].y + self.ank[b].y) / 2
+            for n in (a, b):
+                self.level[n] = Vector((0, mid - self.ank[n].y, 0))
 
     def setrot(self, name, M3):
         Rr = self.B[name].matrix_local.to_3x3()
@@ -112,7 +118,7 @@ class Rig:
         for j, ft in enumerate(FEET):
             s, fw, up_ = g(ft, 3)
             moved = self.hip + Mb @ (self.ank[ft] - self.hip) + Vector((si, -f, u))
-            self.setloc(f"ik_{ft}", carry[j] * (moved - self.ank[ft]) + Vector((s, -fw, up_)))
+            self.setloc(f"ik_{ft}", carry[j] * (moved - self.ank[ft]) + Vector((s, -fw, up_)) + self.level[ft])
         bpy.context.view_layer.update()
         # planted feet stay planted: when a pose pulls a foot's target out of its leg's reach (a straight-legged
         # animal leaning forward), the hips sink by just enough, as a real animal's would, instead of the foot floating

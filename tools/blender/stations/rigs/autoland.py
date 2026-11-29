@@ -99,9 +99,13 @@ fx, fy = float(np.abs(front[:, 0]).mean()), float(front[:, 1].mean())
 hx, hy = float(np.abs(hind[:, 0]).mean()), float(hind[:, 1].mean())
 
 
-def column(x, y):
-    """A leg's centre line: [(z, x, y)] followed up from its foot, using both sides mirrored."""
-    pts = P.copy(); pts[:, 0] = np.abs(pts[:, 0])
+def column(x, y, own=False):
+    """A leg's centre line: [(z, x, y)] followed up from its foot, using both sides mirrored (own: its side only)."""
+    pts = P.copy()
+    if own:
+        pts = pts[pts[:, 0] * x > 0]
+    else:
+        pts[:, 0] = np.abs(pts[:, 0])
     c, line = np.array([x, y]), []
     for z in np.arange(floor, floor + 0.7 * height, 0.02):
         s = pts[(pts[:, 2] >= z) & (pts[:, 2] < z + 0.02)]
@@ -162,6 +166,23 @@ for key, x, y in (("f", fx, fy), ("h", hx, hy)):
     # dead-straight leg gives the rig no direction to bend it in
     legs[key] = {"top": r3((sx * 0.9, sy, joint_z)), "knee": r3((sx, sy + bend, knee_z)), "ankle": r3((ax, ay, ankle_z)),
                  "toe": r3((ax, ay - 0.16 * leg, floor + 0.004))}
+# a model made mid-stride (a pair's feet apart along its body): a mirrored leg lies in neither real leg, so each leg of
+# that pair is measured by itself, down its own slant from the pair's shared joint line ("fl", "fr", "hl", "hr";
+# rigpose stands the animal level when it plays)
+STRIDE = 0.03
+for key, pair in (("f", front), ("h", hind)):
+    if abs(pair[0, 1] - pair[1, 1]) <= STRIDE:
+        continue
+    for x, y in pair:
+        ax, ay = at(column(float(x), float(y), own=True), ankle_z)
+        tx, ty = math.copysign(legs[key]["top"][0], x), legs[key]["top"][1]  # (the shoulders and hips are the pair's)
+        bend = (0.06 if key == "f" else -0.06) * leg
+        # its knee: on the line from its joint to its ankle, bent the way the knee folds (the leg's own curve is the
+        # stride's, and can fold the other way)
+        legs[key + ("l" if x > 0 else "r")] = {
+            "top": r3((tx, ty, joint_z)), "knee": r3(((tx + ax) / 2, (ty + ay) / 2 + bend, knee_z)),
+            "ankle": r3((ax, ay, ankle_z)), "toe": r3((ax, ay - 0.16 * leg, floor + 0.004))}
+    print("AUTOLAND mid-stride:", key, "feet", round(float(abs(pair[0, 1] - pair[1, 1])), 3), "apart; each leg measured by itself")
 f_top_y, h_top_y = legs["f"]["top"][1], legs["h"]["top"][1]
 nose_y = float(lo[1])
 neck_end_y = f_top_y + 0.4 * (nose_y - f_top_y)
