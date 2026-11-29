@@ -38,7 +38,10 @@ class Rig:
         self.trunks = sorted([b.name for b in self.B if b.name.startswith("trunk")], key=lambda s: int(s[5:]))
         self.own = {b.name for b in self.B if b.name.startswith(("ear", "banner", "crest", "mane", "wing", "flop"))}
         self.floor = self.B["root"].head_local.z
-        self.upright = bool(self.arm.get("upright"))  # its front "legs" are arms: they always ride with the body
+        self.upright = bool(self.arm.get("upright"))
+        # every distance of a pose is scaled by this: a clip set is keyed for its family's build, and an animal with
+        # legs half as long steps, sinks and lunges half as far
+        self.reach = float(self.arm.get("pose_scale", 1.0))  # its front "legs" are arms: they always ride with the body
         me = self.body.data
         # how far the body can sink before its belly is on the ground: the underside between the legs, along the middle
         co = np.array([v.co[:] for v in me.vertices])
@@ -98,14 +101,17 @@ class Rig:
             self.setrot("root", M)
             self.setloc("root", p - M @ p + Vector((0, 0, up)))
         f, u, pi, ya, ro, si = g("body", 6)
+        f, u, si = f * self.reach, u * self.reach, si * self.reach
         u -= g("drop", 1)[0] * self.clear  # "drop": [1] lays the belly on the ground, whatever the animal's build
         Mb = R(pi, ya, ro)
         self.setrot("hips", Mb)
         self.setloc("hips", (si, -f, u))
         sp, sy, sr = g("spine", 3)
+        if self.arm.get("rigid_body"):  # a torso of plates rides its hips whole: a turning spine would drag its legs across it
+            sp = sy = sr = 0.0
         for b in ("spine", "chest"):
             self.setrot(b, R(sp / 2, sy / 2, sr / 2))
-        npi, nya, nro = g("neck", 3)  # (the third: the whole neck swung out to one side, for a neck that stands up)
+        npi, nya, nro = (x * float(self.arm.get("stiff", 1.0)) for x in g("neck", 3))  # (the third: the whole neck swung out to one side, for a neck that stands up)
         for b in self.necks:
             self.setrot(b, R(npi / len(self.necks), nya / len(self.necks), nro / len(self.necks)))
         hp, hy, hr = g("head", 3)
@@ -127,7 +133,7 @@ class Rig:
         if self.upright:
             carry[0] = carry[1] = 1.0
         for j, ft in enumerate(FEET):
-            s, fw, up_ = g(ft, 3)
+            s, fw, up_ = (x * self.reach for x in g(ft, 3))
             moved = self.hip + Mb @ (self.ank[ft] + self.tuck[ft] - self.hip) + Vector((si, -f, u))
             self.setloc(f"ik_{ft}", carry[j] * (moved - self.ank[ft]) + Vector((s, -fw, up_)) + self.level[ft])
         bpy.context.view_layer.update()

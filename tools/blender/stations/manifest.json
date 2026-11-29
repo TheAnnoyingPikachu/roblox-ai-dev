@@ -12715,9 +12715,9 @@
     "png": "build/blender/stations/creature_elephant_dino_forge.png",
     "preview": "build/blender/stations/previews/creature_elephant_dino_forge_rest.png",
     "size_studs": [
-      6.85,
-      9.43,
-      23.0
+      10.13,
+      13.94,
+      34.0
     ],
     "tris": 14249,
     "parts": {
@@ -12725,12 +12725,12 @@
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
-    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 28 bones, clips baked from the elephant set into src/stations-client/Clips.",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 26 bones, clips baked from the elephant set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_elephant_dino_forge_body": [
         0.0,
-        4.716,
+        6.971,
         -0.0
       ]
     },
@@ -12738,144 +12738,134 @@
       "creature_elephant_dino_forge_root": [
         0.0,
         0.002,
-        0.047
+        0.07
       ],
       "creature_elephant_dino_forge_spine": [
         0.0,
-        6.858,
-        0.264
+        10.139,
+        0.391
       ],
       "creature_elephant_dino_forge_chest": [
         0.0,
-        7.1,
-        2.534
+        10.495,
+        3.746
       ],
       "creature_elephant_dino_forge_neck1": [
         0.0,
-        7.341,
-        4.828
+        10.852,
+        7.136
       ],
       "creature_elephant_dino_forge_head": [
         0.0,
-        7.341,
-        6.952
+        10.852,
+        10.277
       ],
       "creature_elephant_dino_forge_trunk1": [
         0.0,
-        3.816,
-        7.749
+        5.642,
+        11.455
       ],
       "creature_elephant_dino_forge_trunk2": [
         0.0,
-        2.851,
-        9.608
+        4.214,
+        14.203
       ],
       "creature_elephant_dino_forge_trunk3": [
         0.0,
-        2.368,
-        9.536
+        3.5,
+        14.096
       ],
       "creature_elephant_dino_forge_trunk4": [
         0.0,
-        1.885,
-        9.318
-      ],
-      "creature_elephant_dino_forge_ear_l": [
-        1.207,
-        5.965,
-        5.407
-      ],
-      "creature_elephant_dino_forge_ear_r": [
-        -1.207,
-        5.965,
-        5.407
+        2.786,
+        13.775
       ],
       "creature_elephant_dino_forge_leg_fl": [
-        1.28,
-        6.134,
-        3.91
+        1.892,
+        5.891,
+        5.78
       ],
       "creature_elephant_dino_forge_lower_fl": [
-        1.424,
-        3.068,
-        3.548
+        2.106,
+        3.215,
+        5.245
       ],
       "creature_elephant_dino_forge_foot_fl": [
-        1.473,
-        0.726,
-        4.152
+        2.177,
+        1.073,
+        6.137
       ],
       "creature_elephant_dino_forge_leg_fr": [
-        -1.28,
-        6.134,
-        3.91
+        -1.892,
+        5.891,
+        5.78
       ],
       "creature_elephant_dino_forge_lower_fr": [
-        -1.424,
-        3.068,
-        3.548
+        -2.106,
+        3.215,
+        5.245
       ],
       "creature_elephant_dino_forge_foot_fr": [
-        -1.473,
-        0.726,
-        4.152
+        -2.177,
+        1.073,
+        6.137
       ],
       "creature_elephant_dino_forge_tail": [
         0.0,
-        5.627,
-        -2.536
+        8.318,
+        -3.749
       ],
       "creature_elephant_dino_forge_tail2": [
         0.0,
-        3.913,
-        -4.057
+        5.784,
+        -5.998
       ],
       "creature_elephant_dino_forge_tail3": [
         0.0,
-        2.851,
-        -6.206
+        4.214,
+        -9.174
       ],
       "creature_elephant_dino_forge_tail4": [
         0.0,
-        2.126,
-        -8.403
+        3.143,
+        -12.422
       ],
       "creature_elephant_dino_forge_leg_bl": [
-        1.304,
-        6.134,
-        -1.281
+        1.927,
+        5.891,
+        -1.893
       ],
       "creature_elephant_dino_forge_lower_bl": [
-        1.449,
-        3.068,
-        -0.919
+        2.141,
+        3.215,
+        -1.358
       ],
       "creature_elephant_dino_forge_foot_bl": [
-        1.521,
-        0.726,
-        -1.305
+        2.248,
+        1.073,
+        -1.929
       ],
       "creature_elephant_dino_forge_leg_br": [
-        -1.304,
-        6.134,
-        -1.281
+        -1.927,
+        5.891,
+        -1.893
       ],
       "creature_elephant_dino_forge_lower_br": [
-        -1.449,
-        3.068,
-        -0.919
+        -2.141,
+        3.215,
+        -1.358
       ],
       "creature_elephant_dino_forge_foot_br": [
-        -1.521,
-        0.726,
-        -1.305
+        -2.248,
+        1.073,
+        -1.929
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      6.376,
-      -2.005
+      9.425,
+      -2.964
     ]
   },
   "creature_tortoise_woodland_forge": {

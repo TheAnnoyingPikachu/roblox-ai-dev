@@ -38,7 +38,14 @@ bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
 bm.faces.ensure_lookup_table()
 tree = BVHTree.FromBMesh(bm)
 flipped = 0
-for f in bm.faces:
+# a model whose faces already agree with their neighbours (a generated one: under 1 % of its shared edges clash) is
+# left as made: the ray test below wrongly turns faces in folds and under plates (up to 2.4 % of a model's surface,
+# seen in the game as patches drawn inside out)
+shared = [e for e in bm.edges if len(e.link_faces) == 2]
+clash = sum(1 for e in shared if e.link_loops[0].vert == e.link_loops[1].vert)
+as_made = clash < 0.01 * max(1, len(shared))
+print("WINDING", clash, "of", len(shared), "shared edges clash:", "kept as made" if as_made else "every face turned out by rays")
+for f in ([] if as_made else bm.faces):
     n = f.normal
     if n.length < 0.5:
         continue
