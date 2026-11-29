@@ -119,6 +119,17 @@ POWERS = {
         (1.00, {"body": [0.135, -0.012, -2], "neck": [4], "head": [14], "fl": [0, 0.15, 0], "fr": [0, 0.15, 0], "hl": [0, 0.07, 0], "hr": [0, 0.07, 0], "tail": [20, 12]}, "out"),
         (1.32, {"body": [0.05, -0.004, 0], "fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0]}),
         (1.6, {})]),
+    # the Pharaoh Jackal's own (Judgement of Anubis: it sits like a temple statue; a beam from its brow holds an ankh over
+    # the target from 0.5 s, which slams down from 0.84 to 0.92)
+    "power_judge": ("Judgement", "Sits back on its haunches, upright and still as a statue, its head high; then one sharp nod, and the sentence falls.", 1.6, [
+        (0.0, {}),
+        (0.30, {"body": [-0.02, -0.07, 20], "spine": [4], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [-8], "head": [-8], "tail": [-16, 0, 6]}, "out"),
+        (0.50, {"body": [-0.022, -0.074, 21], "spine": [5], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [-4], "head": [-2], "tail": [-18, 6, 6]}),
+        (0.84, {"body": [-0.022, -0.074, 21], "spine": [5], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [-2], "head": [4], "tail": [-18, -6, 6]}),
+        (0.92, {"body": [-0.016, -0.074, 18], "spine": [2], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [-12], "head": [-18], "tail": [-10, 0, 6]}, "in"),
+        (1.02, {"body": [-0.018, -0.074, 19], "spine": [3], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [-9], "head": [-12], "tail": [-14]}, "out"),
+        (1.30, {"body": [-0.012, -0.04, 10], "hl": [0, 0.02, 0, 1], "hr": [0, 0.02, 0, 1], "neck": [-4], "head": [-4], "tail": [-8]}),
+        (1.6, {})]),
 }
 
 HITS = {

@@ -45,6 +45,7 @@ for asset in assets:
     own = np.array(top)  # (an anchor rides on the bone that carries its vertex)
     # a pipeline rig (rigs/export_game.py) has more bones: a shin and a foot are its leg's, its spine the body's
     top = np.array([re.sub(r"^(lower|foot)_", "leg_", re.sub(r"^tail\d$", "tail", re.sub(r"^(spine|chest)$", "body", t))) for t in top])
+    top = np.array([re.sub(r"^(trunk\d|ear_[lr])$", "head", t) for t in top])  # (an elephant's trunk and ears are its head's)
     M = r.arm.matrix_world
     heads = {pb.name: M @ pb.bone.head_local for pb in r.arm.pose.bones}
     origin = heads["body"]

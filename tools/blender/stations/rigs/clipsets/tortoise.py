@@ -105,6 +105,29 @@ POWERS = {
         (1.02, {"body": [0.124, -0.002, -3], "pull": [IN], "fl": [0, 0.12, 0], "fr": [0, 0.11, 0], "hl": [0, 0.08, 0], "hr": [0, 0.09, 0], "tail": [12]}, "out"),
         (1.34, {"body": [0.06, 0, 0], "pull": [0.02], "fl": [0, 0.06, 0], "fr": [0, 0.055, 0], "hl": [0, 0.04, 0], "hr": [0, 0.045, 0]}),
         (1.6, {})]),
+    # the Tortoise's own (Shell Nova: it pulls into its shell over a rune circle from 0.2 s, glowing brighter, and
+    # bursts at 0.92)
+    "power_nova": ("Shell nova", "Draws everything in and sits glowing on its plate, trembling; then throws legs, head and tail out all at once as the shell goes off.", 1.6, [
+        (0.0, {}),
+        (0.22, {"drop": [0.9], "pull": [IN], **TUCK}, "out"),
+        (0.50, {"drop": [0.94], "pull": [IN], **TUCK, "body": [0, 0, 0, 0, 2]}),
+        (0.66, {"drop": [0.94], "pull": [IN], **TUCK, "body": [0, 0, 0, 0, -2]}),
+        (0.80, {"drop": [0.96], "pull": [IN], **TUCK, "body": [0, 0, 0, 0, 2]}),
+        (0.92, {"body": [0, 0.03, 4], "pull": [-0.04], "neck": [8], "head": [12], "tail": [30]}, "in"),
+        (1.02, {"body": [0, 0.012, 2], "pull": [-0.03], "neck": [6], "head": [8], "tail": [16]}, "out"),
+        (1.30, {"body": [0, 0.002, 0], "pull": [-0.01], "head": [3]}),
+        (1.6, {})]),
+    # the Island Tortoise's own (Island Surge: it rears and stamps; the wave rises before it from 0.45 s and rolls out
+    # from 0.82)
+    "power_surge": ("Island surge", "Heaves its front end up as the water gathers, holds, and stamps both forefeet to send the wave out.", 1.6, [
+        (0.0, {}),
+        (0.26, {"body": [-0.006, -0.006, -2], "pull": [0.03], "tail": [-6]}, "out"),
+        (0.50, {"body": [-0.012, 0.016, 13], "carry": [1, 1, 0, 0], "fl": [0, 0.01, 0.04], "fr": [0, 0.01, 0.05], "neck": [4], "head": [8], "pull": [-0.02], "tail": [-10]}, "out"),
+        (0.72, {"body": [-0.014, 0.018, 14], "carry": [1, 1, 0, 0], "fl": [0, 0.012, 0.045], "fr": [0, 0.008, 0.04], "neck": [5], "head": [10], "pull": [-0.02], "tail": [-10, 6]}),
+        (0.82, {"body": [0.022, -0.012, -5], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [-6], "head": [-8], "pull": [0.02], "tail": [16]}, "in"),
+        (0.92, {"body": [0.02, -0.004, -2], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "head": [-2], "pull": [0.0], "tail": [8]}, "out"),
+        (1.25, {"body": [0.018, -0.004, -2], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "head": [2], "pull": [-0.01]}),
+        (1.6, {})]),
 }
 
 HITS = {

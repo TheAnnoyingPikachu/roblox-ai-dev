@@ -1,0 +1,60 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-203",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Jackal and the Pharaoh Jackal, the Elephant, the War Elephant and the Frost Mammoth, and the Tortoise and the Island Tortoise on the pipeline's rig with baked clips (decision 0133), with SHANNON's picks of their clips (2026-11-29: 'all choices are go except cheetahs and meerkats') and a power attack keyed for each one's spell.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-200",
+    "STATION-202"
+  ],
+  "files": [
+    "src/stations-client/Clips/creature_jackal*.luau",
+    "src/stations-client/Clips/creature_elephant*.luau",
+    "src/stations-client/Clips/creature_tortoise*.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationAssets.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/**",
+    "tools/blender/stations/moves/rigdata.py",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-203.json",
+    "assets/stations/creature_jackal_forge*",
+    "assets/stations/sources/creature_jackal_forge.glb",
+    "assets/stations/creature_jackal_pharaoh_forge*",
+    "assets/stations/sources/creature_jackal_pharaoh_forge.glb",
+    "assets/stations/creature_elephant_forge*",
+    "assets/stations/sources/creature_elephant_forge.glb",
+    "assets/stations/creature_elephant_war_forge*",
+    "assets/stations/sources/creature_elephant_war_forge.glb",
+    "assets/stations/creature_elephant_frost_forge*",
+    "assets/stations/sources/creature_elephant_frost_forge.glb",
+    "assets/stations/creature_tortoise_forge*",
+    "assets/stations/sources/creature_tortoise_forge.glb",
+    "assets/stations/creature_tortoise_island_forge*",
+    "assets/stations/sources/creature_tortoise_island_forge.glb"
+  ],
+  "tests": [
+    "StationAssets.spec.luau",
+    "AnimalMoves.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The jackals play the jackal set: the Jackal howls up its Spirit Pack, the Pharaoh Jackal sits like a statue and nods for its Judgement",
+    "The elephants play the elephant set on a trunk of four bones and two ears: Titan orb, War axe (the axe rides the trunk) and Frozen tomb (the slam at 0.82 s)",
+    "The tortoises play the tortoise set with a shell that never bends and a head that slides in: Shell nova and Island surge",
+    "Each is about the size of the model it replaces",
+    "Uploaded and seen in Studio with the build stamp"
+  ],
+  "verification": "(filled in after the upload and the Studio check)",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Same asset names, so species entries, spells, coats and drops are unchanged; the previous uploads are left for archiving by hand. The Island Tortoise is the Tropical Jungle-Shelled Tortoise of SHANNON's concepts (my reading of the names; SHANNON was asked). Scope: StationAssets.spec's count of turning joints leaves out trunk and ear bones; rigdata.py reads them as the head's; the seven spell-matched power clips ride in the pipeline's clip sets. The Sphinx Jackal and the Gemshell Tortoise have no new model and stay as they are; the meerkats and cheetahs wait for rework."
+}
