@@ -1834,6 +1834,14 @@ def main():
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)
     body.select_set(True)
+    # Roblox shrinks a mesh over 2048 units (20.48 studs) on import but not its bones, so the skeleton comes out too
+    # wide for the skin: a bigger model is sent in at 20 studs (the manifest keeps its real size; the game scales it)
+    fit = min(1.0, 20.0 / max((hi - lo) * scale))
+    if fit < 1:
+        bpy.context.view_layer.objects.active = arm
+        arm.scale = body.scale = (fit, fit, fit)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        print(f"[stations] {name}: sent in at {fit:.3f} of its size")
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.fbx(
         filepath=fbx,
@@ -1860,7 +1868,7 @@ def main():
         pts = [v.co for v in body.data.vertices]
         built_lo = Vector((min(p[k] for p in pts) for k in range(3)))
         built_hi = Vector((max(p[k] for p in pts) for k in range(3)))
-        size, centre = built_hi - built_lo, (built_lo + built_hi) / 2
+        size, centre = (built_hi - built_lo) / fit, (built_lo + built_hi) / 2 / fit
     with open(MANIFEST, encoding="utf-8") as f:
         manifest = json.load(f)
     manifest[name] = {

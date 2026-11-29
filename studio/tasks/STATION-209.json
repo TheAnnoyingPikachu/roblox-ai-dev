@@ -1,0 +1,36 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-209",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Sahara Mammoth, the Molten Sun Rhino and the Sahara Guardian are uploaded again at 20 studs, so their skeletons fit their skins (SHANNON, 2026-11-29, on the Workboard: 'Yes, re-upload the three'). Roblox shrinks a mesh over 2048 units on import but not its bones.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-175"
+  ],
+  "files": [
+    "tools/blender/stations/skin_forge.py",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "studio/tasks/STATION-209.json",
+    "assets/stations/creature_elephant_sahara_forge.fbx",
+    "assets/stations/creature_rhino_sahara_forge.fbx",
+    "assets/stations/creature_lion_sahara_forge.fbx"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "skin_forge.py sends a model over 20 studs in at 20 (the manifest keeps its real size and joints)",
+    "In Studio each of the three rests its bones on the manifest's joints"
+  ],
+  "verification": "(filled in after the upload and the Studio check)",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Same models, rigs, textures and manifest entries: only the three FBX files are smaller by 0.513, 0.833 and 0.909. The previous uploads are left for archiving by hand."
+}
