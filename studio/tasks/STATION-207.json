@@ -38,9 +38,9 @@
     "No clip any of the three plays stretches more than 3 % of its surface",
     "Uploaded and seen in Studio with the build stamp"
   ],
-  "verification": "(filled in after the upload and the Studio check)",
+  "verification": "Upload run 46253285679 (the three meerkat models; their textures and rainbow coats are the files they were). Blender: no clip of the set stretches more than 3.0 % of any of the three. Studio (build dev, rad-game7-herd/build/herd-test6.rbxl): 18 bones each, resting 0.00 studs from the manifest's joints; the server marks all three Biped; every bone posed in the idle and both feet planted (0.00 studs of wander); they stand as they did, arms down their fronts. Lune 845/845. Not checked: a wave fight, a phone.",
   "output_artifacts": [],
   "risk_level": "medium",
-  "status": "in_progress",
+  "status": "in_review",
   "notes": "Same asset names and textures, so species entries, spells, coats and drops are unchanged; the previous model uploads are left for archiving by hand. Scope: moves/rig.py counts a pipeline rig's shin and foot bones as its leg's (a meerkat's haunch bone carries no vertex of its own). The Black Hole Meerkat is not in this task: SHANNON asked for another pass on it."
 }
