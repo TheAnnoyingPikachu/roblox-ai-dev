@@ -124,7 +124,7 @@ local list: { Goal } = {
 		end,
 		reward = { pays = 4 },
 	},
-	{ id = "train", text = "Train a stat up a level", of = 1, count = trainedLevels, reward = { egg = "wild" } },
+	{ id = "train", text = "Train a stat up a level", of = 1, count = trainedLevels, reward = { egg = "golden" } }, -- decision 0135: was a Wild Egg
 	{
 		id = "gift",
 		text = "Open one of today's gifts",

@@ -110,7 +110,7 @@ describe("StationGoals", function()
 		expect(#p.goals).toBe(0)
 	end)
 
-	it("pays training with a Wild Egg, into the egg storage", function()
+	it("pays training with a Golden Egg, into the egg storage", function()
 		local p = fresh()
 		p.goals = { "team", "wave3" }
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
@@ -118,10 +118,10 @@ describe("StationGoals", function()
 		StationProgress.give(p, "jackal", nil, 2) -- one level up on every stat
 		local goal = StationGoals.due(p) :: StationGoals.Goal
 		local items = StationGoals.items(p, goal)
-		expect(items.eggs[1]).toBe("wild")
+		expect(items.eggs[1]).toBe("golden")
 		local _, ok = StationGoals.finish(p, goal.id, items, animalsFor(items), 0)
 		expect(ok).toBe(true)
-		expect(p.eggs[1].egg).toBe("wild")
+		expect(p.eggs[1].egg).toBe("golden")
 	end)
 
 	it("makes every stage's boss a goal, counted in that stage's waves", function()

@@ -1,0 +1,32 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-208",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The goal 'Train a stat up a level' pays a Golden Egg instead of a Wild Egg (SHANNON, 2026-11-29, on the Workboard: 'give them a golden egg instead'; decision 0135).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0134-animal-stations-wild-egg-wave-5.md"
+  ],
+  "dependencies": [
+    "STATION-206"
+  ],
+  "files": [
+    "src/shared/StationGoals.luau",
+    "tests/StationGoals.spec.luau",
+    "docs/decisions/0135-animal-stations-train-goal-golden-egg.md",
+    "studio/tasks/STATION-208.json"
+  ],
+  "tests": [
+    "StationGoals.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Finishing the goal puts one Golden Egg in the egg storage"
+  ],
+  "verification": "Lune 845/845 (StationGoals spec updated). Not checked in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Rides in one PR with STATION-209."
+}
