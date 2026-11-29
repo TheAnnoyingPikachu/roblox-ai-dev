@@ -1128,5 +1128,125 @@
     "model": null,
     "decal": 134555096770774,
     "texture": null
+  },
+  "creature_rhino_earth_forge": {
+    "model": 132009978120733,
+    "decal": 107532906739088,
+    "texture": null
+  },
+  "creature_rhino_earth_forge_rainbow": {
+    "model": null,
+    "decal": 71765994431156,
+    "texture": null
+  },
+  "creature_cheetah_hurricane_forge": {
+    "model": 75346910028325,
+    "decal": 119902820767083,
+    "texture": null
+  },
+  "creature_cheetah_hurricane_forge_rainbow": {
+    "model": null,
+    "decal": 77180921354547,
+    "texture": null
+  },
+  "creature_lion_moon_forge": {
+    "model": 76396433519019,
+    "decal": 74267994034384,
+    "texture": null
+  },
+  "creature_lion_moon_forge_rainbow": {
+    "model": null,
+    "decal": 89125718319857,
+    "texture": null
+  },
+  "creature_jackal_odin_forge": {
+    "model": 84033003043619,
+    "decal": 133583369639497,
+    "texture": null
+  },
+  "creature_jackal_odin_forge_rainbow": {
+    "model": null,
+    "decal": 83993143526329,
+    "texture": null
+  },
+  "creature_jackal_zeus_forge": {
+    "model": 86921064106278,
+    "decal": 98627552213937,
+    "texture": null
+  },
+  "creature_jackal_zeus_forge_rainbow": {
+    "model": null,
+    "decal": 102218033894098,
+    "texture": null
+  },
+  "creature_meerkat_blackhole_forge": {
+    "model": 108524366903461,
+    "decal": 86358652609732,
+    "texture": null
+  },
+  "creature_meerkat_blackhole_forge_rainbow": {
+    "model": null,
+    "decal": 130673834550766,
+    "texture": null
+  },
+  "creature_elephant_dino_forge": {
+    "model": 113088585175261,
+    "decal": 103190707210633,
+    "texture": null
+  },
+  "creature_elephant_dino_forge_rainbow": {
+    "model": null,
+    "decal": 91421998775880,
+    "texture": null
+  },
+  "creature_tortoise_woodland_forge": {
+    "model": 98648048434308,
+    "decal": 88636620982562,
+    "texture": null
+  },
+  "creature_tortoise_woodland_forge_rainbow": {
+    "model": null,
+    "decal": 116960295459908,
+    "texture": null
+  },
+  "creature_tortoise_mesa_forge": {
+    "model": 88910452021128,
+    "decal": 114124830601115,
+    "texture": null
+  },
+  "creature_tortoise_mesa_forge_rainbow": {
+    "model": null,
+    "decal": 140027869370724,
+    "texture": null
+  },
+  "creature_giraffe_amber_forge": {
+    "model": 112812330672547,
+    "decal": 89001788542329,
+    "texture": null
+  },
+  "creature_giraffe_amber_forge_rainbow": {
+    "model": null,
+    "decal": 114753196042444,
+    "texture": null
+  },
+  "creature_flamingo_thunderbird_forge": {
+    "model": 108830894719997,
+    "decal": 92209461003084,
+    "texture": null
+  },
+  "creature_flamingo_thunderbird_forge_rainbow": {
+    "model": null,
+    "decal": 105361377199217,
+    "texture": null
+  },
+  "creature_flamingo_frost_forge": {
+    "model": 88829477618839,
+    "decal": 137510226763277,
+    "texture": null
+  },
+  "creature_flamingo_frost_forge_rainbow": {
+    "model": null,
+    "decal": 111569419786325,
+    "texture": null
   }
 }

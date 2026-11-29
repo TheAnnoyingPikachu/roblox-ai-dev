@@ -1,0 +1,54 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-211",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The twelve new animals in the game as variants on the pipeline's rig, and every animal's power set to the range SHANNON gave it on the Workboard (decision 0136; SHANNON, 2026-11-29: 'Go: my picks are final').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0133-animal-stations-baked-clips.md",
+  "docs/decisions/0136-animal-stations-new-animals-power-picks.md",
+  "docs/assets/register.md"
+ ],
+ "dependencies": [
+  "STATION-210"
+ ],
+ "files": [
+  "src/shared/StationConfig.luau",
+  "src/shared/StationRules.luau",
+  "src/shared/StationProgress.luau",
+  "src/shared/AnimalRig.luau",
+  "src/shared/StationAssets.luau",
+  "src/stations-client/Clips/creature_*.luau",
+  "src/stations-client/Spells/Giraffe.luau",
+  "src/stations-client/Spells/init.luau",
+  "tests/StationRules.spec.luau",
+  "tests/StationProgress.spec.luau",
+  "tools/blender/stations/manifest.json",
+  "tools/blender/stations/uploaded.json",
+  "tools/blender/stations/rigs/**",
+  "docs/assets/register.md",
+  "docs/decisions/0136-animal-stations-new-animals-power-picks.md",
+  "studio/tasks/STATION-211.json",
+  "assets/stations/creature_*_forge*"
+ ],
+ "tests": [
+  "StationRules.spec.luau",
+  "StationProgress.spec.luau",
+  "StationAssets.spec.luau",
+  "BattleRules.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "Each of the twelve is a variant of its species with its model, its rainbow coat and the seven clips on its Workboard card",
+  "Every animal and variant has the rarity its power earns, and that power is inside the range on its card (the Sphinx Jackal and the Gemshell Tortoise, in no egg, are as they were)",
+  "The Amber Giraffe casts the Amber Burst; the other eleven cast their species' spell",
+  "The content version is 6",
+  "Uploaded and seen in Studio"
+ ],
+ "verification": "Upload run 46274931540 (twelve models, textures and rainbow coats). Studio (build dev, rad-game7-herd/build/herd-test11.rbxl): all twelve spawned by the server, each bone resting 0.00 studs from the manifest's joints, every bone posed in the idle; the Black Hole Meerkat and both flamingos marked Biped; looked at standing together. Lune 845/845. Not checked: the Amber Burst drawn in Studio, any clip but the idle in Studio, a wave fight, a phone; no egg hatches the twelve yet.",
+ "output_artifacts": [],
+ "risk_level": "medium",
+ "status": "in_review",
+ "notes": "Each new model is sized as its sibling: the Earth Rhino as the Lava Rhino, the Hurricane Cheetah as the Lightning, the Moon Lion as the Sun, the jackals as the Pharaoh, the meerkat as the Comet, the Dino-Elephant as the War Elephant, the tortoises as the Island, the Amber Giraffe as the Diamond, the flamingos as the Phoenix. The Dino-Elephant stretches up to 15 % in its biggest moves. transfer_rig.py and quadrig.py give a lopsided model's skinless arm bone a trace of skin (the Thunderbird's right wing)."
+}
