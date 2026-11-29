@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-207",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Meerkat, the Alien Meerkat and the Comet Meerkat on the pipeline's upright rig with baked clips (decision 0133): the models the game has, kept as they are and only rigged anew (SHANNON, 2026-11-29, on the Workboard: 'The game's models on the new rig').",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-205"
+  ],
+  "files": [
+    "src/stations-client/Clips/creature_meerkat*.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationAssets.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/**",
+    "tools/blender/stations/moves/rig.py",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-207.json",
+    "assets/stations/creature_meerkat_forge.fbx",
+    "assets/stations/creature_meerkat_storm_forge.fbx",
+    "assets/stations/creature_meerkat_star_forge.fbx"
+  ],
+  "tests": [
+    "StationAssets.spec.luau",
+    "AnimalMoves.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The three stand as they do now, arms down their fronts and paws at their bellies, and play the meerkat set",
+    "Their arms are one skin with their bodies and ride with the chest (quadrig.py, arms_fused); a trace of skin stays on each upper arm so Roblox keeps the bone the game reads to tell an upright animal",
+    "Each is the size it was: 3.04, 4.5 and 5.23 studs deep",
+    "No clip any of the three plays stretches more than 3 % of its surface",
+    "Uploaded and seen in Studio with the build stamp"
+  ],
+  "verification": "Upload run 46253285679 (the three meerkat models; their textures and rainbow coats are the files they were). Blender: no clip of the set stretches more than 3.0 % of any of the three. Studio (build dev, rad-game7-herd/build/herd-test6.rbxl): 18 bones each, resting 0.00 studs from the manifest's joints; the server marks all three Biped; every bone posed in the idle and both feet planted (0.00 studs of wander); they stand as they did, arms down their fronts. Lune 845/845. Not checked: a wave fight, a phone.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Same asset names and textures, so species entries, spells, coats and drops are unchanged; the previous model uploads are left for archiving by hand. Scope: moves/rig.py counts a pipeline rig's shin and foot bones as its leg's (a meerkat's haunch bone carries no vertex of its own). The Black Hole Meerkat is not in this task: SHANNON asked for another pass on it."
+}

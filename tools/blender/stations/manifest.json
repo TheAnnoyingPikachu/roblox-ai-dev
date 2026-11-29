@@ -7389,53 +7389,108 @@
       "creature_meerkat_forge_body": 15187
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Meerkat: SHANNON's meerkat (now do it again following this reference) from ForgeGUI (artifact 836fe118), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 18 bones, clips baked from the meerkat set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_meerkat_forge_body": [
         0.0,
-        2.4,
+        2.399,
         -0.0
       ]
     },
     "joints": {
+      "creature_meerkat_forge_root": [
+        0.0,
+        0.002,
+        -0.004
+      ],
+      "creature_meerkat_forge_spine": [
+        0.0,
+        1.979,
+        0.531
+      ],
+      "creature_meerkat_forge_chest": [
+        0.0,
+        2.721,
+        0.657
+      ],
+      "creature_meerkat_forge_neck1": [
+        0.0,
+        3.468,
+        0.738
+      ],
       "creature_meerkat_forge_head": [
         0.0,
-        3.61,
-        0.753
+        3.851,
+        0.728
       ],
       "creature_meerkat_forge_leg_fl": [
-        0.404,
-        3.055,
-        1.006
+        0.469,
+        3.468,
+        0.738
       ],
       "creature_meerkat_forge_leg_fr": [
-        -0.404,
-        3.055,
-        1.006
-      ],
-      "creature_meerkat_forge_leg_bl": [
-        0.454,
-        1.137,
-        0.703
-      ],
-      "creature_meerkat_forge_leg_br": [
-        -0.454,
-        1.137,
-        0.703
+        -0.469,
+        3.468,
+        0.738
       ],
       "creature_meerkat_forge_tail": [
         0.0,
-        1.137,
-        -0.004
+        1.132,
+        0.143
+      ],
+      "creature_meerkat_forge_tail2": [
+        -0.005,
+        1.192,
+        -0.755
+      ],
+      "creature_meerkat_forge_tail3": [
+        0.0,
+        1.566,
+        -1.144
+      ],
+      "creature_meerkat_forge_tail4": [
+        -0.005,
+        2.065,
+        -1.27
+      ],
+      "creature_meerkat_forge_leg_bl": [
+        0.545,
+        1.132,
+        -0.034
+      ],
+      "creature_meerkat_forge_lower_bl": [
+        0.641,
+        0.622,
+        0.43
+      ],
+      "creature_meerkat_forge_foot_bl": [
+        0.641,
+        0.168,
+        0.622
+      ],
+      "creature_meerkat_forge_leg_br": [
+        -0.545,
+        1.132,
+        -0.034
+      ],
+      "creature_meerkat_forge_lower_br": [
+        -0.641,
+        0.622,
+        0.43
+      ],
+      "creature_meerkat_forge_foot_br": [
+        -0.641,
+        0.168,
+        0.622
       ]
     },
     "skinned": true,
     "root": [
       0.0,
-      1.389,
-      0.602
+      1.233,
+      0.289
     ]
   },
   "creature_meerkat_star_forge": {
@@ -7443,7 +7498,7 @@
     "png": "build/blender/stations/creature_meerkat_star_forge.png",
     "preview": "build/blender/stations/previews/creature_meerkat_star_forge_rest.png",
     "size_studs": [
-      2.96,
+      2.95,
       7.5,
       5.23
     ],
@@ -7452,53 +7507,108 @@
       "creature_meerkat_star_forge_body": 4983
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Star Meerkat: SHANNON's star meerkat from ForgeGUI (artifact 5d3b0709), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 18 bones, clips baked from the meerkat set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_meerkat_star_forge_body": [
         0.0,
-        3.75,
+        3.748,
         -0.0
       ]
     },
     "joints": {
+      "creature_meerkat_star_forge_root": [
+        -0.021,
+        -0.001,
+        0.013
+      ],
+      "creature_meerkat_star_forge_spine": [
+        -0.021,
+        2.787,
+        0.762
+      ],
+      "creature_meerkat_star_forge_chest": [
+        -0.021,
+        3.787,
+        1.25
+      ],
+      "creature_meerkat_star_forge_neck1": [
+        -0.021,
+        4.779,
+        1.218
+      ],
       "creature_meerkat_star_forge_head": [
         -0.021,
-        5.484,
-        1.196
+        5.386,
+        1.195
       ],
       "creature_meerkat_star_forge_leg_fl": [
-        0.609,
-        4.538,
-        1.59
+        0.861,
+        4.779,
+        1.218
       ],
       "creature_meerkat_star_forge_leg_fr": [
-        -0.652,
-        4.538,
-        1.59
-      ],
-      "creature_meerkat_star_forge_leg_bl": [
-        0.688,
-        1.622,
-        1.117
-      ],
-      "creature_meerkat_star_forge_leg_br": [
-        -0.73,
-        1.622,
-        1.117
+        -0.903,
+        4.779,
+        1.218
       ],
       "creature_meerkat_star_forge_tail": [
         -0.021,
-        1.622,
-        0.013
+        1.629,
+        0.51
+      ],
+      "creature_meerkat_star_forge_tail2": [
+        -0.218,
+        2.015,
+        -0.94
+      ],
+      "creature_meerkat_star_forge_tail3": [
+        -0.832,
+        2.818,
+        -1.743
+      ],
+      "creature_meerkat_star_forge_tail4": [
+        -0.801,
+        3.755,
+        -1.703
+      ],
+      "creature_meerkat_star_forge_leg_bl": [
+        0.719,
+        1.629,
+        -0.183
+      ],
+      "creature_meerkat_star_forge_lower_bl": [
+        0.845,
+        0.896,
+        0.581
+      ],
+      "creature_meerkat_star_forge_foot_bl": [
+        0.845,
+        0.243,
+        0.966
+      ],
+      "creature_meerkat_star_forge_leg_br": [
+        -0.761,
+        1.629,
+        -0.183
+      ],
+      "creature_meerkat_star_forge_lower_br": [
+        -0.887,
+        0.896,
+        0.581
+      ],
+      "creature_meerkat_star_forge_foot_br": [
+        -0.887,
+        0.243,
+        0.966
       ]
     },
     "skinned": true,
     "root": [
       -0.021,
-      2.016,
-      0.959
+      1.786,
+      0.029
     ]
   },
   "creature_meerkat_storm_forge": {
@@ -7507,7 +7617,7 @@
     "preview": "build/blender/stations/previews/creature_meerkat_storm_forge_rest.png",
     "size_studs": [
       2.23,
-      6.7,
+      6.69,
       4.5
     ],
     "tris": 14552,
@@ -7515,53 +7625,108 @@
       "creature_meerkat_storm_forge_body": 14552
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/skin_forge.py",
-    "notes": "Storm Meerkat: SHANNON's Alien Meerkat with UFO Tail from ForgeGUI (artifact 1f8645af), one mesh, skinned to the Stations rig (decision 0102).",
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 18 bones, clips baked from the meerkat set into src/stations-client/Clips.",
     "glow": {},
     "centres": {
       "creature_meerkat_storm_forge_body": [
         0.0,
-        3.35,
+        3.347,
         -0.0
       ]
     },
     "joints": {
+      "creature_meerkat_storm_forge_root": [
+        0.003,
+        -0.001,
+        -0.007
+      ],
+      "creature_meerkat_storm_forge_spine": [
+        0.003,
+        2.558,
+        1.034
+      ],
+      "creature_meerkat_storm_forge_chest": [
+        0.003,
+        3.415,
+        1.188
+      ],
+      "creature_meerkat_storm_forge_neck1": [
+        0.003,
+        4.273,
+        1.258
+      ],
       "creature_meerkat_storm_forge_head": [
         0.003,
-        4.826,
-        1.049
+        4.807,
+        1.146
       ],
       "creature_meerkat_storm_forge_leg_fl": [
-        0.566,
-        4.052,
-        1.4
+        0.594,
+        4.273,
+        1.258
       ],
       "creature_meerkat_storm_forge_leg_fr": [
-        -0.56,
-        4.052,
-        1.4
-      ],
-      "creature_meerkat_storm_forge_leg_bl": [
-        0.637,
-        1.589,
-        0.978
-      ],
-      "creature_meerkat_storm_forge_leg_br": [
-        -0.63,
-        1.589,
-        0.978
+        -0.587,
+        4.273,
+        1.258
       ],
       "creature_meerkat_storm_forge_tail": [
         0.003,
-        1.589,
-        -0.007
+        1.559,
+        0.703
+      ],
+      "creature_meerkat_storm_forge_tail2": [
+        -0.004,
+        1.834,
+        -1.068
+      ],
+      "creature_meerkat_storm_forge_tail3": [
+        0.01,
+        3.141,
+        -1.258
+      ],
+      "creature_meerkat_storm_forge_tail4": [
+        0.003,
+        3.331,
+        -1.574
+      ],
+      "creature_meerkat_storm_forge_leg_bl": [
+        0.678,
+        1.559,
+        0.773
+      ],
+      "creature_meerkat_storm_forge_lower_bl": [
+        0.798,
+        0.856,
+        1.104
+      ],
+      "creature_meerkat_storm_forge_foot_bl": [
+        0.798,
+        0.231,
+        1.062
+      ],
+      "creature_meerkat_storm_forge_leg_br": [
+        -0.671,
+        1.559,
+        0.773
+      ],
+      "creature_meerkat_storm_forge_lower_br": [
+        -0.791,
+        0.856,
+        1.104
+      ],
+      "creature_meerkat_storm_forge_foot_br": [
+        -0.791,
+        0.231,
+        1.062
       ]
     },
     "skinned": true,
     "root": [
       0.003,
-      1.941,
-      0.838
+      1.7,
+      0.949
     ]
   },
   "creature_cheetah_forge": {

@@ -37,7 +37,8 @@ class Rig:
         top = []
         for v in self.body.data.vertices:
             ws = sorted(((g.weight, names[g.group]) for g in v.groups), reverse=True)
-            top.append(ws[0][1] if ws else "body")
+            # (a pipeline rig's shin and foot bones are its leg's: rigs/export_game.py)
+            top.append((ws[0][1].replace("lower_", "leg_").replace("foot_", "leg_")) if ws else "body")
         feet = ("leg_fl", "leg_fr") if "flamingo" in asset else LEGS
         if self.upright:
             feet = ("leg_bl", "leg_br")
