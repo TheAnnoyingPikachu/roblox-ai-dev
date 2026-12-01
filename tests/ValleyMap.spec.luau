@@ -25,7 +25,7 @@ describe("ValleyMap", function()
 			expect(math.abs(ValleyMap.height(p[1], p[2])) < 1e-6).toBeTruthy()
 		end
 		for k, g in ValleyMap.GROUNDS do
-			for _, off in { { 0, 0 }, { 100, 0 }, { -70, 70 }, { 0, -104 } } do
+			for _, off in { { 0, 0 }, { 88, 0 }, { -62, 62 }, { 0, -90 } } do
 				expect(math.abs(ValleyMap.height(g.x + off[1], g.z + off[2]) - g.h) < 1e-6).toBeTruthy()
 			end
 			-- its levelled round does not reach the homestead's, another ground's or the wall
@@ -129,11 +129,11 @@ describe("ValleyMap", function()
 				end
 			end
 		end
-		expect(lake > 30).toBeTruthy() -- 8-stud squares: over 1,900 square studs of water
-		local x, z = -146, 582 -- half way down the brook's first stretch
+		expect(lake > 12).toBeTruthy() -- 8-stud squares: over 750 square studs of water
+		local x, z = -190, 543.5 -- half way down the brook's first stretch
 		expect(ValleyMap.stream(x, z) < 2).toBeTruthy()
 		local h = ValleyMap.height(x, z)
 		expect(ValleyMap.water(x, z, h) == h + 1.3).toBeTruthy()
-		expect(ValleyMap.kind(131, 247, -4, 0)).toBe("track")
+		expect(ValleyMap.kind(112, 210, 0, 0)).toBe("track")
 	end)
 end)

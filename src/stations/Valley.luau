@@ -236,9 +236,9 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		return (frame * CFrame.new(x, ValleyMap.height(x, z) + (up or 0), z)).Position
 	end
 	local planted, tries = 0, 0
-	while planted < 170 and tries < 5000 do
+	while planted < 120 and tries < 4000 do
 		tries += 1
-		local x, z = rng:NextNumber(-720, 720), rng:NextNumber(-150, 900)
+		local x, z = rng:NextNumber(-520, 520), rng:NextNumber(-150, 640)
 		local h = ValleyMap.height(x, z)
 		local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
 		local clear = ValleyMap.inside(x, z)

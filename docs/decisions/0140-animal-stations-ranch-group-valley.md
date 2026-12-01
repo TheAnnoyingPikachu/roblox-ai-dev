@@ -25,6 +25,19 @@ neighbour: a homestead with its six grounds in a ring round it leaves no room to
   unseen wall rings the valley inside its peaks.
 - All four groups are built this way: a ranch has one plan (`ValleyMap`).
 
+## Squashed (the same day)
+
+SHANNON, having walked the first build: "this is very good but can you show me a squashed version? as currently this
+is a massive area for us three of the twelve ranches". The plan was packed tighter; the numbers above became:
+
+- Homesteads 160 studs from the middle (277 from each other); a ground levelled to 92 studs, not 106 (its models are
+  up to 175 studs long).
+- The gym and the guard yard out on the flanks beside the pool and the track; the spring and the library side by
+  side behind them. The furthest ground is 428 studs from home (it was 712).
+- Paths: gym and spring from the pool; guard yard and library from the track.
+- The valley is 1,640 studs across (it was 2,320): half the area. Heights are flatter, 4 below the homestead to 8
+  above, because grounds this close leave short slopes between them.
+
 ## Consequences
 
 - Fact: the lake and the long stream are gone. A tarn lies behind the pool and a brook runs from the waterfall into
