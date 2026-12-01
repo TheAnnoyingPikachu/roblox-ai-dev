@@ -1,7 +1,8 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
--- gathering place (made of Blender models, decision 0064), and three home ranches (one per player). Each ranch is a
--- large separate area behind the hub's mountains, reached by teleport pad or up its own pass: a valley
+-- gathering place (made of Blender models, decision 0064), and twelve home ranches (one per player) in four groups
+-- of three (decision 0138). A group stands far from the hub and from the other groups, round a clearing of its
+-- own with a teleporter to the hub; each ranch is reached up its own pass from that clearing: a valley
 -- (decision 0070, laid out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with
 -- the homestead in its middle and its six training grounds set into the land round it. A ranch is the
 -- player's base, where animals live and train: its plot is built here, and what stands on it
@@ -23,6 +24,7 @@ local StationRewards =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationRewards"))
 local StationConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationConfig"))
 local StationAssets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationAssets"))
+local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LobbyRules"))
 local part, pillar, label = Props.part, Props.pillar, Props.label
 
 local World = {}
@@ -37,8 +39,17 @@ World.FIELD = CFrame.new(0, 0, -(ARENA_NEAR + Battlefield.REACH))
 World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR - 26)) -- the wave portal's ring, on the road at the canyon's mouth
 World.PORTAL_RADIUS = 14 -- a player this near its middle is in it
 World.SPAWN = Vector3.new(0, 0.6, 76)
-World.RANCHES = 3 -- one home ranch per player; lobbies (servers) hold 3 players to match
-World.RANCH_DIST = 900 -- hub centre to each ranch centre: two valleys side by side must not meet
+World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player: twelve, in four groups of three (decision 0138)
+World.RANCH_DIST = 900 -- a group's middle to each of its ranches' middles: two valleys side by side must not meet
+-- The middle of each group's clearing. A group reaches 1,600 studs east, west and south of it and 550 north, so
+-- these keep every group clear of the hub, the battlefield and each other. Multiples of 4: terrain is voxels.
+local GROUP_AT = {
+	Vector3.new(-2300, 0, 0),
+	Vector3.new(2300, 0, 0),
+	Vector3.new(-2300, 0, 2400),
+	Vector3.new(2300, 0, 2400),
+}
+assert(#GROUP_AT == LobbyRules.GROUPS, "a middle for every group")
 World.RANCH_Y = 22 -- the homestead's ground: the hub's is at 0, and ValleyMap.HUB below the homestead
 World.LAWN = 0 -- the homestead's lawn above that ground: none, it is the valley's own grass (a part's grass is far darker)
 World.RANCH_GATE = ValleyMap.HOME - 8 -- a homestead's middle to its gate: just inside the round the valley levels
@@ -47,7 +58,13 @@ local PASS_HALF = 34 -- half the width of the pass from the hub up to each ranch
 local PASS_TOP = World.RANCH_DIST - ValleyMap.ROAD_TOP
 local PASS_RAMP = World.RANCH_DIST - ValleyMap.ROAD_FOOT
 -- The ranches lie south, east and west of the hub; the wave arena is to the north.
-local RANCH_ANGLE = { 90, 0, 180 }
+local RANCH_ANGLE = { 90, 0, 180 } -- where a group's three ranches lie from its middle: south, east, west
+assert(#RANCH_ANGLE == LobbyRules.PER_GROUP, "a way to every ranch of a group")
+
+-- The middle of the clearing of ranch `i`'s group, and the way from it to the ranch (degrees).
+local function groupOf(i: number): (Vector3, number)
+	return GROUP_AT[LobbyRules.group(i)], RANCH_ANGLE[(i - 1) % LobbyRules.PER_GROUP + 1]
+end
 local FLAT = Vector3.new(1, 0, 1)
 
 local M = Enum.Material
@@ -384,6 +401,10 @@ local function terrain()
 	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover, clouds.Density, clouds.Color = 0.45, 0.6, WHITE
 	clouds.Parent = t
+	for _, o in GROUP_AT do -- each group's clearing, at the hub's height
+		t:FillBlock(CFrame.new(o.X, -8, o.Z), Vector3.new(1500, 12, 1500), M.Grass)
+		calm(t, o, 46)
+	end
 	-- each ranch's valley: level land round it at the hub's height, then the valley itself
 	for i = 1, World.RANCHES do
 		local frame = World.ranchFrame(i)
@@ -393,11 +414,15 @@ local function terrain()
 		Valley.den(t, frame)
 		Valley.tops(t, frame)
 		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-		-- and the road up to it from the hub (its pass is straight along an axis, so one box covers it)
-		local a = rad(RANCH_ANGLE[i])
+		-- and the road up to it from its group's clearing (its pass is straight along an axis, so one box covers it)
+		local o, way = groupOf(i)
+		local a = rad(way)
 		local dir, side = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(-math.sin(a), 0, math.cos(a))
-		local from = dir * (World.HUB_RADIUS - 8) - side * 13 - Vector3.new(0, 10, 0)
-		local to = dir * (World.RANCH_DIST - World.RANCH_GATE + 4) + side * 13 + Vector3.new(0, World.RANCH_Y + 8, 0)
+		local from = o + dir * (World.PLAZA - 8) - side * 13 - Vector3.new(0, 10, 0)
+		local to = o
+			+ dir * (World.RANCH_DIST - World.RANCH_GATE + 4)
+			+ side * 13
+			+ Vector3.new(0, World.RANCH_Y + 8, 0)
 		local region = Region3.new(from:Min(to), from:Max(to)):ExpandToGrid(4)
 		t:ReplaceMaterial(region, 4, M.Grass, M.LeafyGrass)
 	end
@@ -799,6 +824,23 @@ local function paths(root: Instance)
 	-- no teleport pad here any more: the HUD's Travel buttons go anywhere (decision 0093)
 end
 
+-- A teleporter (decision 0138): a glowing round on the ground at `at` with a prompt tagged "Teleporter". `to`
+-- is "hub" or "group" (the player's own ranch group); StationsServer moves whoever uses it.
+function World.teleporter(parent: Instance, at: Vector3, to: string, text: string)
+	local GOLD = Color3.fromRGB(255, 181, 46)
+	local pad = disc(parent, at + Vector3.new(0, 0.5, 0), 14, 0.5, STONE_DARK, M.Cobblestone)
+	pad.Name = "Teleporter"
+	local light = disc(parent, at + Vector3.new(0, 0.58, 0), 11, 0.5, GOLD, M.Neon)
+	light.CanCollide = false
+	glow(light, GOLD, 24, 1.4)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText, prompt.ObjectText = text, "Teleporter"
+	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.3, 14, false
+	prompt:SetAttribute("To", to)
+	prompt.Parent = pad
+	CollectionService:AddTag(prompt, "Teleporter")
+end
+
 -- Mountains and the wave arena ---------------------------------------------------------------------
 
 local ROCKS = { Color3.fromRGB(150, 142, 132), Color3.fromRGB(136, 128, 120), Color3.fromRGB(164, 154, 140) } -- decision 0085
@@ -881,9 +923,12 @@ local function layout()
 	table.insert(zones, { a = World.FIELD.Position + Vector3.new(0, 0, 280), b = World.FIELD.Position, r = 320 })
 	-- a ranch's valley is its own land as far as its unseen wall: mountains stand on its rim beyond that,
 	-- where they hide the straight outer faces of the square it is written in
+	for _, o in GROUP_AT do
+		table.insert(zones, { a = o, r = World.HUB_RADIUS + 40 })
+	end
 	for i = 1, World.RANCHES do
 		local home = World.ranchFrame(i).Position * FLAT
-		table.insert(zones, { a = Vector3.zero, b = home, r = PASS_HALF - 12 })
+		table.insert(zones, { a = (groupOf(i)), b = home, r = PASS_HALF - 12 })
 		table.insert(zones, { a = home, r = ValleyMap.WALL + 12 })
 	end
 end
@@ -972,23 +1017,24 @@ local function valleyRim(parent: Instance, i: number, rng: Random)
 	end
 end
 
--- The pass from the hub up to ranch `i`: a road through its own canyon, level from the hub's
--- wall, then climbing to the ranch. Mountains and invisible walls line both sides, so a ranch
+-- The pass from its group's clearing up to ranch `i`: a road through its own canyon, level from the
+-- clearing, then climbing to the ranch. Mountains and invisible walls line both sides, so a ranch
 -- can be walked (and one day ridden) to as well as teleported to.
 local function pass(root: Instance, i: number, rng: Random)
 	local f = folder(root, `Pass{i}`)
-	local a = rad(RANCH_ANGLE[i])
+	local o, way = groupOf(i)
+	local a = rad(way)
 	local dir, side = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(-math.sin(a), 0, math.cos(a))
 	local gate = World.RANCH_DIST - World.RANCH_GATE
 	local function height(s: number): number
 		return World.RANCH_Y * math.clamp((s - PASS_RAMP) / (PASS_TOP - PASS_RAMP), 0, 1)
 	end
-	-- a point `s` studs along the pass from the hub's middle, `across` to one side, `up` above the ground
+	-- a point `s` studs along the pass from the clearing's middle, `across` to one side, `up` above the ground
 	local function at(s: number, across: number, up: number?): Vector3
-		return dir * s + side * across + Vector3.new(0, height(s) + (up or 0), 0)
+		return o + dir * s + side * across + Vector3.new(0, height(s) + (up or 0), 0)
 	end
 	-- the road, on the valley's own ground (ValleyMap's road), as far as the ranch's own path
-	for _, seg in { { World.HUB_RADIUS, PASS_RAMP }, { PASS_RAMP, PASS_TOP }, { PASS_TOP, gate - 22 } } do
+	for _, seg in { { World.PLAZA - 6, PASS_RAMP }, { PASS_RAMP, PASS_TOP }, { PASS_TOP, gate - 22 } } do
 		strip(f, at(seg[1], 0, 0.4), at(seg[2], 0, 0.4), 18, 0.6, STONE_DARK, M.Cobblestone)
 		strip(f, at(seg[1], 0, 0.45), at(seg[2], 0, 0.45), 15, 0.6, PATH, M.Cobblestone)
 	end
@@ -1027,17 +1073,24 @@ local function pass(root: Instance, i: number, rng: Random)
 	local from = math.sqrt(World.HUB_RADIUS ^ 2 - w ^ 2)
 	local to = World.RANCH_DIST - math.sqrt(ValleyMap.WALL ^ 2 - w ^ 2)
 	for _, sx in { -1, 1 } do
-		barrier(f, dir * from + side * sx * w, dir * to + side * sx * w)
+		barrier(f, o + dir * from + side * sx * w, o + dir * to + side * sx * w)
 	end
 end
 
--- The hub's mountains: a ring that is open to the north, where the road leaves for the battlefield
--- (Battlefield.luau: its approach and peaks), and to the three passes.
-local function mountains(root: Instance, rng: Random)
-	local f = folder(root, "Mountains")
-	local GAP, N = 32, 26 -- degrees left open either side of north; mountains in the ring
+-- A group's clearing (decision 0138): a ring of mountains and an unseen wall, open to its three passes; in its
+-- middle a round of stone with the teleporter to the hub (its prompt is tagged "Teleporter", `To` = "hub":
+-- StationsServer moves the player). Riding is for here and the passes.
+local function clearing(root: Instance, g: number, rng: Random)
+	local f = folder(root, `Group{g}`)
+	local o = GROUP_AT[g]
+	local ways = {}
+	for _, way in RANCH_ANGLE do
+		table.insert(ways, { Vector3.new(math.cos(rad(way)), 0, math.sin(rad(way))), PASS_HALF - 2 })
+	end
+	wallRound(f, o, World.HUB_RADIUS, ways)
+	local N = 26
 	for i = 0, N - 1 do
-		local a = rad(-90 + GAP + i * (360 - 2 * GAP) / (N - 1))
+		local a = i / N * math.pi * 2
 		local foot = rng:NextNumber(165, 220)
 		local dist = World.HUB_RADIUS + 60 + foot
 		local blocked = false
@@ -1046,20 +1099,47 @@ local function mountains(root: Instance, rng: Random)
 		end
 		if not blocked then
 			local u = Vector3.new(math.cos(a), 0, math.sin(a))
-			seated(f, u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, Vector3.zero)
+			seated(f, o + u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, o)
 		end
 	end
-	-- invisible wall round the hub, open at the road north and at each pass; then up both sides of the
+	disc(f, o + Vector3.new(0, 0.3, 0), World.PLAZA * 2 - 8, 0.6, STONE_DARK, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.35, 0), World.PLAZA * 2 - 14, 0.6, PATH, M.Cobblestone)
+	for k = 0, 5 do
+		local a = rad(30 + k * 60)
+		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * (World.PLAZA - 10))
+	end
+	signboard(f, CFrame.new(o + Vector3.new(0, 0, -26)), 26, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
+	World.teleporter(f, o, "hub", "To the hub")
+	for _ = 1, 40 do -- a few trees and bushes between the round and the wall, off the three roads
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(World.PLAZA + 20, World.HUB_RADIUS - 20)
+		local x, z = math.cos(a) * r, math.sin(a) * r
+		if math.abs(z) > 24 and (math.abs(x) > 24 or z < 0) then
+			local p = o + Vector3.new(x, 0.1, z)
+			if rng:NextNumber() < 0.5 then
+				tree(f, p, rng, rng:NextNumber(0.9, 1.4))
+			else
+				bush(f, p, rng:NextNumber(0.9, 1.4), rng)
+			end
+		end
+	end
+end
+
+-- The hub's mountains: a ring that is open only to the north, where the road leaves for the battlefield
+-- (Battlefield.luau: its approach and peaks). The ranches are reached by teleporter (decision 0138).
+local function mountains(root: Instance, rng: Random)
+	local f = folder(root, "Mountains")
+	local GAP, N = 32, 26 -- degrees left open either side of north; mountains in the ring
+	for i = 0, N - 1 do
+		local a = rad(-90 + GAP + i * (360 - 2 * GAP) / (N - 1))
+		local foot = rng:NextNumber(165, 220)
+		local u = Vector3.new(math.cos(a), 0, math.sin(a))
+		seated(f, u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, Vector3.zero)
+	end
+	-- invisible wall round the hub, open at the road north; then up both sides of the
 	-- approach and round the battlefield (as far as the castle's rock)
 	local half = ARENA_HALF + 10
 	local mouth = math.deg(math.asin(half / World.HUB_RADIUS)) -- half-angle of the canyon mouth
 	local openings = { { -90, mouth } }
-	for _, way in RANCH_ANGLE do
-		table.insert(openings, { way, math.deg(math.asin((PASS_HALF - 2) / World.HUB_RADIUS)) })
-	end
-	table.sort(openings, function(x, y)
-		return x[1] < y[1]
-	end)
 	local function rim(degrees: number): Vector3
 		return Vector3.new(math.cos(rad(degrees)), 0, math.sin(rad(degrees))) * World.HUB_RADIUS
 	end
@@ -1144,11 +1224,18 @@ local RED = Color3.fromRGB(196, 64, 54)
 local HAY = Color3.fromRGB(232, 196, 110)
 local ROOF = Color3.fromRGB(84, 72, 76)
 
--- Local frame of ranch `i`: origin at its centre on the island, -Z (look) points back at the hub.
+-- Local frame of ranch `i`: origin at its centre, -Z (look) points back at its group's clearing.
 function World.ranchFrame(i: number): CFrame
-	local a = rad(RANCH_ANGLE[i])
-	local up = Vector3.new(0, World.RANCH_Y, 0)
+	local o, way = groupOf(i)
+	local a = rad(way)
+	local up = o + Vector3.new(0, World.RANCH_Y, 0)
 	return CFrame.lookAt(Vector3.new(math.cos(a), 0, math.sin(a)) * World.RANCH_DIST + up, up)
+end
+
+-- Where a player arrives in the clearing of ranch `i`'s group: beside its teleporter, facing it.
+function World.groupSpawn(i: number): CFrame
+	local o = (groupOf(i))
+	return CFrame.lookAt(o + Vector3.new(0, 3, 14), o + Vector3.new(0, 3, 0))
 end
 
 -- The frame of ranch `i`'s training ground `k` (StationConfig.STATIONS' order, as ValleyMap.GROUNDS):
@@ -1406,6 +1493,10 @@ function World.build(): Folder
 	plaza(root, rng)
 	paths(root)
 	mountains(root, rng)
+	for g = 1, #GROUP_AT do
+		clearing(root, g, rng)
+	end
+	World.teleporter(root, Vector3.new(0, 0, 150), "group", "To your ranch group")
 	ranches(root, rng)
 	for i = 1, World.RANCHES do
 		pass(root, i, rng)

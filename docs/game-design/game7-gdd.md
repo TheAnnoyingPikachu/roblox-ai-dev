@@ -64,7 +64,7 @@ vendors.
   homestead in its middle (open, with no fence: the herd's meadow inside a ring path, and eight
   buildings to upgrade round it, decision 0072) and its six training grounds set into the land round it, four up the
   mountainside and two on a beach by a lake, with a path to each. Mountains ring every area. The road north out of the
-  hub leads to the Legion's battlefield, where the waves are fought (decision 0108). A server holds 3 players.
+  hub leads to the Legion's battlefield, where the waves are fought (decision 0108). A server holds 12 players: four groups of three ranches, each group apart from the hub with a teleporter to it (decision 0138).
 
 ## Words
 

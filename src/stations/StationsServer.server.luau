@@ -6,6 +6,7 @@
 -- opening it, ranch upgrades, the team and training. The client only names an action; prices, hatches and timings are decided here.
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -15,6 +16,7 @@ local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Analytics = require(script.Parent:WaitForChild("Analytics"))
 local Ranch = require(script.Parent:WaitForChild("Ranch"))
 local World = require(script.Parent:WaitForChild("World"))
+local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LobbyRules"))
 local Follower = require(script.Parent:WaitForChild("Follower"))
 
 require(script.Parent:WaitForChild("LiveConfig")).start() -- live tuning (decision 0131), before anything pays
@@ -80,7 +82,7 @@ local function showEggs(i: number, eggs: { { egg: string, since: number?, due: n
 	end
 end
 
--- Max Players is a place setting a place file cannot carry: set it to 3 when publishing.
+-- Max Players is a place setting a place file cannot carry: set it to 12 when publishing.
 if Players.MaxPlayers > World.RANCHES then
 	warn(`[StationsServer] Max Players {Players.MaxPlayers} is above the {World.RANCHES} ranches`)
 end
@@ -104,6 +106,27 @@ local function ranchOf(player: Player): number?
 	return nil
 end
 
+-- The teleporters (decision 0138): one in each ranch group's clearing to the hub, one in the hub to the player's
+-- own group. World.luau builds them; a prompt tagged "Teleporter" says where with `To`.
+local function teleporter(prompt: Instance)
+	if prompt:IsA("ProximityPrompt") then
+		prompt.Triggered:Connect(function(player: Player)
+			local i = ranchOf(player)
+			local to = if prompt:GetAttribute("To") == "hub"
+				then World.hubSpawn()
+				elseif i then World.groupSpawn(i)
+				else nil
+			if to and player.Character then
+				player.Character:PivotTo(to)
+			end
+		end)
+	end
+end
+for _, prompt in CollectionService:GetTagged("Teleporter") do
+	teleporter(prompt)
+end
+CollectionService:GetInstanceAddedSignal("Teleporter"):Connect(teleporter)
+
 local function toRanch(player: Player)
 	local i = ranchOf(player)
 	if i and player.Character then
@@ -122,15 +145,34 @@ local function join(player: Player)
 		value.Parent = stats
 	end
 	stats.Parent = player
-	for i = 1, World.RANCHES do
-		if owners[i] == nil then
-			owners[i] = player
-			player:SetAttribute("Ranch", i)
-			World.setRanchOwner(i, player)
-			break
+	-- a ranch in the group their friends are in, else in the emptiest group (LobbyRules, decision 0138). Asking who
+	-- is a friend waits on Roblox, so every friend is found first and the ranch is taken in one go after it.
+	local friendly: { Player } = {}
+	for _, other in Players:GetPlayers() do
+		local ok, yes = pcall(function()
+			return other ~= player and player:IsFriendsWith(other.UserId)
+		end)
+		if ok and yes then
+			table.insert(friendly, other)
 		end
 	end
-	-- no free ranch (only when Max Players is above 3): the player stays at the hub spawn
+	if player.Parent == nil then
+		return -- left while that was asked
+	end
+	local taken, friends = {}, {}
+	for i, p in owners do
+		taken[i] = true
+		if table.find(friendly, p) then
+			table.insert(friends, i)
+		end
+	end
+	local slot = LobbyRules.place(taken, friends)
+	if slot then
+		owners[slot] = player
+		player:SetAttribute("Ranch", slot)
+		World.setRanchOwner(slot, player)
+	end
+	-- no free ranch (only when Max Players is above 12): the player stays at the hub spawn
 	local function spawned(character: Model)
 		character:WaitForChild("HumanoidRootPart")
 		task.wait() -- the SpawnLocation places the character after CharacterAdded; move it after that
@@ -450,7 +492,7 @@ end
 -- one starts the next wave), and the run's pot is banked when the player leaves (half after a loss).
 -- Stars (decision 0097) are kept per wave.
 --
--- Shared fights (decision 0108): a fight is a party's, of one to World.RANCHES players. Everyone standing
+-- Shared fights (decision 0108): a fight is a party's, of one to LobbyRules.SQUAD players. Everyone standing
 -- in the wave portal's ring when a wave starts joins it, at a run's first wave and at every one after. The
 -- party shares the run (its wave, its boons, each animal's carried HP); every member is paid what they
 -- would be alone, by their own save, and keeps their own pot. After a win they vote for the boon.
@@ -546,7 +588,7 @@ local function hasTeam(p: Player): boolean
 end
 
 -- Everyone who fights `party`'s next wave: its members who still have a team, and anyone else standing in
--- the wave portal's ring with one (they leave the run they were in). World.RANCHES at most.
+-- the wave portal's ring with one (they leave the run they were in). LobbyRules.SQUAD at most.
 local function muster(party: Party)
 	for _, m in table.clone(party.members) do
 		if not hasTeam(m) then
@@ -554,7 +596,7 @@ local function muster(party: Party)
 		end
 	end
 	for _, p in Players:GetPlayers() do
-		if #party.members >= World.RANCHES then
+		if #party.members >= LobbyRules.SQUAD then
 			break
 		end
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")

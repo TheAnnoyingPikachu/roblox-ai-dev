@@ -1,0 +1,38 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-217",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The twelve-ranch world (decision 0138): four groups of three ranches apart from the hub and from each other, a teleporter between each group and the hub, and the lobby rules wired into the server (SHANNON, 2026-12-01: 'now step 4 and we're skipping step 5').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0138-animal-stations-lobby-of-twelve.md"
+ ],
+ "dependencies": [
+  "STATION-216"
+ ],
+ "files": [
+  "src/stations/World.luau",
+  "src/stations/StationsServer.server.luau",
+  "src/stations/CLAUDE.md",
+  "src/shared/LobbyRules.luau",
+  "docs/decisions/0138-animal-stations-lobby-of-twelve.md",
+  "docs/game-design/game7-gdd.md",
+  "studio/tasks/STATION-217.json"
+ ],
+ "tests": [
+  "LobbyRules.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "World.RANCHES is 12: four groups of three valleys, each group round its own clearing 2,300 studs or more from the hub",
+  "A group's clearing has a ring of mountains, an unseen wall open to its three passes, and a teleporter to the hub",
+  "The hub is closed but for the road north; a teleporter on its south walk goes to the player's own ranch group",
+  "A joining player gets a ranch by LobbyRules.place (friends first, else the emptiest group); a squad is three at most"
+ ],
+ "verification": "Lune 852/852, selene clean, stylua. Studio, local build 'dev' (build/stations12.rbxl, Play, one player, 2026-12-01): the world built with no error of its own in the output; 12 ranches under Hub.Ranches at the expected places, 4 group clearings, 5 teleporters; the player got ranch 1 and spawned at its gate; the clearing's teleporter moved the player to the hub's arrival point and the hub's back to the clearing of their group (prompts held from the client); seen: a clearing with its round, teleporter, sign and three roads, a valley with its homestead, the hub closed on three sides. The place holds about 104,000 instances under Hub. Not checked: more than one player (so no friend placement or second group in use), a wave fight from the new map, the frame rate, the server's start time against the old world, a phone.",
+ "output_artifacts": [],
+ "risk_level": "high",
+ "status": "in_review",
+ "notes": "Not built here: the hub's four landmarks (it is still the Watering Hole plaza; its east and west roads now end at the wall), a new matchmaking screen at the Wave Portal (the portal's ring and wave list already take one to three players: decision 0108), riding. Every ranch's valley and homestead is built at start whether owned or not, and the place does not stream, so every client holds all twelve: the weight is unmeasured (SHANNON skipped the phone check for now). Max Players must be set to 12 when publishing."
+}
