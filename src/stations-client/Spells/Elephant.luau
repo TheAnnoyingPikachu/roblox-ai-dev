@@ -286,5 +286,34 @@ return function(S: any)
 				f.kit:burst(f.TC, u, 10, 3 * k, C.SAND, 37, 0.12 * k)
 			end
 		end,
+
+		-- Tail Smash: swings its spiked tail round; a wave of bone spikes erupts along the ground to the target
+		creature_elephant_dino_forge = function(f)
+			local k, t = f.k, f.t
+			local BONE = Color3.new(0.93, 0.88, 0.75)
+			local from = S.ground(f, f.mid) + f.fwd * (f.L * 0.5)
+			local g = env(t, 0.5, 0.65, 0.8, 0.92)
+			if g > 0 then -- the sweep of the tail
+				f.kit:crescent(f.A.tail, 2.2 * k, 0.3 * k, BONE, Vector3.yAxis, f.fwd, 4, g)
+			end
+			for i = 0, 7 do -- each spike a little later and a little bigger; the last comes up under the target
+				local at = 0.7 + i * 0.03
+				local u = seg(t, at, at + 0.6)
+				if u ~= nil then
+					local h = math.max(0.05, ease(math.min(1, u * 5)) * (1 - ease(math.max(0, (u - 0.6) / 0.4))))
+					local p = from:Lerp(f.T, (i + 1) / 8) + f.V(((i % 2) * 2 - 1) * 0.5, 0, 0) * k
+					local size = (1.2 + 0.25 * i) * k
+					f.kit:spike(
+						p - Z(0.2 * k),
+						p + Z(h * size * 2) + f.fwd * (0.4 * size * h),
+						0.35 * size,
+						BONE,
+						0.5,
+						1
+					)
+				end
+			end
+			S.impact(f, BONE, 4, 109)
+		end,
 	}
 end
