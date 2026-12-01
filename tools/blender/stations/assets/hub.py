@@ -1,4 +1,4 @@
-"""The hub as game models (decision 0140): the makers of scenes/hub_landmarks.py that SHANNON picked.
+"""The hub as game models (decision 0141): the makers of scenes/hub_landmarks.py that SHANNON picked.
 
 Each is built round its own origin (its front to -Y) and exported uncentred, so World.luau stands it at its place. A
 maker with more faces than one model should carry is cut into models `<name>_1`, `<name>_2` ... that stand at the same

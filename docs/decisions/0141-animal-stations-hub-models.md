@@ -1,6 +1,6 @@
-# 0140: The hub's models, as SHANNON picked them
+# 0141: The hub's models, as SHANNON picked them
 
-Date: 2026-12-01. Status: accepted (SHANNON). Task: STATION-219.
+Date: 2026-12-01. Status: accepted (SHANNON). Task: STATION-220.
 
 ## Context
 
@@ -38,4 +38,4 @@ build renders on the Workboard's Map tab and said "go ahead and build the new hu
 
 ## If rejected
 
-Revert STATION-219: the hub is decision 0139's placeholders with the plaza of decision 0095.
+Revert STATION-220: the hub is decision 0139's placeholders with the plaza of decision 0095.

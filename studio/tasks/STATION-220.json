@@ -1,14 +1,14 @@
 {
   "project_id": "STATION-001",
-  "task_id": "STATION-219",
+  "task_id": "STATION-220",
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "The hub built from the models SHANNON picked on the Workboard (decision 0140), in place of decision 0139's placeholders.",
+  "objective": "The hub built from the models SHANNON picked on the Workboard (decision 0141), in place of decision 0139's placeholders.",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0139-animal-stations-hub-four-landmarks.md",
-    "docs/decisions/0140-animal-stations-hub-models.md"
+    "docs/decisions/0141-animal-stations-hub-models.md"
   ],
   "dependencies": [
     "STATION-218"
@@ -27,8 +27,8 @@
     "tools/blender/stations/manifest.json",
     "tools/blender/stations/uploaded.json",
     "docs/assets/register.md",
-    "docs/decisions/0140-animal-stations-hub-models.md",
-    "studio/tasks/STATION-219.json"
+    "docs/decisions/0141-animal-stations-hub-models.md",
+    "studio/tasks/STATION-220.json"
   ],
   "tests": [
     "StationAssets.spec.luau"

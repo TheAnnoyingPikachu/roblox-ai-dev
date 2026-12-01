@@ -97,6 +97,16 @@ Spells.HOT = {
 	creature_elephant_sahara_forge = { "nose", C.SUN },
 	creature_tortoise_sahara_forge = { "chest", C.SUN },
 	creature_rhino_sahara_forge = { "horn", C.SUN },
+	creature_rhino_earth_forge = { "paws", C.AMBER },
+	creature_cheetah_hurricane_forge = { "paw_r", C.MINT },
+	creature_lion_moon_forge = { "nose", C.MOON },
+	creature_jackal_odin_forge = { "nose", C.SHADOW },
+	creature_jackal_zeus_forge = { "nose", C.YELLOW },
+	creature_meerkat_blackhole_forge = { "paw_r", C.VIOLET },
+	creature_elephant_dino_forge = { "tail", C.SAND },
+	creature_tortoise_mesa_forge = { "chest", C.AMBER },
+	creature_flamingo_thunderbird_forge = { "back", C.ELEC },
+	creature_flamingo_frost_forge = { "back", C.FROST },
 } :: { [string]: { any } }
 local WHITE = Color3.new(1, 1, 1)
 

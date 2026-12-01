@@ -1,6 +1,6 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
--- gathering place (made of Blender models, decisions 0064 and 0140), and twelve home ranches (one per player) in four groups
+-- gathering place (made of Blender models, decisions 0064 and 0141), and twelve home ranches (one per player) in four groups
 -- of three (decision 0138). A group stands far from the hub and from the other groups, round a clearing of its
 -- own with a teleporter to the hub; each ranch is reached up its own pass from that clearing: a valley
 -- (decision 0070, laid out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with
@@ -442,7 +442,7 @@ end
 
 -- The hub ----------------------------------------------------------------------------------------------
 
--- The hub is made of the models of tools/blender/stations/assets/hub.py (decision 0140), each built round its own
+-- The hub is made of the models of tools/blender/stations/assets/hub.py (decision 0141), each built round its own
 -- origin with its front to its south (`standing` turns it). They take no collisions: what is solid gets an unseen
 -- part, its place read off tools/blender/stations/scenes/hub_landmarks.py in the piece's own numbers (x to its
 -- right seen from behind it, y back from its front, in studs): change the two together.
@@ -618,7 +618,7 @@ local function standStatue()
 	end
 end
 
--- The Hall of Fame (decisions 0095, 0140): the best animals in this server on the Victors' Stand, each with its
+-- The Hall of Fame (decisions 0095, 0141): the best animals in this server on the Victors' Stand, each with its
 -- owner's name. `best` is a list of { s, v, rainbow, owner }, best first (StationsServer chooses).
 function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat: string?, owner: string } })
 	local f = fameFolder
@@ -1312,7 +1312,7 @@ local function mountains(root: Instance, rng: Random)
 		STONE_DARK,
 		M.Cobblestone
 	)
-	-- the wave portal (decision 0108; its look, decision 0140): a ring on the road and the Moon Gate behind it.
+	-- the wave portal (decision 0108; its look, decision 0141): a ring on the road and the Moon Gate behind it.
 	-- Everyone in the ring when a fight starts goes through to the battlefield together (StationsServer). Its prompt
 	-- (tagged "WaveGate") opens the wave list on the client.
 	local cf = standing(World.PORTAL + Vector3.new(0, 0.4, 0), SOUTH)

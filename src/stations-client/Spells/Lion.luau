@@ -248,5 +248,43 @@ return function(S: any)
 				f.kit:burst(f.TC, u, 10, 3 * k, C.GOLD, 31, 0.1 * k)
 			end
 		end,
+
+		-- Moonfall: roars at the sky; a pale moon forms high over the target and drops on it
+		creature_lion_moon_forge = function(f)
+			local k, t = f.k, f.t
+			local top = f.T + Z(f.sky)
+			local up = env(t, 0.25, 0.45, 0.75, 0.88)
+			if up > 0 then
+				f.kit:beam(f.A.nose, f.A.nose + Z(f.sky * 1.1), 0.08 * k, C.MOON, 5, up * 0.7)
+			end
+			local form = env(t, 0.35, 0.8, 2, 3)
+			if t < 0.8 and form > 0 then
+				f.kit:orb(top, 1.8 * k * form, C.SILVER, 7, form, nil, 4 * form)
+				f.kit:ring(top, 2.6 * k * form, 0.08 * k, C.MOON, 5, form)
+			end
+			local u = seg(t, 0.8, S.IMPACT)
+			if u ~= nil then -- it falls, faster and faster
+				local p = top:Lerp(f.T + Z(1.8 * k), u * u)
+				f.kit:orb(p, 1.8 * k, C.SILVER, 8, 1, nil, 5)
+				local pts = {}
+				for i = 0, 4 do
+					table.insert(pts, p + Z((1.5 + 2 * i) * k))
+				end
+				f.kit:trail(pts, 2.4 * k, C.MOON, 4, 0.5)
+			end
+			u = seg(t, S.IMPACT, 1.5)
+			if u ~= nil then -- and breaks into shards of moon
+				f.kit:orb(f.T + Z(1.2 * k), 1.8 * k * (1 + u), C.SILVER, 6, (1 - u) ^ 2, false)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local q = f.T
+						+ f.V(math.cos(a), math.sin(a), 0) * (1 + 3 * u) * k
+						+ Z((0.5 + (i % 3) * 0.7) * k + 3 * k * u - 4 * k * u * u)
+					f.kit:diamond(q, 0.3 * k, 0.7 * k, C.SILVER, 6, 1 - u, t * 8 + i)
+				end
+				f.kit:ring(f.T + Z(0.1 * k), (1 + 4 * ease(u)) * k, 0.12 * k, C.MOON, 6, 1 - u)
+			end
+			S.impact(f, C.MOON, 4.5, 99)
+		end,
 	}
 end

@@ -117,5 +117,79 @@ return function(S: any)
 			end
 			S.impact(f, C.SUN, 4, 45)
 		end,
+
+		-- Ravens: howls; two ravens of shadow dive at the target from either side and cross through it
+		creature_jackal_odin_forge = function(f)
+			local k, t = f.k, f.t
+			local INK = Color3.new(0.12, 0.08, 0.2)
+			local g = env(t, 0.2, 0.5, 0.7, 0.85)
+			if g > 0 then
+				f.kit:orb(f.A.nose, 0.4 * k * g, C.SHADOW, 7, g)
+			end
+			local u = seg(t, 0.5, 1.3)
+			if u ~= nil then
+				local fade = 1 - ease(math.max(0, (u - 0.8) / 0.2))
+				for _, j in { -1, 1 } do
+					local from = f.TC + f.V(j * 7, 1, 6) * k
+					local to = f.TC + f.V(-j * 5, -1, 1.5) * k
+					local p = bez(from, f.TC, to, u)
+					local d = (bez(from, f.TC, to, u + 0.04) - p).Unit
+					local side = d:Cross(Vector3.yAxis).Unit
+					local flap = math.sin(t * 30 + j) * 0.6
+					f.kit:ball(p, 0.4 * k, INK, 0, fade)
+					f.kit:spike(p, p + d * 0.9 * k, 0.18 * k, INK, 0, fade)
+					for _, s in { -1, 1 } do
+						f.kit:triangle(
+							p + d * 0.3 * k,
+							p - d * 0.5 * k,
+							p + side * s * 1.6 * k + Z(flap * k),
+							INK,
+							0,
+							fade,
+							0.06 * k
+						)
+					end
+					local pts = {}
+					for i = 0, 5 do
+						table.insert(pts, bez(from, f.TC, to, math.max(0, u - i * 0.03)))
+					end
+					f.kit:trail(pts, 0.7 * k, C.SHADOW, 4, 0.5 * fade)
+				end
+			end
+			S.impact(f, C.SHADOW, 3.5, 101)
+		end,
+
+		-- Thunderbolt: a storm cloud gathers over the target and one huge bolt comes down out of it
+		creature_jackal_zeus_forge = function(f)
+			local k, t = f.k, f.t
+			local top = f.T + Z(f.sky)
+			local g = env(t, 0.2, 0.7, 1.3, 1.6)
+			if g > 0 then
+				f.kit:cloud(top, 3.2 * k * g, Color3.new(0.25, 0.25, 0.35), 7, g)
+				if t < S.IMPACT then -- it flickers inside
+					local seed = 1 + math.floor(t * 20)
+					f.kit:bolt(
+						top + f.V(-1.5, 0, 0) * k,
+						top + f.V(1.5, 0.5, -0.6) * k,
+						C.YELLOW,
+						0.05 * k,
+						0.5 * k,
+						5,
+						seed,
+						7,
+						g
+					)
+				end
+			end
+			local u = seg(t, S.IMPACT - 0.04, 1.25)
+			if u ~= nil then
+				local a = 1 - u
+				f.kit:bolt(top, f.T, C.YELLOW, 0.35 * k, 1.2 * k, 9, 1 + math.floor(t * 30), 10, a, 3)
+				f.kit:beam(top, f.T, 0.5 * k * math.max(0.05, a), C.WHITE, 9, a * 0.6)
+				f.kit:light(f.TC, C.YELLOW, 12 * a * k * k)
+				f.kit:disc(f.T + Z(0.05 * k), 2.5 * k, C.YELLOW, 5, a * 0.6)
+			end
+			S.impact(f, C.YELLOW, 4.5, 103)
+		end,
 	}
 end

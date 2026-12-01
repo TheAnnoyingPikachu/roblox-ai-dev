@@ -242,7 +242,7 @@ local function build(name: string): Model?
 	elseif head == nil then
 		if string.sub(name, 1, 4) == "hub_" then
 			for _, p in parts do
-				p.DoubleSided = true -- cloth, thatch and flags are one sheet thick (decision 0140)
+				p.DoubleSided = true -- cloth, thatch and flags are one sheet thick (decision 0141)
 			end
 		end
 		return model -- a still prop: its pieces stay anchored round the Root
