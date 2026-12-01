@@ -145,5 +145,74 @@ return function(S: any)
 			end
 			S.impact(f, C.FIRE, 3, 75, false)
 		end,
+
+		-- Storm Stomp: drives its foot down; lightning runs along the ground to the target and strikes up through it
+		creature_flamingo_thunderbird_forge = function(f)
+			local k, t = f.k, f.t
+			local foot = S.ground(f, f.mid)
+			local u = seg(t, 0.84, 1.3)
+			if u ~= nil then
+				local reach = ease(math.min(1, u * 6))
+				local a = 1 - ease(math.max(0, (u - 0.5) / 0.5))
+				for j = -1, 1 do
+					local to = foot:Lerp(f.T, reach) + f.V(j * 0.8 * (1 - reach), 0, 0) * k
+					local colour = if j == 0 then C.YELLOW else C.ELEC
+					f.kit:bolt(
+						foot + Z(0.15 * k),
+						to + Z(0.15 * k),
+						colour,
+						0.12 * k,
+						0.6 * k,
+						8,
+						3 + j + math.floor(t * 30),
+						8,
+						a,
+						1
+					)
+				end
+				f.kit:ring(foot + Z(0.1 * k), (0.5 + 3 * ease(u)) * k, 0.1 * k, C.ELEC, 6, a)
+			end
+			u = seg(t, S.IMPACT, 1.4)
+			if u ~= nil then
+				f.kit:bolt(f.T, f.T + Z(5 * k), C.YELLOW, 0.2 * k, 0.8 * k, 6, 1 + math.floor(t * 30), 9, 1 - u, 2)
+			end
+			S.impact(f, C.ELEC, 4, 119)
+		end,
+
+		-- Frozen Pyre: ice flames climb round the target like a pyre, freeze solid, then shatter
+		creature_flamingo_frost_forge = function(f)
+			local k, t = f.k, f.t
+			local u = seg(t, 0.55, 1.2)
+			if u ~= nil then
+				local climb = ease(math.min(1, (t - 0.55) / (S.IMPACT - 0.55)))
+				local frozen = t >= S.IMPACT
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local flick = if frozen then 0 else 0.25 * math.sin(t * 22 + i * 1.7)
+					local h = (1.5 + 3.2 * climb * (0.7 + 0.15 * (i % 3)) + flick) * k
+					local b = f.T + d * 1.7 * k
+					if frozen then
+						f.kit:spike(b, b + Z(h) - d * 0.5 * k, 0.5 * k, C.WHITE, 2, 0.9)
+					else
+						f.kit:spike(b, b + Z(h) - d * 0.5 * k * climb, 0.5 * k, C.FROST, 7, 0.75)
+					end
+				end
+				if frozen then
+					f.kit:orb(f.TC, 2.0 * k, C.FROST, 3, 0.45, false)
+				end
+			end
+			u = seg(t, 1.2, 1.55)
+			if u ~= nil then
+				for i = 0, 9 do
+					local a = i / 10 * TAU
+					local q = f.TC
+						+ f.V(math.cos(a), math.sin(a), 0) * (1.2 + 3.5 * u) * k
+						+ Z((i % 3) * 0.9 * k + 2 * k * u - 3 * k * u * u)
+					f.kit:diamond(q, 0.3 * k, 0.8 * k, C.FROST, 7, 1 - u, t * 9 + i)
+				end
+			end
+			S.impact(f, C.FROST, 3.5, 121)
+		end,
 	}
 end
