@@ -1,0 +1,34 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-216",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The lobby rules for a server of twelve: four groups of three ranches, and which ranch a joining player gets (SHANNON, 2026-12-01: 'four sets of three ranches', 'everything in one server', 'anyone in the lobby can join'; 'lets skip to step 3 for now').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0138-animal-stations-lobby-of-twelve.md"
+ ],
+ "dependencies": [],
+ "files": [
+  "src/shared/LobbyRules.luau",
+  "tests/LobbyRules.spec.luau",
+  "tests/run.luau",
+  "docs/decisions/0138-animal-stations-lobby-of-twelve.md",
+  "studio/tasks/STATION-216.json"
+ ],
+ "tests": [
+  "LobbyRules.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "LobbyRules: 12 players, 4 groups of 3 slots, a squad of 3",
+  "A joining player goes to the group with room that holds the most of their friends",
+  "With no friend here, or every friend's group full, to the emptiest group",
+  "A full lobby gives no slot; a slot someone left is given again"
+ ],
+ "verification": "Lune 852/852 (7 new), selene clean, stylua on the new files.",
+ "output_artifacts": [],
+ "risk_level": "low",
+ "status": "in_review",
+ "notes": "Rules only: nothing calls LobbyRules yet. The server (StationsServer's join, the party cap of World.RANCHES, the Max Players warning) and the world (World.RANCHES = 3) change when the twelve-ranch map is built. The server will need each joiner's friends among the players present (Player:IsFriendsWith)."
+}

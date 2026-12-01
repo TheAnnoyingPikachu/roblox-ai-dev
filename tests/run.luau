@@ -107,6 +107,9 @@ local SPECS = {
 	["LevelRules.spec.luau"] = function()
 		require("./LevelRules.spec")
 	end,
+	["LobbyRules.spec.luau"] = function()
+		require("./LobbyRules.spec")
+	end,
 	["BattleRules.spec.luau"] = function()
 		require("./BattleRules.spec")
 	end,
