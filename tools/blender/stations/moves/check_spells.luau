@@ -221,6 +221,18 @@ for _, asset in
 		"creature_elephant_sahara_forge",
 		"creature_tortoise_sahara_forge",
 		"creature_rhino_sahara_forge",
+		"creature_giraffe_amber_forge",
+		"creature_rhino_earth_forge",
+		"creature_cheetah_hurricane_forge",
+		"creature_lion_moon_forge",
+		"creature_jackal_odin_forge",
+		"creature_jackal_zeus_forge",
+		"creature_meerkat_blackhole_forge",
+		"creature_elephant_dino_forge",
+		"creature_tortoise_woodland_forge",
+		"creature_tortoise_mesa_forge",
+		"creature_flamingo_thunderbird_forge",
+		"creature_flamingo_frost_forge",
 	}
 do
 	table.insert(keys, asset)
