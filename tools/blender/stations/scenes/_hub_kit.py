@@ -31,6 +31,7 @@ def _lettering(text, at, size, rgb, yaw=0.0, depth=0.14, glow=0.3):
         ob = _words(text, at, size, rgb, yaw, depth, glow)
     finally:
         S.bpy = was
+    S.k.texel(ob, 4.0)  # a letter's strokes are narrower than a texel at the rest's density
     return S.paint(ob, rgb, __import__("random").Random(1), chance=0.0)
 
 

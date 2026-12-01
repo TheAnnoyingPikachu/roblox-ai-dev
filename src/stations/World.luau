@@ -546,7 +546,7 @@ end
 local function light(f: Instance, at: Vector3, colour: Color3, range: number, brightness: number, rising: number?)
 	local p = part(f, Vector3.new(1, 1, 1), at, WHITE)
 	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 1, false, false, false, "Light"
-	glow(p, colour, range, brightness)
+	glow(p, colour, range, brightness * 0.22) -- many stand close together, on pale stone
 	if rising then
 		p.Size = Vector3.new(rising, 0.5, rising)
 		local e = Instance.new("ParticleEmitter")

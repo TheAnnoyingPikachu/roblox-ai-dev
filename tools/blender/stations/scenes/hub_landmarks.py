@@ -1369,7 +1369,7 @@ def paving_tile(rng):
 
 def ground(rng):
     """The plaza's lawn, the ring path, four roads in from the edge, a kerb round it."""
-    S.disc(48.4, (0, 0, -0.5), 0.5, (128, 184, 86), rng, n=64, chance=0.3)
+    S.disc(48.4, (0, 0, -0.5), 0.5, (94, 160, 58), rng, n=64, chance=0.3)
     ring_path(rng)
     for road in (0, 90, 180, 270):
         p = frame((0, 0, 0), road - 90)
@@ -1390,7 +1390,7 @@ def lights(rng):
     for a in LAMPS:
         placed(lamp, rng, polar(31.8, a), a + 180)
     for a, b in zip(LAMPS, LAMPS[1:]):
-        if b - a <= 30:
+        if b - a <= 30 and not a < 318 < b:  # no flags before the Top 100 board
             bunting(polar(31.8, a, 7.4), polar(31.8, b, 7.4), 1.2, rng, H.PARTY, n=9, size=0.9)
 
 

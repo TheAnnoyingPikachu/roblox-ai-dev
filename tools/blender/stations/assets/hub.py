@@ -68,6 +68,9 @@ MAKERS = {
     "hub_lion": (L.stone_lion, {}, 1),
 }
 
+# pale stone is blown out by the game's sun: these are baked darker than their concept (1 is as painted)
+SHADE = {"hub_ground": 0.86, "hub_temple": 0.8, "hub_fame": 0.86, "hub_lion": 0.84}
+
 
 def glow_of(rgb):
     """Colours that glow are rounded, so a piece has few Neon meshes."""
@@ -75,7 +78,7 @@ def glow_of(rgb):
 
 
 def piece(name, maker, kw, part, parts):
-    asset = dict(name=name if parts == 1 else f"{name}_{part + 1}", budget=20000, joints={}, glow={}, finalize={"center": False, "ao_floor": 0.6, "ao_samples": 64}, notes=NOTES[name])
+    asset = dict(name=name if parts == 1 else f"{name}_{part + 1}", budget=20000, joints={}, glow={}, finalize={"center": False, "ao_floor": 0.6, "ao_samples": 64, "margin": 48, "uv_hook": k.weigh_islands}, notes=NOTES[name])
 
     def build():
         rng = random.Random(7)
@@ -101,7 +104,11 @@ def piece(name, maker, kw, part, parts):
             if ob.type == "MESH" and ob.data.materials and ob.data.materials[0].name.startswith("neon_"):
                 inside = ob.data.materials[0].name[5:].rsplit("_", 1)[0]
                 S.neon(ob, glow_of(tuple(float(c) for c in inside.strip("()").split(","))), 2.0)
-        return S.sort_pieces(rng, asset)
+        groups = S.sort_pieces(rng, asset)
+        for ob in groups["body"] if name in SHADE else ():
+            for corner in ob.data.color_attributes[S.F.ATTR].data:
+                corner.color = [c * SHADE[name] ** 2.2 for c in corner.color[:3]] + [1.0]
+        return groups
 
     asset["build"] = build
     return asset

@@ -14576,9 +14576,9 @@
       8.9,
       63.27
     ],
-    "tris": 9598,
+    "tris": 9322,
     "parts": {
-      "hub_lights_body": 8610,
+      "hub_lights_body": 8334,
       "hub_lights_body_glow": 988
     },
     "tris_budget": 20000,
