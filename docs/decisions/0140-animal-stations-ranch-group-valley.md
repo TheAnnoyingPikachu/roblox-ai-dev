@@ -38,6 +38,18 @@ is a massive area for us three of the twelve ranches". The plan was packed tight
 - The valley is 1,640 studs across (it was 2,320): half the area. Heights are flatter, 4 below the homestead to 8
   above, because grounds this close leave short slopes between them.
 
+## Hills and peaks (the same day)
+
+SHANNON, of the squashed build: "can we do more hills instead of trees and make the peaks and valleys more
+prominent, like the beach and water fountain and snowy mountains and stuff".
+
+- Rolling hills between the grounds, and the ridge between two ranches nearly twice as high.
+- The rim is a range of snowy peaks up to about 225 studs, with a long slope either side, not a wall.
+- The pool is a beach again: a lake beside it, sand round it.
+- The waterfall comes down the face of the peaks behind the spring.
+- Grounds from 8 below the homestead to 20 above (the library, on a ledge).
+- About a third of the trees.
+
 ## Consequences
 
 - Fact: the lake and the long stream are gone. A tarn lies behind the pool and a brook runs from the waterfall into

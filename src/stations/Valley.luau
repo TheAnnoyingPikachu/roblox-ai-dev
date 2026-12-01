@@ -236,9 +236,9 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		return (frame * CFrame.new(x, ValleyMap.height(x, z) + (up or 0), z)).Position
 	end
 	local planted, tries = 0, 0
-	while planted < 120 and tries < 4000 do
+	while planted < 40 and tries < 2500 do
 		tries += 1
-		local x, z = rng:NextNumber(-520, 520), rng:NextNumber(-150, 640)
+		local x, z = rng:NextNumber(-540, 540), rng:NextNumber(-150, 680)
 		local h = ValleyMap.height(x, z)
 		local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
 		local clear = ValleyMap.inside(x, z)
@@ -274,7 +274,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	-- faces stone ledges with grass on them, set into the face so none stands out over a gap
 	rocky(function(x, z, s, gx, gz)
 		if s < TOP then
-			if rng:NextNumber() < 0.3 then
+			if rng:NextNumber() < 0.12 then
 				kit.pine(parent, on(x, z, -1), rng:NextNumber(1.3, 1.9), rng)
 			end
 		elseif s < 3.5 and rng:NextNumber() < 0.2 then -- about 220 a ranch, three parts each
@@ -316,7 +316,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 				end
 			end
 		end
-		for _ = 1, 260 do -- about half land: the rest is on a path, the water or another ground
+		for _ = 1, 28 do -- about half land (few: the hills are the view, decision 0140): the rest is on a path, the water or another ground
 			local a, r = rng:NextNumber(0, 360), rng:NextNumber(ValleyMap.PAD + 6, ValleyMap.PAD + 75)
 			local x, z = g.x + math.cos(math.rad(a)) * r, g.z + math.sin(math.rad(a)) * r
 			local h = ValleyMap.height(x, z)
@@ -334,10 +334,10 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	-- the waterfall: down the slope behind the spring, into its basin
 	local spring = ValleyMap.GROUNDS[5]
 	local away = Vector3.new(ValleyMap.FALL.x, 0, ValleyMap.FALL.z).Unit
-	local top, foot = ValleyMap.PAD + 46, ValleyMap.PAD - 4
+	local top, foot = ValleyMap.PAD + 96, ValleyMap.PAD - 4 -- from high on the peaks' face
 	local last: Vector3? = nil
-	for step = 0, 6 do
-		local d = top + (foot - top) * step / 6
+	for step = 0, 10 do
+		local d = top + (foot - top) * step / 10
 		local p = on(spring.x + away.X * d, spring.z + away.Z * d, 1.2)
 		if last then
 			local fall = Props.part(

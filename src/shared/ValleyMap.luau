@@ -13,8 +13,8 @@
 local ValleyMap = {}
 
 ValleyMap.OUT = 160 -- the group's middle to each homestead's middle
-ValleyMap.WALL = 710 -- no one walks further from the group's middle than this
-ValleyMap.HALF = 820 -- the valley is written this far each way from the group's middle
+ValleyMap.WALL = 730 -- no one walks further from the group's middle than this
+ValleyMap.HALF = 920 -- the valley is written this far each way from the group's middle
 ValleyMap.HOME = 112 -- the radius levelled for the homestead
 ValleyMap.PAD = 92 -- and for each training ground (its models are up to 175 studs long)
 ValleyMap.RING = 45 -- the outside of the ring path round the homestead's meadow: every way out starts on it
@@ -23,9 +23,9 @@ ValleyMap.GREEN = 44 -- the radius levelled at the group's middle, for the telep
 -- lies on, out from the homestead's middle; `face` to `back`: how far out along that line its hall
 -- runs; `half`: half the hall's width; `tall`: the hall's height; `top`: the hill's height over it.
 ValleyMap.DEN = { deg = 150, face = 116, back = 148, half = 17.5, tall = 21.5, top = 28 }
-ValleyMap.LAKE = -10 -- the top of the tarn's water, beside the pool
+ValleyMap.LAKE = -12 -- the top of the lake's water, beside the pool's beach
 ValleyMap.HUB = 0 -- the group's middle is level with the homesteads
-local TARN = { x = -215, z = 320, r = 30 } -- the tarn: its middle and the radius of its water
+local TARN = { x = -215, z = 322, r = 40 } -- the tarn: its middle and the radius of its water
 
 -- `sx`, `sz`: where its path starts. `fx`, `fz`: the middle of what its path comes from (the homestead, or the
 -- ground named by `from`).
@@ -46,15 +46,15 @@ export type Ground = {
 ValleyMap.GROUNDS = {
 	{ id = "track", x = 112, z = 210, h = 0, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, right of the middle line
 	{ id = "gym", x = -314, z = 189, h = 8, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the left flank
-	{ id = "pool", x = -81, z = 224, h = -4, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, left; the tarn lies beyond it
-	{ id = "library", x = 97, z = 417, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the track, under the peaks
-	{ id = "spring", x = -97, z = 417, h = 0, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the pool, under the waterfall
+	{ id = "pool", x = -81, z = 224, h = -8, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, left: the beach, the lake beyond it
+	{ id = "library", x = 97, z = 440, h = 20, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- on a ledge under the peaks
+	{ id = "spring", x = -97, z = 440, h = 8, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- under the waterfall
 	{ id = "guard", x = 314, z = 189, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the right flank
 } :: { Ground }
 -- The ways out of the homestead (degrees: 0 is to its right, 90 away from the group's middle).
 ValleyMap.EXITS = {} :: { number }
 -- The waterfall comes down behind the spring from this way (a unit vector).
-ValleyMap.FALL = { x = -0.6, z = 0.8 }
+ValleyMap.FALL = { x = -0.16, z = 0.987 } -- (straight out from the group's middle: down the face of the peaks)
 
 local function ground(id: string): Ground
 	for _, g in ValleyMap.GROUNDS do
@@ -109,7 +109,7 @@ end
 ValleyMap.WAYS = ways
 
 -- The brook: from above the waterfall into the spring's basin.
-ValleyMap.STREAM = { { -200, 560 }, { -180, 527 }, { -152, 490 } }
+ValleyMap.STREAM = { { -127, 628 }, { -119, 576 }, { -111, 527 } }
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
 local SIN60, COS60 = math.sin(math.rad(60)), math.cos(math.rad(60))
@@ -163,12 +163,16 @@ function ValleyMap.height(x: number, z: number): number
 	-- a bowl that rises to the peaks, a ridge down each line between two ranches (low near the middle, so the
 	-- neighbours are in sight), and knolls that fade out at those lines and at the middle
 	local h = 62 * smooth(240, 720, r) ^ 1.4
-	h += 34 * smooth(190, 420, r) * math.exp(-(edge / 70) ^ 2)
+	h += 58 * smooth(190, 420, r) * math.exp(-(edge / 70) ^ 2)
 	local n = 0.6 * ridge(x, z, 0.0036) + 0.4 * ridge(x + 900, z, 0.0085)
-	h += 30 * (n - 0.45) * smooth(0, 110, edge) * smooth(130, 250, r) * (0.35 + 0.65 * smooth(240, 640, r))
+	-- rolling hills between the grounds: broad ones, and smaller ones on top of them
+	local roll = math.noise(x * 0.011, z * 0.011, 9.1) + 0.5 * math.noise(x * 0.027, z * 0.027, 2.3)
+	h += (44 * (n - 0.42) + 20 * roll) * smooth(0, 110, edge) * smooth(130, 250, r) * (0.45 + 0.55 * smooth(240, 640, r))
 	-- the valley is closed all round: peaks at its rim, then down to the level of the land outside
-	h += (150 + 60 * n * smooth(0, 110, edge) - h) * smooth(ValleyMap.WALL - 20, ValleyMap.WALL + 50, r)
-	h += (-22 - h) * smooth(ValleyMap.HALF - 40, ValleyMap.HALF - 6, r)
+	-- (a range of snowy peaks, not a wall: a long slope up from the wall, jagged tops, a long slope down outside)
+	local crag = ridge(x, z, 0.0062) * (0.7 + 0.3 * ridge(x - 400, z + 250, 0.017))
+	h += (165 + 125 * crag * smooth(0, 110, edge) - h) * smooth(ValleyMap.WALL - 10, ValleyMap.WALL + 95, r)
+	h += (-22 - h) * smooth(ValleyMap.HALF - 105, ValleyMap.HALF - 6, r)
 	-- the green at the group's middle
 	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 50, r)
 	-- the tarn's hollow
@@ -261,7 +265,7 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	if z < -ValleyMap.RING and z > -ValleyMap.OUT and math.abs(x) < 9 then
 		return "path"
 	end
-	if h < ValleyMap.LAKE + 5 and (x - TARN.x) ^ 2 + (z - TARN.z) ^ 2 < (TARN.r + 40) ^ 2 and steep < 0.4 then
+	if h < ValleyMap.LAKE + 5 and (x - TARN.x) ^ 2 + (z - TARN.z) ^ 2 < (TARN.r + 52) ^ 2 and steep < 0.5 then
 		return "sand"
 	elseif steep > 0.34 then
 		return "rock"
