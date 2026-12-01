@@ -154,5 +154,60 @@ return function(S: any)
 			end
 			S.impact(f, C.SUN, 5, 95)
 		end,
+
+		-- Sprouting Grove: pulls into its shell; saplings burst up round the target and close over it
+		creature_tortoise_woodland_forge = function(f)
+			local k, t = f.k, f.t
+			local BARK = Color3.new(0.35, 0.22, 0.1)
+			local g0 = env(t, 0.3, 0.6, 0.8, 0.9)
+			if g0 > 0 then
+				f.kit:ring(S.ground(f, f.mid) + Z(0.1 * k), f.L * 0.6 * g0, 0.1 * k, C.LEAF, 5, g0)
+			end
+			local u = seg(t, 0.8, 1.55)
+			if u ~= nil then
+				local g = math.max(0.04, ease(math.min(1, u * 4)) * (1 - ease(math.max(0, (u - 0.75) / 0.25))))
+				local function taper(x: number): number
+					return 1 - 0.6 * x
+				end
+				for i = 0, 6 do
+					local a = i / 7 * TAU
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local b = f.T + d * 2.2 * k
+					local pts = {}
+					for s = 0, 5 do
+						local x = s / 5
+						table.insert(pts, b + (Z(4.2 * x) - d * 2.0 * x * x) * k * g)
+					end
+					f.kit:tube(pts, 0.2 * k, BARK, 0, 1, nil, taper)
+					f.kit:ball(pts[#pts], 0.8 * k * g, C.LEAF, 1, 1)
+					f.kit:ball(pts[4], 0.45 * k * g, C.JADE, 1, 1)
+				end
+				f.kit:burst(f.TC, u, 14, 4 * k, C.LEAF, 111, 0.16 * k, nil, 4)
+			end
+			S.impact(f, C.LEAF, 3, 113, nil, false)
+		end,
+
+		-- Rising Butte: the ground rumbles and a flat-topped tower of red rock shoots up under the target, then sinks
+		creature_tortoise_mesa_forge = function(f)
+			local k, t = f.k, f.t
+			local RED, BAND = Color3.new(0.72, 0.3, 0.16), Color3.new(0.88, 0.55, 0.3)
+			local g0 = env(t, 0.5, 0.7, 0.85, 0.92)
+			if g0 > 0 then
+				f.kit:ring(f.T + Z(0.1 * k), 2.2 * k, 0.1 * k, C.AMBER, 5, g0)
+				f.kit:burst(f.T + Z(0.2 * k), (t * 3) % 1, 8, 2.2 * k, RED, 114, 0.12 * k, nil, 0)
+			end
+			local u = seg(t, 0.86, 1.55)
+			if u ~= nil then
+				local g = math.max(0.04, ease(math.min(1, u * 6)) * (1 - ease(math.max(0, (u - 0.7) / 0.3))))
+				local H = 5 * k * g
+				for i = 0, 3 do -- bands of rock, narrower upward, under a wider cap
+					local w = (3.2 - 0.3 * i) * k
+					f.kit:box(f.T + Z(H * (i + 0.5) / 4), { w, w, H / 4 }, if i % 2 == 0 then RED else BAND, 0, 1, 0.4)
+				end
+				f.kit:box(f.T + Z(H + 0.15 * k), { 3.6 * k, 3.6 * k, 0.3 * k }, RED, 0, 1, 0.4)
+				f.kit:burst(f.T + Z(0.5 * k), u, 14, 4.5 * k, RED, 115, 0.22 * k, nil, 0)
+			end
+			S.impact(f, C.AMBER, 4, 117)
+		end,
 	}
 end

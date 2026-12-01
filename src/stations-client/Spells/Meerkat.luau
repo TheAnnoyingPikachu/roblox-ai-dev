@@ -105,5 +105,34 @@ return function(S: any)
 			end
 			S.impact(f, C.ALIEN, 4, 59)
 		end,
+
+		-- Singularity: throws a tiny black dot that opens into a hole under the target, pulls everything in and bursts
+		creature_meerkat_blackhole_forge = function(f)
+			local k, t = f.k, f.t
+			S.flight(f, f.A.paw_r, f.T + Z(0.3 * k), 0.45, 0.72, 3 * k, function(p)
+				f.kit:ball(p, 0.18 * k, C.DARK, 0, 1)
+			end, { C.VIOLET, 0.3 * k })
+			local u = seg(t, 0.72, 1.25)
+			if u ~= nil then
+				local open = ease(math.min(1, u * 3)) * (1 - ease(math.max(0, (u - 0.85) / 0.15)))
+				local R = math.max(0.05, 2.6 * open) * k
+				f.kit:disc(f.T + Z(0.06 * k), R, C.DARK, 0, 1)
+				f.kit:ring(f.T + Z(0.1 * k), R, 0.14 * k, C.VIOLET, 8, 1)
+				f.kit:orb(f.TC, math.max(0.05, 0.9 * open) * k, C.DARK, 0, 0.9, false)
+				for i = 0, 9 do -- dust spiralling in
+					local a = i / 10 * TAU + t * 9
+					local r = R * (1.6 - ((u * 2.5 + i * 0.1) % 1) * 1.3)
+					local q = f.T + f.V(math.cos(a), math.sin(a), 0) * r + Z((0.3 + (i % 3) * 0.5) * k)
+					f.kit:spark(q, 0.14 * k, C.LAV, 7, 0.9)
+				end
+			end
+			u = seg(t, 1.2, 1.55)
+			if u ~= nil then
+				f.kit:orb(f.TC, (0.6 + 3 * ease(u)) * k, C.VIOLET, 8, (1 - u) ^ 2, false)
+				f.kit:burst(f.TC, u, 18, 5 * k, C.LAV, 105, 0.16 * k)
+				f.kit:ring(f.T + Z(0.1 * k), (1 + 4 * ease(u)) * k, 0.12 * k, C.VIOLET, 7, 1 - u)
+			end
+			S.impact(f, C.VIOLET, 3, 107, nil, false)
+		end,
 	}
 end

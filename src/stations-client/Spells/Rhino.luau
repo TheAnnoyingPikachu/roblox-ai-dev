@@ -166,5 +166,35 @@ return function(S: any)
 			end
 			S.impact(f, C.SUN, 5, 96)
 		end,
+
+		-- Fault Line: stamps; a crack races along the ground to the target and a slab of rock bursts up under it
+		creature_rhino_earth_forge = function(f)
+			local k, t = f.k, f.t
+			local feet = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+			local u = seg(t, 0.5, 0.9)
+			if u ~= nil or (t > 0.9 and t < 1.5) then -- the crack, glowing from below
+				local reach = if u ~= nil then ease(u) else 1.0
+				local fade = 1 - ease(math.max(0, (t - 1.2) / 0.3))
+				local pts = {}
+				for s = 0, 10 do
+					local side = if s == 0 or s == 10 then 0 elseif s % 2 == 0 then 0.45 else -0.45
+					table.insert(pts, feet:Lerp(f.T, reach * s / 10) + f.V(side, 0, 0.06) * k)
+				end
+				f.kit:tube(pts, 0.14 * k, C.LAVA, 6, fade)
+				f.kit:spark(pts[#pts] + Z(0.3 * k), 0.3 * k, C.AMBER, 7, fade)
+			end
+			u = seg(t, 0.88, 1.55)
+			if u ~= nil then -- the slab bursts up, stands, sinks back
+				local g = math.max(0.04, ease(math.min(1, u * 5)) * (1 - ease(math.max(0, (u - 0.7) / 0.3))))
+				f.kit:box(f.T + Z(1.6 * k * g), { 2.6 * k, 1.6 * k, 3.2 * k * g }, C.ROCK, 0, 1, 0.3)
+				for i = 0, 3 do
+					local a = i / 4 * S.TAU + 0.6
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					f.kit:spike(f.T + d * 1.5 * k, f.T + d * 2.2 * k + Z(2.4 * k * g), 0.5 * k, C.ROCK, 0, 1)
+				end
+				f.kit:burst(f.TC, u, 14, 4 * k, C.ROCK, 91, 0.2 * k, nil, 0)
+			end
+			S.impact(f, C.AMBER, 3.5, 93)
+		end,
 	}
 end

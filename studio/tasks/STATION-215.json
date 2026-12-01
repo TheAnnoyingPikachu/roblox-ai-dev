@@ -1,0 +1,32 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-215",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "A spell of its own for each of the eleven new animals, as SHANNON picked on the Workboard's Now tab (2026-12-01: 'just add the new attacks for each that you suggest (i selected them on the now)').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0136-animal-stations-new-animals-power-picks.md"
+ ],
+ "dependencies": [
+  "STATION-211"
+ ],
+ "files": [
+  "src/stations-client/Spells/*.luau",
+  "tools/blender/stations/moves/check_spells.luau",
+  "docs/decisions/0136-animal-stations-new-animals-power-picks.md",
+  "studio/tasks/STATION-215.json"
+ ],
+ "tests": [],
+ "acceptance_criteria": [
+  "Earth Rhino: Fault Line. Hurricane Cheetah: Eye of the Storm. Moon Lion: Moonfall. Odin Jackal: Ravens. Zeus Jackal: Thunderbolt. Black Hole Meerkat: Singularity. Dino-Elephant: Tail Smash. Woodland Tortoise: Sprouting Grove. Mesa Tortoise: Rising Butte. Thunderbird Flamingo: Storm Stomp. Frost Phoenix Flamingo: Frozen Pyre",
+  "Each is keyed by its asset in its species' spell module and lands at the clip's impact (0.92 s)",
+  "check_spells runs the twelve newest animals' spells as well (the Amber Giraffe was missing from its list)"
+ ],
+ "verification": "lune run tools/blender/stations/moves/check_spells ALL OK: every new spell runs its whole clip with no error, NaN or bad size, at most 103 to 396 parts in a frame. Lune 845/845, selene clean, stylua on the changed files. Not checked: Studio. Nobody has seen any of the eleven drawn; their looks, sizes and timing against each body clip are unjudged.",
+ "output_artifacts": [],
+ "risk_level": "low",
+ "status": "in_review",
+ "notes": "Display only: no rule, stat or save changes. The spells were written straight in Luau from the picked descriptions, with no Blender concept first (the earlier spells were ported from magic.py concepts). Rising Butte draws the rock round the target; the target itself is not lifted. Eye of the Storm draws streaks of wind circling the target; the cheetah itself stays where its clip puts it. All but the Woodland Tortoise wear the Hot core look (its bark would get a white core)."
+}
