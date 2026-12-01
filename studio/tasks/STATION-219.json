@@ -1,0 +1,47 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-219",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The hub built from the models SHANNON picked on the Workboard (decision 0140), in place of decision 0139's placeholders.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0139-animal-stations-hub-four-landmarks.md",
+    "docs/decisions/0140-animal-stations-hub-models.md"
+  ],
+  "dependencies": [
+    "STATION-218"
+  ],
+  "files": [
+    "src/stations/World.luau",
+    "src/stations/Creatures.luau",
+    "src/stations/CLAUDE.md",
+    "src/shared/StationAssets.luau",
+    "assets/stations/hub_*",
+    "tools/blender/stations/assets/hub.py",
+    "tools/blender/stations/scenes/hub_landmarks.py",
+    "tools/blender/stations/scenes/_hub_kit.py",
+    "tools/blender/stations/scenes/watering_hole.py",
+    "tools/blender/stations/hub_cards.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "docs/assets/register.md",
+    "docs/decisions/0140-animal-stations-hub-models.md",
+    "studio/tasks/STATION-219.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every piece SHANNON marked Love it stands in the hub as a model, none of the ones marked No",
+    "No animal in the middle but the month's statue; the Hall of Fame's animals on the Victors' Stand; an egg of every kind in the Sun Temple",
+    "The prompts HubTrade, HubGifts, WaveGate and the teleporters are where their pieces stand and can be reached on foot",
+    "Every hub model named in World.luau is in the manifest, uploaded, and under 20,000 triangles a mesh (StationAssets.spec.luau)"
+  ],
+  "verification": "Pending: the upload run, then Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Over ten files because a model is an FBX and a texture. Replaced uploads, for SHANNON to archive: the eight hub_* models and decals of decision 0095 (ids in uploaded.json before this task)."
+}

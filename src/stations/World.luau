@@ -1,6 +1,6 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
--- gathering place (made of Blender models, decision 0064), and twelve home ranches (one per player) in four groups
+-- gathering place (made of Blender models, decisions 0064 and 0140), and twelve home ranches (one per player) in four groups
 -- of three (decision 0138). A group stands far from the hub and from the other groups, round a clearing of its
 -- own with a teleporter to the hub; each ranch is reached up its own pass from that clearing: a valley
 -- (decision 0070, laid out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with
@@ -440,96 +440,141 @@ local function terrain()
 	t:ReplaceMaterial(Region3.new(near, far):ExpandToGrid(4), 4, M.Grass, M.LeafyGrass)
 end
 
--- Plaza ----------------------------------------------------------------------------------------------
+-- The hub ----------------------------------------------------------------------------------------------
 
--- The plaza is a place to gather (decision 0064), made of the models of
--- tools/blender/stations/assets/hub.py. Each was built where it stands, so every one goes on the
--- plaza's middle. Where an egg, an animal or an unseen wall goes below is read off
--- tools/blender/stations/scenes/hub_commons.py, in its own numbers (x east, y north, in studs from the
--- plaza's middle): change the two together.
-local Y0 = 0.25 -- the plaza's ground
-local GROUND = 0.05 -- and how far above it the lawn's top is (watering_hole.py GROUND)
-local CENTRE =
-	{ "hub_ground", "hub_pond", "hub_trading", "hub_gifts", "hub_fame", "hub_board", "hub_camp", "hub_lights" }
--- watering_hole.py's numbers: each stop's (radius, angle), the statue's rock, the acacia, the ring path
+-- The hub is made of the models of tools/blender/stations/assets/hub.py (decision 0140), each built round its own
+-- origin with its front to its south (`standing` turns it). They take no collisions: what is solid gets an unseen
+-- part, its place read off tools/blender/stations/scenes/hub_landmarks.py in the piece's own numbers (x to its
+-- right seen from behind it, y back from its front, in studs): change the two together.
+local Y0 = 0.3 -- the plaza's lawn; what stands off the plaza stands on the terrain, at 0
+-- the models of each piece: a big one is cut into several, all stood at the same spot
+local PIECES: { [string]: { string } } = {
+	ground = { "hub_ground" },
+	pond = { "hub_pond_1", "hub_pond_2" },
+	gift = { "hub_gift_1", "hub_gift_2" },
+	wheel = { "hub_wheel" },
+	gifts = { "hub_gifts" },
+	tree = { "hub_tree_1", "hub_tree_2", "hub_tree_3", "hub_tree_4", "hub_tree_5" },
+	caravan = { "hub_caravan_1", "hub_caravan_2" },
+	trading = { "hub_trading" },
+	temple = { "hub_temple_1", "hub_temple_2", "hub_temple_3", "hub_temple_4" },
+	fame = { "hub_fame" },
+	portal = { "hub_portal_1", "hub_portal_2" },
+	best = { "hub_best" },
+	board = { "hub_board" },
+	camp = { "hub_camp" },
+	teleporter = { "hub_teleporter" },
+	lights = { "hub_lights" },
+	lamp = { "hub_lamp" },
+	sign = { "hub_sign" },
+	bench = { "hub_bench" },
+	planter = { "hub_planter" },
+	paving = { "hub_paving" },
+	lion = { "hub_lion" },
+}
+local EAST, WEST, SOUTH = Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1)
+-- the landmarks, in the world's own numbers
+local TREE_AT, SHRINE_AT = Vector3.new(-100, 0, 0), Vector3.new(108, 0, 0)
+local POST_AT, FAME_AT = Vector3.new(-70, 0, 0), Vector3.new(64, 0, -34)
+local CARAVAN_AT, CARAVAN_SIZE = Vector3.new(-128, 0, -20), 0.8
+-- the stops round the ring path: (radius, angle; 0 east, 90 north) from the plaza's middle
 local STOPS = {
-	trading = { 38, 45 },
-	gifts = { 38, 135 },
-	camp = { 38, 225 },
-	fame = { 38, 315 },
-	board = { 37, 258 },
-	best = { 37, 287 }, -- the top-100 board (decision 0129), between the notice board and the Hall of Fame
+	gifts = { 40, 143 },
+	wheel = { 39, 117 },
+	camp = { 41, 216 },
+	board = { 38, 245 },
+	best = { 41, 318 },
 }
-local ROCK = { 0, -12.5, 3.6, 3.52 } -- middle x, y; radius; the top the statue stands on
-local ACACIA = { -10.5, 10.5 }
-local RING_OUT = 30
-local FAME = 4
--- who stands about: species, variant, where, and its yaw there
-local VISITORS: { { any } } = {
-	{ "flamingo", nil, 3, 5, 0.1, 200 }, -- in the shallows
-	{ "elephant", nil, 16.5, 3, 0, 270 }, -- drinking on the east bank
-	{ "giraffe", nil, -15, 14, 0, 120 }, -- under the acacia
-	{ "rhino", nil, -16.5, -1, 0, 80 }, -- on the west bank
-	{ "tortoise", nil, 8, -10, 0, 160 },
-	{ "meerkat", nil, -23.5, -31, 0, 40 }, -- at the campfire
-	{ "meerkat", "star_meerkat", -31, -23.5, 0, 60 },
-	{ "jackal", nil, 21, 33.5, 0, 220 }, -- by the trading post
-	{ "cheetah", nil, 26, -6, 0.1, 10 }, -- on the ring path
+-- hub_landmarks.py `LAMPS`, and how far out they stand
+local LAMPS, LAMPS_OUT = { 15, 30, 45, 60, 75, 105, 165, 195, 255, 285, 300, 330, 345 }, 31.8
+-- the Hall of Fame's four: where each stands, its pedestal's top and radius, the longest its animal may be, its yaw
+local FAME = {
+	{ 0, 7.5, 7.2, 4.9, 13, 0 },
+	{ -10, 5.2, 5.6, 4.1, 10.5, 24 },
+	{ 10, 5.2, 4.6, 4.1, 9.5, -46 },
+	{ 17.2, -2.6, 2.8, 4.1, 9, -30 },
 }
+local ROCK = { 0, -12.5, 3.7, 11 } -- the statue's rock: where, its top, how long the statue is
+local EGGS_OPEN = 5 -- the Egg Sanctuary's first eggs stand free, the rest under glass
 
--- A point on the plaza: `x` studs east and `y` north of its middle, `up` above its ground.
-local function onPlaza(x: number, y: number, up: number): Vector3
-	return Vector3.new(x, Y0 + up, -y)
+-- The frame of a piece on `at` whose front looks along `face`.
+local function standing(at: Vector3, face: Vector3): CFrame
+	return CFrame.lookAt(at, at - face)
 end
 
--- The same from a distance `r` and a direction `deg` (0 east, 90 north).
-local function around(r: number, deg: number, up: number): Vector3
-	return onPlaza(r * math.cos(rad(deg)), r * math.sin(rad(deg)), up)
+-- A place of a piece: (x, y) of its own numbers, `up` above its foot, turned `yaw` as the Blender scenes turn things.
+local function spot(cf: CFrame, x: number, y: number, up: number, yaw: number?): CFrame
+	return cf * CFrame.new(x, up, -y) * CFrame.Angles(0, rad(yaw or 0), 0)
 end
 
--- The CFrame of something standing on (x, y, up) and facing `yaw` degrees, as the Blender scenes turn things.
-local function standing(x: number, y: number, up: number, yaw: number): CFrame
-	local p = onPlaza(x, y, up)
-	return CFrame.lookAt(p, p + Vector3.new(math.sin(rad(yaw)), 0, math.cos(rad(yaw))))
+-- (r, deg) round a piece's middle as x and y.
+local function polar(r: number, deg: number): (number, number)
+	return r * math.cos(rad(deg)), r * math.sin(rad(deg))
 end
 
--- The models take no collisions: each solid piece gets an unseen part to stand on or walk into.
+local function stand(f: Instance, piece: string, cf: CFrame, scale: number?)
+	for _, name in PIECES[piece] do
+		task.spawn(Creatures.still, name, cf * CFrame.Angles(0, math.pi, 0), scale or 1, f) -- each has to load
+	end
+end
+
 local function solid(p: Part): Part
 	p.Transparency, p.CastShadow, p.Name = 1, false, "Solid"
 	return p
 end
 
--- A stop's middle (x, y) and the yaw that turns its front (local -y) to the plaza's middle.
-local function stopAt(name: string): (number, number, number)
-	local s = STOPS[name]
-	return s[1] * math.cos(rad(s[2])), s[1] * math.sin(rad(s[2])), s[2] - 90
+-- An unseen block of a piece, `w` by `d` and `h` tall, its foot `from` above the piece's.
+local function block(
+	f: Instance,
+	cf: CFrame,
+	x: number,
+	y: number,
+	w: number,
+	d: number,
+	h: number,
+	from: number?,
+	yaw: number?
+)
+	solid(part(f, Vector3.new(w, h, d), spot(cf, x, y, (from or 0) + h / 2, yaw), WHITE))
+end
+
+local function column(f: Instance, cf: CFrame, x: number, y: number, r: number, h: number, from: number?)
+	solid(pillar(f, spot(cf, x, y, from or 0).Position, h, r, WHITE))
+end
+
+-- A light with nothing to see; `rising` sends sparks up from it.
+local function light(f: Instance, at: Vector3, colour: Color3, range: number, brightness: number, rising: number?)
+	local p = part(f, Vector3.new(1, 1, 1), at, WHITE)
+	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 1, false, false, false, "Light"
+	glow(p, colour, range, brightness)
+	if rising then
+		p.Size = Vector3.new(rising, 0.5, rising)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+		e.Color = ColorSequence.new(colour)
+		e.LightEmission = 0.8
+		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) })
+		e.Lifetime, e.Rate, e.Speed = NumberRange.new(1.5, 2.6), 5, NumberRange.new(1.5, 3)
+		e.EmissionDirection = Enum.NormalId.Top
+		e.Parent = p
+	end
+end
+
+-- A stop's frame: on the plaza, its front to the middle.
+local function stopAt(name: string): CFrame
+	local x, y = polar(STOPS[name][1], STOPS[name][2])
+	local at = Vector3.new(x, Y0, -y)
+	return standing(at, -(at * FLAT).Unit)
 end
 
 local statueFolder: Instance? = nil
 local statueMonth = -1
 local fameFolder: Instance? = nil
-local boardText: TextLabel? = nil
+local boardTexts: { TextLabel } = {}
 local bestColumns: { TextLabel } = {}
 
--- The statue on the rock by the pond: the month's rainbow animal (StationRewards.rainbowOf), twice size,
--- facing the south road where players come in. Stood again when the month changes.
--- the hub's landmarks (decision 0139), in the world's own numbers
-local TREE_AT, SHRINE_AT = Vector3.new(-100, 0, 0), Vector3.new(108, 0, 0)
-local AVENUE = { 56, 88 } -- the avenue's ends, studs east of the middle
--- where the Hall of Fame's four stand: either side of the avenue, facing it
-local FAME_FACE = Vector3.new(0, 0, 1) -- the Hall of Fame looks south, onto the avenue
-
--- The turn that takes a plaza piece from its stop (which faces the plaza's middle) to `to`, facing `face`.
-local function movedTo(stop: string, to: Vector3, face: Vector3): CFrame
-	local p0 = around(STOPS[stop][1], STOPS[stop][2], 0)
-	local at = Vector3.new(to.X, p0.Y, to.Z)
-	return CFrame.lookAt(at, at + face) * CFrame.lookAt(p0, Vector3.new(0, p0.Y, 0)):Inverse()
-end
-local MOVED: { [string]: CFrame } = {
-	hub_trading = movedTo("trading", TREE_AT + Vector3.new(21, 0, 0), Vector3.new(1, 0, 0)),
-	hub_fame = movedTo("fame", Vector3.new(72, 0, -20), FAME_FACE),
-}
-
+-- The statue on the rock by the pond: the month's rainbow animal (StationRewards.rainbowOf), facing the south walk
+-- where players come in. Stood again when the month changes.
 local function standStatue()
 	local month = StationRewards.monthOf(os.time())
 	if month == statueMonth or statueFolder == nil then
@@ -539,12 +584,14 @@ local function standStatue()
 	local f = statueFolder :: Instance
 	f:ClearAllChildren()
 	local s = StationRewards.rainbowOf(month)
-	local p = onPlaza(ROCK[1], ROCK[2], ROCK[4])
+	local asset = Creatures.asset(s, nil)
+	local size = StationAssets[asset] and StationAssets[asset].size or { 4, 4, 4 }
+	local p = Vector3.new(ROCK[1], Y0 + ROCK[3], -ROCK[2])
 	local model = Creatures.spawn(
-		Creatures.asset(s, nil),
-		CFrame.lookAt(p, p + Vector3.new(0, 0, 1)),
+		asset,
+		CFrame.lookAt(p, p + SOUTH),
 		f,
-		{ model = Creatures.asset(s, nil), size = 2 },
+		{ model = asset, size = ROCK[4] / math.max(size[1], size[3], 0.1) },
 		true
 	)
 	if model then
@@ -552,8 +599,8 @@ local function standStatue()
 		model:SetAttribute("Statue", true)
 	end
 	local sp = StationConfig.species(s)
-	if boardText then
-		(boardText :: TextLabel).Text = table.concat({
+	for _, t in boardTexts do
+		t.Text = table.concat({
 			"RAINBOW OF THE MONTH",
 			`The Rainbow {if sp then sp.name else s}!`,
 			"Log in on 28 days this month to win it (Gifts, This month).",
@@ -566,7 +613,7 @@ local function standStatue()
 	end
 end
 
--- The Hall of Fame (decision 0095): the best animals in this server on its pedestals, each with its
+-- The Hall of Fame (decisions 0095, 0140): the best animals in this server on the Victors' Stand, each with its
 -- owner's name. `best` is a list of { s, v, rainbow, owner }, best first (StationsServer chooses).
 function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat: string?, owner: string } })
 	local f = fameFolder
@@ -574,40 +621,28 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 		return
 	end
 	f:ClearAllChildren()
-	local x0, y0, yaw = stopAt("fame")
-	local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-	for i = 1, math.min(FAME, #best) do
-		local a = best[i]
-		local lx = (i - (FAME + 1) / 2) * 4.4
-		local ly = 0.8 + math.abs(i - (FAME + 1) / 2) * 0.8
-		local x, y = x0 + lx * c - ly * s, y0 + lx * s + ly * c
-		local p = MOVED.hub_fame * onPlaza(x, y, GROUND + 2)
+	local cf = standing(FAME_AT, SOUTH)
+	for i = 1, math.min(#FAME, #best) do
+		local a, at = best[i], FAME[i]
 		task.spawn(function()
 			local asset = Creatures.asset(a.s, a.v)
 			local size = StationAssets[asset] and StationAssets[asset].size or { 4, 4, 4 }
-			local fit = math.min(1, 3.4 / math.max(size[1], size[3], 0.1)) -- small enough for its pedestal
+			local p = spot(cf, at[1], at[2], at[3], at[6])
 			local model = Creatures.spawn(
 				asset,
-				CFrame.lookAt(p, p + FAME_FACE),
+				CFrame.lookAt(p.Position, p.Position - p.LookVector), -- its front is the stand's
 				f,
-				{ model = asset, size = fit },
+				{ model = asset, size = math.min(1, at[5] / math.max(size[1], size[3], 0.1)) }, -- it fits its pedestal
 				a.coat or a.rainbow
 			)
 			if model then
 				Creatures.describe(model, a.s, a.v)
 			end
 		end)
-		local plate = part(
-			f,
-			Vector3.new(1.6, 0.5, 0.25),
-			MOVED.hub_fame
-				* CFrame.lookAt(onPlaza(x, y, GROUND + 0.9), onPlaza(0, 0, GROUND + 0.9))
-				* CFrame.new(0, 0, -1.7),
-			WHITE
-		)
-		plate.Transparency, plate.CanCollide = 1, false
+		local plate = part(f, Vector3.new(1, 1, 1), spot(cf, at[1], at[2] - at[4] - 0.4, at[3] - 0.6), WHITE)
+		plate.Transparency, plate.CanCollide, plate.CanQuery = 1, false, false
 		local gui = Instance.new("BillboardGui")
-		gui.Size, gui.StudsOffset, gui.MaxDistance = UDim2.fromOffset(160, 30), Vector3.new(0, 0.6, 0), 60
+		gui.Size, gui.StudsOffset, gui.MaxDistance = UDim2.fromOffset(160, 30), Vector3.new(0, 0.6, 0), 80
 		local t = Instance.new("TextLabel")
 		t.Size, t.BackgroundTransparency, t.Font, t.TextScaled = UDim2.fromScale(1, 1), 1, Enum.Font.FredokaOne, true
 		t.TextColor3, t.TextStrokeTransparency, t.Text = Color3.fromRGB(255, 225, 120), 0.3, a.owner
@@ -616,336 +651,285 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 	end
 end
 
--- A prompt at a stop's counter, tagged so the HUD opens its menu.
 -- An unseen spot at `at` with a prompt tagged `tag`, which the HUD answers (HubTrade, HubGifts).
 local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string)
-	local spot = part(f, Vector3.new(4, 3, 4), CFrame.new(at), WHITE)
-	spot.Transparency, spot.CanCollide, spot.CastShadow, spot.Name = 1, false, false, tag
+	local p = part(f, Vector3.new(4, 3, 4), CFrame.new(at), WHITE)
+	p.Transparency, p.CanCollide, p.CastShadow, p.Name = 1, false, false, tag
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText, prompt.ObjectText = action, object
 	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.2, 12, false
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- the client draws a paper pill (STATION-162)
-	prompt.Parent = spot
+	prompt.Parent = p
 	CollectionService:AddTag(prompt, tag)
 end
 
--- The hub's landmarks (decision 0139), built from parts as placeholders:
--- * west, the Market Tree: a great baobab with the caravan camped round its roots and the trading table at its trunk;
--- * east, the Egg Sanctuary: a shrine with every egg on a pedestal, reached along the Hall of Fame's avenue;
--- * in the Watering Hole: the Gift Tree on an islet with stepping stones, and the Daily Wheel on the bank.
--- (The Wave Portal, north, is built with the mountains.)
-local function landmarks(root: Instance, rng: Random)
-	local f = folder(root, "Landmarks")
-	-- no blades of grass up through their floors (decision 0085)
-	calm(Workspace.Terrain, TREE_AT, 44)
-	calm(Workspace.Terrain, SHRINE_AT, 30)
-	calm(Workspace.Terrain, Vector3.new((AVENUE[1] + AVENUE[2]) / 2, 0, -8), 28)
-	local RED, GOLD, BLUE = Color3.fromRGB(196, 64, 54), Color3.fromRGB(232, 185, 58), Color3.fromRGB(110, 150, 220)
-	local CANVAS = Color3.fromRGB(240, 226, 196)
-
-	-- the Market Tree
-	local t = TREE_AT
-	pillar(f, t, 30, 9, BARK, M.Wood)
-	pillar(f, t, 5, 12, BARK, M.Wood)
-	for k = 0, 6 do -- roots out from the foot, boughs up into the crown
-		local a = k / 7 * math.pi * 2 + 0.3
-		local u = Vector3.new(math.cos(a), 0, math.sin(a))
-		bar(f, t + u * 8 + Vector3.new(0, 5, 0), t + u * 19 + Vector3.new(0, 0.4, 0), 2.6, BARK, M.Wood)
-		bar(f, t + u * 5 + Vector3.new(0, 27, 0), t + u * 22 + Vector3.new(0, 38, 0), 2.2, BARK, M.Wood)
-		ball(f, t + u * 24 + Vector3.new(0, 41, 0), rng:NextNumber(24, 30), LEAVES[k % #LEAVES + 1])
-	end
-	ball(f, t + Vector3.new(0, 46, 0), 34, LEAVES[2])
-	-- the caravan: tents and wagons in a ring round the roots, open towards the plaza
-	local TENTS = { RED, GOLD, BLUE }
-	for k = 0, 6 do
-		local a = math.rad(60 + k * 40) -- from the north-east round the west to the south-east
-		local u = Vector3.new(math.cos(a), 0, -math.sin(a))
-		local p = t + u * 36
-		local facing = CFrame.lookAt(p, t)
-		if k % 2 == 0 then
-			part(f, Vector3.new(11, 5, 11), facing * CFrame.new(0, 2.5, 0), CANVAS, M.Fabric)
-			pyramid(f, facing * CFrame.new(0, 5, 0), 13, 6, TENTS[k // 2 % #TENTS + 1])
-		else -- a wagon: a box on four wheels under a canvas hoop
-			part(f, Vector3.new(7, 3, 12), facing * CFrame.new(0, 3.2, 0), WOOD, M.WoodPlanks)
-			local hoop = part(
-				f,
-				Vector3.new(12, 7, 7),
-				facing * CFrame.new(0, 5.2, 0) * CFrame.Angles(0, math.pi / 2, 0),
-				CANVAS,
-				M.Fabric
-			)
-			hoop.Shape = Enum.PartType.Cylinder
-			for _, w in { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } } do
-				local wheel =
-					part(f, Vector3.new(0.8, 3.4, 3.4), facing * CFrame.new(w[1], 1.7, w[2]), WOOD_DARK, M.Wood)
-				wheel.Shape = Enum.PartType.Cylinder
-			end
-		end
-		lamp(f, t + u * 27)
-	end
-	-- the Trading Post at the trunk, on the side of the plaza: the stall's model, an unseen counter, the prompt
-	local counter = part(f, Vector3.new(1.4, 3, 8.6), CFrame.new(t + Vector3.new(23, 1.7, 0)), WHITE)
-	counter.Transparency, counter.CastShadow, counter.Name = 1, false, "Solid"
-	promptAt(f, t + Vector3.new(25.6, 2, 0), "HubTrade", "Trade", "Trading Post")
-	signboard(
-		f,
-		CFrame.new(t + Vector3.new(34, 0, 12)) * CFrame.Angles(0, math.pi / 2, 0),
-		22,
-		"Market Tree",
-		Color3.fromRGB(150, 96, 50),
-		9
-	)
-
-	-- the Egg Sanctuary: a round of white stone, an egg of each kind on a pedestal, a flame in the middle
-	local sh = SHRINE_AT
-	local MARBLE = Color3.fromRGB(244, 240, 230)
-	disc(f, sh + Vector3.new(0, 0.9, 0), 54, 0.9, STONE, M.Slate)
-	disc(f, sh + Vector3.new(0, 1.5, 0), 46, 0.6, MARBLE, M.Marble)
-	for k, e in StationConfig.EGGS do
-		local a = (k - 1) / #StationConfig.EGGS * math.pi * 2
-		local p = sh + Vector3.new(math.cos(a) * 17, 1.5, math.sin(a) * 17)
-		pillar(f, p, 2.2, 1.8, MARBLE, M.Marble)
-		eggModel(f, CFrame.lookAt(p + Vector3.new(0, 2.2, 0), Vector3.new(sh.X, p.Y + 2.2, sh.Z)), 3.4, e.id, rng)
-	end
-	pillar(f, sh + Vector3.new(0, 1.5, 0), 4.5, 2.6, MARBLE, M.Marble)
-	local flame = ball(f, sh + Vector3.new(0, 7.6, 0), 3.2, Color3.fromRGB(255, 170, 60), M.Neon)
-	flame.CanCollide = false
-	glow(flame, WARM, 40, 1.8)
-	for _, z in { -24, 24 } do -- two columns and a lintel where the avenue comes in
-		pillar(f, sh + Vector3.new(-24, 0.9, z / 3), 13, 1.3, MARBLE, M.Marble)
-	end
-	part(f, Vector3.new(2.6, 1.6, 20), CFrame.new(sh + Vector3.new(-24, 14.6, 0)), MARBLE, M.Marble)
-	-- the Hall of Fame's avenue: paving, a pedestal for each of the best (World.setFame stands them), banners
-	part(
-		f,
-		Vector3.new(AVENUE[2] - AVENUE[1], 0.5, 12),
-		CFrame.new((AVENUE[1] + AVENUE[2]) / 2, 0.45, 0),
-		STONE,
-		M.Slate
-	)
-	do -- the Hall of Fame (the plaza's model) along the avenue's north side: unseen pedestals to stand on
-		local x0, y0, yaw = stopAt("fame")
-		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-		for i = 1, FAME do
-			local lx = (i - (FAME + 1) / 2) * 4.4
-			local ly = 0.8 + math.abs(i - (FAME + 1) / 2) * 0.8
-			solid(
-				pillar(f, MOVED.hub_fame * onPlaza(x0 + lx * c - ly * s, y0 + lx * s + ly * c, GROUND), 2, 1.5, WHITE)
-			)
-		end
-	end
-	for _, x in { AVENUE[1], 72, AVENUE[2] } do
-		for _, z in { -8, 8 } do
-			lamp(f, Vector3.new(x, 0, z))
-		end
-	end
-	signboard(
-		f,
-		CFrame.new(AVENUE[1] - 2, 0, -15) * CFrame.Angles(0, math.pi / 2, 0),
-		22,
-		"Hall of Fame",
-		Color3.fromRGB(176, 130, 40),
-		9
-	)
-
-	-- the Gift Tree: an islet in the pond with stepping stones to its west bank, parcels in the branches
-	local islet = onPlaza(-3, 3, GROUND)
-	disc(f, islet + Vector3.new(0, 0.7, 0), 6.5, 1.2, STONE_DARK, M.Slate)
-	disc(f, islet + Vector3.new(0, 0.85, 0), 5.5, 0.4, GRASS, M.Grass)
-	tree(f, islet + Vector3.new(0, 0.8, 0), rng, 0.8)
-	for k, c in { RED, GOLD, BLUE, RED, GOLD } do
-		local a = k * 1.26
-		local box = part(
-			f,
-			Vector3.new(1.1, 1.1, 1.1),
-			CFrame.new(islet + Vector3.new(math.cos(a) * 2.2, 3.4 + k % 2, math.sin(a) * 2.2)),
-			c,
-			M.SmoothPlastic
-		)
-		box.CanCollide = false
-	end
-	for _, x in { -8, -10.6, -13.2 } do
-		disc(f, onPlaza(x, 3, GROUND + 0.45), 2.2, 0.5, STONE, M.Slate)
-	end
-	-- the Daily Wheel beside the gifts stall, facing the pond; the gifts open at the stall's counter
-	local foot = around(38, 112, GROUND)
-	local facing = CFrame.lookAt(foot, Vector3.new(0, foot.Y, 0))
-	local axle = facing * CFrame.new(0, 9, 0)
-	for _, x in { -1.6, 1.6 } do
-		pillar(f, (facing * CFrame.new(x, 0, 1.2)).Position, 9.5, 0.5, WOOD_DARK, M.Wood)
-	end
-	local wheel = part(f, Vector3.new(1, 13, 13), axle * CFrame.Angles(0, math.pi / 2, 0), RED, M.SmoothPlastic)
-	wheel.Shape, wheel.CanCollide = Enum.PartType.Cylinder, false
-	local face = part(f, Vector3.new(1.2, 10, 10), axle * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.SmoothPlastic)
-	face.Shape, face.CanCollide = Enum.PartType.Cylinder, false
-	for k = 0, 3 do
-		local spoke =
-			part(f, Vector3.new(1.4, 12.4, 1.3), axle * CFrame.Angles(0, 0, k * math.pi / 4), RED, M.SmoothPlastic)
-		spoke.CanCollide = false
-	end
-	promptAt(f, around(34.4, 135, GROUND + 1.5), "HubGifts", "Open", "Daily Gifts")
+-- An unseen sheet the game writes on: `w` by `h`, its front along the frame's look.
+local function sheet(f: Instance, name: string, cf: CFrame, w: number, h: number): SurfaceGui
+	local p = part(f, Vector3.new(w, h, 0.05), cf, WHITE)
+	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 1, false, false, false, name
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, 40, 0.3
+	gui.Parent = p
+	return gui
 end
 
+local function writing(gui: SurfaceGui, colour: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency = UDim2.fromScale(1, 1), 1
+	t.Font, t.TextScaled, t.TextColor3, t.Text = Enum.Font.FredokaOne, true, colour, ""
+	t.Parent = gui
+	return t
+end
+
+-- What stands off the plaza: the Market Tree with its caravan and the Trading Post, the Egg Sanctuary and the Hall
+-- of Fame. (The Wave Portal is built with the mountains.)
+local function landmarks(root: Instance, rng: Random)
+	local f = folder(root, "Landmarks")
+	local terrain_ = Workspace.Terrain -- no blades of grass up through their floors (decision 0085)
+	calm(terrain_, TREE_AT, 44)
+	calm(terrain_, SHRINE_AT, 32)
+	calm(terrain_, FAME_AT, 28)
+	calm(terrain_, CARAVAN_AT, 18)
+	calm(terrain_, POST_AT, 12)
+
+	-- the Market Tree: the trunk, the table in its hollow, four stalls
+	local cf = standing(TREE_AT, EAST)
+	stand(f, "tree", cf)
+	column(f, cf, 0, 0, 9.6, 30)
+	column(f, cf, 0, 1.5, 11, 4)
+	block(f, cf, 0, -12.6, 6.9, 2, 3.1)
+	for _, a in { 196, 232, 308, 344 } do
+		local x, y = polar(22.5, a)
+		block(f, cf, x, y, 7.2, 1.9, 2.85, 0, a + 90)
+	end
+	light(f, spot(cf, 0, -14, 6).Position, WARM, 26, 1.2)
+	for _, a in { 200, 270, 340 } do
+		local x, y = polar(18, a)
+		light(f, spot(cf, x, y, 16).Position, WARM, 24, 0.8)
+	end
+
+	-- the caravan, behind it
+	local yaw = rad(60)
+	local c = standing(CARAVAN_AT, Vector3.new(math.sin(yaw), 0, math.cos(yaw)))
+	local k = CARAVAN_SIZE
+	stand(f, "caravan", c, k)
+	for _, t in { { -13, 6, 6 }, { 12.6, 7, 5.4 }, { 0, 13, 5 } } do
+		column(f, c, t[1] * k, t[2] * k, t[3] * k, 5.4 * k)
+	end
+	for _, w in { { -14.6, -5.6, 38 }, { 14.4, -5.2, -36 } } do
+		block(f, c, w[1] * k, w[2] * k, 5.4 * k, 9.8 * k, 9 * k, 0, w[3])
+	end
+	light(f, spot(c, 0, 0, 5).Position, WARM, 20, 0.8)
+
+	-- the Trading Post: two seats at a table, in front of the tree
+	cf = standing(POST_AT, EAST)
+	stand(f, "trading", cf)
+	column(f, cf, 0, 0, 9.6, 0.35)
+	column(f, cf, 0, -1, 2.8, 2.95, 0.35)
+	column(f, cf, 0, 3.4, 1, 4, 0.35)
+	for _, sx in { -1, 1 } do
+		block(f, cf, sx * 5.2, -1, 2.6, 2.6, 1.8, 0.35)
+		block(f, cf, sx * 6.4, -1, 0.5, 2.8, 5.2, 0.35)
+		column(f, cf, sx * 7.6, 3.6, 1.2, 8)
+		column(f, cf, sx * 8.2, -4.6, 0.5, 3)
+		light(f, spot(cf, sx * 8.2, -4.6, 4).Position, WARM, 14, 0.8)
+		eggModel(f, spot(cf, sx * 1.2, -1, 3.3), 1.5, if sx < 0 then "mythic" else "legend", rng)
+	end
+	promptAt(f, spot(cf, 0, -3, 2.4).Position, "HubTrade", "Trade", "Trading Post")
+
+	-- the Egg Sanctuary: the Sun Temple, an egg of each kind on its pedestals
+	cf = standing(SHRINE_AT, WEST)
+	stand(f, "temple", cf)
+	for _, r in { { 28, 0.5 }, { 26.6, 1 }, { 25.2, 1.55 } } do
+		column(f, cf, 0, 0, r[1], r[2])
+	end
+	for i = 0, 13 do
+		local x, y = polar(23.6, -66 + i * 312 / 13)
+		column(f, cf, x, y, 1.3, 15, 1.5)
+	end
+	column(f, cf, 0, 0, 4.4, 2.1)
+	column(f, cf, 0, 0, 2.4, 3.6, 1.6)
+	light(f, spot(cf, 0, 0, 8).Position, WARM, 40, 1.6, 3)
+	for i, e in StationConfig.EGGS do
+		local x, y = polar(17.5, -60 + (i - 1) * 300 / (#StationConfig.EGGS - 1))
+		column(f, cf, x, y, 1.7, 3, 1.6)
+		local at = spot(cf, x, y, 4.6).Position
+		eggModel(f, CFrame.lookAt(at, Vector3.new(SHRINE_AT.X, at.Y, SHRINE_AT.Z)), 3.4, e.id, rng)
+		if i > EGGS_OPEN then
+			local dome = part(f, Vector3.new(4, 6, 4), at + Vector3.new(0, 2, 0), WHITE, M.Glass)
+			dome.Transparency, dome.CanCollide, dome.CastShadow, dome.Name = 0.75, false, false, "Dome"
+			local shape = Instance.new("SpecialMesh")
+			shape.MeshType = Enum.MeshType.Sphere
+			shape.Parent = dome
+		end
+	end
+	for _, sx in { -1, 1 } do
+		column(f, cf, sx * 8.6, -28, 0.6, 4.4)
+		light(f, spot(cf, sx * 8.6, -28, 6).Position, WARM, 18, 1, 1)
+		local x, y = polar(24, -90 + sx * 24)
+		stand(f, "lion", spot(cf, x, y, 18.4), 0.64)
+	end
+
+	-- the Hall of Fame: the Victors' Stand, north of the road to the Sanctuary
+	cf = standing(FAME_AT, SOUTH)
+	stand(f, "fame", cf)
+	block(f, cf, 0, -6, 42, 12, 0.55)
+	block(f, cf, 0, 5, 38, 10, 0.9)
+	block(f, cf, 0, 13, 30, 6, 0.9)
+	for i = 1, 18 do -- the wall
+		local a = 6 + (i - 0.5) * 168 / 18
+		local x, y = polar(20.5, a)
+		block(f, cf, x, y, 3.8, 2.4, 10 + 8 * math.sin(rad(a)) ^ 2, 0.4, a + 90)
+	end
+	for _, at in FAME do
+		column(f, cf, at[1], at[2], at[4], at[3])
+	end
+	block(f, cf, -13, -12.4, 13.5, 0.6, 3)
+	for _, sx in { -1, 1 } do
+		column(f, cf, sx * 20.4, -9.6, 0.7, 5)
+		light(f, spot(cf, sx * 20.4, -9.6, 6.4).Position, WARM, 20, 1, 1)
+		local y = if sx < 0 then 2.5 else 5.6
+		column(f, cf, sx * 18.4, y, 1.6, 4.4, 0.9)
+		stand(f, "lion", spot(cf, sx * 18.4, y, 0.9, -sx * 20), 0.65)
+	end
+	local names = folder(root, "HallOfFame")
+	fameFolder = names
+end
+
+-- The plaza: the Great Watering Hole with its ring path, and the stops round it.
 local function plaza(root: Instance, _rng: Random)
 	local f = folder(root, "Plaza")
 	-- an unseen floor under the lawn: what feet stand on
-	local floor =
-		disc(f, Vector3.new(0, Y0 + GROUND - 0.4, 0), World.PLAZA * 2 + 1, 0.8, Color3.fromRGB(128, 184, 86), M.Grass)
+	local floor = disc(f, Vector3.new(0, Y0, 0), World.PLAZA * 2 + 1, 0.8, GRASS, M.Grass)
 	floor.Transparency = 1
-	for _, name in CENTRE do
-		local turn = MOVED[name] or CFrame.identity -- (two stand at the landmarks: decision 0139)
-		task.spawn(Creatures.still, name, turn * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.pi, 0), 1, f) -- each has to load
+	local mid = standing(Vector3.new(0, Y0, 0), SOUTH)
+	stand(f, "ground", mid)
+	stand(f, "pond", mid)
+	stand(f, "lights", mid)
+	for _, r in { { 5, 1.1 }, { 4.2, 2.3 }, { 3.8, 3.7 } } do -- the statue's rock
+		column(f, mid, ROCK[1], ROCK[2], r[1], r[2])
 	end
-	-- An unseen block of a piece that stands on (px, py) turned `yaw`: `w` by `d` and `h` tall, its
-	-- middle at (x, y) of the piece, its foot `from` above the lawn.
-	local function block(
-		px: number,
-		py: number,
-		yaw: number,
-		x: number,
-		y: number,
-		w: number,
-		d: number,
-		h: number,
-		from: number?
-	)
-		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-		local where = onPlaza(px + x * c - y * s, py + x * s + y * c, GROUND + (from or 0) + h / 2)
-		solid(part(f, Vector3.new(w, h, d), CFrame.new(where) * CFrame.Angles(0, rad(yaw), 0), WHITE))
+	block(f, mid, 0, -17.6, 8.4, 0.7, 1.8) -- its name board
+	block(f, mid, 0, 14.6, 17, 5.4, 4) -- the waterfall's rocks
+	block(f, mid, 0, 15.6, 9, 4, 8.4)
+	column(f, mid, -16.4, 13.6, 1.5, 9) -- the acacia
+	for _, a in LAMPS do
+		local x, y = polar(LAMPS_OUT, a)
+		column(f, mid, x, y, 0.6, 7)
+		x, y = polar(LAMPS_OUT - 2, a)
+		light(f, spot(mid, x, y, 7.4).Position, WARM, 16, 0.9)
 	end
-	local function column(x: number, y: number, radius: number, h: number, from: number?)
-		solid(pillar(f, onPlaza(x, y, GROUND + (from or 0)), h, radius, WHITE))
+	-- the Gift Tree on its islet
+	local islet = spot(mid, -6.4, 3.4, 0)
+	stand(f, "gift", islet, 0.56)
+	column(f, islet, 0, 0, 3.9, 0.5)
+	column(f, islet, 0, 0, 1.1, 6)
+	light(f, spot(islet, 0, -2, 5).Position, WARM, 14, 0.8)
+
+	-- Daily Gifts and the Daily Wheel
+	local cf = stopAt("gifts")
+	stand(f, "gifts", cf)
+	column(f, cf, 0, 0, 8.6, 0.35)
+	block(f, cf, 0, 3.2, 10.4, 0.5, 6.6, 0.35)
+	block(f, cf, 0, -2.3, 10.4, 1.9, 3, 0.35)
+	for _, sx in { -1, 1 } do
+		block(f, cf, sx * 5, 0.2, 0.6, 6.2, 6.6, 0.35)
+		block(f, cf, sx * 6.8, -1.6, 2.2, 2.2, 2, 0.35)
+	end
+	light(f, spot(cf, 0, -4.4, 5.6).Position, WARM, 16, 1)
+	promptAt(f, spot(cf, 0, -4, 1.8).Position, "HubGifts", "Open", "Daily Gifts")
+	cf = stopAt("wheel")
+	stand(f, "wheel", cf)
+	column(f, cf, 0, 0, 8.6, 0.45)
+	block(f, cf, 0, -4.2, 8.8, 0.6, 2.9)
+	block(f, cf, 0, 1, 12, 2, 6)
+	for _, sx in { -1, 1 } do
+		column(f, cf, sx * 8.8, -2, 0.5, 3)
+		light(f, spot(cf, sx * 8.8, -2, 4.4).Position, WARM, 14, 0.8)
 	end
 
-	-- the statue's rock and the acacia's trunk
-	column(ROCK[1], ROCK[2], ROCK[3] + 0.9, ROCK[4])
-	column(ACACIA[1], ACACIA[2], 1.1, 9)
-	-- the gifts stall: floor, counter, back wall (the trading stall and the Hall of Fame stand at the landmarks)
-	do
-		local x, y, yaw = stopAt("gifts")
-		block(x, y, yaw, 0, 0, 9, 6, 0.35)
-		block(x, y, yaw, 0, -2, 8.6, 1.4, 3.05)
-		block(x, y, yaw, 0, 2.8, 8.6, 0.4, 5.95)
+	-- the notice board, written on both its faces: players come in behind it
+	cf = stopAt("board")
+	stand(f, "board", cf)
+	block(f, cf, 0, 0, 8.8, 0.6, 6, 1.8)
+	for _, sx in { -1, 1 } do
+		column(f, cf, sx * 4.4, 0, 0.6, 9)
+		local turn = if sx < 0 then math.pi else 0
+		local gui = sheet(f, "NoticePaper", cf * CFrame.new(0, 4.9, -sx * 0.36) * CFrame.Angles(0, turn, 0), 7.2, 4)
+		table.insert(boardTexts, writing(gui, Color3.fromRGB(58, 36, 18)))
 	end
-	-- the notice board, and the writing on it
-	do
-		local x, y, yaw = stopAt("board")
-		block(x, y, yaw, 0, 0, 7.4, 0.4, 4.4, 1.6)
-		for _, lx in { -3.4, 3.4 } do
-			block(x, y, yaw, lx, 0, 0.6, 0.6, 7.2)
-		end
-		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-		local at = onPlaza(x - -0.32 * s, y + -0.32 * c, GROUND + 3.8)
-		local paper = part(f, Vector3.new(6.8, 3.8, 0.1), CFrame.lookAt(at, onPlaza(0, 0, GROUND + 3.8)), WHITE)
-		paper.Transparency, paper.CanCollide, paper.CastShadow, paper.Name = 1, false, false, "NoticePaper"
-		local gui = Instance.new("SurfaceGui")
-		gui.Face, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, 40, 0.3
-		local t = Instance.new("TextLabel")
-		t.Size, t.BackgroundTransparency = UDim2.fromScale(1, 1), 1
-		t.Font, t.TextScaled, t.TextColor3 = Enum.Font.FredokaOne, true, Color3.fromRGB(58, 36, 18)
-		local pad = Instance.new("UIPadding")
-		pad.PaddingTop, pad.PaddingBottom, pad.PaddingLeft, pad.PaddingRight =
-			UDim.new(0, 12), UDim.new(0, 12), UDim.new(0, 16), UDim.new(0, 16)
-		pad.Parent = t
-		t.Parent = gui
-		gui.Parent = paper
-		boardText = t
+
+	-- the top-100 board (decision 0129): four columns of 25, written by setBest
+	cf = stopAt("best")
+	stand(f, "best", cf)
+	column(f, cf, 0, 0, 9.6, 0.4)
+	column(f, cf, 0, 0, 8.6, 0.8)
+	block(f, cf, 0, 0, 15.6, 1.6, 10.4, 0.8)
+	for _, sx in { -1, 1 } do
+		column(f, cf, sx * 8.6, 0.2, 1.4, 9)
+		column(f, cf, sx * 8.8, -4, 0.5, 2.8)
+		light(f, spot(cf, sx * 8.8, -4, 4).Position, WARM, 14, 0.9)
 	end
-	-- the top-100 board (decision 0129): wooden posts and a cream sheet in four columns of 25, written by setBest
-	do
-		local x, y, yaw = stopAt("best")
-		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-		local wood = Color3.fromRGB(122, 82, 46)
-		for _, lx in { -6.4, 6.4 } do
-			local post =
-				part(f, Vector3.new(0.7, 9, 0.7), CFrame.new(onPlaza(x + lx * c, y + lx * s, GROUND + 4.5)), wood)
-			post.Material = Enum.Material.Wood
-		end
-		local at = onPlaza(x, y, GROUND + 5)
-		local sheet = part(
-			f,
-			Vector3.new(12.4, 7, 0.3),
-			CFrame.lookAt(at, onPlaza(0, 0, GROUND + 5)),
-			Color3.fromRGB(250, 238, 210)
-		)
-		sheet.Name, sheet.CastShadow = "BestBoard", false
-		local gui = Instance.new("SurfaceGui")
-		gui.Face, gui.PixelsPerStud, gui.LightInfluence = Enum.NormalId.Front, 40, 0.3
-		local title = Instance.new("TextLabel")
-		title.Size, title.BackgroundTransparency = UDim2.fromScale(1, 0.12), 1
-		title.Font, title.TextScaled, title.TextColor3 = Enum.Font.FredokaOne, true, Color3.fromRGB(58, 36, 18)
-		title.Text = "BEST WAVES · ALL SERVERS"
-		title.Parent = gui
-		for k = 1, 4 do
-			local t = Instance.new("TextLabel")
-			t.Position, t.Size = UDim2.new((k - 1) / 4, 8, 0.13, 0), UDim2.new(0.25, -16, 0.85, 0)
-			t.BackgroundTransparency, t.TextXAlignment, t.TextYAlignment =
-				1, Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-			t.Font, t.TextScaled, t.TextColor3 = Enum.Font.FredokaOne, true, Color3.fromRGB(58, 36, 18)
-			t.Text = ""
-			t.Parent = gui
-			bestColumns[k] = t
-		end
-		gui.Parent = sheet
+	local gui = sheet(f, "BestBoard", cf * CFrame.new(0, 5.3, 0.82) * CFrame.Angles(0, math.pi, 0), 13.4, 7)
+	for k = 1, 4 do
+		local t = writing(gui, Color3.fromRGB(255, 236, 200))
+		t.Position, t.Size = UDim2.new((k - 1) / 4, 8, 0.02, 0), UDim2.new(0.25, -16, 0.96, 0)
+		t.TextXAlignment, t.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
+		bestColumns[k] = t
 	end
-	-- the campfire's stone ring and its four logs
-	do
-		local x, y = stopAt("camp")
-		column(x, y, 3, 0.9)
-		for i = 0, 3 do
-			local a = rad(i * 90 + 45)
-			local cx, cy = x + math.cos(a) * 6.2, y + math.sin(a) * 6.2
-			block(cx, cy, i * 90 + 45, 0, 0, 1.2, 4.8, 1.2)
-		end
+
+	-- the campfire: its ring of stones, its four logs, its three totems
+	cf = stopAt("camp")
+	stand(f, "camp", cf)
+	column(f, cf, 0, 0, 3.4, 1)
+	for i = 0, 3 do
+		local x, y = polar(7.4, i * 90 + 45)
+		block(f, cf, x, y, 5.6, 1.7, 1.6, 0, i * 90 - 45)
 	end
-	-- the lamps round the ring path (as watering_hole.py `lights`)
-	local taken = { 0, 90, 180, 270 }
-	for _, st in STOPS do
-		table.insert(taken, st[2])
+	for _, a in { 0, 90, 180 } do
+		local x, y = polar(11, a)
+		column(f, cf, x, y, 1.1, 6.4)
+		light(f, spot(cf, x, y, 7.4).Position, WARM, 12, 0.7)
 	end
-	for i = 0, 15 do
-		local a = i * 22.5 + 11.25
-		local near = 360
-		for _, t in taken do
-			near = math.min(near, math.abs((a - t + 180) % 360 - 180))
-		end
-		if near >= 9 then
-			solid(pillar(f, around(RING_OUT + 1.6, a, GROUND), 6.5, 0.3, WHITE))
+	light(f, spot(cf, 0, 0, 3).Position, WARM, 30, 1.6, 2)
+
+	-- by the south walk: the finger post, and a bench and pots of flowers round the lawn's edge
+	cf = standing(Vector3.new(13, 0, 56), SOUTH)
+	stand(f, "sign", cf)
+	column(f, cf, 0, 0.5, 0.4, 9)
+	for _, a in { 22, 158, 192, 350 } do
+		local x, y = polar(43, a)
+		local at = Vector3.new(x, Y0, -y)
+		cf = standing(at, -(at * FLAT).Unit)
+		stand(f, "bench", cf)
+		block(f, cf, 0, 0, 6, 2, 1.9)
+		block(f, cf, 0, 1, 6, 0.4, 3.8)
+		for _, sx in { -1, 1 } do
+			stand(f, "planter", spot(cf, sx * 5, 0.4, 0))
+			column(f, cf, sx * 5, 0.4, 1.6, 1.6)
 		end
 	end
 
-	-- the prompts at the two stalls
-
-	-- the statue, the Hall of Fame's animals (StationsServer fills it), and the animals that stand about
+	-- the statue of the month, the only animal in the middle (SHANNON, 2026-12-01)
 	statueFolder = folder(f, "Statue")
-	fameFolder = folder(f, "HallOfFame")
 	task.spawn(function()
 		while true do
 			standStatue()
 			task.wait(600)
 		end
 	end)
-	for _, v in VISITORS do
-		task.spawn(function()
-			local model = Creatures.spawn(Creatures.asset(v[1], v[2]), standing(v[3], v[4], GROUND + v[5], v[6]), f)
-			if model then
-				Creatures.describe(model, v[1], v[2])
-			end
-		end)
-	end
 end
 
 -- Paths ----------------------------------------------------------------------------------------------
 
--- Every road in the hub as a segment {a, b}; scenery keeps clear of these. The south walk comes
--- in past the hub's teleport pad, the north road leads to the wave arena, and three roads run
--- out to the passes that climb to the ranches (south, east, west).
+-- Every road in the hub as a segment {a, b}, a whole number of paving tiles (12 studs) long; scenery keeps clear of
+-- them. South to the teleporter, north to the wave portal, east to the Egg Sanctuary, west to the Trading Post.
+local TILE = 12
 local ROADS: { { Vector3 } } = {
-	{ Vector3.new(0, 0, World.PLAZA - 2), Vector3.new(0, 0, 90) },
-	{ Vector3.new(0, 0, -(World.PLAZA - 2)), Vector3.new(0, 0, -ARENA_NEAR) },
-	{ Vector3.new(0, 0, 90), Vector3.new(0, 0, World.HUB_RADIUS) },
-	{ Vector3.new(World.PLAZA - 2, 0, 0), Vector3.new(58, 0, 0) },
-	{ Vector3.new(-(World.PLAZA - 2), 0, 0), Vector3.new(-66, 0, 0) },
+	{ Vector3.new(0, 0, World.PLAZA), Vector3.new(0, 0, World.PLAZA + TILE * 8) },
+	{ Vector3.new(0, 0, -World.PLAZA), Vector3.new(0, 0, -(World.PLAZA + TILE * 11)) },
+	{ Vector3.new(World.PLAZA, 0, 0), Vector3.new(World.PLAZA + TILE * 3, 0, 0) },
+	{ Vector3.new(-World.PLAZA, 0, 0), Vector3.new(-(World.PLAZA + TILE), 0, 0) },
 }
 
 -- Where a player arrives in the hub: on the south walk, facing the plaza.
@@ -971,30 +955,42 @@ local function paths(root: Instance)
 		-- no blades of grass up through the road (decision 0085): the roads lie along x or z
 		local lo, hi = a:Min(b) - Vector3.new(10, 8, 10), a:Max(b) + Vector3.new(10, 4, 10)
 		Workspace.Terrain:ReplaceMaterial(Region3.new(lo, hi):ExpandToGrid(4), 4, M.Grass, M.LeafyGrass)
-		strip(f, a + Vector3.new(0, 0.3, 0), b + Vector3.new(0, 0.3, 0), 18, 0.6, STONE_DARK, M.Cobblestone)
-		strip(f, a + Vector3.new(0, 0.35, 0), b + Vector3.new(0, 0.35, 0), 15, 0.6, PATH, M.Cobblestone)
 		local dir = (b - a).Unit
-		local side = Vector3.new(-dir.Z, 0, dir.X).Unit
-		local gap = if (b - a).Magnitude > 150 then 44 else 22 -- fewer lamps on the long roads
-		for i = 1, math.floor(((b - a).Magnitude - 6) / gap) do -- stop short of the road's end
-			local p = a + dir * (i * gap - 8)
-			lamp(f, p + side * 11)
-			lamp(f, p - side * 11)
+		local side = Vector3.new(-dir.Z, 0, dir.X)
+		local tiles = math.round((b - a).Magnitude / TILE)
+		for i = 0, tiles - 1 do
+			stand(f, "paving", standing(a + dir * (i + 0.5) * TILE + Vector3.new(0, 0.05, 0), dir))
+			if i % 3 == 1 and tiles > 3 then -- a pair of lamps, their arms over the road
+				for _, s in { -1, 1 } do
+					local at = a + dir * (i + 0.5) * TILE + side * s * 10
+					local cf = standing(at, dir * s)
+					stand(f, "lamp", cf)
+					column(f, cf, 0, 0, 0.6, 7)
+					light(f, at - side * s * 2 + Vector3.new(0, 7.4, 0), WARM, 18, 1)
+				end
+			end
 		end
-		disc(f, b + Vector3.new(0, 0.32, 0), 18, 0.6, PATH, M.Cobblestone) -- round off the end
 	end
-	-- no teleport pad here any more: the HUD's Travel buttons go anywhere (decision 0093)
 end
 
 -- A teleporter (decision 0138): a glowing round on the ground at `at` with a prompt tagged "Teleporter". `to`
 -- is "hub" or "group" (the player's own ranch group); StationsServer moves whoever uses it.
 function World.teleporter(parent: Instance, at: Vector3, to: string, text: string)
-	local GOLD = Color3.fromRGB(255, 181, 46)
-	local pad = disc(parent, at + Vector3.new(0, 0.5, 0), 14, 0.5, STONE_DARK, M.Cobblestone)
+	local cf = standing(at, SOUTH)
+	stand(parent, "teleporter", cf)
+	column(parent, cf, 0, 0, 9.2, 0.4)
+	for i = 0, 3 do
+		local x, y = polar(8.2, i * 90 + 45)
+		column(parent, cf, x, y, 0.9, 5)
+	end
+	local pad = solid(pillar(parent, at, 0.8, 8.2, WHITE))
 	pad.Name = "Teleporter"
-	local light = disc(parent, at + Vector3.new(0, 0.58, 0), 11, 0.5, GOLD, M.Neon)
-	light.CanCollide = false
-	glow(light, GOLD, 24, 1.4)
+	light(parent, at + Vector3.new(0, 1.4, 0), Color3.fromRGB(255, 200, 90), 24, 1.4, 8)
+	local sign = part(parent, Vector3.new(8.6, 1.7, 0.5), spot(cf, 0, -10.6, 1.6), WOOD, M.WoodPlanks)
+	label(sign, if to == "hub" then "To the hub" else "My ranch", Color3.fromRGB(255, 225, 120), 0.3)
+	for _, x in { -3.4, 3.4 } do
+		pillar(parent, spot(cf, x, -10.3, 0).Position, 1.2, 0.2, WOOD_DARK, M.Wood)
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText, prompt.ObjectText = text, "Teleporter"
 	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.3, 14, false
@@ -1327,33 +1323,26 @@ local function mountains(root: Instance, rng: Random)
 		STONE_DARK,
 		M.Cobblestone
 	)
-	-- the wave portal (decision 0108): a ring on the road and a standing portal behind it. Everyone in the
-	-- ring when a fight starts goes through to the battlefield together (StationsServer). Its prompt (tagged
-	-- "WaveGate") opens the wave list on the client.
-	local VIOLET = Color3.fromRGB(112, 64, 255)
-	local ring =
-		disc(arena, World.PORTAL + Vector3.new(0, 0.5, 0), World.PORTAL_RADIUS * 2, 0.5, STONE_DARK, M.Cobblestone)
+	-- the wave portal (decision 0108; its look, decision 0140): a ring on the road and the Moon Gate behind it.
+	-- Everyone in the ring when a fight starts goes through to the battlefield together (StationsServer). Its prompt
+	-- (tagged "WaveGate") opens the wave list on the client.
+	local cf = standing(World.PORTAL + Vector3.new(0, 0.4, 0), SOUTH)
+	stand(arena, "portal", cf)
+	column(arena, cf, 0, 0, 18.5, 0.45)
+	column(arena, cf, 0, 0, 16.6, 0.9)
+	local ring = solid(pillar(arena, cf.Position, 1.35, 14.6, WHITE))
 	ring.Name = "Portal"
-	disc(arena, World.PORTAL + Vector3.new(0, 0.56, 0), World.PORTAL_RADIUS * 2 - 3, 0.5, VIOLET, M.Neon).CanCollide =
-		false
-	disc(arena, World.PORTAL + Vector3.new(0, 0.62, 0), World.PORTAL_RADIUS * 2 - 5, 0.5, STONE, M.Cobblestone)
-	local back = World.PORTAL + Vector3.new(0, 0, -(World.PORTAL_RADIUS + 3))
-	for i = 0, 15 do -- the standing portal: a ring of stone blocks round a violet glow
-		local a = i * math.pi / 8
-		part(
-			arena,
-			Vector3.new(4.6, 3.4, 3.4),
-			CFrame.new(back + Vector3.new(math.cos(a) * 10, 11.5 + math.sin(a) * 10, 0))
-				* CFrame.Angles(0, 0, a + math.pi / 2),
-			if i % 2 == 0 then STONE_DARK else STONE,
-			M.Cobblestone
-		)
+	block(arena, cf, 0, 18.4, 22, 2, 26)
+	for _, sx in { -1, 1 } do
+		block(arena, cf, sx * 11, 17.5, 6, 6, 4)
+		column(arena, cf, sx * 18.5, 11, 4.4, 5.2)
+		column(arena, cf, sx * 24, 19.5, 1.6, 22)
+		stand(arena, "lion", spot(cf, sx * 18.5, 11, 5.2, -sx * 14), 1.25)
 	end
-	local glass = disc(arena, back + Vector3.new(0, 11.5, 0), 18, 0.6, VIOLET, M.Neon)
-	glass.CFrame = CFrame.new(back + Vector3.new(0, 11.5, 0)) * CFrame.Angles(0, math.pi / 2, 0)
-	glass.CanCollide, glass.Transparency = false, 0.2
-	glow(glass, VIOLET, 30, 1.6)
-	signboard(arena, CFrame.new(-24, 0, -(ARENA_NEAR - 26)), 24, "Wave Portal", Color3.fromRGB(96, 50, 176), 8)
+	local VIOLET = Color3.fromRGB(112, 64, 255)
+	light(arena, spot(cf, 0, 13, 13).Position, VIOLET, 40, 2)
+	light(arena, spot(cf, 0, 0, 2).Position, VIOLET, 24, 0.8, 18)
+	signboard(arena, CFrame.new(-34, 0, -(ARENA_NEAR - 44)), 22, "Wave Portal", Color3.fromRGB(96, 50, 176), 8)
 	local gate = Instance.new("ProximityPrompt")
 	gate.ActionText, gate.ObjectText = "Choose a wave", "Wave portal"
 	gate.HoldDuration, gate.MaxActivationDistance, gate.RequiresLineOfSight = 0.3, World.PORTAL_RADIUS + 6, false
@@ -1576,7 +1565,10 @@ local function open(p: Vector3, margin: number): boolean
 	if (flat - TREE_AT).Magnitude < 46 + margin or (flat - SHRINE_AT).Magnitude < 32 + margin then
 		return false
 	end
-	if flat.X > 40 and flat.X < 100 and math.abs(flat.Z) < 18 + margin then -- the avenue
+	if (flat - FAME_AT - Vector3.new(0, 0, -5)).Magnitude < 28 + margin then
+		return false
+	end
+	if (flat - CARAVAN_AT).Magnitude < 20 + margin or (flat - Vector3.new(0, 0, 122)).Magnitude < 14 + margin then
 		return false
 	end
 	for _, seg in ROADS do

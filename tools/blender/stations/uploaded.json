@@ -644,46 +644,6 @@
     "decal": 119688942868167,
     "texture": null
   },
-  "hub_ground": {
-    "model": 138288342422615,
-    "decal": 109283581729368,
-    "texture": null
-  },
-  "hub_pond": {
-    "model": 79388069972468,
-    "decal": 96869784468655,
-    "texture": null
-  },
-  "hub_trading": {
-    "model": 118350359423901,
-    "decal": 87344364430341,
-    "texture": null
-  },
-  "hub_gifts": {
-    "model": 84487294492183,
-    "decal": 81756680735133,
-    "texture": null
-  },
-  "hub_fame": {
-    "model": 134230310657328,
-    "decal": 134164750283084,
-    "texture": null
-  },
-  "hub_board": {
-    "model": 139727565962397,
-    "decal": 79460240631136,
-    "texture": null
-  },
-  "hub_camp": {
-    "model": 75748042792042,
-    "decal": 107135646092493,
-    "texture": null
-  },
-  "hub_lights": {
-    "model": 86459315201177,
-    "decal": 72403370047769,
-    "texture": null
-  },
   "creature_lion_forge": {
     "model": 100657816840704,
     "decal": 85535541653875,
