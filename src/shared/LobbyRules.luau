@@ -1,7 +1,7 @@
 --!strict
 -- The lobby (decision 0138): a server holds 12 players in four groups of three ranches. Pure: who gets which ranch.
--- A slot is a ranch, 1 to 12; slots 1 to 3 are group 1, 4 to 6 group 2, and so on. Not wired yet: the world still
--- has three ranches (World.RANCHES), and the server will call `place` when it has twelve.
+-- A slot is a ranch, 1 to 12; slots 1 to 3 are group 1, 4 to 6 group 2, and so on. StationsServer calls `place`
+-- when a player joins; World.luau stands the groups.
 
 local LobbyRules = {}
 
