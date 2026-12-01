@@ -108,8 +108,11 @@ for _, g in ValleyMap.GROUNDS do
 end
 ValleyMap.WAYS = ways
 
--- The brook: from above the waterfall into the spring's basin.
-ValleyMap.STREAM = { { -127, 628 }, { -119, 576 }, { -111, 527 } }
+-- The river: down the waterfall into the spring's basin, out of it over cascades, into the lake by the beach.
+ValleyMap.STREAM = { { -127, 628 }, { -119, 576 }, { -111, 527 }, { -185, 415 }, { -207, 368 } }
+local CASCADE = 0.75 -- how far along the river it leaves the spring's basin
+-- Crags: lone spires of rock between the grounds { x, z, radius, height }, well away from the lines between ranches.
+local CRAGS = { { 215, 318, 36, 52 }, { -330, 332, 32, 42 }, { 0, 590, 30, 46 } }
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
 local SIN60, COS60 = math.sin(math.rad(60)), math.cos(math.rad(60))
@@ -175,9 +178,20 @@ function ValleyMap.height(x: number, z: number): number
 	h += (-22 - h) * smooth(ValleyMap.HALF - 105, ValleyMap.HALF - 6, r)
 	-- the green at the group's middle
 	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 50, r)
-	-- the tarn's hollow
+	for _, c in CRAGS do
+		local cd = math.sqrt((x - c[1]) ^ 2 + (z - c[2]) ^ 2)
+		if cd < c[3] then
+			h += c[4] * smooth(c[3], c[3] * 0.12, cd)
+		end
+	end
+	-- the lake's hollow
 	local lake = math.sqrt((x - TARN.x) ^ 2 + (z - TARN.z) ^ 2)
 	h += (ValleyMap.LAKE - 6 - h) * smooth(TARN.r + 34, TARN.r - 6, lake)
+	local sd, st = ValleyMap.stream(x, z)
+	if st > CASCADE and sd < 26 then -- the river's cut below the spring: down from its basin to the lake
+		local bed = 8 + (ValleyMap.LAKE - 8) * (st - CASCADE) / (1 - CASCADE)
+		h += (math.min(h, bed) - h) * smooth(26, 8, sd)
+	end
 	if z < 0 then -- the road to the group's middle, straight along -z
 		local across = math.abs(x)
 		if across < 80 then
@@ -222,8 +236,8 @@ function ValleyMap.height(x: number, z: number): number
 			h = math.max(h, knoll)
 		end
 	end
-	local d = ValleyMap.stream(x, z)
-	if d < 9 then -- the brook's bed
+	local d = sd
+	if d < 9 then -- the river's bed
 		local clear = true
 		for _, g in ValleyMap.GROUNDS do
 			clear = clear and math.sqrt((x - g.x) ^ 2 + (z - g.z) ^ 2) > ValleyMap.PAD
@@ -267,9 +281,11 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	end
 	if h < ValleyMap.LAKE + 5 and (x - TARN.x) ^ 2 + (z - TARN.z) ^ 2 < (TARN.r + 52) ^ 2 and steep < 0.5 then
 		return "sand"
+	elseif h > 132 and steep < 1.2 then
+		return "snow" -- the peaks' tops, all but their sheer faces
 	elseif steep > 0.34 then
 		return "rock"
-	elseif h > 118 then
+	elseif h > 100 then
 		return "snow"
 	end
 	return "grass"

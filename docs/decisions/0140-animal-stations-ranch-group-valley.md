@@ -50,6 +50,14 @@ prominent, like the beach and water fountain and snowy mountains and stuff".
 - Grounds from 8 below the homestead to 20 above (the library, on a ledge).
 - About a third of the trees.
 
+## One ranch first (the same day)
+
+SHANNON: "can you build one really cool ranch first and then make two more around it after ive signed off on the
+design". A ranch has one plan, so the design is worked on as ranch 1 and the other two of a group are that plan
+turned; nothing more is built round it until SHANNON signs the design off. Added for the sign-off: a river from the
+waterfall through the spring's basin and down cascades to the lake; three crags of rock between the grounds; snow on
+the peaks' tops.
+
 ## Consequences
 
 - Fact: the lake and the long stream are gone. A tarn lies behind the pool and a brook runs from the waterfall into
