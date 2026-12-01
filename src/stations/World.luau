@@ -474,9 +474,13 @@ local PIECES: { [string]: { string } } = {
 }
 local EAST, WEST, SOUTH = Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1)
 -- the landmarks, in the world's own numbers
-local TREE_AT, SHRINE_AT = Vector3.new(-100, 0, 0), Vector3.new(108, 0, 0)
-local POST_AT, FAME_AT = Vector3.new(-70, 0, 0), Vector3.new(64, 0, -34)
-local CARAVAN_AT, CARAVAN_SIZE = Vector3.new(-128, 0, -20), 0.8
+local TREE_AT, TREE_SIZE = Vector3.new(-104, 0, 0), 1.3
+local SHRINE_AT = Vector3.new(108, 0, 0)
+local POST_AT, POST_SIZE = Vector3.new(-63, 0, 0), 1.3
+local FAME_AT = Vector3.new(60, 0, -38)
+local FAME_FACE = -FAME_AT.Unit -- to the middle
+local CARAVAN_AT, CARAVAN_SIZE = Vector3.new(-84, 0, -76), 1.5
+local CARAVAN_FACE = Vector3.new(34, 0, 66).Unit -- to the west side of the plaza
 -- the stops round the ring path: (radius, angle; 0 east, 90 north) from the plaza's middle
 local STOPS = {
 	gifts = { 40, 143 },
@@ -542,7 +546,8 @@ local function column(f: Instance, cf: CFrame, x: number, y: number, r: number, 
 	solid(pillar(f, spot(cf, x, y, from or 0).Position, h, r, WHITE))
 end
 
--- A light with nothing to see; `rising` sends sparks up from it.
+-- A light with nothing to see; `rising` sends sparks up from it. Only what burns or draws the eye has one: a lamp's
+-- glass glows by itself.
 local function light(f: Instance, at: Vector3, colour: Color3, range: number, brightness: number, rising: number?)
 	local p = part(f, Vector3.new(1, 1, 1), at, WHITE)
 	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 1, false, false, false, "Light"
@@ -621,7 +626,7 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 		return
 	end
 	f:ClearAllChildren()
-	local cf = standing(FAME_AT, SOUTH)
+	local cf = standing(FAME_AT, FAME_FACE)
 	for i = 1, math.min(#FAME, #best) do
 		local a, at = best[i], FAME[i]
 		task.spawn(function()
@@ -686,56 +691,48 @@ end
 local function landmarks(root: Instance, rng: Random)
 	local f = folder(root, "Landmarks")
 	local terrain_ = Workspace.Terrain -- no blades of grass up through their floors (decision 0085)
-	calm(terrain_, TREE_AT, 44)
+	calm(terrain_, TREE_AT, 54)
 	calm(terrain_, SHRINE_AT, 32)
 	calm(terrain_, FAME_AT, 28)
-	calm(terrain_, CARAVAN_AT, 18)
-	calm(terrain_, POST_AT, 12)
+	calm(terrain_, CARAVAN_AT, 30)
+	calm(terrain_, POST_AT, 15)
 
 	-- the Market Tree: the trunk, the table in its hollow, four stalls
-	local cf = standing(TREE_AT, EAST)
-	stand(f, "tree", cf)
-	column(f, cf, 0, 0, 9.6, 30)
-	column(f, cf, 0, 1.5, 11, 4)
-	block(f, cf, 0, -12.6, 6.9, 2, 3.1)
+	local cf, k = standing(TREE_AT, EAST), TREE_SIZE
+	stand(f, "tree", cf, k)
+	column(f, cf, 0, 0, 9.6 * k, 30 * k)
+	column(f, cf, 0, 1.5 * k, 11 * k, 4 * k)
+	block(f, cf, 0, -12.6 * k, 6.9 * k, 2 * k, 3.1 * k)
 	for _, a in { 196, 232, 308, 344 } do
-		local x, y = polar(22.5, a)
-		block(f, cf, x, y, 7.2, 1.9, 2.85, 0, a + 90)
+		local x, y = polar(22.5 * k, a)
+		block(f, cf, x, y, 7.2 * k, 1.9 * k, 2.85 * k, 0, a + 90)
 	end
-	light(f, spot(cf, 0, -14, 6).Position, WARM, 26, 1.2)
-	for _, a in { 200, 270, 340 } do
-		local x, y = polar(18, a)
-		light(f, spot(cf, x, y, 16).Position, WARM, 24, 0.8)
-	end
+	light(f, spot(cf, 0, -14 * k, 6 * k).Position, WARM, 30, 1.2)
 
-	-- the caravan, behind it
-	local yaw = rad(60)
-	local c = standing(CARAVAN_AT, Vector3.new(math.sin(yaw), 0, math.cos(yaw)))
-	local k = CARAVAN_SIZE
-	stand(f, "caravan", c, k)
+	-- the caravan, in a clearing between the tree and the road north
+	cf, k = standing(CARAVAN_AT, CARAVAN_FACE), CARAVAN_SIZE
+	stand(f, "caravan", cf, k)
 	for _, t in { { -13, 6, 6 }, { 12.6, 7, 5.4 }, { 0, 13, 5 } } do
-		column(f, c, t[1] * k, t[2] * k, t[3] * k, 5.4 * k)
+		column(f, cf, t[1] * k, t[2] * k, t[3] * k, 5.4 * k)
 	end
 	for _, w in { { -14.6, -5.6, 38 }, { 14.4, -5.2, -36 } } do
-		block(f, c, w[1] * k, w[2] * k, 5.4 * k, 9.8 * k, 9 * k, 0, w[3])
+		block(f, cf, w[1] * k, w[2] * k, 5.4 * k, 9.8 * k, 9 * k, 0, w[3])
 	end
-	light(f, spot(c, 0, 0, 5).Position, WARM, 20, 0.8)
 
 	-- the Trading Post: two seats at a table, in front of the tree
-	cf = standing(POST_AT, EAST)
-	stand(f, "trading", cf)
-	column(f, cf, 0, 0, 9.6, 0.35)
-	column(f, cf, 0, -1, 2.8, 2.95, 0.35)
-	column(f, cf, 0, 3.4, 1, 4, 0.35)
+	cf, k = standing(POST_AT, EAST), POST_SIZE
+	stand(f, "trading", cf, k)
+	column(f, cf, 0, 0, 9.6 * k, 0.35 * k)
+	column(f, cf, 0, -k, 2.8 * k, 2.95 * k, 0.35 * k)
+	column(f, cf, 0, 3.4 * k, k, 4 * k, 0.35 * k)
 	for _, sx in { -1, 1 } do
-		block(f, cf, sx * 5.2, -1, 2.6, 2.6, 1.8, 0.35)
-		block(f, cf, sx * 6.4, -1, 0.5, 2.8, 5.2, 0.35)
-		column(f, cf, sx * 7.6, 3.6, 1.2, 8)
-		column(f, cf, sx * 8.2, -4.6, 0.5, 3)
-		light(f, spot(cf, sx * 8.2, -4.6, 4).Position, WARM, 14, 0.8)
-		eggModel(f, spot(cf, sx * 1.2, -1, 3.3), 1.5, if sx < 0 then "mythic" else "legend", rng)
+		block(f, cf, sx * 5.2 * k, -k, 2.6 * k, 2.6 * k, 1.8 * k, 0.35 * k)
+		block(f, cf, sx * 6.4 * k, -k, 0.5 * k, 2.8 * k, 5.2 * k, 0.35 * k)
+		column(f, cf, sx * 7.6 * k, 3.6 * k, 1.2 * k, 8 * k)
+		column(f, cf, sx * 8.2 * k, -4.6 * k, 0.5 * k, 3 * k)
+		eggModel(f, spot(cf, sx * 1.2 * k, -k, 3.3 * k), 1.5 * k, if sx < 0 then "mythic" else "legend", rng)
 	end
-	promptAt(f, spot(cf, 0, -3, 2.4).Position, "HubTrade", "Trade", "Trading Post")
+	promptAt(f, spot(cf, 0, -4.4 * k, 2.4).Position, "HubTrade", "Trade", "Trading Post")
 
 	-- the Egg Sanctuary: the Sun Temple, an egg of each kind on its pedestals
 	cf = standing(SHRINE_AT, WEST)
@@ -770,8 +767,8 @@ local function landmarks(root: Instance, rng: Random)
 		stand(f, "lion", spot(cf, x, y, 18.4), 0.64)
 	end
 
-	-- the Hall of Fame: the Victors' Stand, north of the road to the Sanctuary
-	cf = standing(FAME_AT, SOUTH)
+	-- the Hall of Fame: the Victors' Stand, north of the road to the Sanctuary, facing the middle
+	cf = standing(FAME_AT, FAME_FACE)
 	stand(f, "fame", cf)
 	block(f, cf, 0, -6, 42, 12, 0.55)
 	block(f, cf, 0, 5, 38, 10, 0.9)
@@ -816,15 +813,12 @@ local function plaza(root: Instance, _rng: Random)
 	for _, a in LAMPS do
 		local x, y = polar(LAMPS_OUT, a)
 		column(f, mid, x, y, 0.6, 7)
-		x, y = polar(LAMPS_OUT - 2, a)
-		light(f, spot(mid, x, y, 7.4).Position, WARM, 16, 0.9)
 	end
 	-- the Gift Tree on its islet
 	local islet = spot(mid, -6.4, 3.4, 0)
 	stand(f, "gift", islet, 0.56)
 	column(f, islet, 0, 0, 3.9, 0.5)
 	column(f, islet, 0, 0, 1.1, 6)
-	light(f, spot(islet, 0, -2, 5).Position, WARM, 14, 0.8)
 
 	-- Daily Gifts and the Daily Wheel
 	local cf = stopAt("gifts")
@@ -845,7 +839,6 @@ local function plaza(root: Instance, _rng: Random)
 	block(f, cf, 0, 1, 12, 2, 6)
 	for _, sx in { -1, 1 } do
 		column(f, cf, sx * 8.8, -2, 0.5, 3)
-		light(f, spot(cf, sx * 8.8, -2, 4.4).Position, WARM, 14, 0.8)
 	end
 
 	-- the notice board, written on both its faces: players come in behind it
@@ -868,7 +861,6 @@ local function plaza(root: Instance, _rng: Random)
 	for _, sx in { -1, 1 } do
 		column(f, cf, sx * 8.6, 0.2, 1.4, 9)
 		column(f, cf, sx * 8.8, -4, 0.5, 2.8)
-		light(f, spot(cf, sx * 8.8, -4, 4).Position, WARM, 14, 0.9)
 	end
 	local gui = sheet(f, "BestBoard", cf * CFrame.new(0, 5.3, 0.82) * CFrame.Angles(0, math.pi, 0), 13.4, 7)
 	for k = 1, 4 do
@@ -889,7 +881,6 @@ local function plaza(root: Instance, _rng: Random)
 	for _, a in { 0, 90, 180 } do
 		local x, y = polar(11, a)
 		column(f, cf, x, y, 1.1, 6.4)
-		light(f, spot(cf, x, y, 7.4).Position, WARM, 12, 0.7)
 	end
 	light(f, spot(cf, 0, 0, 3).Position, WARM, 30, 1.6, 2)
 
@@ -923,13 +914,12 @@ end
 -- Paths ----------------------------------------------------------------------------------------------
 
 -- Every road in the hub as a segment {a, b}, a whole number of paving tiles (12 studs) long; scenery keeps clear of
--- them. South to the teleporter, north to the wave portal, east to the Egg Sanctuary, west to the Trading Post.
+-- them. South to the teleporter, north to the wave portal, east to the Egg Sanctuary. The plaza's own paving reaches the Trading Post in the west.
 local TILE = 12
 local ROADS: { { Vector3 } } = {
 	{ Vector3.new(0, 0, World.PLAZA), Vector3.new(0, 0, World.PLAZA + TILE * 8) },
 	{ Vector3.new(0, 0, -World.PLAZA), Vector3.new(0, 0, -(World.PLAZA + TILE * 11)) },
 	{ Vector3.new(World.PLAZA, 0, 0), Vector3.new(World.PLAZA + TILE * 3, 0, 0) },
-	{ Vector3.new(-World.PLAZA, 0, 0), Vector3.new(-(World.PLAZA + TILE), 0, 0) },
 }
 
 -- Where a player arrives in the hub: on the south walk, facing the plaza.
@@ -966,7 +956,6 @@ local function paths(root: Instance)
 					local cf = standing(at, dir * s)
 					stand(f, "lamp", cf)
 					column(f, cf, 0, 0, 0.6, 7)
-					light(f, at - side * s * 2 + Vector3.new(0, 7.4, 0), WARM, 18, 1)
 				end
 			end
 		end
@@ -1562,13 +1551,13 @@ local function open(p: Vector3, margin: number): boolean
 	if flat.Magnitude < World.PLAZA + margin + 6 then
 		return false
 	end
-	if (flat - TREE_AT).Magnitude < 46 + margin or (flat - SHRINE_AT).Magnitude < 32 + margin then
+	if (flat - TREE_AT).Magnitude < 58 + margin or (flat - SHRINE_AT).Magnitude < 32 + margin then
 		return false
 	end
-	if (flat - FAME_AT - Vector3.new(0, 0, -5)).Magnitude < 28 + margin then
+	if (flat - FAME_AT + FAME_FACE * 5).Magnitude < 28 + margin then
 		return false
 	end
-	if (flat - CARAVAN_AT).Magnitude < 20 + margin or (flat - Vector3.new(0, 0, 122)).Magnitude < 14 + margin then
+	if (flat - CARAVAN_AT).Magnitude < 32 + margin or (flat - Vector3.new(0, 0, 122)).Magnitude < 14 + margin then
 		return false
 	end
 	for _, seg in ROADS do
