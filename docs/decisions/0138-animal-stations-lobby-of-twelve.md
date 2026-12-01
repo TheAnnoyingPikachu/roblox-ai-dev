@@ -25,7 +25,10 @@ group and around the hub".
 - Fact: STATION-216 added the rule and its tests; STATION-217 built the twelve-ranch world and wired the rule in.
   Each group is a clearing with a teleporter to the hub and a pass to each of its three valleys; the hub is closed
   but for the road north and has a teleporter to the player's own group.
-- Fact: the place holds about 104,000 instances and does not stream, so every client holds all twelve ranches.
+- Fact: the place holds about 104,000 instances, so it streams (`stations.project.json`: a client holds what is
+  within about 1,024 studs of it). SHANNON, 2026-12-01: "can we make it so the other ranches arent loaded as i can
+  already feel the lag?" Measured in Studio with one player at their ranch: 104,000 instances and about 25 frames a
+  second before, 38,000 and 60 after. The server still holds all twelve.
 - Assumption: spreading friendless players (one a group before any group gets a second) is better than filling a
   group at a time. It leaves room for friends; it also means four strangers each start alone in a group.
 - Risk: twelve detailed ranches on one server is four times today's load. Not measured, on a server or a phone.

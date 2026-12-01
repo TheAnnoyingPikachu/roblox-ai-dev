@@ -16,6 +16,7 @@
   "src/stations/World.luau",
   "src/stations/StationsServer.server.luau",
   "src/stations/CLAUDE.md",
+  "stations.project.json",
   "src/shared/LobbyRules.luau",
   "docs/decisions/0138-animal-stations-lobby-of-twelve.md",
   "docs/game-design/game7-gdd.md",
@@ -34,5 +35,5 @@
  "output_artifacts": [],
  "risk_level": "high",
  "status": "in_review",
- "notes": "Not built here: the hub's four landmarks (it is still the Watering Hole plaza; its east and west roads now end at the wall), a new matchmaking screen at the Wave Portal (the portal's ring and wave list already take one to three players: decision 0108), riding. Every ranch's valley and homestead is built at start whether owned or not, and the place does not stream, so every client holds all twelve: the weight is unmeasured (SHANNON skipped the phone check for now). Max Players must be set to 12 when publishing."
+ "notes": "Not built here: the hub's four landmarks (it is still the Watering Hole plaza; its east and west roads now end at the wall), a new matchmaking screen at the Wave Portal (the portal's ring and wave list already take one to three players: decision 0108), riding. The place streams (SHANNON felt the lag with all twelve loaded): StreamingEnabled with a target radius of 1,024 studs in stations.project.json, and every teleport asks for the place it goes to first. Studio, one player at their ranch: 104,066 instances on the client and about 25 frames a second before; 38,143 and 60 after; both teleporters still work and the ground is there on arrival. Every ranch is still built on the server at start whether owned or not. Not checked with streaming: a wave fight, the hatching and training shows, anything a client script expects to find far away. Max Players must be set to 12 when publishing."
 }

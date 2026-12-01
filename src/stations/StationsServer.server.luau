@@ -117,7 +117,10 @@ local function teleporter(prompt: Instance)
 				elseif i then World.groupSpawn(i)
 				else nil
 			if to and player.Character then
-				player.Character:PivotTo(to)
+				pcall(player.RequestStreamAroundAsync, player, to.Position) -- the place streams: load there first
+				if player.Character then
+					player.Character:PivotTo(to)
+				end
 			end
 		end)
 	end
@@ -130,7 +133,11 @@ CollectionService:GetInstanceAddedSignal("Teleporter"):Connect(teleporter)
 local function toRanch(player: Player)
 	local i = ranchOf(player)
 	if i and player.Character then
-		player.Character:PivotTo(World.ranchSpawn(i))
+		local to = World.ranchSpawn(i)
+		pcall(player.RequestStreamAroundAsync, player, to.Position)
+		if player.Character then
+			player.Character:PivotTo(to)
+		end
 	end
 end
 
