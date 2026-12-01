@@ -1132,13 +1132,13 @@ local function clearing(root: Instance, g: number)
 			o + Vector3.new(math.cos(b), 0, math.sin(b)) * ValleyMap.WALL
 		)
 	end
-	disc(f, o + Vector3.new(0, 0.3, 0), 72, 0.6, STONE_DARK, M.Cobblestone)
-	disc(f, o + Vector3.new(0, 0.35, 0), 66, 0.6, PATH, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.3, 0), 58, 0.6, STONE_DARK, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.35, 0), 52, 0.6, PATH, M.Cobblestone)
 	for k = 0, 5 do
 		local a = rad(k * 60)
-		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 30)
+		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
 	end
-	signboard(f, CFrame.new(o + Vector3.new(0, 0, -24)), 24, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
+	signboard(f, CFrame.new(o + Vector3.new(0, 0, -20)), 22, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
 	World.teleporter(f, o, "hub", "To the hub")
 end
 

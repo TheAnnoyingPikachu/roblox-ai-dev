@@ -12,20 +12,20 @@
 
 local ValleyMap = {}
 
-ValleyMap.OUT = 188 -- the group's middle to each homestead's middle
-ValleyMap.WALL = 1040 -- no one walks further from the group's middle than this
-ValleyMap.HALF = 1160 -- the valley is written this far each way from the group's middle
+ValleyMap.OUT = 160 -- the group's middle to each homestead's middle
+ValleyMap.WALL = 710 -- no one walks further from the group's middle than this
+ValleyMap.HALF = 820 -- the valley is written this far each way from the group's middle
 ValleyMap.HOME = 112 -- the radius levelled for the homestead
-ValleyMap.PAD = 106 -- and for each training ground
+ValleyMap.PAD = 92 -- and for each training ground (its models are up to 175 studs long)
 ValleyMap.RING = 45 -- the outside of the ring path round the homestead's meadow: every way out starts on it
-ValleyMap.GREEN = 60 -- the radius levelled at the group's middle, for the teleporter
+ValleyMap.GREEN = 44 -- the radius levelled at the group's middle, for the teleporter
 -- The Titan's Den is dug into a hill against the homestead's edge (decision 0075). `deg`: the line it
 -- lies on, out from the homestead's middle; `face` to `back`: how far out along that line its hall
 -- runs; `half`: half the hall's width; `tall`: the hall's height; `top`: the hill's height over it.
-ValleyMap.DEN = { deg = 134, face = 116, back = 148, half = 17.5, tall = 21.5, top = 28 }
-ValleyMap.LAKE = -12 -- the top of the tarn's water, beside the pool
+ValleyMap.DEN = { deg = 150, face = 116, back = 148, half = 17.5, tall = 21.5, top = 28 }
+ValleyMap.LAKE = -10 -- the top of the tarn's water, beside the pool
 ValleyMap.HUB = 0 -- the group's middle is level with the homesteads
-local TARN = { x = -206, z = 372, r = 46 } -- the tarn: its middle and the radius of its water
+local TARN = { x = -215, z = 320, r = 30 } -- the tarn: its middle and the radius of its water
 
 -- `sx`, `sz`: where its path starts. `fx`, `fz`: the middle of what its path comes from (the homestead, or the
 -- ground named by `from`).
@@ -41,20 +41,20 @@ export type Ground = {
 	fz: number,
 }
 -- The training grounds, in StationConfig.STATIONS' order. Heights are whole voxels (4 studs), so the
--- terrain stands exactly level there. The gym and the guard yard mirror each other across the ranch's
+-- terrain stands exactly level there. Packed close (decision 0140, the squashed plan). The gym and the guard yard mirror each other across the ranch's
 -- middle line, at one height: what a neighbour has across the line between two ranches is then the same.
 ValleyMap.GROUNDS = {
-	{ id = "track", x = 131, z = 247, h = -4, sx = 0, sz = 0, fx = 0, fz = 0 }, -- low and near, right of the middle line
-	{ id = "gym", x = -442, z = 302, h = 16, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- up the left flank
-	{ id = "pool", x = -96, z = 263, h = -8, sx = 0, sz = 0, fx = 0, fz = 0 }, -- low and near, left; the tarn lies behind it
-	{ id = "library", x = 0, z = 712, h = 28, from = "spring", sx = 0, sz = 0, fx = 0, fz = 0 }, -- highest and furthest
-	{ id = "spring", x = 0, z = 472, h = 12, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- on the middle line
-	{ id = "guard", x = 442, z = 302, h = 16, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- up the right flank
+	{ id = "track", x = 112, z = 210, h = 0, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, right of the middle line
+	{ id = "gym", x = -314, z = 189, h = 8, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the left flank
+	{ id = "pool", x = -81, z = 224, h = -4, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, left; the tarn lies beyond it
+	{ id = "library", x = 97, z = 417, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the track, under the peaks
+	{ id = "spring", x = -97, z = 417, h = 0, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the pool, under the waterfall
+	{ id = "guard", x = 314, z = 189, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the right flank
 } :: { Ground }
 -- The ways out of the homestead (degrees: 0 is to its right, 90 away from the group's middle).
 ValleyMap.EXITS = {} :: { number }
 -- The waterfall comes down behind the spring from this way (a unit vector).
-ValleyMap.FALL = { x = -0.8, z = 0.6 }
+ValleyMap.FALL = { x = -0.6, z = 0.8 }
 
 local function ground(id: string): Ground
 	for _, g in ValleyMap.GROUNDS do
@@ -109,7 +109,7 @@ end
 ValleyMap.WAYS = ways
 
 -- The brook: from above the waterfall into the spring's basin.
-ValleyMap.STREAM = { { -170, 600 }, { -122, 564 }, { -78, 530 } }
+ValleyMap.STREAM = { { -200, 560 }, { -180, 527 }, { -152, 490 } }
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
 local SIN60, COS60 = math.sin(math.rad(60)), math.cos(math.rad(60))
@@ -162,15 +162,15 @@ function ValleyMap.height(x: number, z: number): number
 	edge = math.max(0, edge)
 	-- a bowl that rises to the peaks, a ridge down each line between two ranches (low near the middle, so the
 	-- neighbours are in sight), and knolls that fade out at those lines and at the middle
-	local h = 62 * smooth(300, 1010, r) ^ 1.4
-	h += 34 * smooth(230, 520, r) * math.exp(-(edge / 85) ^ 2)
+	local h = 62 * smooth(240, 720, r) ^ 1.4
+	h += 34 * smooth(190, 420, r) * math.exp(-(edge / 70) ^ 2)
 	local n = 0.6 * ridge(x, z, 0.0036) + 0.4 * ridge(x + 900, z, 0.0085)
-	h += 30 * (n - 0.45) * smooth(0, 130, edge) * smooth(150, 300, r) * (0.35 + 0.65 * smooth(300, 900, r))
+	h += 30 * (n - 0.45) * smooth(0, 110, edge) * smooth(130, 250, r) * (0.35 + 0.65 * smooth(240, 640, r))
 	-- the valley is closed all round: peaks at its rim, then down to the level of the land outside
-	h += (150 + 60 * n * smooth(0, 130, edge) - h) * smooth(ValleyMap.WALL - 20, ValleyMap.WALL + 50, r)
+	h += (150 + 60 * n * smooth(0, 110, edge) - h) * smooth(ValleyMap.WALL - 20, ValleyMap.WALL + 50, r)
 	h += (-22 - h) * smooth(ValleyMap.HALF - 40, ValleyMap.HALF - 6, r)
 	-- the green at the group's middle
-	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 60, r)
+	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 50, r)
 	-- the tarn's hollow
 	local lake = math.sqrt((x - TARN.x) ^ 2 + (z - TARN.z) ^ 2)
 	h += (ValleyMap.LAKE - 6 - h) * smooth(TARN.r + 34, TARN.r - 6, lake)
@@ -248,7 +248,7 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	for _, g in ValleyMap.GROUNDS do
 		local d = math.sqrt((x - g.x) ^ 2 + (z - g.z) ^ 2)
 		-- a floor frays into the land round it (decision 0086), all but the pool's, which is the beach
-		local edge = if g.id == "pool" then 90 else 84 + 8 * math.noise(x * 0.05, z * 0.05, 5.1)
+		local edge = if g.id == "pool" then 80 else 76 + 8 * math.noise(x * 0.05, z * 0.05, 5.1)
 		if d < edge then
 			return g.id
 		end
