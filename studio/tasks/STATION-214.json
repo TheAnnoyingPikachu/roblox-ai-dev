@@ -1,0 +1,35 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-214",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "Four power attack clips changed to SHANNON's picks from the power attack board (2026-12-01, 'implement please'): Rhino power_stomp, War Elephant power_trumpet, Dino-Elephant power_quake, Island Tortoise power_bulwark.",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0133-animal-stations-baked-clips.md"
+ ],
+ "dependencies": [
+  "STATION-213"
+ ],
+ "files": [
+  "src/stations-client/Clips/creature_rhino_forge.luau",
+  "src/stations-client/Clips/creature_elephant_war_forge.luau",
+  "src/stations-client/Clips/creature_elephant_dino_forge.luau",
+  "src/stations-client/Clips/creature_tortoise_island_forge.luau",
+  "studio/tasks/STATION-214.json"
+ ],
+ "tests": [],
+ "acceptance_criteria": [
+  "The Rhino's power attack is Earthshaker (power_stomp); it was Horn lance (power_lance)",
+  "The War Elephant's is War trumpet (power_trumpet); it was War axe (power_axe)",
+  "The Dino-Elephant's is Earthquake (power_quake); it was War trumpet (power_trumpet)",
+  "The Island Tortoise's is Bulwark (power_bulwark); it was Island surge (power_surge)",
+  "Nothing else in the four modules changes: bones, height and the other six clips are byte for byte as before"
+ ],
+ "verification": "Each module re-baked by export_game.py from the animal's rig file into a scratch folder with its six other picks as they were; the result differs from the repo's module in the magic block only, and the manifest size comes out the same, so no model is re-uploaded. Lune, stylua and selene as CI runs them. Not checked: Studio. The spells' effects are unchanged, and the War axe and Island surge clips were keyed to fit their spells (an axe held in the trunk, water gathering), so those two effects may no longer line up with the body.",
+ "output_artifacts": [],
+ "risk_level": "low",
+ "status": "in_review",
+ "notes": "The board SHANNON picked from (sahara-guardian/boards/powers.html) is older than the spell-fitted clips: it does not offer power_axe, power_surge, power_orb, power_frost, power_nova or power_judge. Only the four picks SHANNON marked as changed are applied; the Elephant, Frost Mammoth, Tortoise and Pharaoh Jackal keep their spell-fitted clips, which the board's unchanged defaults would have replaced."
+}
