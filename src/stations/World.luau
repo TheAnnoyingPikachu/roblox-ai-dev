@@ -30,9 +30,11 @@ local part, pillar, label = Props.part, Props.pillar, Props.label
 local World = {}
 
 World.PLAZA = 48 -- plaza radius
-World.HUB_RADIUS = 250 -- the walkable hub: an invisible wall stands here, the mountains behind it
+World.HUB_RADIUS = 150 -- the walkable hub: an invisible wall stands here, the mountains behind it (decision 0139)
+local GROUP_RADIUS = 250 -- a ranch group's clearing: its passes and the valleys' roads are measured from this
 -- The road north out of the hub (half width, and where the battlefield's ground begins).
-local ARENA_HALF, ARENA_NEAR = 60, 330
+local ARENA_HALF, ARENA_NEAR = 60, 220
+local NEARER = 330 - ARENA_NEAR -- how far the battlefield has come south since its ground was laid out
 -- The Legion's battlefield (decision 0108), where the wave fights happen: far to the north, past the canyon's
 -- mountains, reached only through the wave portal. Its teams look north, to the castle.
 World.FIELD = CFrame.new(0, 0, -(ARENA_NEAR + Battlefield.REACH))
@@ -431,9 +433,10 @@ local function terrain()
 	-- the ranches' land (their level fill reaches 248 studs from the middle in x and 648 north), then full width
 	local half = World.RANCH_DIST - (ValleyMap.HALF * 2 + 400) / 2 - 4
 	t:FillBlock(CFrame.new(0, -8, -(ARENA_NEAR + 760) / 2), Vector3.new(half * 2, 16, 760 - ARENA_NEAR), M.Air)
-	t:FillBlock(CFrame.new(0, -8, -705), Vector3.new(1500, 16, 90), M.Air)
+	t:FillBlock(CFrame.new(0, -8, -(705 - NEARER / 2)), Vector3.new(1500, 16, 90 + NEARER), M.Air)
 	-- and no blades up through the portal's stone floor
-	local near, far = Vector3.new(-(ARENA_HALF + 20), -10, -(ARENA_NEAR + 20)), Vector3.new(ARENA_HALF + 20, 4, -270)
+	local near, far =
+		Vector3.new(-(ARENA_HALF + 20), -10, -(ARENA_NEAR + 20)), Vector3.new(ARENA_HALF + 20, 4, -(ARENA_NEAR - 60))
 	t:ReplaceMaterial(Region3.new(near, far):ExpandToGrid(4), 4, M.Grass, M.LeafyGrass)
 end
 
@@ -510,6 +513,23 @@ local bestColumns: { TextLabel } = {}
 
 -- The statue on the rock by the pond: the month's rainbow animal (StationRewards.rainbowOf), twice size,
 -- facing the south road where players come in. Stood again when the month changes.
+-- the hub's landmarks (decision 0139), in the world's own numbers
+local TREE_AT, SHRINE_AT = Vector3.new(-100, 0, 0), Vector3.new(108, 0, 0)
+local AVENUE = { 56, 88 } -- the avenue's ends, studs east of the middle
+-- where the Hall of Fame's four stand: either side of the avenue, facing it
+local FAME_FACE = Vector3.new(0, 0, 1) -- the Hall of Fame looks south, onto the avenue
+
+-- The turn that takes a plaza piece from its stop (which faces the plaza's middle) to `to`, facing `face`.
+local function movedTo(stop: string, to: Vector3, face: Vector3): CFrame
+	local p0 = around(STOPS[stop][1], STOPS[stop][2], 0)
+	local at = Vector3.new(to.X, p0.Y, to.Z)
+	return CFrame.lookAt(at, at + face) * CFrame.lookAt(p0, Vector3.new(0, p0.Y, 0)):Inverse()
+end
+local MOVED: { [string]: CFrame } = {
+	hub_trading = movedTo("trading", TREE_AT + Vector3.new(21, 0, 0), Vector3.new(1, 0, 0)),
+	hub_fame = movedTo("fame", Vector3.new(72, 0, -20), FAME_FACE),
+}
+
 local function standStatue()
 	local month = StationRewards.monthOf(os.time())
 	if month == statueMonth or statueFolder == nil then
@@ -561,14 +581,14 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 		local lx = (i - (FAME + 1) / 2) * 4.4
 		local ly = 0.8 + math.abs(i - (FAME + 1) / 2) * 0.8
 		local x, y = x0 + lx * c - ly * s, y0 + lx * s + ly * c
-		local p = onPlaza(x, y, GROUND + 2)
+		local p = MOVED.hub_fame * onPlaza(x, y, GROUND + 2)
 		task.spawn(function()
 			local asset = Creatures.asset(a.s, a.v)
 			local size = StationAssets[asset] and StationAssets[asset].size or { 4, 4, 4 }
 			local fit = math.min(1, 3.4 / math.max(size[1], size[3], 0.1)) -- small enough for its pedestal
 			local model = Creatures.spawn(
 				asset,
-				CFrame.lookAt(p, p + Vector3.new(-x, 0, y).Unit),
+				CFrame.lookAt(p, p + FAME_FACE),
 				f,
 				{ model = asset, size = fit },
 				a.coat or a.rainbow
@@ -580,7 +600,9 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 		local plate = part(
 			f,
 			Vector3.new(1.6, 0.5, 0.25),
-			CFrame.lookAt(onPlaza(x, y, GROUND + 0.9), onPlaza(0, 0, GROUND + 0.9)) * CFrame.new(0, 0, -1.7),
+			MOVED.hub_fame
+				* CFrame.lookAt(onPlaza(x, y, GROUND + 0.9), onPlaza(0, 0, GROUND + 0.9))
+				* CFrame.new(0, 0, -1.7),
 			WHITE
 		)
 		plate.Transparency, plate.CanCollide = 1, false
@@ -595,12 +617,9 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 end
 
 -- A prompt at a stop's counter, tagged so the HUD opens its menu.
-local function counterPrompt(f: Instance, name: string, tag: string, action: string, object: string)
-	local x, y, yaw = stopAt(name)
-	local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-	local lx, ly = 0, -3.6
-	local at = onPlaza(x + lx * c - ly * s, y + lx * s + ly * c, GROUND + 1.5)
-	local spot = part(f, Vector3.new(4, 3, 1), CFrame.new(at), WHITE)
+-- An unseen spot at `at` with a prompt tagged `tag`, which the HUD answers (HubTrade, HubGifts).
+local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string)
+	local spot = part(f, Vector3.new(4, 3, 4), CFrame.new(at), WHITE)
 	spot.Transparency, spot.CanCollide, spot.CastShadow, spot.Name = 1, false, false, tag
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText, prompt.ObjectText = action, object
@@ -610,6 +629,163 @@ local function counterPrompt(f: Instance, name: string, tag: string, action: str
 	CollectionService:AddTag(prompt, tag)
 end
 
+-- The hub's landmarks (decision 0139), built from parts as placeholders:
+-- * west, the Market Tree: a great baobab with the caravan camped round its roots and the trading table at its trunk;
+-- * east, the Egg Sanctuary: a shrine with every egg on a pedestal, reached along the Hall of Fame's avenue;
+-- * in the Watering Hole: the Gift Tree on an islet with stepping stones, and the Daily Wheel on the bank.
+-- (The Wave Portal, north, is built with the mountains.)
+local function landmarks(root: Instance, rng: Random)
+	local f = folder(root, "Landmarks")
+	-- no blades of grass up through their floors (decision 0085)
+	calm(Workspace.Terrain, TREE_AT, 44)
+	calm(Workspace.Terrain, SHRINE_AT, 30)
+	calm(Workspace.Terrain, Vector3.new((AVENUE[1] + AVENUE[2]) / 2, 0, -8), 28)
+	local RED, GOLD, BLUE = Color3.fromRGB(196, 64, 54), Color3.fromRGB(232, 185, 58), Color3.fromRGB(110, 150, 220)
+	local CANVAS = Color3.fromRGB(240, 226, 196)
+
+	-- the Market Tree
+	local t = TREE_AT
+	pillar(f, t, 30, 9, BARK, M.Wood)
+	pillar(f, t, 5, 12, BARK, M.Wood)
+	for k = 0, 6 do -- roots out from the foot, boughs up into the crown
+		local a = k / 7 * math.pi * 2 + 0.3
+		local u = Vector3.new(math.cos(a), 0, math.sin(a))
+		bar(f, t + u * 8 + Vector3.new(0, 5, 0), t + u * 19 + Vector3.new(0, 0.4, 0), 2.6, BARK, M.Wood)
+		bar(f, t + u * 5 + Vector3.new(0, 27, 0), t + u * 22 + Vector3.new(0, 38, 0), 2.2, BARK, M.Wood)
+		ball(f, t + u * 24 + Vector3.new(0, 41, 0), rng:NextNumber(24, 30), LEAVES[k % #LEAVES + 1])
+	end
+	ball(f, t + Vector3.new(0, 46, 0), 34, LEAVES[2])
+	-- the caravan: tents and wagons in a ring round the roots, open towards the plaza
+	local TENTS = { RED, GOLD, BLUE }
+	for k = 0, 6 do
+		local a = math.rad(60 + k * 40) -- from the north-east round the west to the south-east
+		local u = Vector3.new(math.cos(a), 0, -math.sin(a))
+		local p = t + u * 36
+		local facing = CFrame.lookAt(p, t)
+		if k % 2 == 0 then
+			part(f, Vector3.new(11, 5, 11), facing * CFrame.new(0, 2.5, 0), CANVAS, M.Fabric)
+			pyramid(f, facing * CFrame.new(0, 5, 0), 13, 6, TENTS[k // 2 % #TENTS + 1])
+		else -- a wagon: a box on four wheels under a canvas hoop
+			part(f, Vector3.new(7, 3, 12), facing * CFrame.new(0, 3.2, 0), WOOD, M.WoodPlanks)
+			local hoop = part(
+				f,
+				Vector3.new(12, 7, 7),
+				facing * CFrame.new(0, 5.2, 0) * CFrame.Angles(0, math.pi / 2, 0),
+				CANVAS,
+				M.Fabric
+			)
+			hoop.Shape = Enum.PartType.Cylinder
+			for _, w in { { -4, -4 }, { 4, -4 }, { -4, 4 }, { 4, 4 } } do
+				local wheel =
+					part(f, Vector3.new(0.8, 3.4, 3.4), facing * CFrame.new(w[1], 1.7, w[2]), WOOD_DARK, M.Wood)
+				wheel.Shape = Enum.PartType.Cylinder
+			end
+		end
+		lamp(f, t + u * 27)
+	end
+	-- the Trading Post at the trunk, on the side of the plaza: the stall's model, an unseen counter, the prompt
+	local counter = part(f, Vector3.new(1.4, 3, 8.6), CFrame.new(t + Vector3.new(23, 1.7, 0)), WHITE)
+	counter.Transparency, counter.CastShadow, counter.Name = 1, false, "Solid"
+	promptAt(f, t + Vector3.new(25.6, 2, 0), "HubTrade", "Trade", "Trading Post")
+	signboard(
+		f,
+		CFrame.new(t + Vector3.new(34, 0, 12)) * CFrame.Angles(0, math.pi / 2, 0),
+		22,
+		"Market Tree",
+		Color3.fromRGB(150, 96, 50),
+		9
+	)
+
+	-- the Egg Sanctuary: a round of white stone, an egg of each kind on a pedestal, a flame in the middle
+	local sh = SHRINE_AT
+	local MARBLE = Color3.fromRGB(244, 240, 230)
+	disc(f, sh + Vector3.new(0, 0.9, 0), 54, 0.9, STONE, M.Slate)
+	disc(f, sh + Vector3.new(0, 1.5, 0), 46, 0.6, MARBLE, M.Marble)
+	for k, e in StationConfig.EGGS do
+		local a = (k - 1) / #StationConfig.EGGS * math.pi * 2
+		local p = sh + Vector3.new(math.cos(a) * 17, 1.5, math.sin(a) * 17)
+		pillar(f, p, 2.2, 1.8, MARBLE, M.Marble)
+		eggModel(f, CFrame.lookAt(p + Vector3.new(0, 2.2, 0), Vector3.new(sh.X, p.Y + 2.2, sh.Z)), 3.4, e.id, rng)
+	end
+	pillar(f, sh + Vector3.new(0, 1.5, 0), 4.5, 2.6, MARBLE, M.Marble)
+	local flame = ball(f, sh + Vector3.new(0, 7.6, 0), 3.2, Color3.fromRGB(255, 170, 60), M.Neon)
+	flame.CanCollide = false
+	glow(flame, WARM, 40, 1.8)
+	for _, z in { -24, 24 } do -- two columns and a lintel where the avenue comes in
+		pillar(f, sh + Vector3.new(-24, 0.9, z / 3), 13, 1.3, MARBLE, M.Marble)
+	end
+	part(f, Vector3.new(2.6, 1.6, 20), CFrame.new(sh + Vector3.new(-24, 14.6, 0)), MARBLE, M.Marble)
+	-- the Hall of Fame's avenue: paving, a pedestal for each of the best (World.setFame stands them), banners
+	part(
+		f,
+		Vector3.new(AVENUE[2] - AVENUE[1], 0.5, 12),
+		CFrame.new((AVENUE[1] + AVENUE[2]) / 2, 0.45, 0),
+		STONE,
+		M.Slate
+	)
+	do -- the Hall of Fame (the plaza's model) along the avenue's north side: unseen pedestals to stand on
+		local x0, y0, yaw = stopAt("fame")
+		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
+		for i = 1, FAME do
+			local lx = (i - (FAME + 1) / 2) * 4.4
+			local ly = 0.8 + math.abs(i - (FAME + 1) / 2) * 0.8
+			solid(
+				pillar(f, MOVED.hub_fame * onPlaza(x0 + lx * c - ly * s, y0 + lx * s + ly * c, GROUND), 2, 1.5, WHITE)
+			)
+		end
+	end
+	for _, x in { AVENUE[1], 72, AVENUE[2] } do
+		for _, z in { -8, 8 } do
+			lamp(f, Vector3.new(x, 0, z))
+		end
+	end
+	signboard(
+		f,
+		CFrame.new(AVENUE[1] - 2, 0, -15) * CFrame.Angles(0, math.pi / 2, 0),
+		22,
+		"Hall of Fame",
+		Color3.fromRGB(176, 130, 40),
+		9
+	)
+
+	-- the Gift Tree: an islet in the pond with stepping stones to its west bank, parcels in the branches
+	local islet = onPlaza(-3, 3, GROUND)
+	disc(f, islet + Vector3.new(0, 0.7, 0), 6.5, 1.2, STONE_DARK, M.Slate)
+	disc(f, islet + Vector3.new(0, 0.85, 0), 5.5, 0.4, GRASS, M.Grass)
+	tree(f, islet + Vector3.new(0, 0.8, 0), rng, 0.8)
+	for k, c in { RED, GOLD, BLUE, RED, GOLD } do
+		local a = k * 1.26
+		local box = part(
+			f,
+			Vector3.new(1.1, 1.1, 1.1),
+			CFrame.new(islet + Vector3.new(math.cos(a) * 2.2, 3.4 + k % 2, math.sin(a) * 2.2)),
+			c,
+			M.SmoothPlastic
+		)
+		box.CanCollide = false
+	end
+	for _, x in { -8, -10.6, -13.2 } do
+		disc(f, onPlaza(x, 3, GROUND + 0.45), 2.2, 0.5, STONE, M.Slate)
+	end
+	-- the Daily Wheel beside the gifts stall, facing the pond; the gifts open at the stall's counter
+	local foot = around(38, 112, GROUND)
+	local facing = CFrame.lookAt(foot, Vector3.new(0, foot.Y, 0))
+	local axle = facing * CFrame.new(0, 9, 0)
+	for _, x in { -1.6, 1.6 } do
+		pillar(f, (facing * CFrame.new(x, 0, 1.2)).Position, 9.5, 0.5, WOOD_DARK, M.Wood)
+	end
+	local wheel = part(f, Vector3.new(1, 13, 13), axle * CFrame.Angles(0, math.pi / 2, 0), RED, M.SmoothPlastic)
+	wheel.Shape, wheel.CanCollide = Enum.PartType.Cylinder, false
+	local face = part(f, Vector3.new(1.2, 10, 10), axle * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.SmoothPlastic)
+	face.Shape, face.CanCollide = Enum.PartType.Cylinder, false
+	for k = 0, 3 do
+		local spoke =
+			part(f, Vector3.new(1.4, 12.4, 1.3), axle * CFrame.Angles(0, 0, k * math.pi / 4), RED, M.SmoothPlastic)
+		spoke.CanCollide = false
+	end
+	promptAt(f, around(34.4, 135, GROUND + 1.5), "HubGifts", "Open", "Daily Gifts")
+end
+
 local function plaza(root: Instance, _rng: Random)
 	local f = folder(root, "Plaza")
 	-- an unseen floor under the lawn: what feet stand on
@@ -617,7 +793,8 @@ local function plaza(root: Instance, _rng: Random)
 		disc(f, Vector3.new(0, Y0 + GROUND - 0.4, 0), World.PLAZA * 2 + 1, 0.8, Color3.fromRGB(128, 184, 86), M.Grass)
 	floor.Transparency = 1
 	for _, name in CENTRE do
-		task.spawn(Creatures.still, name, CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.pi, 0), 1, f) -- each has to load
+		local turn = MOVED[name] or CFrame.identity -- (two stand at the landmarks: decision 0139)
+		task.spawn(Creatures.still, name, turn * CFrame.new(0, Y0, 0) * CFrame.Angles(0, math.pi, 0), 1, f) -- each has to load
 	end
 	-- An unseen block of a piece that stands on (px, py) turned `yaw`: `w` by `d` and `h` tall, its
 	-- middle at (x, y) of the piece, its foot `from` above the lawn.
@@ -643,25 +820,12 @@ local function plaza(root: Instance, _rng: Random)
 	-- the statue's rock and the acacia's trunk
 	column(ROCK[1], ROCK[2], ROCK[3] + 0.9, ROCK[4])
 	column(ACACIA[1], ACACIA[2], 1.1, 9)
-	-- the two stalls: floor, counter, back wall, posts
-	for _, name in { "trading", "gifts" } do
-		local x, y, yaw = stopAt(name)
+	-- the gifts stall: floor, counter, back wall (the trading stall and the Hall of Fame stand at the landmarks)
+	do
+		local x, y, yaw = stopAt("gifts")
 		block(x, y, yaw, 0, 0, 9, 6, 0.35)
 		block(x, y, yaw, 0, -2, 8.6, 1.4, 3.05)
 		block(x, y, yaw, 0, 2.8, 8.6, 0.4, 5.95)
-	end
-	-- the Hall of Fame's pedestals and its arch's two columns
-	do
-		local x0, y0, yaw = stopAt("fame")
-		local c, s = math.cos(rad(yaw)), math.sin(rad(yaw))
-		for i = 1, FAME do
-			local lx = (i - (FAME + 1) / 2) * 4.4
-			local ly = 0.8 + math.abs(i - (FAME + 1) / 2) * 0.8
-			column(x0 + lx * c - ly * s, y0 + lx * s + ly * c, 1.5, 2)
-		end
-		for _, lx in { -9.2, 9.2 } do
-			column(x0 + lx * c - 1.4 * s, y0 + lx * s + 1.4 * c, 0.5, 7)
-		end
 	end
 	-- the notice board, and the writing on it
 	do
@@ -751,8 +915,6 @@ local function plaza(root: Instance, _rng: Random)
 	end
 
 	-- the prompts at the two stalls
-	counterPrompt(f, "trading", "HubTrade", "Trade", "Trading Post")
-	counterPrompt(f, "gifts", "HubGifts", "Open", "Daily Gifts")
 
 	-- the statue, the Hall of Fame's animals (StationsServer fills it), and the animals that stand about
 	statueFolder = folder(f, "Statue")
@@ -782,8 +944,8 @@ local ROADS: { { Vector3 } } = {
 	{ Vector3.new(0, 0, World.PLAZA - 2), Vector3.new(0, 0, 90) },
 	{ Vector3.new(0, 0, -(World.PLAZA - 2)), Vector3.new(0, 0, -ARENA_NEAR) },
 	{ Vector3.new(0, 0, 90), Vector3.new(0, 0, World.HUB_RADIUS) },
-	{ Vector3.new(World.PLAZA - 2, 0, 0), Vector3.new(World.HUB_RADIUS, 0, 0) },
-	{ Vector3.new(-(World.PLAZA - 2), 0, 0), Vector3.new(-World.HUB_RADIUS, 0, 0) },
+	{ Vector3.new(World.PLAZA - 2, 0, 0), Vector3.new(58, 0, 0) },
+	{ Vector3.new(-(World.PLAZA - 2), 0, 0), Vector3.new(-66, 0, 0) },
 }
 
 -- Where a player arrives in the hub: on the south walk, facing the plaza.
@@ -924,7 +1086,7 @@ local function layout()
 	-- a ranch's valley is its own land as far as its unseen wall: mountains stand on its rim beyond that,
 	-- where they hide the straight outer faces of the square it is written in
 	for _, o in GROUP_AT do
-		table.insert(zones, { a = o, r = World.HUB_RADIUS + 40 })
+		table.insert(zones, { a = o, r = GROUP_RADIUS + 40 })
 	end
 	for i = 1, World.RANCHES do
 		local home = World.ranchFrame(i).Position * FLAT
@@ -1038,19 +1200,12 @@ local function pass(root: Instance, i: number, rng: Random)
 		strip(f, at(seg[1], 0, 0.4), at(seg[2], 0, 0.4), 18, 0.6, STONE_DARK, M.Cobblestone)
 		strip(f, at(seg[1], 0, 0.45), at(seg[2], 0, 0.45), 15, 0.6, PATH, M.Cobblestone)
 	end
-	signboard(
-		f,
-		CFrame.lookAt(at(World.HUB_RADIUS + 8, 0), at(0, 0)),
-		22,
-		"Ranch Pass",
-		Color3.fromRGB(110, 150, 90),
-		10
-	)
+	signboard(f, CFrame.lookAt(at(GROUP_RADIUS + 8, 0), at(0, 0)), 22, "Ranch Pass", Color3.fromRGB(110, 150, 90), 10)
 	-- lamps down one side then the other, and pines, bushes and boulders along the edges
-	for k = 0, math.floor((gate - 40 - World.HUB_RADIUS) / 50) do
-		lamp(f, at(World.HUB_RADIUS + 30 + k * 50, if k % 2 == 0 then 12 else -12, 0.1))
+	for k = 0, math.floor((gate - 40 - GROUP_RADIUS) / 50) do
+		lamp(f, at(GROUP_RADIUS + 30 + k * 50, if k % 2 == 0 then 12 else -12, 0.1))
 	end
-	for s = World.HUB_RADIUS + 10, gate - 30, 13 do
+	for s = GROUP_RADIUS + 10, gate - 30, 13 do
 		local where =
 			at(s + rng:NextNumber(-4, 4), rng:NextNumber(15, 30) * (if rng:NextNumber() < 0.5 then -1 else 1), 0.1)
 		local kind = rng:NextInteger(1, 3)
@@ -1063,14 +1218,14 @@ local function pass(root: Instance, i: number, rng: Random)
 		end
 	end
 	-- mountains down both sides: big ones along the canyon, a smaller pair where it meets the ranch
-	for k, s in { World.HUB_RADIUS + 130, World.HUB_RADIUS + 220, World.HUB_RADIUS + 310, World.RANCH_DIST - 165 } do
+	for k, s in { GROUP_RADIUS + 130, GROUP_RADIUS + 220, GROUP_RADIUS + 310, World.RANCH_DIST - 165 } do
 		for _, sx in { -1, 1 } do
 			local foot = if k == 4 then rng:NextNumber(86, 92) else rng:NextNumber(140, 165)
 			seated(f, at(s, sx * PASS_HALF), side * sx, foot, 0.94, 60, rng, at(s, 0))
 		end
 	end
 	local w = PASS_HALF - 2
-	local from = math.sqrt(World.HUB_RADIUS ^ 2 - w ^ 2)
+	local from = math.sqrt(GROUP_RADIUS ^ 2 - w ^ 2)
 	local to = World.RANCH_DIST - math.sqrt(ValleyMap.WALL ^ 2 - w ^ 2)
 	for _, sx in { -1, 1 } do
 		barrier(f, o + dir * from + side * sx * w, o + dir * to + side * sx * w)
@@ -1087,19 +1242,19 @@ local function clearing(root: Instance, g: number, rng: Random)
 	for _, way in RANCH_ANGLE do
 		table.insert(ways, { Vector3.new(math.cos(rad(way)), 0, math.sin(rad(way))), PASS_HALF - 2 })
 	end
-	wallRound(f, o, World.HUB_RADIUS, ways)
+	wallRound(f, o, GROUP_RADIUS, ways)
 	local N = 26
 	for i = 0, N - 1 do
 		local a = i / N * math.pi * 2
 		local foot = rng:NextNumber(165, 220)
-		local dist = World.HUB_RADIUS + 60 + foot
+		local dist = GROUP_RADIUS + 60 + foot
 		local blocked = false
 		for _, way in RANCH_ANGLE do
 			blocked = blocked or inPass(a, dist, foot, rad(way))
 		end
 		if not blocked then
 			local u = Vector3.new(math.cos(a), 0, math.sin(a))
-			seated(f, o + u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, o)
+			seated(f, o + u * (GROUP_RADIUS + 60), u, foot, 1, 110, rng, o)
 		end
 	end
 	disc(f, o + Vector3.new(0, 0.3, 0), World.PLAZA * 2 - 8, 0.6, STONE_DARK, M.Cobblestone)
@@ -1111,7 +1266,7 @@ local function clearing(root: Instance, g: number, rng: Random)
 	signboard(f, CFrame.new(o + Vector3.new(0, 0, -26)), 26, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
 	World.teleporter(f, o, "hub", "To the hub")
 	for _ = 1, 40 do -- a few trees and bushes between the round and the wall, off the three roads
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(World.PLAZA + 20, World.HUB_RADIUS - 20)
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(World.PLAZA + 20, GROUP_RADIUS - 20)
 		local x, z = math.cos(a) * r, math.sin(a) * r
 		if math.abs(z) > 24 and (math.abs(x) > 24 or z < 0) then
 			local p = o + Vector3.new(x, 0.1, z)
@@ -1418,6 +1573,12 @@ local function open(p: Vector3, margin: number): boolean
 	if flat.Magnitude < World.PLAZA + margin + 6 then
 		return false
 	end
+	if (flat - TREE_AT).Magnitude < 46 + margin or (flat - SHRINE_AT).Magnitude < 32 + margin then
+		return false
+	end
+	if flat.X > 40 and flat.X < 100 and math.abs(flat.Z) < 18 + margin then -- the avenue
+		return false
+	end
 	for _, seg in ROADS do
 		local a, b = seg[1] * Vector3.new(1, 0, 1), seg[2] * Vector3.new(1, 0, 1)
 		local t = math.clamp((flat - a):Dot(b - a) / (b - a):Dot(b - a), 0, 1)
@@ -1432,9 +1593,9 @@ local function scenery(root: Instance, rng: Random)
 	local f = folder(root, "Scenery")
 	-- groves of 4 to 8 trees between the zones, then a forest ring in front of the mountains
 	local groves, tries = 0, 0
-	while groves < 16 and tries < 2000 do
+	while groves < 8 and tries < 2000 do
 		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(80, World.HUB_RADIUS - 80)
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(64, World.HUB_RADIUS - 24)
 		local c = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 		if open(c, 14) then
 			groves += 1
@@ -1446,18 +1607,18 @@ local function scenery(root: Instance, rng: Random)
 			end
 		end
 	end
-	for i = 0, 89 do
-		local a = i / 90 * math.pi * 2 + rng:NextNumber(-0.03, 0.03)
-		local p = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(World.HUB_RADIUS - 45, World.HUB_RADIUS - 5)
+	for i = 0, 59 do
+		local a = i / 60 * math.pi * 2 + rng:NextNumber(-0.03, 0.03)
+		local p = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(World.HUB_RADIUS - 22, World.HUB_RADIUS - 4)
 		if open(p, 4) then
 			tree(f, p, rng, rng:NextNumber(1.3, 1.9))
 		end
 	end
 	local beds = 0
 	tries = 0
-	while beds < 40 and tries < 2000 do
+	while beds < 20 and tries < 2000 do
 		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(66, World.HUB_RADIUS - 70) -- clear of the market stalls
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 30)
 		local p = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 		if open(p, 2) then
 			flowers(f, p, rng, 10, 3)
@@ -1491,12 +1652,13 @@ function World.build(): Folder
 	local root = Instance.new("Folder")
 	root.Name = "Hub"
 	plaza(root, rng)
+	landmarks(root, rng)
 	paths(root)
 	mountains(root, rng)
 	for g = 1, #GROUP_AT do
 		clearing(root, g, rng)
 	end
-	World.teleporter(root, Vector3.new(0, 0, 150), "group", "To your ranch group")
+	World.teleporter(root, Vector3.new(0, 0, 122), "group", "To your ranch group")
 	ranches(root, rng)
 	for i = 1, World.RANCHES do
 		pass(root, i, rng)
