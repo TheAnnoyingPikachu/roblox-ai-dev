@@ -1,0 +1,35 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-218",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The new hub (decision 0139): smaller, with the four landmarks SHANNON chose (2026-12-01: 'begin the new hub area first, make it a bit smaller than it is right now as the center to the edge is quite far').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0139-animal-stations-hub-four-landmarks.md"
+ ],
+ "dependencies": [
+  "STATION-217"
+ ],
+ "files": [
+  "src/stations/World.luau",
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0139-animal-stations-hub-four-landmarks.md",
+  "studio/tasks/STATION-218.json"
+ ],
+ "tests": [
+  "StationAssets.spec.luau"
+ ],
+ "acceptance_criteria": [
+  "The hub's wall is 150 studs from its middle; the Wave Portal 194 studs north; a ranch group's clearing keeps its size",
+  "West: the Market Tree with the caravan round its roots and the Trading Post (its model and prompt) at the trunk",
+  "East: the Egg Sanctuary with an egg of every kind, at the end of an avenue with the Hall of Fame along it",
+  "Middle: the Watering Hole with the Gift Tree on an islet and the Daily Wheel by the gifts stall"
+ ],
+ "verification": "Lune 852/852, selene clean, stylua. Studio, local build 'dev' (build/stations_hub.rbxl, Play, one player, 2026-12-01): no error of its own in the output; seen from above and close: the hub closed by its mountains with the portal at its north edge, the Market Tree with tents, wagons, lamps, the trading stall and its sign, the sanctuary with twelve eggs and its gateway, the Hall of Fame's model and sign beside the avenue, the Gift Tree and its parcels on the islet, the wheel by the gifts stall; the prompts HubTrade (at the tree), HubGifts (at the stall) and WaveGate (at the portal) exist where expected. Not checked: pressing those prompts, a wave fight on the moved battlefield, the Hall of Fame with real statues (it needs saved bests), whether grass still shows through the avenue's paving (seen once; the fix after it was not looked at), a phone.",
+ "output_artifacts": [],
+ "risk_level": "medium",
+ "status": "in_review",
+ "notes": "Placeholders of parts except the two plaza models that moved. The battlefield's terrain cut was shifted with the portal by arithmetic and not seen up close."
+}
