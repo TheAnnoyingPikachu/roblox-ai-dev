@@ -130,7 +130,7 @@ describe("ValleyMap", function()
 			end
 		end
 		expect(lake > 12).toBeTruthy() -- 8-stud squares: over 750 square studs of water
-		local x, z = -190, 543.5 -- half way down the brook's first stretch
+		local x, z = -123, 602 -- half way down the brook's first stretch
 		expect(ValleyMap.stream(x, z) < 2).toBeTruthy()
 		local h = ValleyMap.height(x, z)
 		expect(ValleyMap.water(x, z, h) == h + 1.3).toBeTruthy()
