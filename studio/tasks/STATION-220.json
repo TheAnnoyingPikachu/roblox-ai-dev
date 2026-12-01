@@ -1,0 +1,47 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-220",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The hub built from the models SHANNON picked on the Workboard (decision 0141), in place of decision 0139's placeholders.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0139-animal-stations-hub-four-landmarks.md",
+    "docs/decisions/0141-animal-stations-hub-models.md"
+  ],
+  "dependencies": [
+    "STATION-218"
+  ],
+  "files": [
+    "src/stations/World.luau",
+    "src/stations/Creatures.luau",
+    "src/stations/CLAUDE.md",
+    "src/shared/StationAssets.luau",
+    "assets/stations/hub_*",
+    "tools/blender/stations/assets/hub.py",
+    "tools/blender/stations/scenes/hub_landmarks.py",
+    "tools/blender/stations/scenes/_hub_kit.py",
+    "tools/blender/stations/scenes/watering_hole.py",
+    "tools/blender/stations/hub_cards.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "docs/assets/register.md",
+    "docs/decisions/0141-animal-stations-hub-models.md",
+    "studio/tasks/STATION-220.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every piece SHANNON marked Love it stands in the hub as a model, none of the ones marked No",
+    "No animal in the middle but the month's statue; the Hall of Fame's animals on the Victors' Stand, which faces the middle; an egg of every kind in the Sun Temple",
+    "The prompts HubTrade, HubGifts, WaveGate and the teleporters are where their pieces stand and can be reached on foot",
+    "Every hub model named in World.luau is in the manifest, uploaded, and under 20,000 triangles a mesh (StationAssets.spec.luau)"
+  ],
+  "verification": "Lune 852/852, selene clean, stylua, place check. Upload runs 46746311352 and 46751499967. Studio, local build 'dev' (Play, one player, 2026-12-01): all 33 textures load; every piece seen from above and close; a walkable path without a jump from the arrival spot to each of twelve places; HubTrade, HubGifts and WaveGate trigger; the hub's teleporter to the group and back; two admin-added animals on the Victors' Stand, facing the middle; the month's statue the only animal in the middle; testwave 1 fought on the battlefield; no scenery in the new clearings and nothing past the wall. The teleporters and the wave were played before the last change (the Hall of Fame's turn, the bigger market), the rest after it. Not checked: a phone, two players, the Hall of Fame with four animals, the Top 100 board with real rows, the published place (the models load with the uploading account).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Over ten files because a model is an FBX and a texture. For SHANNON to archive by hand: the eight hub_* models and decals of decision 0095 (ids in uploaded.json before this task) and the fifteen first uploads in docs/assets/register.md."
+}

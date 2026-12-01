@@ -80,7 +80,7 @@ describe("StationAssets", function()
 	it("has a still model for every piece of the hub's centre that World.luau stands there", function()
 		local pieces = 0
 		for name in string.gmatch(fs.readFile("src/stations/World.luau"), '"(hub_[%w_]+)"') do
-			pieces += 1
+			pieces += 1 -- World.luau names each model once, in PIECES
 			local asset = StationAssets[name]
 			expect(asset == nil).toBe(false)
 			expect(asset.model == nil).toBe(false) -- uploaded
@@ -90,7 +90,7 @@ describe("StationAssets", function()
 				expect(tris <= 20000).toBeTruthy()
 			end
 		end
-		expect(pieces).toBe(8)
+		expect(pieces).toBe(33)
 		for name in manifest do -- and nothing is built for the hub that is not used
 			if string.sub(name, 1, 4) == "hub_" then
 				pieces -= 1

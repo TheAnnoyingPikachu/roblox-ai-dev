@@ -644,46 +644,6 @@
     "decal": 119688942868167,
     "texture": null
   },
-  "hub_ground": {
-    "model": 138288342422615,
-    "decal": 109283581729368,
-    "texture": null
-  },
-  "hub_pond": {
-    "model": 79388069972468,
-    "decal": 96869784468655,
-    "texture": null
-  },
-  "hub_trading": {
-    "model": 118350359423901,
-    "decal": 87344364430341,
-    "texture": null
-  },
-  "hub_gifts": {
-    "model": 84487294492183,
-    "decal": 81756680735133,
-    "texture": null
-  },
-  "hub_fame": {
-    "model": 134230310657328,
-    "decal": 134164750283084,
-    "texture": null
-  },
-  "hub_board": {
-    "model": 139727565962397,
-    "decal": 79460240631136,
-    "texture": null
-  },
-  "hub_camp": {
-    "model": 75748042792042,
-    "decal": 107135646092493,
-    "texture": null
-  },
-  "hub_lights": {
-    "model": 86459315201177,
-    "decal": 72403370047769,
-    "texture": null
-  },
   "creature_lion_forge": {
     "model": 100657816840704,
     "decal": 85535541653875,
@@ -1247,6 +1207,171 @@
   "creature_flamingo_frost_forge_rainbow": {
     "model": null,
     "decal": 111569419786325,
+    "texture": null
+  },
+  "hub_ground": {
+    "model": 138535647541320,
+    "decal": 79336509655529,
+    "texture": null
+  },
+  "hub_pond_1": {
+    "model": 132485938216486,
+    "decal": 137687569219444,
+    "texture": null
+  },
+  "hub_pond_2": {
+    "model": 104922589877683,
+    "decal": 127998942458202,
+    "texture": null
+  },
+  "hub_gift_1": {
+    "model": 97448006181099,
+    "decal": 132170987380772,
+    "texture": null
+  },
+  "hub_gift_2": {
+    "model": 117709579603663,
+    "decal": 133115152058720,
+    "texture": null
+  },
+  "hub_wheel": {
+    "model": 76463235133702,
+    "decal": 101867559779264,
+    "texture": null
+  },
+  "hub_gifts": {
+    "model": 97560874329295,
+    "decal": 125562673256653,
+    "texture": null
+  },
+  "hub_tree_1": {
+    "model": 132334984960148,
+    "decal": 96766429486172,
+    "texture": null
+  },
+  "hub_tree_2": {
+    "model": 103957889165198,
+    "decal": 81763728892238,
+    "texture": null
+  },
+  "hub_tree_3": {
+    "model": 74702829770839,
+    "decal": 125281548908963,
+    "texture": null
+  },
+  "hub_tree_4": {
+    "model": 100592025693407,
+    "decal": 120477179440141,
+    "texture": null
+  },
+  "hub_tree_5": {
+    "model": 124626442530235,
+    "decal": 96441317254056,
+    "texture": null
+  },
+  "hub_caravan_1": {
+    "model": 113707716497249,
+    "decal": 124187494428111,
+    "texture": null
+  },
+  "hub_caravan_2": {
+    "model": 132374137669852,
+    "decal": 123614874363799,
+    "texture": null
+  },
+  "hub_trading": {
+    "model": 86030549077820,
+    "decal": 74179190426244,
+    "texture": null
+  },
+  "hub_temple_1": {
+    "model": 102995787556871,
+    "decal": 112302455472358,
+    "texture": null
+  },
+  "hub_temple_2": {
+    "model": 106689654859860,
+    "decal": 90022120317668,
+    "texture": null
+  },
+  "hub_temple_3": {
+    "model": 86583220109365,
+    "decal": 95083805196815,
+    "texture": null
+  },
+  "hub_temple_4": {
+    "model": 104570494046615,
+    "decal": 101509304745771,
+    "texture": null
+  },
+  "hub_fame": {
+    "model": 107750311851170,
+    "decal": 88515603252022,
+    "texture": null
+  },
+  "hub_portal_1": {
+    "model": 138577904598209,
+    "decal": 122634951670186,
+    "texture": null
+  },
+  "hub_portal_2": {
+    "model": 83721764340106,
+    "decal": 121411488035833,
+    "texture": null
+  },
+  "hub_best": {
+    "model": 116209636854925,
+    "decal": 110974713732988,
+    "texture": null
+  },
+  "hub_board": {
+    "model": 109746146304486,
+    "decal": 121816540689860,
+    "texture": null
+  },
+  "hub_camp": {
+    "model": 92432838331589,
+    "decal": 88863389449579,
+    "texture": null
+  },
+  "hub_teleporter": {
+    "model": 127985066111678,
+    "decal": 129361978346400,
+    "texture": null
+  },
+  "hub_lights": {
+    "model": 114019665514036,
+    "decal": 97267048544285,
+    "texture": null
+  },
+  "hub_lamp": {
+    "model": 134346881559054,
+    "decal": 139797275420261,
+    "texture": null
+  },
+  "hub_sign": {
+    "model": 91272974467981,
+    "decal": 78928854134967,
+    "texture": null
+  },
+  "hub_bench": {
+    "model": 115583478398492,
+    "decal": 135063362612826,
+    "texture": null
+  },
+  "hub_planter": {
+    "model": 125511173028798,
+    "decal": 74655876672330,
+    "texture": null
+  },
+  "hub_paving": {
+    "model": 95057981074134,
+    "decal": 126582319528415,
+    "texture": null
+  },
+  "hub_lion": {
+    "model": 107212273065460,
+    "decal": 86673412389056,
     "texture": null
   }
 }
