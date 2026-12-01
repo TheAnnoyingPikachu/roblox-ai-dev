@@ -21,6 +21,10 @@ old tortoises make way for the new plain Tortoise with the jungle-shelled, Woodl
 - The Sphinx Jackal and the Gemshell Tortoise are in no egg on the board: they are left as they are until decided.
 - The Amber Giraffe's spell is the Amber Burst (SHANNON took Claude's suggestion). The other eleven cast their
   species' spell until each has its own.
+  Since STATION-215 (SHANNON's picks on the Workboard, 2026-12-01, each Claude's suggestion) each has its own: Fault
+  Line (Earth Rhino), Eye of the Storm (Hurricane Cheetah), Moonfall (Moon Lion), Ravens (Odin Jackal), Thunderbolt
+  (Zeus Jackal), Singularity (Black Hole Meerkat), Tail Smash (Dino-Elephant), Sprouting Grove (Woodland Tortoise),
+  Rising Butte (Mesa Tortoise), Storm Stomp (Thunderbird Flamingo), Frozen Pyre (Frost Phoenix Flamingo).
 - A variant no longer has to hatch from an egg: the twelve are in none until the egg picks are built (the next task).
 - `StationProgress.VERSION` is 6: the new variants are content an older server would strip.
 

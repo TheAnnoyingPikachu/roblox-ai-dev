@@ -153,5 +153,31 @@ return function(S: any)
 			end
 			S.impact(f, C.STORM, 3, 65)
 		end,
+
+		-- Eye of the Storm: streaks of wind race a ring round the target, so fast a cyclone closes in on it
+		creature_cheetah_hurricane_forge = function(f)
+			local k, t = f.k, f.t
+			local u = seg(t, 0.35, S.IMPACT)
+			if u ~= nil then
+				local g = math.max(0.05, ease(u))
+				local R = (4.5 - 3 * ease(u)) * k
+				for j = 0, 1 do
+					local pts = {}
+					for i = 0, 9 do
+						local a = t * 14 + j * math.pi - i * 0.22
+						table.insert(pts, f.T + f.V(math.cos(a), math.sin(a), 0) * R + Z((0.8 + 0.5 * j) * k))
+					end
+					f.kit:trail(pts, 0.9 * k, C.MINT, 5, 0.7)
+				end
+				f.kit:vortex(f.T, R * 0.8, 5 * k * g, C.SILVER, t, 5, 4, 0.5 * g)
+				f.kit:ring(f.T + Z(0.1 * k), R, 0.1 * k, C.MINT, 5, g)
+			end
+			u = seg(t, S.IMPACT, 1.5)
+			if u ~= nil then -- the cyclone bursts outward
+				f.kit:vortex(f.T, (1.5 + 2.5 * u) * k, 6 * k, C.SILVER, t, 6, 5, 1 - u)
+				f.kit:burst(f.TC, u, 14, 5 * k, C.MINT, 95, 0.15 * k)
+			end
+			S.impact(f, C.MINT, 4, 97)
+		end,
 	}
 end
