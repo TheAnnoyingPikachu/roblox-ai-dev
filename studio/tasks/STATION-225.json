@@ -1,0 +1,59 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-225",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "design",
+  "objective": "The Breach: plan the Eclipse Hydra, the hourly boss that comes through the huge wave portal, make its concept and model in ForgeGUI, and build the Breach in the game.",
+  "inputs": [
+    "docs/checkpoints/STATION-BREACH.md",
+    "docs/decisions/0148-animal-stations-the-breach.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/checkpoints/STATION-BREACH.md",
+    "studio/tasks/STATION-225.json",
+    "assets/stations/sources/creature_hydra_forge.glb",
+    "docs/assets/register.md",
+    "tools/blender/stations/rigs/quadrig.py",
+    "tools/blender/stations/rigs/rigpose.py",
+    "tools/blender/stations/rigs/README.md",
+    "tools/blender/stations/rigs/clipsets/hydra.py",
+    "tools/blender/stations/rigs/species/hydra.json",
+    "assets/stations/boss_hydra_forge.fbx",
+    "assets/stations/boss_hydra_forge.png",
+    "src/stations-client/Clips/boss_hydra_forge.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/BreachRules.luau",
+    "tests/BreachRules.spec.luau",
+    "tests/run.luau",
+    "src/stations/Breach.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/HudBreach.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudHatch.luau",
+    "docs/decisions/0148-animal-stations-the-breach.md",
+    "src/shared/StationAssets.luau",
+    "tests/StationAssets.spec.luau"
+  ],
+  "tests": [
+    "BreachRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The plan names each step, its credits and what SHANNON decides",
+    "Three ForgeGUI concepts and a 3D model of SHANNON's pick",
+    "The Breach comes on the hour by the server's UTC clock, with a countdown on every HUD for the last five minutes, and not when nobody with a Titan is in the hub",
+    "Its health comes from the joining Titans, so a pair and a full lobby (12) tapping twice a second win in about two minutes; unbeaten it leaves after 150 s",
+    "The fight is decided on the server (BreachRules); taps are rate-limited requests; nothing the client sends sets damage or rewards",
+    "Every helper above the damage floor gets a chest (wave pays, samples, a chance of their best unlocked egg) and the top three an extra prize when it is beaten, paid into their own saves; the numbers are drafts in decision 0148",
+    "The boss stands in the portal's mouth facing the hub, roars, attacks, breathes, flinches and falls as the log says; each Titan stands before it and plays its own clips; a health bar, an arrival note and a result card with the top three",
+    "An admin can bring it in ten seconds from the admin menu (breach_now)"
+  ],
+  "verification": "Concepts: ForgeGUI job 6aec2c5c (3 images). Model: ForgeGUI job 590d734c (standard), checked in Blender from three sides: three separate necks, four legs apart, tail straight. Not yet rigged. Rigged by hand (rigs/species/hydra.json, 34 skinned bones, 5,320 triangles); clips baked with worst skin stretch: idle 0.05 %, walk 5.4 %, triple bite 1.9 %, breath 6.0 %, flinch 1.4 %, collapse 3.1 %, roar 6.3 %. The Breach in the game: BreachRules.spec (11 tests) passes. Pending: the model's upload, Studio, a phone. Studio (local build br.rbxl, stamp dev, 2 December, after main's four arenas): an elephant Titan added through the admin menu, the player in the hub, 'Bring the Breach now': the Eclipse Hydra comes out of the Wave Portal textured with its three heads, fights the Titan (bites, the Titan flinches and gets up), the boss bar and STRIKE! show, breach_tap batches are believed (8/8) and take its health down; with steady taps it is beaten in 47 s, the top-1 chest pays 520 coins, 25 samples and a Meadow Egg into the save, and the result card and toast show. Found and fixed: HudBreach returned no value, so the HUD loader stopped there and the Breach panel and every HUD part after it (HudPrompts) did not load. No script errors after the fix. Lune 873/873. Then (SHANNON: 'the hydra is phased into the floor a bit'): the portal's floor measured in Studio at 8.5 studs (a ray onto Hub.WaveArena.Portal), the boss stood at 0.4; it now stands on the ring's top (RING = 0.4 + 1.35 G = 8.5), the Titans still on the road.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "ForgeGUI credits approved by SHANNON for the Hydra's concepts and model (2026-12-02). The Breach's reward and timing numbers are drafts awaiting SHANNON (decision 0148)."
+}
