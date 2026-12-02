@@ -1139,7 +1139,14 @@ local function mountains(root: Instance, rng: Random)
 	for _, sx in { -1, 1 } do
 		for _, m in { { 0, 92 }, { -120, 120 }, { -250, 140 } } do
 			local foot = m[2]
-			mountain(f, Vector3.new(sx * (road + foot * 0.92), 0, World.PORTAL.Z + m[1]), foot, rng)
+			local x = road + foot * 0.92
+			-- its foot clear of the lion's plinth (18.5 G across, 11 G behind the gate, 4.4 G round), so the
+			-- statue does not stand in the rock
+			local dz, reach = m[1] + 11 * G, foot + 4.4 * G + 4
+			if math.abs(dz) < reach then
+				x = math.max(x, 18.5 * G + math.sqrt(reach * reach - dz * dz))
+			end
+			mountain(f, Vector3.new(sx * x, 0, World.PORTAL.Z + m[1]), foot, rng)
 		end
 	end
 	local sign = World.PORTAL + Vector3.new(-World.PORTAL_RADIUS * 0.8, 0, World.PORTAL_RADIUS + 16)
