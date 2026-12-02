@@ -40,33 +40,33 @@ Areas.COLOUR = {
 -- { first level, last level, x, y, radius, top }.
 local SOLID: { [string]: { { number } } } = {
 	track = {
-		{ 4, 5, -15, 7, 15.9, 18.1, 1.35 }, -- the stand's four rows
-		{ 4, 5, -15, 7, 18.1, 20.3, 2.45 },
-		{ 4, 5, -15, 7, 20.3, 22.5, 3.55 },
+		{ 3, 5, -15, 7, 15.9, 18.1, 1.35 }, -- the stand's rows: three at level 3, a fourth at level 4
+		{ 3, 5, -15, 7, 18.1, 20.3, 2.45 },
+		{ 3, 5, -15, 7, 20.3, 22.5, 3.55 },
 		{ 4, 5, -15, 7, 22.5, 24.7, 4.65 },
 	},
 	gym = { { 2, 5, -28, -6, 5.5, 18.5, 0.95 } }, -- the lifting deck
 	pool = {
-		{ 1, 5, -30.8, 28.6, -15.4, -8.2, 1.75 }, -- the deck, round the water
-		{ 1, 5, -30.8, 28.6, 10.2, 15.4, 1.75 },
-		{ 1, 5, -30.8, -24.2, -8.2, 10.2, 1.75 },
-		{ 1, 5, 16.2, 28.6, -8.2, 10.2, 1.75 },
-		{ 1, 5, -24.2, 16.2, -8.2, 10.2, 1.4 }, -- the water: it is stood on
-		{ 1, 5, -6, 6, -16.4, -15.4, 1.75 }, -- the steps up from the gate
-		{ 1, 5, -6, 6, -17.4, -16.4, 1.375 },
-		{ 1, 5, -6, 6, -18.4, -17.4, 1 },
-		{ 1, 5, -6, 6, -19.4, -18.4, 0.625 },
+		{ 2, 5, -30.8, 28.6, -15.4, -8.2, 1.75 }, -- the deck, round the water
+		{ 2, 5, -30.8, 28.6, 10.2, 15.4, 1.75 },
+		{ 2, 5, -30.8, -24.2, -8.2, 10.2, 1.75 },
+		{ 2, 5, 16.2, 28.6, -8.2, 10.2, 1.75 },
+		{ 2, 5, -24.2, 16.2, -8.2, 10.2, 1.4 }, -- the water: it is stood on
+		{ 2, 5, -6, 6, -16.4, -15.4, 1.75 }, -- the steps up from the gate
+		{ 2, 5, -6, 6, -17.4, -16.4, 1.375 },
+		{ 2, 5, -6, 6, -18.4, -17.4, 1 },
+		{ 2, 5, -6, 6, -19.4, -18.4, 0.625 },
 	},
 	library = { { 1, 5, 0, 2, 16.6, 0.55 } }, -- the slate floor
 	spring = {
-		{ 1, 5, 0, 1, 22.6, 0.45 }, -- the terrace
-		{ 1, 5, 0, 1, 6.05, 1.2 }, -- the source's basin
-		{ 1, 5, -6.8, -10.78, 5.25, 1.2 }, -- the baths, two more at each of the next levels
-		{ 1, 5, 6.8, -10.78, 5.25, 1.2 },
-		{ 2, 5, 13.6, 1, 5.25, 1.2 },
-		{ 2, 5, -13.6, 1, 5.25, 1.2 },
-		{ 3, 5, 6.8, 12.78, 5.25, 1.2 },
-		{ 3, 5, -6.8, 12.78, 5.25, 1.2 },
+		{ 2, 5, 0, 1, 22.6, 0.45 }, -- the terrace
+		{ 2, 5, 0, 1, 6.05, 1.2 }, -- the source's basin
+		{ 1, 5, -6.8, -10.78, 5.25, 1.2 }, -- the first bath (a rock pool at level 1), then two more at each level
+		{ 2, 5, 6.8, -10.78, 5.25, 1.2 },
+		{ 3, 5, 13.6, 1, 5.25, 1.2 },
+		{ 3, 5, -13.6, 1, 5.25, 1.2 },
+		{ 4, 5, 6.8, 12.78, 5.25, 1.2 },
+		{ 4, 5, -6.8, 12.78, 5.25, 1.2 },
 	},
 	guard = {
 		{ 1, 5, -25, 25, -19.5, 15.5, 0.37 }, -- the court
@@ -120,8 +120,8 @@ local WORK: { [string]: { Work } } = {
 		},
 	},
 	pool = {
-		{ from = 0, anim = "swim", ends = { { -13, 1, 0.1 }, { 4, 1.5, 0.1 } }, water = 0.32 }, -- the pond
-		{ from = 1, anim = "swim", ends = { { -24, 1, 0.6 }, { 16, 1, 0.6 } }, water = 1.4 }, -- the middle lane
+		{ from = 0, anim = "swim", ends = { { -13, 1, 0.1 }, { 4, 1.5, 0.1 } }, water = 0.32 }, -- the pond (a puddle at level 0)
+		{ from = 2, anim = "swim", ends = { { -24, 1, 0.6 }, { 16, 1, 0.6 } }, water = 1.4 }, -- the middle lane
 	},
 	library = {
 		{ from = 0, anim = "study", nose = true, at = { 0, 1.4, 0.3, 180 }, book = { 0.6, 2.75 } }, -- at the book on its stand
@@ -169,14 +169,19 @@ function Areas.act(i: number, stationId: string, level: number, size: { number }
 			work = w
 		end
 	end
-	if stationId == "track" then -- once round the second lane; from level 2 it leaps the far straight's hurdles
+	if stationId == "track" then -- once round the second lane, leaping the far straight's hurdles: one at level 1, two at 2, three from 3
 		local r, z = 8.6, if level >= 1 then 0.43 else 0.35
 		local round = { point(-13, -r, z), point(13, -r, z) }
 		for a = -60, 60, 30 do
 			table.insert(round, point(13 + r * math.cos(math.rad(a)), r * math.sin(math.rad(a)), z))
 		end
 		table.insert(round, point(13, r, z))
-		for _, x in if level >= 2 then { 8, 0, -8 } else {} do
+		local hurdles = if level >= 3
+			then { 8, 0, -8 }
+			elseif level == 2 then { 8, -8 }
+			elseif level == 1 then { 0 }
+			else {}
+		for _, x in hurdles do
 			table.insert(round, point(x + 2.6, r, z))
 			table.insert(round, point(x, r, z + 2.3))
 			table.insert(round, point(x - 2.6, r, z))
@@ -241,28 +246,27 @@ local RAM_SIZE = { 0.45, 0.7, 1 } -- the ram's log against its full size, for ea
 local MOVES: { [string]: { model: string?, glow: { [string]: string }? } } = {
 	area_gym_0_5 = { model = "boulder" },
 	area_guard_0_5 = { model = "dummies" },
-	area_track_5_5 = { glow = { ["60,150,255"] = "pulse" } }, -- the arrows round the bends
+	area_track_5_5 = { glow = { ["255,150,50"] = "flicker" } }, -- braziers
 	area_gym_5_5 = { glow = { ["255,150,50"] = "flicker" } }, -- braziers
 	area_guard_4_5 = { glow = { ["255,150,50"] = "flicker" } },
-	area_library_0_0 = { glow = { ["255,200,90"] = "flicker" } }, -- candles
-	area_library_1_5 = { glow = { ["255,200,90"] = "flicker" } },
-	area_library_3_5 = { glow = { ["60,215,225"] = "pulse" } }, -- the font of mana
+	area_library_2_5 = { glow = { ["255,200,90"] = "flicker" } }, -- candles
+	area_library_3_5 = { glow = { ["60,215,225"] = "pulse" } }, -- the rune ring
+	area_library_4_5 = { glow = { ["255,200,90"] = "flicker" } }, -- floating candles
 	area_library_5_5 = { glow = { ["150,120,255"] = "spin", ["60,215,225"] = "pulse" } }, -- rings of light, runes
-	area_spring_1_5 = { glow = { ["150,240,226"] = "pulse" } }, -- the channels from the source
-	area_spring_2_5 = { glow = { ["150,240,226"] = "pulse" } },
+	area_spring_2_5 = { glow = { ["150,240,226"] = "pulse" } }, -- the channels from the source
 	area_spring_3_5 = { glow = { ["150,240,226"] = "pulse" } },
-	area_spring_5_5 = { glow = { ["150,255,170"] = "pulse", ["70,205,120"] = "pulse" } }, -- lanterns, crystals
+	area_spring_4_5 = { glow = { ["150,240,226"] = "pulse" } },
+	area_spring_5_5 = { glow = { ["150,240,226"] = "pulse", ["70,205,120"] = "pulse" } }, -- falls, crystal lotuses
 }
 
--- Where steam rises in the spring: { first level, x, y, z } (its source and its baths, as in SOLID).
+-- Where steam rises in the spring: { first level, x, y, z } (its baths, as in SOLID; the basin of level 0 is dry).
 local STEAM = {
-	{ 0, 0, 1, 0.6 },
 	{ 1, -6.8, -10.78, 1.0 },
-	{ 1, 6.8, -10.78, 1.0 },
-	{ 2, 13.6, 1, 1.0 },
-	{ 2, -13.6, 1, 1.0 },
-	{ 3, 6.8, 12.78, 1.0 },
-	{ 3, -6.8, 12.78, 1.0 },
+	{ 2, 6.8, -10.78, 1.0 },
+	{ 3, 13.6, 1, 1.0 },
+	{ 3, -13.6, 1, 1.0 },
+	{ 4, 6.8, 12.78, 1.0 },
+	{ 4, -6.8, 12.78, 1.0 },
 }
 
 -- Tags a piece for the client to move: `how`, and the name a worker's `kit` calls it by (its `Work`).
@@ -471,7 +475,7 @@ function Areas.build(parent: Instance, i: number, level: number)
 			end
 		elseif st.id == "spring" then -- steam off the water
 			for _, s in STEAM do
-				if s[1] <= level and (s[1] > 0 or level == 0) then
+				if s[1] <= level then
 					local vent =
 						Props.part(f, Vector3.new(6, 0.2, 6), cf * CFrame.new(s[2] * K, s[4] * K, -s[3] * K), WHITE)
 					vent.Transparency, vent.CanCollide, vent.CastShadow, vent.Name = 1, false, false, "Steam"
