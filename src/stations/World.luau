@@ -835,7 +835,8 @@ local function plaza(root: Instance, _rng: Random)
 	cf = stopAt("wheel")
 	stand(f, "wheel", cf)
 	task.spawn(function() -- its wheel, the Gifts window's in 3D, its middle 11.2 up: the clients turn it (HudGifts)
-		local wheel = Creatures.still("hub_wheel_disc", cf * CFrame.new(0, 11.2, 0) * CFrame.Angles(0, math.pi, 0), 1, f)
+		local wheel =
+			Creatures.still("hub_wheel_disc", cf * CFrame.new(0, 11.2, 0) * CFrame.Angles(0, math.pi, 0), 1, f)
 		if wheel then
 			wheel:SetAttribute("Base", wheel:GetPivot())
 			CollectionService:AddTag(wheel, "HubWheel")
