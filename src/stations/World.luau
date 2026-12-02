@@ -137,26 +137,6 @@ local function bar(parent: Instance, a: Vector3, b: Vector3, r: number, colour: 
 	return p
 end
 
--- A flat strip from a to b on the ground (y of a/b = top surface).
-local function strip(
-	parent: Instance,
-	a: Vector3,
-	b: Vector3,
-	width: number,
-	height: number,
-	colour: Color3,
-	mat: Enum.Material?
-): Part
-	local len = (b - a).Magnitude
-	return part(
-		parent,
-		Vector3.new(width, height, len),
-		CFrame.lookAt((a + b) / 2 - Vector3.new(0, height / 2, 0), b - Vector3.new(0, height / 2, 0)),
-		colour,
-		mat
-	)
-end
-
 local function glow(p: BasePart, colour: Color3, range: number, brightness: number)
 	local l = Instance.new("PointLight")
 	l.Color, l.Range, l.Brightness, l.Shadows = colour, range, brightness, false
