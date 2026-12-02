@@ -1052,6 +1052,8 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	elseif CollectionService:HasTag(prompt, "HubGifts") then -- the hub's Gift Stand
 		request:InvokeServer("rewards")
 		show("gifts")
+	elseif CollectionService:HasTag(prompt, "HubSpin") then -- the hub's Daily Wheel
+		Hud.spinHub()
 	elseif CollectionService:HasTag(prompt, "WaveGate") then
 		S.openWaves()
 	elseif CollectionService:HasTag(prompt, "Egg") then

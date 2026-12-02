@@ -848,6 +848,7 @@ local function plaza(root: Instance, _rng: Random)
 	for _, sx in { -1, 1 } do
 		column(f, cf, sx * 8.8, -2, 0.5, 3)
 	end
+	promptAt(f, spot(cf, 0, -5.4, 1.8).Position, "HubSpin", "Spin", "Daily Wheel")
 
 	-- the notice board, written on both its faces: players come in behind it
 	cf = stopAt("board")

@@ -20,16 +20,19 @@
     "tools/blender/stations/manifest.json",
     "tools/blender/stations/uploaded.json",
     "docs/assets/register.md",
-    "studio/tasks/STATION-222.json"
+    "studio/tasks/STATION-222.json",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudPrompts.luau"
   ],
   "tests": [
     "StationAssets.spec.luau"
   ],
   "acceptance_criteria": [
     "hub_wheel_disc is the Gifts window's wheel in 3D: its eight slices in StationRewards.WHEEL's order and colours, a prize on each, a gold rim and hub",
-    "It stands on the Daily Wheel (hub_wheel, now without its own face, the pointer in front) and turns slowly on every client"
+    "It stands on the Daily Wheel (hub_wheel, now without its own face, the pointer in front) and turns slowly on every client",
+    "A Spin prompt at the Daily Wheel uses the daily spin; the 3D wheel stops on the prize the server rolled, with the Gifts window's"
   ],
-  "verification": "Upload run 46781824026 (success). StationAssets.spec 11/11. Studio (local build, build dev): hub_wheel_disc stands on the stand, its middle under the pointer, and turns 24 degrees a second about its own middle without moving.",
+  "verification": "Upload run 46781824026 (success). StationAssets.spec 11/11. Studio (local build, build dev): hub_wheel_disc stands on the stand, its middle under the pointer, and turns 24 degrees a second about its own middle without moving. The Spin prompt (tag HubSpin) spun the daily spin in Studio: the server gave 5 samples and the wheel stopped with the samples slice under the pointer, the \"You won\" note as it stopped.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_progress",
