@@ -37,7 +37,7 @@
     "The intro and the admin's test fights take a free arena",
     "ArenaRules is pure and unit-tested by Lune"
   ],
-  "verification": "Pending: Studio, four fights at once.",
+  "verification": "Lune 858/858. Studio, 2 December, local build (stamp dev): all four arenas stand with their own FieldStand and FieldGate (Arena 1 to 4: (0,-970), (-2300,-2600), (2300,-2600), (0,-3400)); a wave 6 fight in arena 3 moved the player there, played with the battlefield lighting, the HUD and the camera, reported its result (won) and freed the arena after 73 s; no script errors. Not tried: four players fighting at once (needs a multi-player test), the all-busy message in the game, a phone.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
