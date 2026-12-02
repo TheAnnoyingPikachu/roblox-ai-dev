@@ -75,6 +75,11 @@ local PLACE: { [string]: { number } } = {
 	brooder = { 98, 25.5 }, -- its boiler stands on its left, clear of the track's path
 	windmill = { 86, 349 },
 	lodge = { 82, 182 },
+	-- the War Camp (decision 0145): the Armory and the Drums between the house and the way to the den, the Banners
+	-- between the Lodge and the barn
+	armory = { 94, 116 },
+	drums = { 92, 134 },
+	banners = { 96, 208 },
 	den = { ValleyMap.DEN.face, ValleyMap.DEN.deg }, -- its front on the face of its hill (decision 0075)
 }
 local MARKET = { 62, 298 }
@@ -280,12 +285,48 @@ local LOOKS: { [string]: { Look } } = {
 			},
 		},
 	},
+	-- the War Camp (decision 0145, scenes/war_camp.py)
+	armory = {
+		{ solid = { { 0, 0, 0, 9, 2, 4 } } },
+		{ solid = { { 0, 0, 0, 11, 5, 6 } } },
+		{ solid = { { 0, 0, 0, 14, 10, 0.4 }, { -2, 2, 0.4, 5, 4, 4.6 } } },
+		{ solid = { { 0, 1, 0, 15, 12, 0.6 }, { 0, 2, 0.6, 12, 9, 10 } } },
+		{ solid = { { 0, 1, 0, 22, 14, 0.8 }, { -2, 2, 0.8, 14, 10, 9 } } },
+		{ solid = { { 0, 0, 0, 24, 18, 1 }, { 0, 2, 1, 14, 10, 13 } } },
+	},
+	banners = {
+		{ solid = { { 0, 0, 0, 1, 1, 6 } } },
+		{ solid = { { 0, 0, 0, 1, 1, 6 } } },
+		{ solid = { { -4.4, 0, 0, 1.8, 1.8, 8 }, { 0, 0, 0, 1.8, 1.8, 8 }, { 4.4, 0, 0, 1.8, 1.8, 8 } } },
+		{ solid = { { 0, 0, 0, 6, 6, 13 } } },
+		{ solid = { { -6.4, 0, 0, 5.6, 5.6, 13 }, { 6.4, 0, 0, 5.6, 5.6, 13 } } },
+		{ solid = { { 0, 0, 0, 20, 15, 2.4 }, { 0, 1, 2.4, 7, 2, 16 } } },
+	},
+	drums = {
+		{ solid = { { 0, 0, 0, 6, 3, 3 } } },
+		{ solid = { { 0, 0, 0, 3, 3, 4.5 } } },
+		{ solid = { { -1.2, 0.6, 0, 3.2, 3.2, 4.2 }, { 2, 1, 0, 2.4, 2.4, 3.2 } } },
+		{ solid = { { 0, 0, 0, 12, 12, 1 } } },
+		{ solid = { { 0, 0, 0, 7, 7, 15 } } },
+		{ solid = { { 0, 0, 0, 20, 20, 2 }, { 0, 0, 2, 12, 8, 14 } } },
+	},
 }
 -- How near a scattered tree, bush or rock may come to each building's middle.
-local ROOM: { [string]: number } =
-	{ house = 30, barn = 34, hatchery = 24, cellar = 34, brooder = 18, windmill = 24, lodge = 23, den = 12 }
+local ROOM: { [string]: number } = {
+	house = 30,
+	barn = 34,
+	hatchery = 24,
+	cellar = 34,
+	brooder = 18,
+	windmill = 24,
+	lodge = 23,
+	den = 12,
+	armory = 18,
+	drums = 15,
+	banners = 15,
+}
 
--- When the extras arrive: the sum of all upgrade levels (0 to 44).
+-- When the extras arrive: the sum of all upgrade levels (0 to 59 with the War Camp).
 local PAVED, BENCHES, LANTERNS, ORCHARD, FLOWERS, FIELD, WELL, SHELTER, GARDEN, FIRE, HIVES, FLAGS =
 	2, 4, 6, 8, 10, 12, 14, 16, 20, 22, 26, 30
 -- Decor that stands at a fixed place (how far out, angle, how much room it takes): the scattered things keep off.
@@ -942,7 +983,7 @@ function Ranch.render(i: number, levels: { [string]: number })
 	end
 	strip(MARKET[2], RING1 - 0.5, MARKET[1] - 5, 6)
 
-	-- the eight buildings, each in its look for its level, or its plot
+	-- the eleven buildings, each in its look for its level
 	for id in PLACE do
 		building(f, cf, id, levels[id] or 0, home, i)
 	end
