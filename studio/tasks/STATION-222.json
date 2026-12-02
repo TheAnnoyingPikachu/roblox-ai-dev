@@ -5,7 +5,9 @@
   "verifier": "CI",
   "task_type": "implementation",
   "objective": "The hub's Daily Wheel wears the Gifts window's wheel in 3D and turns (SHANNON: \"get me the wheel from the ui on the wheel in the middle and make that mf spin\").",
-  "inputs": ["src/stations/CLAUDE.md"],
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
   "dependencies": [],
   "files": [
     "src/stations/World.luau",
@@ -20,12 +22,14 @@
     "docs/assets/register.md",
     "studio/tasks/STATION-222.json"
   ],
-  "tests": ["StationAssets.spec.luau"],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
   "acceptance_criteria": [
     "hub_wheel_disc is the Gifts window's wheel in 3D: its eight slices in StationRewards.WHEEL's order and colours, a prize on each, a gold rim and hub",
     "It stands on the Daily Wheel (hub_wheel, now without its own face, the pointer in front) and turns slowly on every client"
   ],
-  "verification": "Pending: the upload run, then Studio.",
+  "verification": "Upload run 46781824026 (success). StationAssets.spec 11/11. Studio (local build, build dev): hub_wheel_disc stands on the stand, its middle under the pointer, and turns 24 degrees a second about its own middle without moving.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_progress",

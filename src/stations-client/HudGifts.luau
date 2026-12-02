@@ -428,7 +428,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for _, disc in CollectionService:GetTagged("HubWheel") do
 		local base = disc:GetAttribute("Base")
 		if typeof(base) == "CFrame" then
-			(disc :: Model):PivotTo(base * CFrame.Angles(0, 0, -hubTurn))
+			(disc :: Model):PivotTo(base * CFrame.Angles(0, 0, hubTurn))
 		end
 	end
 end)
