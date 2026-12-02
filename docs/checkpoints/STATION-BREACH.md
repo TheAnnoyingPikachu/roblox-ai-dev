@@ -20,6 +20,10 @@ The giant portal is STATION-223 (#109). Task: STATION-225.
 - 2026-12-02: three concepts, ForgeGUI job 6aec2c5c (`mcp-artifact:6aec2c5c-ecd5-48ea-af2c-1ff6b81e718d:0..2`). Claude took #2 for the
   model (its necks most spread, legs apart, heads clearest); SHANNON may pick another.
 - 2026-12-02: 3D model of #2, ForgeGUI job 590d734c (standard quality).
+- 2026-12-02, step 5 built (decision 0148, waiting on the model's upload and a Studio check): `BreachRules` (when, health,
+  the fight, damage shares, prizes; Lune spec), `Breach.luau` (the clock, who joins, the fight live on the server, the
+  show), `HudBreach` (countdown, arrival, health bar and STRIKE, result card with the top three), admin "Bring the
+  Breach now". The prizes and timings are drafts in decision 0148's table, for SHANNON.
 
 ## The Breach (draft, needs a decision record: it pays out)
 
@@ -36,5 +40,6 @@ The giant portal is STATION-223 (#109). Task: STATION-225.
 
 ## Not decided
 
-- The prizes' sizes (a draft in the decision record, SHANNON approves).
-- What happens if nobody is in the hub on the hour (recommended: it does not come).
+- The prizes' sizes and the fight's timings (drafts in decision 0148, SHANNON approves).
+- What happens if nobody is in the hub on the hour: built as recommended (it does not come); SHANNON confirms.
+- Whether a lobby that never taps should lose (built so: it needs about 160 s and leaves at 150 s).

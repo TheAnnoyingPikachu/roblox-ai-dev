@@ -23,6 +23,9 @@ local SPECS = {
 	["StationIntro.spec.luau"] = function()
 		require("./StationIntro.spec")
 	end,
+	["BreachRules.spec.luau"] = function()
+		require("./BreachRules.spec")
+	end,
 	["StationRewards.spec.luau"] = function()
 		require("./StationRewards.spec")
 	end,

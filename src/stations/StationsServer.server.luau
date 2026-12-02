@@ -210,6 +210,7 @@ local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
+local BreachRules = require(Shared:WaitForChild("BreachRules"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -409,6 +410,7 @@ end
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local WaveShow = require(script.Parent:WaitForChild("WaveShow"))
 local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
+local Breach = require(script.Parent:WaitForChild("Breach"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
 local LOOKS: { Look } = {}
 -- the admin menu's choices (SHANNON, 2026-11-27): a coat for an added animal ("none" or a coat id), and the eggs
@@ -1588,6 +1590,18 @@ local router = Router.new({
 		},
 		-- raise the team's shield (decision 0097)
 		shield = { args = {}, handler = WaveShow.shield },
+		-- the Breach (decision 0148): a player's taps on the boss since their last batch, half a token like a wave's
+		breach_tap = { args = { Payload.int({ min = 1, max = 20 }) }, cost = 0.5, handler = Breach.tap },
+		-- admin: the Breach comes in ten seconds, to try it without waiting for the hour
+		breach_now = {
+			args = {},
+			handler = function(player)
+				if not isAdmin(player) then
+					return false, "admin"
+				end
+				return Breach.now()
+			end,
+		},
 		-- pick a boon after a won wave in a run; it starts the next wave (decision 0098)
 		boon = {
 			args = { Payload.enum(ids(WaveRuns.BOONS)) }, -- every boon (decision 0120)
@@ -1799,7 +1813,7 @@ local router = Router.new({
 })
 -- every request but clicks and presses names what changes the save next, and a refusal is counted (decision 0113)
 for name, action in router.options.actions do
-	if name == "strike" or name == "power" then
+	if name == "strike" or name == "power" or name == "breach_tap" then
 		continue
 	end
 	local handler = action.handler
@@ -2283,3 +2297,36 @@ for i, owner in owners do -- anyone whose profile loaded before this point
 		syncHerd(i, p.animals, p.upgrades.grounds or 0, denTitan(p), p.team)
 	end
 end
+
+-- The Breach's clock and show (decision 0148). A helper is paid like a boss chest: the rules say what
+-- (BreachRules.prize), the egg's roll and the animals inside are rolled here, then the save is changed with them.
+Breach.start({
+	titan = function(player: Player): StationRules.Owned?
+		local p = saves.get(player)
+		for _, a in if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {} do
+			if StationProgress.isTitan(a) then
+				return a :: any
+			end
+		end
+		return nil
+	end,
+	pay = function(player: Player, rank: number?, beaten: boolean): StationRewards.Items?
+		local p = saves.get(player)
+		if p == nil then
+			return nil
+		end
+		local roll
+		roll, rng = Rng.int(rng, 0, 999999)
+		local items =
+			StationRewards.resolve(StationProgress.sanitize(p, os.time()), BreachRules.prize(rank, beaten, roll))
+		local animals, now = rollEggs(items), os.time()
+		Analytics.because(player, "breach")
+		local ok = apply(player, function(q)
+			return StationRewards.grant(q, items, animals, nil, now)
+		end)
+		return if ok then items else nil
+	end,
+	fx = function(player: Player, kind: string, payload: any)
+		remotes.fx(player, kind, payload)
+	end,
+})
