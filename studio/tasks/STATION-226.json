@@ -1,0 +1,58 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-226",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The War Camp (decision 0145; SHANNON, 2026-12-02: 'love it all, go ahead and implement it all'): three ranch upgrades, the Armory, War Banners and War Drums, that raise the attack, health and power charge of the player's own animals in wave fights.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0145-animal-stations-war-camp.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/BattleRules.luau",
+    "src/shared/StationAssets.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations/Ranch.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WarCamp.spec.luau",
+    "tests/StationAssets.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/run.luau",
+    "assets/stations/home_armory*",
+    "assets/stations/home_banners*",
+    "assets/stations/home_drums*",
+    "tools/blender/stations/assets/homestead.py",
+    "tools/blender/stations/scenes/ranch_tiers.py",
+    "tools/blender/stations/scenes/war_camp.py",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/manifest.json",
+    "docs/assets/register.md",
+    "docs/decisions/0145-animal-stations-war-camp.md",
+    "studio/tasks/STATION-226.json"
+  ],
+  "tests": [
+    "WarCamp.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "BattleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Armory, War Banners and War Drums are ranch upgrades with levels 1 to 5 giving 105/110/116/123/130 %, 105/110/116/123/130 % and 110/120/130/140/150 %, at the Brooder's coins and samples",
+    "In a wave fight the Armory multiplies the damage, the War Banners the max HP and the War Drums the power meter's gain of the buyer's own animals, the Titan too; nothing comes from the client",
+    "In a shared fight each member's War Camp reaches only their own animals (WarCamp.spec.luau)",
+    "Level 0 changes nothing, and the save never stores the bonus",
+    "The Ranch menu shows a War Camp group of the three; a missing picture draws the card without one",
+    "The ranch stands no building for them and does not error",
+    "Existing saves load with the three at level 0, no migration"
+  ],
+  "verification": "Pending: models, upload and Studio. Studio (local build wc.rbxl, stamp dev, 2026-12-02): ranch 1 at War Camp level 5 shows home_armory_6, home_drums_6 and home_banners_6 textured on the lawn between the house, the den's path and the Lodge; at level 0 the three ruins (home_*_1). Lune 858/858, selene clean, scope 55 files.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "The eighteen War Camp models uploaded (upload-assets run 46972109330) and registered with their menu pictures. StationProgress.VERSION is 7 (SHANNON's go, 2026-12-02)."
+}

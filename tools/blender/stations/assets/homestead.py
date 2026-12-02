@@ -1,5 +1,5 @@
 """The homestead's eight buildings as game models (decision 0144): the makers of scenes/ranch_tiers.py, a look for every
-level of all eight (`home_<id>_<level + 1>`), from a ruin at level 0.
+level of all eight (`home_<id>_<level + 1>`), from a ruin at level 0, and of the War Camp's three (scenes/war_camp.py).
 
 A building is built round its own middle on the ground (z = 0), its front towards -Y, and exported uncentred, so the
 game stands it on its place round the meadow, front to the middle (src/stations/Ranch.luau, `LOOKS`). It is one
@@ -17,6 +17,10 @@ import stage as S
 _spec = importlib.util.spec_from_file_location("scene_ranch_tiers", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scenes", "ranch_tiers.py"))
 T = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(T)
+_spec = importlib.util.spec_from_file_location("scene_war_camp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scenes", "war_camp.py"))
+W = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(W)
+W.T = T  # the War Camp (decision 0145) is built with the homestead's own kit
 
 
 def glow_of(rgb):
@@ -42,4 +46,4 @@ def piece(name, maker):
     return asset
 
 
-ASSETS = [piece(f"home_{key}_{i + 1}", m) for key, makers in T.MAKERS.items() for i, m in enumerate(makers)]
+ASSETS = [piece(f"home_{key}_{i + 1}", m) for key, makers in (T.MAKERS | W.MAKERS).items() for i, m in enumerate(makers)]
