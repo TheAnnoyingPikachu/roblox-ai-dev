@@ -158,6 +158,13 @@ for _, tab in adminTabs do
 	end, "ghost", UDim2.fromOffset(86, 44)).LayoutOrder = #CLIPS
 		+ 1
 end
+-- the Breach (decision 0148): it comes in ten seconds, to try it without waiting for the hour
+Style.button(adminTabs.tests, "Bring the Breach now", function()
+	if send("breach_now") then
+		Style.toast(screen, "The Breach opens in ten seconds: stand in the hub", 3)
+	end
+end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =
+	-1
 do
 	-- the server lists them in this order too (LOOKS: a species, then its variants; the foes after them all)
 	local k = 0

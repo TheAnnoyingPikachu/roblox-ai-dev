@@ -134,6 +134,7 @@ local REFUSED: { [string]: string } = {
 	full = "Your barn is full: upgrade the Barn at your ranch",
 	samples = "Not enough samples",
 	admin = "Admins only",
+	breach_on = "The Breach is on already",
 	eggs_full = "Your egg storage is full: upgrade the Egg Storage",
 	nests_full = "Every nest is taken: upgrade the Hatchery",
 	no_mill = "Build the Windmill first",
@@ -929,6 +930,7 @@ for _, part in
 		"HudHatch",
 		"HudIntro",
 		"HudMoments",
+		"HudBreach",
 		"HudPrompts",
 	}
 do
