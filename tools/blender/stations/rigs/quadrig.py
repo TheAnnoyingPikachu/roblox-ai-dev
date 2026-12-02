@@ -113,6 +113,21 @@ def in_neck(p):
         t = max(0.0, min(1.0, (q - a).dot(b - a) / (b - a).length_squared))
         best = min(best, (q - (a + t * (b - a))).length)
     return best < NECK["r"]
+HEADS = S.get("heads", [])  # an animal with several heads (the Hydra): each is rigid on its own bone, by its own line
+def heads_of(p):
+    """{head bone: share} for a point: beyond the plane at the head bone's start (blended over `blend`), and within
+    `r` of the bone's line."""
+    out = {}
+    for h in HEADS:
+        b = B[h["bone"]]
+        a, d = b[0], b[1] - b[0]
+        t = (p - a).dot(d) / d.length_squared
+        near = (a + d * max(0.0, min(1.0, t)) - p).length
+        if near < h["r"]:
+            share = ramp(-h.get("blend", 0.03), 0.0, t * d.length)
+            if share > 0:
+                out[h["bone"]] = share
+    return out
 groups = {g.name: g for g in body.vertex_groups}
 legs = [g for g in groups if g.startswith(("upper_", "lower_", "foot_"))]
 if S.get("upright"):  # an upright animal's front "legs" are its arms, high on its body: only its legs keep below the hips
@@ -125,7 +140,8 @@ for v in body.data.vertices:
     w = {body.vertex_groups[g.group].name: g.weight for g in v.groups}
     if not w:
         unweighted += 1
-    if sum(x for k, x in w.items() if k.startswith(EXTRA)) > 0.5:  # an ear or a banner keeps what bone heat gave it
+    hs = heads_of(p) if HEADS else {}
+    if sum(x for k, x in w.items() if k.startswith(EXTRA)) > 0.5 and not hs:  # an ear or a banner keeps what bone heat gave it
         continue
     if S.get("arms_fused"):  # arms made tucked against the body are one skin with it: they ride with the chest
         keep_arm = {f"upper_{side}": 0.05 * sum(x for g, x in w.items() if g.endswith("_" + side)) for side in ("fl", "fr")}  # (a trace stays on the upper arm: Roblox
@@ -159,6 +175,11 @@ for v in body.data.vertices:
         trunk = sum(w.get(k, 0) for k in trunks) if abs(p.x) < 0.07 else 0
         w = {k: x * (1 - head) for k, x in w.items() if not k.startswith("trunk")} | {k: w[k] for k in trunks if k in w and trunk}
         w["head"] = w.get("head", 0) + head * (1 - trunk)
+    if hs:  # (several heads: each is one rigid block on its own bone, whatever the rules above gave it)
+        own, share = max(hs.items(), key=lambda kv: kv[1])
+        total = sum(w.values()) or 1.0
+        w = {k: x / total * (1 - share) for k, x in w.items()}
+        w[own] = w.get(own, 0) + share
     total = sum(w.values())
     if total < 1e-6:
         w, total = {"spine": 1.0}, 1.0
