@@ -1493,5 +1493,10 @@
     "model": 78338256993961,
     "decal": 123307548587596,
     "texture": null
+  },
+  "boss_hydra_forge": {
+    "model": 137946916032382,
+    "decal": 72603108177215,
+    "texture": null
   }
 }
