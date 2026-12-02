@@ -23,6 +23,7 @@ local MATERIAL: { [string]: Enum.Material } = {
 	sand = M.Sand,
 	rock = M.Rock,
 	snow = M.Snow,
+	dry = M.Mud, -- the golden savanna (decision 0142): no other station terrain uses Mud
 	-- the floor of each training ground
 	track = M.LeafyGrass, -- no grass blades up through its lanes and pond (decision 0086)
 	gym = M.Sandstone,
@@ -47,6 +48,7 @@ function Valley.colours(terrain: Terrain)
 	terrain:SetMaterialColor(M.Slate, Color3.fromRGB(118, 120, 112))
 	terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(104, 164, 70)) -- close to Grass: it lies under floors and ponds
 	terrain:SetMaterialColor(M.Snow, Color3.fromRGB(246, 248, 252))
+	terrain:SetMaterialColor(M.Mud, Color3.fromRGB(206, 156, 74)) -- dry savanna grass (decision 0142)
 	terrain.WaterColor = Color3.fromRGB(48, 150, 196)
 	terrain.WaterTransparency, terrain.WaterReflectance = 0.35, 0.45
 	terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.1, 6
@@ -161,6 +163,7 @@ function Valley.den(terrain: Terrain, frame: CFrame)
 end
 
 export type Kit = {
+	acacia: (Instance, Vector3, number, Random) -> (),
 	tree: (Instance, Vector3, Random, number) -> (),
 	pine: (Instance, Vector3, number, Random) -> (),
 	rock: (Instance, Vector3, number, Random) -> (),
@@ -174,6 +177,9 @@ local function wild(x: number, z: number, h: number): boolean
 		return false -- a neighbour's third of the valley
 	end
 	if x * x + z * z < (ValleyMap.HOME + 12) ^ 2 or ValleyMap.stream(x, z) < 12 or ValleyMap.water(x, z, h) then
+		return false
+	end
+	if ValleyMap.kopje(x, z) < 6 then
 		return false
 	end
 	for _, g in ValleyMap.GROUNDS do
@@ -229,6 +235,31 @@ function Valley.tops(terrain: Terrain, frame: CFrame)
 	end)
 end
 
+-- The kopjes of ranch `frame` (decision 0142): each a pile of granite boulders written into the terrain, a big dome
+-- with smaller boulders leaning on it and one balanced on top. Called after `Valley.tops` and before `Valley.den`, so
+-- the den's hall is cut through whatever lies on its hill. The same piles for every ranch (a fixed seed a kopje).
+function Valley.kopjes(terrain: Terrain, frame: CFrame)
+	local function ball(x: number, z: number, up: number, r: number)
+		local at = frame * Vector3.new(x, ValleyMap.height(x, z) + up - 2, z)
+		terrain:FillBall(at, r, M.Rock)
+	end
+	for i, k in ValleyMap.KOPJES do
+		local rng = Random.new(4200 + i)
+		local big = k.r * 0.55
+		ball(k.x, k.z, big * 0.15, big)
+		local a0 = rng:NextNumber(0, math.pi * 2)
+		local n = rng:NextInteger(3, 4)
+		for j = 1, n do -- round boulders leaning on it, spread evenly round it
+			local a = a0 + j / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+			local d = k.r * rng:NextNumber(0.55, 0.8)
+			local r = k.r * rng:NextNumber(0.3, 0.45)
+			ball(k.x + math.cos(a) * d, k.z + math.sin(a) * d, r * 0.2, r)
+		end
+		local a = rng:NextNumber(0, math.pi * 2) -- and one perched on top, off centre
+		ball(k.x + math.cos(a) * big * 0.3, k.z + math.sin(a) * big * 0.3, big * 1.05 + k.r * 0.22, k.r * 0.3)
+	end
+end
+
 -- Dresses the valley of `frame`: trees and rocks on its slopes, the waterfall behind the spring, a
 -- bridge where a path crosses the stream.
 function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
@@ -236,7 +267,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		return (frame * CFrame.new(x, ValleyMap.height(x, z) + (up or 0), z)).Position
 	end
 	local planted, tries = 0, 0
-	while planted < 40 and tries < 2500 do
+	while planted < 46 and tries < 3000 do
 		tries += 1
 		local x, z = rng:NextNumber(-540, 540), rng:NextNumber(-150, 680)
 		local h = ValleyMap.height(x, z)
@@ -244,9 +275,11 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		local clear = ValleyMap.inside(x, z)
 			and x * x + z * z > 128 * 128
 			and x * x + (z + ValleyMap.OUT) ^ 2 > (ValleyMap.GREEN + 14) ^ 2
+			and ValleyMap.kopje(x, z) > 8
 			and ValleyMap.stream(x, z) > 12
 			and not (z < -75 and math.abs(x) < 46)
-		if clear and steep < 0.3 and h > -6 and h < 100 and ValleyMap.kind(x, z, h, steep) == "grass" then
+		local kind = ValleyMap.kind(x, z, h, steep)
+		if clear and steep < 0.3 and h > -6 and h < 100 and (kind == "grass" or kind == "dry") then
 			for _, g in ValleyMap.GROUNDS do
 				clear = clear and (x - g.x) ^ 2 + (z - g.z) ^ 2 > (ValleyMap.PAD + 6) ^ 2
 			end
@@ -259,10 +292,14 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 				planted += 1
 				local at = on(x, z)
 				local roll = rng:NextNumber()
-				if roll < 0.45 then
-					kit.tree(parent, at, rng, rng:NextNumber(1.3, 2))
-				elseif roll < 0.8 then
-					kit.pine(parent, at, rng:NextNumber(1.4, 2.2), rng)
+				if roll < 0.7 then -- the savanna's flat-topped acacias, a tree now and then by the water
+					if kind == "grass" and roll < 0.2 then
+						kit.tree(parent, at, rng, rng:NextNumber(1.2, 1.7))
+					else
+						kit.acacia(parent, at, rng:NextNumber(1.0, 1.6), rng)
+					end
+				elseif roll < 0.85 then
+					kit.bush(parent, at, rng:NextNumber(1.1, 1.6), rng)
 				else
 					kit.rock(parent, at, rng:NextNumber(3, 6), rng)
 				end
@@ -274,8 +311,8 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	-- faces stone ledges with grass on them, set into the face so none stands out over a gap
 	rocky(function(x, z, s, gx, gz)
 		if s < TOP then
-			if rng:NextNumber() < 0.12 then
-				kit.pine(parent, on(x, z, -1), rng:NextNumber(1.3, 1.9), rng)
+			if rng:NextNumber() < 0.08 then
+				kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(0.9, 1.3), rng)
 			end
 		elseif s < 3.5 and rng:NextNumber() < 0.2 then -- about 220 a ranch, three parts each
 			local top = on(x, z)
@@ -322,10 +359,28 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 			local h = ValleyMap.height(x, z)
 			local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
 			if math.abs((a - home + 180) % 360 - 180) > 22 and steep < 1.2 and h < 100 and wild(x, z, h) then
-				if steep < 0.35 and rng:NextNumber() < 0.55 then
-					kit.tree(parent, on(x, z), rng, rng:NextNumber(1.1, 1.6))
+				if steep < 0.35 and rng:NextNumber() < 0.6 then
+					kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(1.0, 1.5), rng)
 				else
-					kit.pine(parent, on(x, z, -1), rng:NextNumber(1.3, 2.1), rng)
+					kit.bush(parent, on(x, z), rng:NextNumber(1.1, 1.6), rng)
+				end
+			end
+		end
+	end
+
+	-- at the foot of each kopje (decision 0142): an acacia and bushes, as kopjes are where the trees take hold
+	for i, k in ValleyMap.KOPJES do
+		local krng = Random.new(5200 + i)
+		for j = 1, 3 do
+			local a = krng:NextNumber(0, math.pi * 2)
+			local d = k.r + krng:NextNumber(3, 10)
+			local x, z = k.x + math.cos(a) * d, k.z + math.sin(a) * d
+			local kind = ValleyMap.kind(x, z, ValleyMap.height(x, z), 0)
+			if kind == "dry" or kind == "grass" then
+				if j == 1 and k.r > 20 then
+					kit.acacia(parent, on(x, z, -0.5), krng:NextNumber(1.2, 1.7), krng)
+				else
+					kit.bush(parent, on(x, z), krng:NextNumber(1.2, 1.8), krng)
 				end
 			end
 		end

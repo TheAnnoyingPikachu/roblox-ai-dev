@@ -305,6 +305,32 @@ local function bush(parent: Instance, at: Vector3, s: number, rng: Random)
 	end)
 end
 
+-- An acacia (decision 0142): a leaning trunk that forks into two boughs under a wide, flat canopy, about `s` times
+-- 12 studs tall; five parts.
+local function acacia(parent: Instance, base: Vector3, s: number, rng: Random)
+	local h = rng:NextNumber(8, 11) * s
+	local lean = Vector3.new(rng:NextNumber(-1.6, 1.6), 0, rng:NextNumber(-1.6, 1.6)) * s
+	local fork = base + Vector3.new(0, h * 0.62, 0) + lean * 0.6
+	bar(parent, base, fork, 0.75 * s, BARK, M.Wood)
+	local a = rng:NextNumber(0, math.pi * 2)
+	local top = base + Vector3.new(0, h, 0) + lean
+	for _, k in { -1, 1 } do
+		local out = Vector3.new(math.cos(a), 0, math.sin(a)) * k * 3.4 * s
+		bar(parent, fork, top + out - Vector3.new(0, 0.6 * s, 0), 0.45 * s, BARK, M.Wood)
+	end
+	local leaf = LEAVES[rng:NextInteger(1, #LEAVES)]:Lerp(Color3.fromRGB(150, 150, 60), 0.25)
+	disc(parent, top + Vector3.new(0, 1.1 * s, 0), rng:NextNumber(17, 21) * s, 1.8 * s, leaf, M.SmoothPlastic)
+	local off = Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5)) * s
+	disc(
+		parent,
+		top + off + Vector3.new(0, 2.3 * s, 0),
+		rng:NextNumber(10, 13) * s,
+		1.4 * s,
+		leaf:Lerp(WHITE, 0.07),
+		M.SmoothPlastic
+	)
+end
+
 -- A boulder: a cluster of tilted blocks, about `s` studs across (decision 0085: three, and a pebble).
 local function rock(parent: Instance, at: Vector3, s: number, rng: Random)
 	for k = 1, 3 do
@@ -391,8 +417,9 @@ local function terrain()
 		Valley.write(t, middle, frames)
 		calm(t, middle, ValleyMap.GREEN) -- the green round the teleporter
 		for _, frame in frames do
-			Valley.den(t, frame)
 			Valley.tops(t, frame)
+			Valley.kopjes(t, frame) -- (before the den: its hall is cut through the lookout rock)
+			Valley.den(t, frame)
 			calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
 		end
 	end
@@ -1358,7 +1385,7 @@ local function ranch(root: Instance, i: number, rng: Random)
 	part(f, Vector3.new(1.4, 1.3, 2.2), box * CFrame.new(0, 4, 0), RED, M.SmoothPlastic)
 	part(f, Vector3.new(0.15, 1, 0.5), box * CFrame.new(0.8, 4.5, 0.6), Color3.fromRGB(255, 220, 80), M.SmoothPlastic)
 	-- the valley round it: its trees, waterfall and bridges, and what closes it
-	Valley.dress(f, cf, rng, { tree = tree, pine = pine, rock = rock, bush = bush })
+	Valley.dress(f, cf, rng, { acacia = acacia, tree = tree, pine = pine, rock = rock, bush = bush })
 end
 
 local function ranches(root: Instance, rng: Random)
@@ -1508,6 +1535,7 @@ World.kit = {
 	fence = fence,
 	barn = barn,
 	silo = silo,
+	acacia = acacia,
 	pine = pine,
 	bush = bush,
 	rock = rock,

@@ -13,14 +13,15 @@
   "STATION-218"
  ],
  "files": [
+  "docs/decisions/0140-animal-stations-ranch-group-valley.md",
+  "docs/decisions/0142-animal-stations-kopje-ranch.md",
   "src/shared/ValleyMap.luau",
-  "tests/ValleyMap.spec.luau",
+  "src/stations/CLAUDE.md",
+  "src/stations/Ranch.luau",
   "src/stations/Valley.luau",
   "src/stations/World.luau",
-  "src/stations/Ranch.luau",
-  "src/stations/CLAUDE.md",
-  "docs/decisions/0140-animal-stations-ranch-group-valley.md",
-  "studio/tasks/STATION-219.json"
+  "studio/tasks/STATION-219.json",
+  "tests/ValleyMap.spec.luau"
  ],
  "tests": [
   "ValleyMap.spec.luau"
@@ -36,5 +37,6 @@
  "squashed": "Second commit, the same day, at SHANNON's word ('can you show me a squashed version?'): the plan packed tighter (decision 0140, Squashed). Lune 853/853, selene clean. Studio, build/stations_squash.rbxl, Play, one player: built with no error of its own; seen from above ranch 1: the three homesteads round the teleporter, and behind ranch 1 the track and pool, the library and spring beyond them, the gym and guard yard on the flanks, the rim close behind. The rim reads as a flat-topped wall: not yet shaped. Not checked: as before.",
  "risk_level": "high",
  "status": "in_review",
- "notes": "All four groups use the plan. The homestead's buildings keep their places; four of its six old ways out are gone. Scenery counts per ranch are drafts. The world holds about 106,000 instances; the server still builds every ranch at start."
+ "notes": "All four groups use the plan. The homestead's buildings keep their places; four of its six old ways out are gone. Scenery counts per ranch are drafts. The world holds about 106,000 instances; the server still builds every ranch at start.",
+ "kopje": "Third commit, 2026-12-02, at SHANNON's word ('fit the ranch into a kopje ranch and make it into those groups of three in game'): decision 0142. Lune 854/854 (ValleyMap 9 of 9: a new spec keeps every kopje clear of the homestead, the grounds and the paths), selene clean. Studio, build/stations_kopje2.rbxl, Play, one player: built with no error of its own; seen from the teleporter (golden savanna, green homestead, the lookout rock with the den's cave mouth under it, kopjes and acacias), from above ranch 1 and by the pool (rounded granite domes, the waterfall). Not checked: walking it, a phone, the frame rate with twelve ranches, the far rim up close (from high above it still reads as a flat band)."
 }

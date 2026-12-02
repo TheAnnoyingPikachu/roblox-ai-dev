@@ -1,5 +1,5 @@
 --!strict
--- The shape of a ranch's land (decisions 0070 and 0140). Three ranches share one valley: their homesteads stand
+-- The shape of a ranch's land (decisions 0070, 0140 and 0142). Three ranches share one valley: their homesteads stand
 -- close round the group's middle, where the teleporter is, and each ranch's six training grounds fan out into
 -- the peaks behind it. Two grounds are reached from the homestead; the others from a ground before them, so a
 -- path never has to cross one. Pure: no Roblox API (its noise is Luau's own), so the layout is tested by Lune.
@@ -9,6 +9,10 @@
 -- (0, -OUT)), in studs from the homestead's middle; heights are above the homestead's ground, which is also the
 -- middle's. A ranch's plan holds for its third of the valley (`inside`): the land is the same either side of the
 -- line between two ranches, so the three thirds meet with no step.
+--
+-- The look is the Kopje Ranch (decision 0142): a golden savanna ("dry") with green only round the homestead and the
+-- water, granite kopjes (piles of boulders, `KOPJES`) standing between the grounds, and a rim of rounded granite
+-- domes in place of snowy peaks.
 
 local ValleyMap = {}
 
@@ -45,16 +49,30 @@ export type Ground = {
 -- middle line, at one height: what a neighbour has across the line between two ranches is then the same.
 ValleyMap.GROUNDS = {
 	{ id = "track", x = 112, z = 210, h = 0, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, right of the middle line
-	{ id = "gym", x = -314, z = 189, h = 8, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the left flank
-	{ id = "pool", x = -81, z = 224, h = -8, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, left: the beach, the lake beyond it
-	{ id = "library", x = 97, z = 440, h = 20, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- on a ledge under the peaks
-	{ id = "spring", x = -97, z = 440, h = 8, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- under the waterfall
-	{ id = "guard", x = 314, z = 189, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the right flank
+	{ id = "gym", x = -314, z = 189, h = 4, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the left flank
+	{ id = "pool", x = -81, z = 224, h = -8, sx = 0, sz = 0, fx = 0, fz = 0 }, -- near, left: the beach on the watering hole
+	{ id = "library", x = 97, z = 440, h = 8, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the heart kopje
+	{ id = "spring", x = -97, z = 440, h = 4, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- under the waterfall
+	{ id = "guard", x = 314, z = 189, h = 4, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- out on the right flank
 } :: { Ground }
 -- The ways out of the homestead (degrees: 0 is to its right, 90 away from the group's middle).
 ValleyMap.EXITS = {} :: { number }
 -- The waterfall comes down behind the spring from this way (a unit vector).
-ValleyMap.FALL = { x = -0.16, z = 0.987 } -- (straight out from the group's middle: down the face of the peaks)
+ValleyMap.FALL = { x = -0.16, z = 0.987 } -- (straight out from the group's middle: down the face of a granite dome)
+-- The kopjes: piles of granite boulders { x, z, r } (r: how far the pile reaches from its middle), standing in the
+-- gaps between the grounds, clear of every ground, path and the homestead (a spec checks). The first stands on the
+-- Titan's Den's hill, as the lookout rock the den is dug under.
+ValleyMap.KOPJES = {
+	{ x = -128, z = 74, r = 30 }, -- the lookout rock, over the den
+	{ x = 8, z = 330, r = 32 }, -- the heart kopje, between the four inner grounds
+	{ x = -236, z = 34, r = 32 }, -- the left flank, by the line to the next ranch
+	{ x = 236, z = 34, r = 32 }, -- the right flank
+	{ x = -300, z = 400, r = 38 }, -- back left, beyond the watering hole
+	{ x = 300, z = 400, r = 38 }, -- back right
+	{ x = 0, z = 560, r = 40 }, -- at the foot of the domes
+	{ x = 180, z = 80, r = 14 }, -- small ones
+	{ x = 210, z = 300, r = 18 },
+}
 
 local function ground(id: string): Ground
 	for _, g in ValleyMap.GROUNDS do
@@ -111,8 +129,6 @@ ValleyMap.WAYS = ways
 -- The river: down the waterfall into the spring's basin, out of it over cascades, into the lake by the beach.
 ValleyMap.STREAM = { { -127, 628 }, { -119, 576 }, { -111, 527 }, { -185, 415 }, { -207, 368 } }
 local CASCADE = 0.75 -- how far along the river it leaves the spring's basin
--- Crags: lone spires of rock between the grounds { x, z, radius, height }, well away from the lines between ranches.
-local CRAGS = { { 215, 318, 36, 52 }, { -330, 332, 32, 42 }, { 0, 590, 30, 46 } }
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
 local SIN60, COS60 = math.sin(math.rad(60)), math.cos(math.rad(60))
@@ -153,6 +169,15 @@ local function third(x: number, z: number): (number, number)
 	return math.sqrt(x * x + gz * gz), gz * SIN60 - math.abs(x) * COS60
 end
 
+-- How far (x, z) is outside the nearest kopje's reach (below zero: under its boulders).
+function ValleyMap.kopje(x: number, z: number): number
+	local best = math.huge
+	for _, k in ValleyMap.KOPJES do
+		best = math.min(best, math.sqrt((x - k.x) ^ 2 + (z - k.z) ^ 2) - k.r)
+	end
+	return best
+end
+
 -- Whether (x, z) is in this ranch's third of the valley, where its plan holds.
 function ValleyMap.inside(x: number, z: number): boolean
 	local r, edge = third(x, z)
@@ -163,27 +188,19 @@ end
 function ValleyMap.height(x: number, z: number): number
 	local r, edge = third(x, z)
 	edge = math.max(0, edge)
-	-- a bowl that rises to the peaks, a ridge down each line between two ranches (low near the middle, so the
-	-- neighbours are in sight), and knolls that fade out at those lines and at the middle
-	local h = 62 * smooth(240, 720, r) ^ 1.4
-	h += 58 * smooth(190, 420, r) * math.exp(-(edge / 70) ^ 2)
+	-- a savanna that rises gently to the rim, a low ridge down each line between two ranches (low enough that the
+	-- neighbours are in sight), and swells that fade out at those lines and at the middle
+	local h = 26 * smooth(260, 720, r) ^ 1.5
+	h += 20 * smooth(190, 420, r) * math.exp(-(edge / 80) ^ 2)
 	local n = 0.6 * ridge(x, z, 0.0036) + 0.4 * ridge(x + 900, z, 0.0085)
-	-- rolling hills between the grounds: broad ones, and smaller ones on top of them
 	local roll = math.noise(x * 0.011, z * 0.011, 9.1) + 0.5 * math.noise(x * 0.027, z * 0.027, 2.3)
-	h += (44 * (n - 0.42) + 20 * roll) * smooth(0, 110, edge) * smooth(130, 250, r) * (0.45 + 0.55 * smooth(240, 640, r))
-	-- the valley is closed all round: peaks at its rim, then down to the level of the land outside
-	-- (a range of snowy peaks, not a wall: a long slope up from the wall, jagged tops, a long slope down outside)
-	local crag = ridge(x, z, 0.0062) * (0.7 + 0.3 * ridge(x - 400, z + 250, 0.017))
-	h += (165 + 125 * crag * smooth(0, 110, edge) - h) * smooth(ValleyMap.WALL - 10, ValleyMap.WALL + 95, r)
-	h += (-22 - h) * smooth(ValleyMap.HALF - 105, ValleyMap.HALF - 6, r)
+	h += (16 * (n - 0.42) + 9 * roll) * smooth(0, 110, edge) * smooth(130, 250, r) * (0.45 + 0.55 * smooth(240, 640, r))
+	-- the valley is closed all round by rounded granite domes, then down to the level of the land outside
+	local dome = math.clamp(0.5 + 0.6 * math.noise(x * 0.0065, z * 0.0065, 5.5), 0, 1) ^ 1.3
+	h += (104 + 76 * dome * smooth(0, 110, edge) - h) * smooth(ValleyMap.WALL - 60, ValleyMap.WALL + 90, r)
+	h += (-22 - h) * smooth(ValleyMap.HALF - 100, ValleyMap.HALF - 6, r)
 	-- the green at the group's middle
 	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 50, r)
-	for _, c in CRAGS do
-		local cd = math.sqrt((x - c[1]) ^ 2 + (z - c[2]) ^ 2)
-		if cd < c[3] then
-			h += c[4] * smooth(c[3], c[3] * 0.12, cd)
-		end
-	end
 	-- the lake's hollow
 	local lake = math.sqrt((x - TARN.x) ^ 2 + (z - TARN.z) ^ 2)
 	h += (ValleyMap.LAKE - 6 - h) * smooth(TARN.r + 34, TARN.r - 6, lake)
@@ -261,7 +278,8 @@ function ValleyMap.water(x: number, z: number, h: number): number?
 end
 
 -- What the land is at (x, z), given its height and how steep it is there (0 level to 1 sheer): the id
--- of a training ground (its floor), or "path", "sand", "rock", "snow" or "grass".
+-- of a training ground (its floor), or "path", "sand", "rock", "grass" (green: the homestead and by the water) or
+-- "dry" (the golden savanna: everywhere else).
 function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	for _, g in ValleyMap.GROUNDS do
 		local d = math.sqrt((x - g.x) ^ 2 + (z - g.z) ^ 2)
@@ -281,14 +299,15 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	end
 	if h < ValleyMap.LAKE + 5 and (x - TARN.x) ^ 2 + (z - TARN.z) ^ 2 < (TARN.r + 52) ^ 2 and steep < 0.5 then
 		return "sand"
-	elseif h > 132 and steep < 1.2 then
-		return "snow" -- the peaks' tops, all but their sheer faces
 	elseif steep > 0.34 then
 		return "rock"
-	elseif h > 100 then
-		return "snow"
 	end
-	return "grass"
+	local home = math.sqrt(x * x + z * z) - (ValleyMap.HOME + 16 + 8 * math.noise(x * 0.04, z * 0.04, 6.2))
+	local lake = math.sqrt((x - TARN.x) ^ 2 + (z - TARN.z) ^ 2) - (TARN.r + 46)
+	if home < 0 or lake < 0 or ValleyMap.stream(x, z) < 30 then
+		return "grass"
+	end
+	return "dry"
 end
 
 return ValleyMap

@@ -120,6 +120,26 @@ describe("ValleyMap", function()
 		end
 	end)
 
+	it("stands every kopje clear of the homestead, every ground and every path, in the ranch's own third", function()
+		for _, k in ValleyMap.KOPJES do
+			if k ~= ValleyMap.KOPJES[1] then -- (the first stands on the den's hill, by the homestead on purpose)
+				expect(math.sqrt(k.x ^ 2 + k.z ^ 2) - k.r > ValleyMap.HOME + 20).toBeTruthy()
+			end
+			for _, g in ValleyMap.GROUNDS do
+				expect(math.sqrt((k.x - g.x) ^ 2 + (k.z - g.z) ^ 2) - k.r > ValleyMap.PAD + 6).toBeTruthy()
+			end
+			for _, w in ValleyMap.WAYS do
+				local dx, dz = w.bx - w.sx, w.bz - w.sz
+				local t = math.clamp(((k.x - w.sx) * dx + (k.z - w.sz) * dz) / (dx * dx + dz * dz), 0, 1)
+				expect(math.sqrt((k.x - w.sx - dx * t) ^ 2 + (k.z - w.sz - dz * t) ^ 2) - k.r > 12).toBeTruthy()
+			end
+			expect(ValleyMap.inside(k.x, k.z)).toBeTruthy()
+			expect(ValleyMap.kopje(k.x, k.z) < 0).toBeTruthy()
+		end
+		expect(ValleyMap.kind(400, 300, 0, 0)).toBe("dry") -- the savanna is golden
+		expect(ValleyMap.kind(-70, -30, 0, 0)).toBe("grass") -- but green round the homestead
+	end)
+
 	it("has a tarn by the pool, and water in the brook above the spring", function()
 		local lake = 0
 		for x = -400, 0, 8 do
