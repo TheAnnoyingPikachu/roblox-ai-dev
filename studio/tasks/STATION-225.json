@@ -18,7 +18,12 @@
     "tools/blender/stations/rigs/rigpose.py",
     "tools/blender/stations/rigs/README.md",
     "tools/blender/stations/rigs/clipsets/hydra.py",
-    "tools/blender/stations/rigs/species/hydra.json"
+    "tools/blender/stations/rigs/species/hydra.json",
+    "assets/stations/boss_hydra_forge.fbx",
+    "assets/stations/boss_hydra_forge.png",
+    "src/stations-client/Clips/boss_hydra_forge.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json"
   ],
   "tests": [],
   "acceptance_criteria": [
