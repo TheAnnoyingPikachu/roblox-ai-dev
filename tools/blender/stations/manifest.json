@@ -2926,1429 +2926,6 @@
     },
     "joints": {}
   },
-  "area_track_0_0": {
-    "fbx": "build/blender/stations/area_track_0_0.fbx",
-    "png": "build/blender/stations/area_track_0_0.png",
-    "preview": "build/blender/stations/previews/area_track_0_0.png",
-    "size_studs": [
-      138.0,
-      1.73,
-      90.88
-    ],
-    "tris": 552,
-    "parts": {
-      "area_track_0_0_body": 552
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_track_0_0_body": [
-        0.0,
-        0.866,
-        5.44
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "area_track_1_5": {
-    "fbx": "build/blender/stations/area_track_1_5.fbx",
-    "png": "build/blender/stations/area_track_1_5.png",
-    "preview": "build/blender/stations/previews/area_track_1_5.png",
-    "size_studs": [
-      162.45,
-      17.48,
-      97.47
-    ],
-    "tris": 1724,
-    "parts": {
-      "area_track_1_5_body": 1724
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_track_1_5_body": [
-        -0.077,
-        8.739,
-        -12.234
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_track_2_5": {
-    "fbx": "build/blender/stations/area_track_2_5.fbx",
-    "png": "build/blender/stations/area_track_2_5.png",
-    "preview": "build/blender/stations/previews/area_track_2_5.png",
-    "size_studs": [
-      146.25,
-      28.62,
-      103.08
-    ],
-    "tris": 1624,
-    "parts": {
-      "area_track_2_5_body": 1584,
-      "area_track_2_5_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_track_2_5_body_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_track_2_5_body": [
-        0.0,
-        14.312,
-        11.459
-      ],
-      "area_track_2_5_body_glow": [
-        -0.0,
-        11.625,
-        61.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_track_3_5": {
-    "fbx": "build/blender/stations/area_track_3_5.fbx",
-    "png": "build/blender/stations/area_track_3_5.png",
-    "preview": "build/blender/stations/previews/area_track_3_5.png",
-    "size_studs": [
-      109.42,
-      6.49,
-      60.51
-    ],
-    "tris": 1384,
-    "parts": {
-      "area_track_3_5_body": 1384
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_track_3_5_body": [
-        -15.039,
-        3.245,
-        -20.382
-      ]
-    },
-    "joints": {},
-    "lift": 0.434
-  },
-  "area_track_4_5": {
-    "fbx": "build/blender/stations/area_track_4_5.fbx",
-    "png": "build/blender/stations/area_track_4_5.png",
-    "preview": "build/blender/stations/previews/area_track_4_5.png",
-    "size_studs": [
-      55.0,
-      25.58,
-      23.74
-    ],
-    "tris": 196,
-    "parts": {
-      "area_track_4_5_body": 196
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_track_4_5_body": [
-        -10.0,
-        12.79,
-        -51.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_track_5_5": {
-    "fbx": "build/blender/stations/area_track_5_5.fbx",
-    "png": "build/blender/stations/area_track_5_5.png",
-    "preview": "build/blender/stations/previews/area_track_5_5.png",
-    "size_studs": [
-      150.07,
-      38.38,
-      114.12
-    ],
-    "tris": 1318,
-    "parts": {
-      "area_track_5_5_body": 1198,
-      "area_track_5_5_body_glow": 120
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The track's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {
-      "area_track_5_5_body_glow": [
-        60,
-        150,
-        255
-      ]
-    },
-    "centres": {
-      "area_track_5_5_body": [
-        0.0,
-        19.188,
-        2.063
-      ],
-      "area_track_5_5_body_glow": [
-        0.0,
-        0.587,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_gym_0_0": {
-    "fbx": "build/blender/stations/area_gym_0_0.fbx",
-    "png": "build/blender/stations/area_gym_0_0.png",
-    "preview": "build/blender/stations/previews/area_gym_0_0.png",
-    "size_studs": [
-      114.26,
-      0.62,
-      90.88
-    ],
-    "tris": 120,
-    "parts": {
-      "area_gym_0_0_body": 120
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_gym_0_0_body": [
-        -2.487,
-        0.312,
-        5.44
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "area_gym_0_5": {
-    "fbx": "build/blender/stations/area_gym_0_5.fbx",
-    "png": "build/blender/stations/area_gym_0_5.png",
-    "preview": "build/blender/stations/previews/area_gym_0_5.png",
-    "size_studs": [
-      13.85,
-      11.78,
-      12.21
-    ],
-    "tris": 20,
-    "parts": {
-      "area_gym_0_5_body": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 0 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_gym_0_5_body": [
-        -20.62,
-        5.89,
-        33.16
-      ]
-    },
-    "joints": {},
-    "lift": 0.941
-  },
-  "area_gym_1_5": {
-    "fbx": "build/blender/stations/area_gym_1_5.fbx",
-    "png": "build/blender/stations/area_gym_1_5.png",
-    "preview": "build/blender/stations/previews/area_gym_1_5.png",
-    "size_studs": [
-      100.0,
-      10.6,
-      37.12
-    ],
-    "tris": 568,
-    "parts": {
-      "area_gym_1_5_body": 568
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_gym_1_5_body": [
-        -17.5,
-        5.3,
-        20.562
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_gym_2_5": {
-    "fbx": "build/blender/stations/area_gym_2_5.fbx",
-    "png": "build/blender/stations/area_gym_2_5.png",
-    "preview": "build/blender/stations/previews/area_gym_2_5.png",
-    "size_studs": [
-      134.9,
-      28.83,
-      109.25
-    ],
-    "tris": 912,
-    "parts": {
-      "area_gym_2_5_body": 872,
-      "area_gym_2_5_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_gym_2_5_body_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_gym_2_5_body": [
-        -2.55,
-        14.416,
-        8.375
-      ],
-      "area_gym_2_5_body_glow": [
-        -0.0,
-        11.833,
-        61.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.417
-  },
-  "area_gym_3_5": {
-    "fbx": "build/blender/stations/area_gym_3_5.fbx",
-    "png": "build/blender/stations/area_gym_3_5.png",
-    "preview": "build/blender/stations/previews/area_gym_3_5.png",
-    "size_studs": [
-      132.68,
-      15.0,
-      82.65
-    ],
-    "tris": 1124,
-    "parts": {
-      "area_gym_3_5_body": 1104,
-      "area_gym_3_5_body_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {
-      "area_gym_3_5_body_glow": [
-        255,
-        210,
-        60
-      ]
-    },
-    "centres": {
-      "area_gym_3_5_body": [
-        -2.839,
-        7.5,
-        -1.824
-      ],
-      "area_gym_3_5_body_glow": [
-        32.5,
-        12.625,
-        32.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_gym_4_5": {
-    "fbx": "build/blender/stations/area_gym_4_5.fbx",
-    "png": "build/blender/stations/area_gym_4_5.png",
-    "preview": "build/blender/stations/previews/area_gym_4_5.png",
-    "size_studs": [
-      143.5,
-      29.25,
-      60.07
-    ],
-    "tris": 650,
-    "parts": {
-      "area_gym_4_5_body": 650
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_gym_4_5_body": [
-        0.5,
-        14.625,
-        -24.785
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_gym_5_5": {
-    "fbx": "build/blender/stations/area_gym_5_5.fbx",
-    "png": "build/blender/stations/area_gym_5_5.png",
-    "preview": "build/blender/stations/previews/area_gym_5_5.png",
-    "size_studs": [
-      154.66,
-      35.0,
-      113.0
-    ],
-    "tris": 1968,
-    "parts": {
-      "area_gym_5_5_body": 1804,
-      "area_gym_5_5_body_glow": 144,
-      "area_gym_5_5_body2_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {
-      "area_gym_5_5_body_glow": [
-        255,
-        150,
-        50
-      ],
-      "area_gym_5_5_body2_glow": [
-        255,
-        210,
-        60
-      ]
-    },
-    "centres": {
-      "area_gym_5_5_body": [
-        0.203,
-        16.562,
-        -0.625
-      ],
-      "area_gym_5_5_body_glow": [
-        0.037,
-        8.875,
-        -0.686
-      ],
-      "area_gym_5_5_body2_glow": [
-        54.0,
-        33.625,
-        -43.75
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_pool_0_0": {
-    "fbx": "build/blender/stations/area_pool_0_0.fbx",
-    "png": "build/blender/stations/area_pool_0_0.png",
-    "preview": "build/blender/stations/previews/area_pool_0_0.png",
-    "size_studs": [
-      114.26,
-      3.19,
-      90.88
-    ],
-    "tris": 552,
-    "parts": {
-      "area_pool_0_0_body": 552
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_pool_0_0_body": [
-        -2.487,
-        1.593,
-        5.44
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "area_pool_1_5": {
-    "fbx": "build/blender/stations/area_pool_1_5.fbx",
-    "png": "build/blender/stations/area_pool_1_5.png",
-    "preview": "build/blender/stations/previews/area_pool_1_5.png",
-    "size_studs": [
-      148.25,
-      7.16,
-      86.88
-    ],
-    "tris": 2916,
-    "parts": {
-      "area_pool_1_5_body": 2916
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_pool_1_5_body": [
-        -2.75,
-        3.582,
-        5.062
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_pool_2_5": {
-    "fbx": "build/blender/stations/area_pool_2_5.fbx",
-    "png": "build/blender/stations/area_pool_2_5.png",
-    "preview": "build/blender/stations/previews/area_pool_2_5.png",
-    "size_studs": [
-      175.31,
-      28.66,
-      127.89
-    ],
-    "tris": 4404,
-    "parts": {
-      "area_pool_2_5_body": 4364,
-      "area_pool_2_5_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_pool_2_5_body_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_pool_2_5_body": [
-        -2.065,
-        14.329,
-        -0.727
-      ],
-      "area_pool_2_5_body_glow": [
-        -0.0,
-        11.659,
-        61.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.591
-  },
-  "area_pool_3_5": {
-    "fbx": "build/blender/stations/area_pool_3_5.fbx",
-    "png": "build/blender/stations/area_pool_3_5.png",
-    "preview": "build/blender/stations/previews/area_pool_3_5.png",
-    "size_studs": [
-      126.3,
-      25.88,
-      76.18
-    ],
-    "tris": 750,
-    "parts": {
-      "area_pool_3_5_body": 750
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_pool_3_5_body": [
-        -1.402,
-        12.938,
-        0.912
-      ]
-    },
-    "joints": {},
-    "lift": 3.5
-  },
-  "area_pool_4_5": {
-    "fbx": "build/blender/stations/area_pool_4_5.fbx",
-    "png": "build/blender/stations/area_pool_4_5.png",
-    "preview": "build/blender/stations/previews/area_pool_4_5.png",
-    "size_studs": [
-      149.88,
-      31.0,
-      86.75
-    ],
-    "tris": 908,
-    "parts": {
-      "area_pool_4_5_body": 908
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_pool_4_5_body": [
-        2.188,
-        15.5,
-        -3.125
-      ]
-    },
-    "joints": {},
-    "lift": 4.375
-  },
-  "area_pool_5_5": {
-    "fbx": "build/blender/stations/area_pool_5_5.fbx",
-    "png": "build/blender/stations/area_pool_5_5.png",
-    "preview": "build/blender/stations/previews/area_pool_5_5.png",
-    "size_studs": [
-      54.54,
-      37.5,
-      35.79
-    ],
-    "tris": 1170,
-    "parts": {
-      "area_pool_5_5_body": 1170
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The pool's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_pool_5_5_body": [
-        11.956,
-        18.75,
-        -32.857
-      ]
-    },
-    "joints": {},
-    "lift": 4.375
-  },
-  "area_library_0_0": {
-    "fbx": "build/blender/stations/area_library_0_0.fbx",
-    "png": "build/blender/stations/area_library_0_0.png",
-    "preview": "build/blender/stations/previews/area_library_0_0.png",
-    "size_studs": [
-      114.26,
-      13.38,
-      90.88
-    ],
-    "tris": 620,
-    "parts": {
-      "area_library_0_0_body": 600,
-      "area_library_0_0_body_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {
-      "area_library_0_0_body_glow": [
-        255,
-        200,
-        90
-      ]
-    },
-    "centres": {
-      "area_library_0_0_body": [
-        -2.487,
-        6.688,
-        5.44
-      ],
-      "area_library_0_0_body_glow": [
-        8.0,
-        3.625,
-        -2.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "area_library_1_5": {
-    "fbx": "build/blender/stations/area_library_1_5.fbx",
-    "png": "build/blender/stations/area_library_1_5.png",
-    "preview": "build/blender/stations/previews/area_library_1_5.png",
-    "size_studs": [
-      151.54,
-      24.06,
-      110.63
-    ],
-    "tris": 1916,
-    "parts": {
-      "area_library_1_5_body": 1876,
-      "area_library_1_5_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {
-      "area_library_1_5_body_glow": [
-        255,
-        200,
-        90
-      ]
-    },
-    "centres": {
-      "area_library_1_5_body": [
-        1.25,
-        12.028,
-        -4.386
-      ],
-      "area_library_1_5_body_glow": [
-        3.375,
-        8.682,
-        23.125
-      ]
-    },
-    "joints": {},
-    "lift": 0.568
-  },
-  "area_library_2_5": {
-    "fbx": "build/blender/stations/area_library_2_5.fbx",
-    "png": "build/blender/stations/area_library_2_5.png",
-    "preview": "build/blender/stations/previews/area_library_2_5.png",
-    "size_studs": [
-      152.25,
-      29.5,
-      123.15
-    ],
-    "tris": 8188,
-    "parts": {
-      "area_library_2_5_body": 8100,
-      "area_library_2_5_body_glow": 40,
-      "area_library_2_5_body2_glow": 48
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_library_2_5_body_glow": [
-        255,
-        214,
-        130
-      ],
-      "area_library_2_5_body2_glow": [
-        60,
-        215,
-        225
-      ]
-    },
-    "centres": {
-      "area_library_2_5_body": [
-        0.0,
-        14.75,
-        1.427
-      ],
-      "area_library_2_5_body_glow": [
-        -0.0,
-        11.625,
-        61.0
-      ],
-      "area_library_2_5_body2_glow": [
-        0.0,
-        12.625,
-        19.375
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_library_3_5": {
-    "fbx": "build/blender/stations/area_library_3_5.fbx",
-    "png": "build/blender/stations/area_library_3_5.png",
-    "preview": "build/blender/stations/previews/area_library_3_5.png",
-    "size_studs": [
-      106.43,
-      15.98,
-      73.38
-    ],
-    "tris": 1332,
-    "parts": {
-      "area_library_3_5_body": 1176,
-      "area_library_3_5_body_glow": 136,
-      "area_library_3_5_body2_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {
-      "area_library_3_5_body_glow": [
-        60,
-        215,
-        225
-      ],
-      "area_library_3_5_body2_glow": [
-        255,
-        200,
-        90
-      ]
-    },
-    "centres": {
-      "area_library_3_5_body": [
-        -10.712,
-        7.99,
-        6.691
-      ],
-      "area_library_3_5_body_glow": [
-        35.0,
-        10.425,
-        36.25
-      ],
-      "area_library_3_5_body2_glow": [
-        -52.5,
-        10.875,
-        25.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_library_4_5": {
-    "fbx": "build/blender/stations/area_library_4_5.fbx",
-    "png": "build/blender/stations/area_library_4_5.png",
-    "preview": "build/blender/stations/previews/area_library_4_5.png",
-    "size_studs": [
-      106.33,
-      38.0,
-      89.75
-    ],
-    "tris": 1732,
-    "parts": {
-      "area_library_4_5_body": 1212,
-      "area_library_4_5_body_glow": 24,
-      "area_library_4_5_body2_glow": 24,
-      "area_library_4_5_body3_glow": 376,
-      "area_library_4_5_body4_glow": 36,
-      "area_library_4_5_body5_glow": 24,
-      "area_library_4_5_body6_glow": 36
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {
-      "area_library_4_5_body_glow": [
-        255,
-        120,
-        170
-      ],
-      "area_library_4_5_body2_glow": [
-        120,
-        150,
-        255
-      ],
-      "area_library_4_5_body3_glow": [
-        60,
-        215,
-        225
-      ],
-      "area_library_4_5_body4_glow": [
-        190,
-        130,
-        255
-      ],
-      "area_library_4_5_body5_glow": [
-        255,
-        210,
-        110
-      ],
-      "area_library_4_5_body6_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_library_4_5_body": [
-        3.085,
-        18.625,
-        -13.625
-      ],
-      "area_library_4_5_body_glow": [
-        0.0,
-        17.0,
-        -57.0
-      ],
-      "area_library_4_5_body2_glow": [
-        -2.625,
-        11.375,
-        -57.0
-      ],
-      "area_library_4_5_body3_glow": [
-        0.0,
-        21.95,
-        -22.557
-      ],
-      "area_library_4_5_body4_glow": [
-        0.0,
-        19.812,
-        -57.0
-      ],
-      "area_library_4_5_body5_glow": [
-        2.625,
-        25.75,
-        -57.0
-      ],
-      "area_library_4_5_body6_glow": [
-        52.5,
-        2.625,
-        27.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_library_5_5": {
-    "fbx": "build/blender/stations/area_library_5_5.fbx",
-    "png": "build/blender/stations/area_library_5_5.png",
-    "preview": "build/blender/stations/previews/area_library_5_5.png",
-    "size_studs": [
-      94.95,
-      37.67,
-      68.0
-    ],
-    "tris": 1354,
-    "parts": {
-      "area_library_5_5_body": 158,
-      "area_library_5_5_body_glow": 48,
-      "area_library_5_5_body2_glow": 308,
-      "area_library_5_5_body3_glow": 840
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The library's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {
-      "area_library_5_5_body_glow": [
-        255,
-        214,
-        130
-      ],
-      "area_library_5_5_body2_glow": [
-        60,
-        215,
-        225
-      ],
-      "area_library_5_5_body3_glow": [
-        150,
-        120,
-        255
-      ]
-    },
-    "centres": {
-      "area_library_5_5_body": [
-        55.635,
-        18.729,
-        -33.653
-      ],
-      "area_library_5_5_body_glow": [
-        53.605,
-        12.875,
-        -28.874
-      ],
-      "area_library_5_5_body2_glow": [
-        8.97,
-        19.225,
-        -5.0
-      ],
-      "area_library_5_5_body3_glow": [
-        -0.001,
-        25.625,
-        -5.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_spring_0_0": {
-    "fbx": "build/blender/stations/area_spring_0_0.fbx",
-    "png": "build/blender/stations/area_spring_0_0.png",
-    "preview": "build/blender/stations/previews/area_spring_0_0.png",
-    "size_studs": [
-      114.26,
-      13.99,
-      90.88
-    ],
-    "tris": 1220,
-    "parts": {
-      "area_spring_0_0_body": 1220
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_spring_0_0_body": [
-        -2.487,
-        6.995,
-        5.44
-      ]
-    },
-    "joints": {},
-    "lift": -1.864
-  },
-  "area_spring_1_5": {
-    "fbx": "build/blender/stations/area_spring_1_5.fbx",
-    "png": "build/blender/stations/area_spring_1_5.png",
-    "preview": "build/blender/stations/previews/area_spring_1_5.png",
-    "size_studs": [
-      113.0,
-      13.91,
-      113.0
-    ],
-    "tris": 1160,
-    "parts": {
-      "area_spring_1_5_body": 1136,
-      "area_spring_1_5_body_glow": 24
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {
-      "area_spring_1_5_body_glow": [
-        150,
-        240,
-        226
-      ]
-    },
-    "centres": {
-      "area_spring_1_5_body": [
-        0.0,
-        6.954,
-        -2.5
-      ],
-      "area_spring_1_5_body_glow": [
-        0.0,
-        2.317,
-        13.197
-      ]
-    },
-    "joints": {},
-    "lift": -1.067
-  },
-  "area_spring_2_3": {
-    "fbx": "build/blender/stations/area_spring_2_3.fbx",
-    "png": "build/blender/stations/area_spring_2_3.png",
-    "preview": "build/blender/stations/previews/area_spring_2_3.png",
-    "size_studs": [
-      14.53,
-      22.24,
-      13.83
-    ],
-    "tris": 100,
-    "parts": {
-      "area_spring_2_3_body": 100
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at levels 2 to 3 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_spring_2_3_body": [
-        0.576,
-        11.119,
-        -2.259
-      ]
-    },
-    "joints": {},
-    "lift": 7.625
-  },
-  "area_spring_2_5": {
-    "fbx": "build/blender/stations/area_spring_2_5.fbx",
-    "png": "build/blender/stations/area_spring_2_5.png",
-    "preview": "build/blender/stations/previews/area_spring_2_5.png",
-    "size_studs": [
-      131.0,
-      28.62,
-      127.16
-    ],
-    "tris": 7288,
-    "parts": {
-      "area_spring_2_5_body": 7224,
-      "area_spring_2_5_body_glow": 24,
-      "area_spring_2_5_body2_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_spring_2_5_body_glow": [
-        150,
-        240,
-        226
-      ],
-      "area_spring_2_5_body2_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_spring_2_5_body": [
-        9.25,
-        14.312,
-        -0.581
-      ],
-      "area_spring_2_5_body_glow": [
-        0.0,
-        0.625,
-        -2.5
-      ],
-      "area_spring_2_5_body2_glow": [
-        -0.0,
-        11.625,
-        61.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_spring_3_5": {
-    "fbx": "build/blender/stations/area_spring_3_5.fbx",
-    "png": "build/blender/stations/area_spring_3_5.png",
-    "preview": "build/blender/stations/previews/area_spring_3_5.png",
-    "size_studs": [
-      160.7,
-      20.18,
-      103.85
-    ],
-    "tris": 1740,
-    "parts": {
-      "area_spring_3_5_body": 1716,
-      "area_spring_3_5_body_glow": 24
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {
-      "area_spring_3_5_body_glow": [
-        150,
-        240,
-        226
-      ]
-    },
-    "centres": {
-      "area_spring_3_5_body": [
-        0.23,
-        10.089,
-        6.853
-      ],
-      "area_spring_3_5_body_glow": [
-        0.0,
-        0.625,
-        -18.197
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_spring_4_5": {
-    "fbx": "build/blender/stations/area_spring_4_5.fbx",
-    "png": "build/blender/stations/area_spring_4_5.png",
-    "preview": "build/blender/stations/previews/area_spring_4_5.png",
-    "size_studs": [
-      141.44,
-      43.7,
-      74.81
-    ],
-    "tris": 1466,
-    "parts": {
-      "area_spring_4_5_body": 1466
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_spring_4_5_body": [
-        9.281,
-        21.849,
-        -25.366
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_spring_5_5": {
-    "fbx": "build/blender/stations/area_spring_5_5.fbx",
-    "png": "build/blender/stations/area_spring_5_5.png",
-    "preview": "build/blender/stations/previews/area_spring_5_5.png",
-    "size_studs": [
-      153.53,
-      30.5,
-      93.42
-    ],
-    "tris": 2128,
-    "parts": {
-      "area_spring_5_5_body": 1796,
-      "area_spring_5_5_body_glow": 48,
-      "area_spring_5_5_body2_glow": 60,
-      "area_spring_5_5_body3_glow": 200,
-      "area_spring_5_5_body4_glow": 24
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The spring's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {
-      "area_spring_5_5_body_glow": [
-        170,
-        240,
-        220
-      ],
-      "area_spring_5_5_body2_glow": [
-        255,
-        220,
-        150
-      ],
-      "area_spring_5_5_body3_glow": [
-        150,
-        255,
-        170
-      ],
-      "area_spring_5_5_body4_glow": [
-        70,
-        205,
-        120
-      ]
-    },
-    "centres": {
-      "area_spring_5_5_body": [
-        -1.737,
-        15.25,
-        -12.417
-      ],
-      "area_spring_5_5_body_glow": [
-        -68.5,
-        6.875,
-        -32.5
-      ],
-      "area_spring_5_5_body2_glow": [
-        0.0,
-        8.0,
-        -10.854
-      ],
-      "area_spring_5_5_body3_glow": [
-        -3.245,
-        25.0,
-        -3.102
-      ],
-      "area_spring_5_5_body4_glow": [
-        0.001,
-        5.25,
-        3.813
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_guard_0_0": {
-    "fbx": "build/blender/stations/area_guard_0_0.fbx",
-    "png": "build/blender/stations/area_guard_0_0.png",
-    "preview": "build/blender/stations/previews/area_guard_0_0.png",
-    "size_studs": [
-      114.26,
-      0.62,
-      90.88
-    ],
-    "tris": 120,
-    "parts": {
-      "area_guard_0_0_body": 120
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at level 0 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_guard_0_0_body": [
-        -2.487,
-        0.312,
-        5.44
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "area_guard_0_5": {
-    "fbx": "build/blender/stations/area_guard_0_5.fbx",
-    "png": "build/blender/stations/area_guard_0_5.png",
-    "preview": "build/blender/stations/previews/area_guard_0_5.png",
-    "size_studs": [
-      27.5,
-      16.0,
-      6.5
-    ],
-    "tris": 336,
-    "parts": {
-      "area_guard_0_5_body": 336
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at levels 0 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_guard_0_5_body": [
-        0.0,
-        8.0,
-        31.75
-      ]
-    },
-    "joints": {},
-    "lift": 0.625
-  },
-  "area_guard_1_5": {
-    "fbx": "build/blender/stations/area_guard_1_5.fbx",
-    "png": "build/blender/stations/area_guard_1_5.png",
-    "preview": "build/blender/stations/previews/area_guard_1_5.png",
-    "size_studs": [
-      124.75,
-      24.35,
-      87.25
-    ],
-    "tris": 1114,
-    "parts": {
-      "area_guard_1_5_body": 1114
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at levels 1 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_guard_1_5_body": [
-        0.0,
-        12.177,
-        5.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.281
-  },
-  "area_guard_2_5": {
-    "fbx": "build/blender/stations/area_guard_2_5.fbx",
-    "png": "build/blender/stations/area_guard_2_5.png",
-    "preview": "build/blender/stations/previews/area_guard_2_5.png",
-    "size_studs": [
-      106.62,
-      28.97,
-      96.0
-    ],
-    "tris": 1186,
-    "parts": {
-      "area_guard_2_5_body": 1146,
-      "area_guard_2_5_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at levels 2 to 5 of the Training Grounds.",
-    "glow": {
-      "area_guard_2_5_body_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "area_guard_2_5_body": [
-        -23.692,
-        14.484,
-        15.0
-      ],
-      "area_guard_2_5_body_glow": [
-        -0.0,
-        11.969,
-        61.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.281
-  },
-  "area_guard_3_5": {
-    "fbx": "build/blender/stations/area_guard_3_5.fbx",
-    "png": "build/blender/stations/area_guard_3_5.png",
-    "preview": "build/blender/stations/previews/area_guard_3_5.png",
-    "size_studs": [
-      149.25,
-      18.98,
-      93.78
-    ],
-    "tris": 1260,
-    "parts": {
-      "area_guard_3_5_body": 1260
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at levels 3 to 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_guard_3_5_body": [
-        1.375,
-        9.492,
-        -4.359
-      ]
-    },
-    "joints": {},
-    "lift": 0.392
-  },
-  "area_guard_4_5": {
-    "fbx": "build/blender/stations/area_guard_4_5.fbx",
-    "png": "build/blender/stations/area_guard_4_5.png",
-    "preview": "build/blender/stations/previews/area_guard_4_5.png",
-    "size_studs": [
-      154.25,
-      46.09,
-      115.38
-    ],
-    "tris": 1234,
-    "parts": {
-      "area_guard_4_5_body": 1138,
-      "area_guard_4_5_body_glow": 96
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at levels 4 to 5 of the Training Grounds.",
-    "glow": {
-      "area_guard_4_5_body_glow": [
-        255,
-        150,
-        50
-      ]
-    },
-    "centres": {
-      "area_guard_4_5_body": [
-        0.0,
-        23.047,
-        -1.812
-      ],
-      "area_guard_4_5_body_glow": [
-        0.037,
-        9.219,
-        7.439
-      ]
-    },
-    "joints": {},
-    "lift": 0.281
-  },
-  "area_guard_5_5": {
-    "fbx": "build/blender/stations/area_guard_5_5.fbx",
-    "png": "build/blender/stations/area_guard_5_5.png",
-    "preview": "build/blender/stations/previews/area_guard_5_5.png",
-    "size_studs": [
-      123.33,
-      52.25,
-      27.97
-    ],
-    "tris": 720,
-    "parts": {
-      "area_guard_5_5_body": 720
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The guard's training area: what stands at level 5 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_guard_5_5_body": [
-        2.584,
-        26.125,
-        -33.862
-      ]
-    },
-    "joints": {},
-    "lift": 4.5
-  },
   "kit_gym_bar": {
     "fbx": "build/blender/stations/kit_gym_bar.fbx",
     "png": "build/blender/stations/kit_gym_bar.png",
@@ -5691,33 +4268,6 @@
       ]
     },
     "joints": {}
-  },
-  "area_gym_0_1": {
-    "fbx": "build/blender/stations/area_gym_0_1.fbx",
-    "png": "build/blender/stations/area_gym_0_1.png",
-    "preview": "build/blender/stations/previews/area_gym_0_1.png",
-    "size_studs": [
-      16.28,
-      5.89,
-      8.07
-    ],
-    "tris": 40,
-    "parts": {
-      "area_gym_0_1_body": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/areas.py",
-    "notes": "The gym's training area: what stands at levels 0 to 1 of the Training Grounds.",
-    "glow": {},
-    "centres": {
-      "area_gym_0_1_body": [
-        20.515,
-        2.946,
-        -36.704
-      ]
-    },
-    "joints": {},
-    "lift": 0.789
   },
   "creature_lion_forge": {
     "fbx": "build/blender/stations/creature_lion_forge.fbx",
@@ -15906,208 +14456,2197 @@
     "joints": {},
     "lift": 0.0
   },
-  "boss_hydra_forge": {
-    "fbx": "build/blender/stations/boss_hydra_forge.fbx",
-    "png": "build/blender/stations/boss_hydra_forge.png",
-    "preview": "build/blender/stations/previews/boss_hydra_forge_rest.png",
+  "area_track_0_0": {
+    "fbx": "build/blender/stations/area_track_0_0.fbx",
+    "png": "build/blender/stations/area_track_0_0.png",
+    "preview": "build/blender/stations/previews/area_track_0_0.png",
     "size_studs": [
-      80.84,
-      70.18,
-      128.0
+      149.69,
+      6.74,
+      93.93
     ],
-    "tris": 5320,
+    "tris": 5688,
     "parts": {
-      "boss_hydra_forge_body": 5320
+      "area_track_0_0_body": 5688
     },
     "tris_budget": 20000,
-    "script": "tools/blender/stations/rigs/export_game.py",
-    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 35 bones, clips baked from the hydra set into src/stations-client/Clips.",
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 0 of the Training Grounds.",
     "glow": {},
     "centres": {
-      "boss_hydra_forge_body": [
+      "area_track_0_0_body": [
+        0.483,
+        3.372,
+        3.915
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "area_track_2_5": {
+    "fbx": "build/blender/stations/area_track_2_5.fbx",
+    "png": "build/blender/stations/area_track_2_5.png",
+    "preview": "build/blender/stations/previews/area_track_2_5.png",
+    "size_studs": [
+      137.3,
+      28.62,
+      99.15
+    ],
+    "tris": 2100,
+    "parts": {
+      "area_track_2_5_body": 2060,
+      "area_track_2_5_body_glow": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_track_2_5_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_track_2_5_body": [
         0.0,
-        35.091,
+        14.312,
+        13.425
+      ],
+      "area_track_2_5_body_glow": [
+        -0.0,
+        11.625,
+        61.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_3_5": {
+    "fbx": "build/blender/stations/area_track_3_5.fbx",
+    "png": "build/blender/stations/area_track_3_5.png",
+    "preview": "build/blender/stations/previews/area_track_3_5.png",
+    "size_studs": [
+      55.0,
+      8.25,
+      43.25
+    ],
+    "tris": 212,
+    "parts": {
+      "area_track_3_5_body": 212
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at levels 3 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_3_5_body": [
+        -10.0,
+        4.125,
+        -34.625
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_4_5": {
+    "fbx": "build/blender/stations/area_track_4_5.fbx",
+    "png": "build/blender/stations/area_track_4_5.png",
+    "preview": "build/blender/stations/previews/area_track_4_5.png",
+    "size_studs": [
+      143.07,
+      11.0,
+      101.0
+    ],
+    "tris": 540,
+    "parts": {
+      "area_track_4_5_body": 540
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at levels 4 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_4_5_body": [
+        0.0,
+        5.5,
+        -11.25
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_5_5": {
+    "fbx": "build/blender/stations/area_track_5_5.fbx",
+    "png": "build/blender/stations/area_track_5_5.png",
+    "preview": "build/blender/stations/previews/area_track_5_5.png",
+    "size_studs": [
+      159.25,
+      33.38,
+      120.18
+    ],
+    "tris": 5868,
+    "parts": {
+      "area_track_5_5_body": 5772,
+      "area_track_5_5_body_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {
+      "area_track_5_5_body_glow": [
+        255,
+        150,
+        50
+      ]
+    },
+    "centres": {
+      "area_track_5_5_body": [
+        0.0,
+        16.688,
+        -3.036
+      ],
+      "area_track_5_5_body_glow": [
+        0.037,
+        8.875,
+        1.189
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_gym_0_0": {
+    "fbx": "build/blender/stations/area_gym_0_0.fbx",
+    "png": "build/blender/stations/area_gym_0_0.png",
+    "preview": "build/blender/stations/previews/area_gym_0_0.png",
+    "size_studs": [
+      145.47,
+      6.98,
+      99.72
+    ],
+    "tris": 2104,
+    "parts": {
+      "area_gym_0_0_body": 2104
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at level 0 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_0_0_body": [
+        -0.121,
+        3.491,
+        1.02
+      ]
+    },
+    "joints": {},
+    "lift": -0.5
+  },
+  "area_gym_0_5": {
+    "fbx": "build/blender/stations/area_gym_0_5.fbx",
+    "png": "build/blender/stations/area_gym_0_5.png",
+    "preview": "build/blender/stations/previews/area_gym_0_5.png",
+    "size_studs": [
+      13.79,
+      13.73,
+      10.56
+    ],
+    "tris": 20,
+    "parts": {
+      "area_gym_0_5_body": 20
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 0 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_0_5_body": [
+        -20.727,
+        6.864,
+        32.691
+      ]
+    },
+    "joints": {},
+    "lift": 0.352
+  },
+  "area_gym_1_5": {
+    "fbx": "build/blender/stations/area_gym_1_5.fbx",
+    "png": "build/blender/stations/area_gym_1_5.png",
+    "preview": "build/blender/stations/previews/area_gym_1_5.png",
+    "size_studs": [
+      152.5,
+      0.13,
+      111.25
+    ],
+    "tris": 12,
+    "parts": {
+      "area_gym_1_5_body": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 1 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_1_5_body": [
+        0.0,
+        0.063,
+        -0.625
+      ]
+    },
+    "joints": {},
+    "lift": 0.5
+  },
+  "area_gym_2_5": {
+    "fbx": "build/blender/stations/area_gym_2_5.fbx",
+    "png": "build/blender/stations/area_gym_2_5.png",
+    "preview": "build/blender/stations/previews/area_gym_2_5.png",
+    "size_studs": [
+      98.21,
+      28.62,
+      109.25
+    ],
+    "tris": 532,
+    "parts": {
+      "area_gym_2_5_body": 492,
+      "area_gym_2_5_body_glow": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_gym_2_5_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_gym_2_5_body": [
+        -20.894,
+        14.312,
+        8.375
+      ],
+      "area_gym_2_5_body_glow": [
+        -0.0,
+        11.625,
+        61.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_gym_4_5": {
+    "fbx": "build/blender/stations/area_gym_4_5.fbx",
+    "png": "build/blender/stations/area_gym_4_5.png",
+    "preview": "build/blender/stations/previews/area_gym_4_5.png",
+    "size_studs": [
+      50.0,
+      2.25,
+      85.63
+    ],
+    "tris": 276,
+    "parts": {
+      "area_gym_4_5_body": 276
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 4 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_4_5_body": [
+        13.75,
+        1.125,
+        -1.75
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_gym_5_5": {
+    "fbx": "build/blender/stations/area_gym_5_5.fbx",
+    "png": "build/blender/stations/area_gym_5_5.png",
+    "preview": "build/blender/stations/previews/area_gym_5_5.png",
+    "size_studs": [
+      160.0,
+      45.49,
+      118.75
+    ],
+    "tris": 9256,
+    "parts": {
+      "area_gym_5_5_body": 9160,
+      "area_gym_5_5_body_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {
+      "area_gym_5_5_body_glow": [
+        255,
+        150,
+        50
+      ]
+    },
+    "centres": {
+      "area_gym_5_5_body": [
+        0.0,
+        22.744,
+        -0.625
+      ],
+      "area_gym_5_5_body_glow": [
+        0.037,
+        9.369,
+        53.064
+      ]
+    },
+    "joints": {},
+    "lift": 0.131,
+    "eyes": [
+      [
+        -19.474,
+        13.682,
+        34.462,
+        1.071
+      ],
+      [
+        -15.542,
+        13.687,
+        33.031,
+        1.008
+      ],
+      [
+        55.914,
+        16.022,
+        35.6,
+        1.378
+      ],
+      [
+        59.901,
+        16.023,
+        34.147,
+        1.323
+      ]
+    ],
+    "lid": [
+      245,
+      194,
+      64
+    ]
+  },
+  "area_pool_0_0": {
+    "fbx": "build/blender/stations/area_pool_0_0.fbx",
+    "png": "build/blender/stations/area_pool_0_0.png",
+    "preview": "build/blender/stations/previews/area_pool_0_0.png",
+    "size_studs": [
+      114.26,
+      10.18,
+      90.88
+    ],
+    "tris": 1750,
+    "parts": {
+      "area_pool_0_0_body": 1750
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 0 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_pool_0_0_body": [
+        -2.487,
+        5.091,
+        5.44
+      ]
+    },
+    "joints": {},
+    "lift": -1.265
+  },
+  "area_pool_2_5": {
+    "fbx": "build/blender/stations/area_pool_2_5.fbx",
+    "png": "build/blender/stations/area_pool_2_5.png",
+    "preview": "build/blender/stations/previews/area_pool_2_5.png",
+    "size_studs": [
+      100.0,
+      28.62,
+      90.22
+    ],
+    "tris": 544,
+    "parts": {
+      "area_pool_2_5_body": 504,
+      "area_pool_2_5_body_glow": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_pool_2_5_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_pool_2_5_body": [
+        -10.0,
+        14.312,
+        17.888
+      ],
+      "area_pool_2_5_body_glow": [
+        -0.0,
+        11.625,
+        61.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_pool_5_5": {
+    "fbx": "build/blender/stations/area_pool_5_5.fbx",
+    "png": "build/blender/stations/area_pool_5_5.png",
+    "preview": "build/blender/stations/previews/area_pool_5_5.png",
+    "size_studs": [
+      152.0,
+      34.75,
+      93.62
+    ],
+    "tris": 4892,
+    "parts": {
+      "area_pool_5_5_body": 4764,
+      "area_pool_5_5_body_glow": 128
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {
+      "area_pool_5_5_body_glow": [
+        140,
+        220,
+        245
+      ]
+    },
+    "centres": {
+      "area_pool_5_5_body": [
+        -1.25,
+        17.375,
+        -8.438
+      ],
+      "area_pool_5_5_body_glow": [
+        -2.5,
+        10.562,
+        30.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_library_0_0": {
+    "fbx": "build/blender/stations/area_library_0_0.fbx",
+    "png": "build/blender/stations/area_library_0_0.png",
+    "preview": "build/blender/stations/previews/area_library_0_0.png",
+    "size_studs": [
+      114.26,
+      8.65,
+      90.88
+    ],
+    "tris": 892,
+    "parts": {
+      "area_library_0_0_body": 892
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 0 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_0_0_body": [
+        -2.487,
+        4.325,
+        5.44
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "area_library_1_5": {
+    "fbx": "build/blender/stations/area_library_1_5.fbx",
+    "png": "build/blender/stations/area_library_1_5.png",
+    "preview": "build/blender/stations/previews/area_library_1_5.png",
+    "size_studs": [
+      90.62,
+      10.85,
+      97.43
+    ],
+    "tris": 1484,
+    "parts": {
+      "area_library_1_5_body": 1484
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 1 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_1_5_body": [
+        -3.81,
+        5.425,
+        2.214
+      ]
+    },
+    "joints": {},
+    "lift": 0.564
+  },
+  "area_library_2_5": {
+    "fbx": "build/blender/stations/area_library_2_5.fbx",
+    "png": "build/blender/stations/area_library_2_5.png",
+    "preview": "build/blender/stations/previews/area_library_2_5.png",
+    "size_studs": [
+      74.29,
+      28.62,
+      102.26
+    ],
+    "tris": 1060,
+    "parts": {
+      "area_library_2_5_body": 660,
+      "area_library_2_5_body_glow": 40,
+      "area_library_2_5_body2_glow": 360
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_library_2_5_body_glow": [
+        255,
+        214,
+        130
+      ],
+      "area_library_2_5_body2_glow": [
+        255,
+        200,
+        90
+      ]
+    },
+    "centres": {
+      "area_library_2_5_body": [
+        0.125,
+        14.312,
+        11.871
+      ],
+      "area_library_2_5_body_glow": [
+        -0.0,
+        11.625,
+        61.0
+      ],
+      "area_library_2_5_body2_glow": [
+        0.125,
+        4.125,
+        -7.4
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_library_3_5": {
+    "fbx": "build/blender/stations/area_library_3_5.fbx",
+    "png": "build/blender/stations/area_library_3_5.png",
+    "preview": "build/blender/stations/previews/area_library_3_5.png",
+    "size_studs": [
+      104.88,
+      28.75,
+      81.9
+    ],
+    "tris": 5644,
+    "parts": {
+      "area_library_3_5_body": 5356,
+      "area_library_3_5_body_glow": 288
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 3 to 5 of the Training Grounds.",
+    "glow": {
+      "area_library_3_5_body_glow": [
+        60,
+        215,
+        225
+      ]
+    },
+    "centres": {
+      "area_library_3_5_body": [
+        0.0,
+        14.375,
+        -20.073
+      ],
+      "area_library_3_5_body_glow": [
+        0.0,
+        0.088,
+        -5.0
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_library_4_5": {
+    "fbx": "build/blender/stations/area_library_4_5.fbx",
+    "png": "build/blender/stations/area_library_4_5.png",
+    "preview": "build/blender/stations/previews/area_library_4_5.png",
+    "size_studs": [
+      70.21,
+      35.75,
+      88.66
+    ],
+    "tris": 684,
+    "parts": {
+      "area_library_4_5_body": 300,
+      "area_library_4_5_body_glow": 24,
+      "area_library_4_5_body2_glow": 24,
+      "area_library_4_5_body3_glow": 36,
+      "area_library_4_5_body4_glow": 36,
+      "area_library_4_5_body5_glow": 24,
+      "area_library_4_5_body6_glow": 240
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 4 to 5 of the Training Grounds.",
+    "glow": {
+      "area_library_4_5_body_glow": [
+        255,
+        120,
+        170
+      ],
+      "area_library_4_5_body2_glow": [
+        120,
+        150,
+        255
+      ],
+      "area_library_4_5_body3_glow": [
+        60,
+        215,
+        225
+      ],
+      "area_library_4_5_body4_glow": [
+        190,
+        130,
+        255
+      ],
+      "area_library_4_5_body5_glow": [
+        255,
+        210,
+        110
+      ],
+      "area_library_4_5_body6_glow": [
+        255,
+        200,
+        90
+      ]
+    },
+    "centres": {
+      "area_library_4_5_body": [
+        0.0,
+        17.312,
+        -14.17
+      ],
+      "area_library_4_5_body_glow": [
+        0.0,
+        16.25,
+        -57.0
+      ],
+      "area_library_4_5_body2_glow": [
+        -2.625,
+        10.625,
+        -57.0
+      ],
+      "area_library_4_5_body3_glow": [
+        0.0,
+        13.437,
+        -57.0
+      ],
+      "area_library_4_5_body4_glow": [
+        0.0,
+        19.062,
+        -57.0
+      ],
+      "area_library_4_5_body5_glow": [
+        2.625,
+        25.0,
+        -57.0
+      ],
+      "area_library_4_5_body6_glow": [
+        0.0,
+        32.25,
+        -5.0
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_library_5_5": {
+    "fbx": "build/blender/stations/area_library_5_5.fbx",
+    "png": "build/blender/stations/area_library_5_5.png",
+    "preview": "build/blender/stations/previews/area_library_5_5.png",
+    "size_studs": [
+      120.0,
+      128.62,
+      90.0
+    ],
+    "tris": 7710,
+    "parts": {
+      "area_library_5_5_body": 6174,
+      "area_library_5_5_body_glow": 192,
+      "area_library_5_5_body2_glow": 48,
+      "area_library_5_5_body3_glow": 400,
+      "area_library_5_5_body4_glow": 840,
+      "area_library_5_5_body5_glow": 56
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {
+      "area_library_5_5_body_glow": [
+        60,
+        215,
+        225
+      ],
+      "area_library_5_5_body2_glow": [
+        50,
+        60,
+        150
+      ],
+      "area_library_5_5_body3_glow": [
+        255,
+        250,
+        220
+      ],
+      "area_library_5_5_body4_glow": [
+        150,
+        120,
+        255
+      ],
+      "area_library_5_5_body5_glow": [
+        170,
+        110,
+        255
+      ]
+    },
+    "centres": {
+      "area_library_5_5_body": [
+        0.0,
+        48.812,
+        -20.0
+      ],
+      "area_library_5_5_body_glow": [
+        -0.078,
+        19.625,
+        -22.18
+      ],
+      "area_library_5_5_body2_glow": [
+        0.0,
+        32.375,
+        -47.76
+      ],
+      "area_library_5_5_body3_glow": [
+        -0.034,
+        32.62,
+        -47.617
+      ],
+      "area_library_5_5_body4_glow": [
+        -0.001,
+        24.875,
+        -5.0
+      ],
+      "area_library_5_5_body5_glow": [
+        1.05,
+        114.125,
+        -5.0
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_spring_0_0": {
+    "fbx": "build/blender/stations/area_spring_0_0.fbx",
+    "png": "build/blender/stations/area_spring_0_0.png",
+    "preview": "build/blender/stations/previews/area_spring_0_0.png",
+    "size_studs": [
+      114.26,
+      7.67,
+      90.88
+    ],
+    "tris": 1168,
+    "parts": {
+      "area_spring_0_0_body": 1168
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at level 0 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_spring_0_0_body": [
+        -2.487,
+        3.834,
+        5.44
+      ]
+    },
+    "joints": {},
+    "lift": -0.341
+  },
+  "area_spring_2_3": {
+    "fbx": "build/blender/stations/area_spring_2_3.fbx",
+    "png": "build/blender/stations/area_spring_2_3.png",
+    "preview": "build/blender/stations/previews/area_spring_2_3.png",
+    "size_studs": [
+      40.62,
+      16.0,
+      6.12
+    ],
+    "tris": 136,
+    "parts": {
+      "area_spring_2_3_body": 108,
+      "area_spring_2_3_body_glow": 28
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at levels 2 to 3 of the Training Grounds.",
+    "glow": {
+      "area_spring_2_3_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_spring_2_3_body": [
+        14.625,
+        8.0,
+        35.375
+      ],
+      "area_spring_2_3_body_glow": [
+        34.0,
+        12.625,
+        37.5
+      ]
+    },
+    "joints": {},
+    "lift": 1.125
+  },
+  "area_spring_2_5": {
+    "fbx": "build/blender/stations/area_spring_2_5.fbx",
+    "png": "build/blender/stations/area_spring_2_5.png",
+    "preview": "build/blender/stations/previews/area_spring_2_5.png",
+    "size_studs": [
+      113.0,
+      30.56,
+      122.0
+    ],
+    "tris": 1380,
+    "parts": {
+      "area_spring_2_5_body": 1316,
+      "area_spring_2_5_body_glow": 24,
+      "area_spring_2_5_body2_glow": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_spring_2_5_body_glow": [
+        150,
+        240,
+        226
+      ],
+      "area_spring_2_5_body2_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_spring_2_5_body": [
+        0.0,
+        15.28,
+        2.0
+      ],
+      "area_spring_2_5_body_glow": [
+        0.0,
+        2.56,
+        13.197
+      ],
+      "area_spring_2_5_body2_glow": [
+        -0.0,
+        13.56,
+        61.0
+      ]
+    },
+    "joints": {},
+    "lift": -1.31
+  },
+  "area_spring_3_5": {
+    "fbx": "build/blender/stations/area_spring_3_5.fbx",
+    "png": "build/blender/stations/area_spring_3_5.png",
+    "preview": "build/blender/stations/previews/area_spring_3_5.png",
+    "size_studs": [
+      94.25,
+      1.88,
+      26.25
+    ],
+    "tris": 552,
+    "parts": {
+      "area_spring_3_5_body": 528,
+      "area_spring_3_5_body_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at levels 3 to 5 of the Training Grounds.",
+    "glow": {
+      "area_spring_3_5_body_glow": [
+        150,
+        240,
+        226
+      ]
+    },
+    "centres": {
+      "area_spring_3_5_body": [
+        0.0,
+        0.938,
+        -2.5
+      ],
+      "area_spring_3_5_body_glow": [
+        0.0,
+        0.125,
+        -2.5
+      ]
+    },
+    "joints": {},
+    "lift": 1.125
+  },
+  "area_spring_4_5": {
+    "fbx": "build/blender/stations/area_spring_4_5.fbx",
+    "png": "build/blender/stations/area_spring_4_5.png",
+    "preview": "build/blender/stations/previews/area_spring_4_5.png",
+    "size_studs": [
+      100.11,
+      11.46,
+      103.57
+    ],
+    "tris": 1816,
+    "parts": {
+      "area_spring_4_5_body": 1504,
+      "area_spring_4_5_body_glow": 24,
+      "area_spring_4_5_body2_glow": 48,
+      "area_spring_4_5_body3_glow": 240
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at levels 4 to 5 of the Training Grounds.",
+    "glow": {
+      "area_spring_4_5_body_glow": [
+        150,
+        240,
+        226
+      ],
+      "area_spring_4_5_body2_glow": [
+        255,
+        220,
+        150
+      ],
+      "area_spring_4_5_body3_glow": [
+        255,
+        236,
+        250
+      ]
+    },
+    "centres": {
+      "area_spring_4_5_body": [
+        0.0,
+        5.728,
+        6.716
+      ],
+      "area_spring_4_5_body_glow": [
+        0.0,
+        1.081,
+        -18.197
+      ],
+      "area_spring_4_5_body2_glow": [
+        0.0,
+        8.456,
+        5.76
+      ],
+      "area_spring_4_5_body3_glow": [
+        0.0,
+        3.081,
+        -2.5
+      ]
+    },
+    "joints": {},
+    "lift": 0.169
+  },
+  "area_spring_5_5": {
+    "fbx": "build/blender/stations/area_spring_5_5.fbx",
+    "png": "build/blender/stations/area_spring_5_5.png",
+    "preview": "build/blender/stations/previews/area_spring_5_5.png",
+    "size_studs": [
+      115.95,
+      50.49,
+      107.12
+    ],
+    "tris": 2666,
+    "parts": {
+      "area_spring_5_5_body": 2330,
+      "area_spring_5_5_body_glow": 24,
+      "area_spring_5_5_body2_glow": 168,
+      "area_spring_5_5_body3_glow": 144
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {
+      "area_spring_5_5_body_glow": [
+        150,
+        240,
+        226
+      ],
+      "area_spring_5_5_body2_glow": [
+        255,
+        214,
+        130
+      ],
+      "area_spring_5_5_body3_glow": [
+        70,
+        205,
+        120
+      ]
+    },
+    "centres": {
+      "area_spring_5_5_body": [
+        0.0,
+        25.245,
+        -15.562
+      ],
+      "area_spring_5_5_body_glow": [
+        0.0,
+        5.49,
+        -21.703
+      ],
+      "area_spring_5_5_body2_glow": [
+        0.0,
+        14.456,
+        -42.5
+      ],
+      "area_spring_5_5_body3_glow": [
+        0.0,
+        11.615,
+        32.5
+      ]
+    },
+    "joints": {},
+    "lift": -0.74
+  },
+  "area_guard_0_0": {
+    "fbx": "build/blender/stations/area_guard_0_0.fbx",
+    "png": "build/blender/stations/area_guard_0_0.png",
+    "preview": "build/blender/stations/previews/area_guard_0_0.png",
+    "size_studs": [
+      124.4,
+      11.41,
+      98.68
+    ],
+    "tris": 1336,
+    "parts": {
+      "area_guard_0_0_body": 1336
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 0 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_0_0_body": [
+        -1.328,
+        5.706,
+        3.202
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "area_guard_0_5": {
+    "fbx": "build/blender/stations/area_guard_0_5.fbx",
+    "png": "build/blender/stations/area_guard_0_5.png",
+    "preview": "build/blender/stations/previews/area_guard_0_5.png",
+    "size_studs": [
+      27.5,
+      16.0,
+      6.46
+    ],
+    "tris": 336,
+    "parts": {
+      "area_guard_0_5_body": 336
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 0 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_0_5_body": [
+        0.0,
+        8.0,
+        31.728
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_1_5": {
+    "fbx": "build/blender/stations/area_guard_1_5.fbx",
+    "png": "build/blender/stations/area_guard_1_5.png",
+    "preview": "build/blender/stations/previews/area_guard_1_5.png",
+    "size_studs": [
+      19.51,
+      24.41,
+      40.83
+    ],
+    "tris": 274,
+    "parts": {
+      "area_guard_1_5_body": 274
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 1 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_1_5_body": [
+        0.006,
+        12.204,
+        -10.416
+      ]
+    },
+    "joints": {},
+    "lift": 0.281
+  },
+  "area_guard_2_5": {
+    "fbx": "build/blender/stations/area_guard_2_5.fbx",
+    "png": "build/blender/stations/area_guard_2_5.png",
+    "preview": "build/blender/stations/previews/area_guard_2_5.png",
+    "size_studs": [
+      80.46,
+      28.97,
+      93.83
+    ],
+    "tris": 614,
+    "parts": {
+      "area_guard_2_5_body": 574,
+      "area_guard_2_5_body_glow": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 2 to 5 of the Training Grounds.",
+    "glow": {
+      "area_guard_2_5_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_guard_2_5_body": [
+        -12.019,
+        14.484,
+        16.084
+      ],
+      "area_guard_2_5_body_glow": [
+        -0.0,
+        11.969,
+        61.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.281
+  },
+  "area_guard_3_5": {
+    "fbx": "build/blender/stations/area_guard_3_5.fbx",
+    "png": "build/blender/stations/area_guard_3_5.png",
+    "preview": "build/blender/stations/previews/area_guard_3_5.png",
+    "size_studs": [
+      146.5,
+      14.36,
+      20.09
+    ],
+    "tris": 884,
+    "parts": {
+      "area_guard_3_5_body": 884
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 3 to 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_3_5_body": [
+        0.0,
+        7.181,
+        32.507
+      ]
+    },
+    "joints": {},
+    "lift": 0.363
+  },
+  "area_guard_4_5": {
+    "fbx": "build/blender/stations/area_guard_4_5.fbx",
+    "png": "build/blender/stations/area_guard_4_5.png",
+    "preview": "build/blender/stations/previews/area_guard_4_5.png",
+    "size_studs": [
+      141.0,
+      33.09,
+      120.38
+    ],
+    "tris": 1154,
+    "parts": {
+      "area_guard_4_5_body": 1058,
+      "area_guard_4_5_body_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 4 to 5 of the Training Grounds.",
+    "glow": {
+      "area_guard_4_5_body_glow": [
+        255,
+        150,
+        50
+      ]
+    },
+    "centres": {
+      "area_guard_4_5_body": [
+        0.0,
+        16.547,
+        0.688
+      ],
+      "area_guard_4_5_body_glow": [
+        0.037,
+        9.219,
+        9.939
+      ]
+    },
+    "joints": {},
+    "lift": 0.281
+  },
+  "area_guard_5_5": {
+    "fbx": "build/blender/stations/area_guard_5_5.fbx",
+    "png": "build/blender/stations/area_guard_5_5.png",
+    "preview": "build/blender/stations/previews/area_guard_5_5.png",
+    "size_studs": [
+      150.75,
+      57.75,
+      118.35
+    ],
+    "tris": 7220,
+    "parts": {
+      "area_guard_5_5_body": 7220
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 5 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_5_5_body": [
+        0.0,
+        28.875,
+        -0.077
+      ]
+    },
+    "joints": {},
+    "lift": 0.625,
+    "eyes": [
+      [
+        -31.6,
+        9.153,
+        52.036,
+        0.446
+      ],
+      [
+        -33.183,
+        9.153,
+        52.036,
+        0.446
+      ],
+      [
+        33.4,
+        9.153,
+        52.036,
+        0.446
+      ],
+      [
+        31.817,
+        9.153,
+        52.036,
+        0.446
+      ]
+    ],
+    "lid": [
+      193,
+      192,
+      201
+    ]
+  },
+  "area_gym_0_1": {
+    "fbx": "build/blender/stations/area_gym_0_1.fbx",
+    "png": "build/blender/stations/area_gym_0_1.png",
+    "preview": "build/blender/stations/previews/area_gym_0_1.png",
+    "size_studs": [
+      15.31,
+      6.76,
+      7.42
+    ],
+    "tris": 40,
+    "parts": {
+      "area_gym_0_1_body": 40
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 0 to 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_0_1_body": [
+        20.21,
+        3.381,
+        -37.047
+      ]
+    },
+    "joints": {},
+    "lift": 0.133
+  },
+  "area_track_1_1": {
+    "fbx": "build/blender/stations/area_track_1_1.fbx",
+    "png": "build/blender/stations/area_track_1_1.png",
+    "preview": "build/blender/stations/previews/area_track_1_1.png",
+    "size_studs": [
+      142.04,
+      8.0,
+      83.64
+    ],
+    "tris": 4604,
+    "parts": {
+      "area_track_1_1_body": 4604
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_1_1_body": [
+        -0.162,
+        4.0,
+        -2.617
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_2_2": {
+    "fbx": "build/blender/stations/area_track_2_2.fbx",
+    "png": "build/blender/stations/area_track_2_2.png",
+    "preview": "build/blender/stations/previews/area_track_2_2.png",
+    "size_studs": [
+      1.75,
+      18.62,
+      32.5
+    ],
+    "tris": 280,
+    "parts": {
+      "area_track_2_2_body": 280
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 2 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_2_2_body": [
+        -10.0,
+        9.312,
+        25.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_2_3": {
+    "fbx": "build/blender/stations/area_track_2_3.fbx",
+    "png": "build/blender/stations/area_track_2_3.png",
+    "preview": "build/blender/stations/previews/area_track_2_3.png",
+    "size_studs": [
+      143.25,
+      5.75,
+      84.18
+    ],
+    "tris": 2568,
+    "parts": {
+      "area_track_2_3_body": 2568
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at levels 2 to 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_2_3_body": [
+        0.0,
+        2.875,
+        3.391
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_3_3": {
+    "fbx": "build/blender/stations/area_track_3_3.fbx",
+    "png": "build/blender/stations/area_track_3_3.png",
+    "preview": "build/blender/stations/previews/area_track_3_3.png",
+    "size_studs": [
+      55.67,
+      31.12,
+      87.15
+    ],
+    "tris": 1268,
+    "parts": {
+      "area_track_3_3_body": 1268
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_track_3_3_body": [
+        -10.0,
+        15.562,
+        3.225
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_track_4_4": {
+    "fbx": "build/blender/stations/area_track_4_4.fbx",
+    "png": "build/blender/stations/area_track_4_4.png",
+    "preview": "build/blender/stations/previews/area_track_4_4.png",
+    "size_studs": [
+      142.96,
+      36.5,
+      106.77
+    ],
+    "tris": 1186,
+    "parts": {
+      "area_track_4_4_body": 1106,
+      "area_track_4_4_body_glow": 80
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The track's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {
+      "area_track_4_4_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_track_4_4_body": [
+        2.731,
+        18.25,
+        -9.486
+      ],
+      "area_track_4_4_body_glow": [
+        4.25,
+        11.625,
+        3.75
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_gym_1_1": {
+    "fbx": "build/blender/stations/area_gym_1_1.fbx",
+    "png": "build/blender/stations/area_gym_1_1.png",
+    "preview": "build/blender/stations/previews/area_gym_1_1.png",
+    "size_studs": [
+      120.03,
+      12.98,
+      71.48
+    ],
+    "tris": 560,
+    "parts": {
+      "area_gym_1_1_body": 560
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_1_1_body": [
+        -3.188,
+        6.491,
+        -5.233
+      ]
+    },
+    "joints": {},
+    "lift": 0.323
+  },
+  "area_gym_2_3": {
+    "fbx": "build/blender/stations/area_gym_2_3.fbx",
+    "png": "build/blender/stations/area_gym_2_3.png",
+    "preview": "build/blender/stations/previews/area_gym_2_3.png",
+    "size_studs": [
+      156.0,
+      23.05,
+      114.75
+    ],
+    "tris": 1556,
+    "parts": {
+      "area_gym_2_3_body": 1556
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at levels 2 to 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_2_3_body": [
+        0.0,
+        11.523,
+        -0.625
+      ]
+    },
+    "joints": {},
+    "lift": 0.454
+  },
+  "area_gym_3_3": {
+    "fbx": "build/blender/stations/area_gym_3_3.fbx",
+    "png": "build/blender/stations/area_gym_3_3.png",
+    "preview": "build/blender/stations/previews/area_gym_3_3.png",
+    "size_studs": [
+      35.74,
+      9.41,
+      9.4
+    ],
+    "tris": 288,
+    "parts": {
+      "area_gym_3_3_body": 288
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_3_3_body": [
+        -50.249,
+        4.707,
+        40.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.24
+  },
+  "area_gym_4_4": {
+    "fbx": "build/blender/stations/area_gym_4_4.fbx",
+    "png": "build/blender/stations/area_gym_4_4.png",
+    "preview": "build/blender/stations/previews/area_gym_4_4.png",
+    "size_studs": [
+      160.0,
+      41.88,
+      118.75
+    ],
+    "tris": 2360,
+    "parts": {
+      "area_gym_4_4_body": 2360
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The gym's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_gym_4_4_body": [
+        0.0,
+        20.938,
+        -0.625
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_pool_1_1": {
+    "fbx": "build/blender/stations/area_pool_1_1.fbx",
+    "png": "build/blender/stations/area_pool_1_1.png",
+    "preview": "build/blender/stations/previews/area_pool_1_1.png",
+    "size_studs": [
+      75.36,
+      4.97,
+      48.7
+    ],
+    "tris": 952,
+    "parts": {
+      "area_pool_1_1_body": 952
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_pool_1_1_body": [
+        -5.703,
+        2.483,
+        -2.899
+      ]
+    },
+    "joints": {},
+    "lift": -0.337
+  },
+  "area_pool_2_2": {
+    "fbx": "build/blender/stations/area_pool_2_2.fbx",
+    "png": "build/blender/stations/area_pool_2_2.png",
+    "preview": "build/blender/stations/previews/area_pool_2_2.png",
+    "size_studs": [
+      148.5,
+      8.85,
+      77.0
+    ],
+    "tris": 804,
+    "parts": {
+      "area_pool_2_2_body": 804
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 2 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_pool_2_2_body": [
+        -2.75,
+        4.425,
         -0.0
       ]
     },
-    "joints": {
-      "boss_hydra_forge_root": [
-        -0.46,
-        0.064,
-        0.164
-      ],
-      "boss_hydra_forge_spine": [
-        -0.46,
-        23.099,
-        2.993
-      ],
-      "boss_hydra_forge_chest": [
-        -0.46,
-        24.446,
-        17.272
-      ],
-      "boss_hydra_forge_neck1": [
-        -0.46,
-        25.793,
-        31.417
-      ],
-      "boss_hydra_forge_neck2": [
-        -4.502,
-        35.223,
-        38.557
-      ],
-      "boss_hydra_forge_neck3": [
-        -6.118,
-        43.306,
-        39.23
-      ],
-      "boss_hydra_forge_head": [
-        -6.657,
-        51.388,
-        44.618
-      ],
-      "boss_hydra_forge_rneck1": [
-        -0.46,
-        25.793,
-        31.417
-      ],
-      "boss_hydra_forge_rneck2": [
-        -12.584,
-        32.529,
-        39.23
-      ],
-      "boss_hydra_forge_rneck3": [
-        -21.34,
-        35.897,
-        41.924
-      ],
-      "boss_hydra_forge_rhead": [
-        -28.076,
-        41.285,
-        44.618
-      ],
-      "boss_hydra_forge_lneck1": [
-        -0.46,
-        25.793,
-        31.417
-      ],
-      "boss_hydra_forge_lneck2": [
-        7.218,
-        32.529,
-        38.557
-      ],
-      "boss_hydra_forge_lneck3": [
-        11.663,
-        39.264,
-        39.23
-      ],
-      "boss_hydra_forge_lhead": [
-        16.782,
-        45.326,
-        42.598
-      ],
-      "boss_hydra_forge_leg_fl": [
-        16.244,
-        19.058,
-        26.972
-      ],
-      "boss_hydra_forge_lower_fl": [
-        18.129,
-        9.494,
-        25.894
-      ],
-      "boss_hydra_forge_foot_fl": [
-        18.129,
-        2.219,
-        28.723
-      ],
-      "boss_hydra_forge_leg_fr": [
-        -17.164,
-        19.058,
-        26.972
-      ],
-      "boss_hydra_forge_lower_fr": [
-        -19.05,
-        9.494,
-        25.894
-      ],
-      "boss_hydra_forge_foot_fr": [
-        -19.05,
-        2.219,
-        28.723
-      ],
-      "boss_hydra_forge_tail": [
-        -4.502,
-        19.058,
-        -13.307
-      ],
-      "boss_hydra_forge_tail2": [
-        -3.828,
-        17.711,
-        -24.083
-      ],
-      "boss_hydra_forge_tail3": [
-        0.887,
-        17.307,
-        -34.86
-      ],
-      "boss_hydra_forge_tail4": [
-        7.622,
-        16.364,
-        -40.922
-      ],
-      "boss_hydra_forge_tail5": [
-        15.705,
-        16.094,
-        -46.31
-      ],
-      "boss_hydra_forge_tail6": [
-        24.461,
-        14.747,
-        -51.699
-      ],
-      "boss_hydra_forge_tail7": [
-        32.543,
-        15.017,
-        -57.761
-      ],
-      "boss_hydra_forge_leg_bl": [
-        10.451,
-        19.058,
-        -7.11
-      ],
-      "boss_hydra_forge_lower_bl": [
-        11.663,
-        9.494,
-        -6.032
-      ],
-      "boss_hydra_forge_foot_bl": [
-        11.933,
-        2.219,
-        -6.975
-      ],
-      "boss_hydra_forge_leg_br": [
-        -11.372,
-        19.058,
-        -7.11
-      ],
-      "boss_hydra_forge_lower_br": [
-        -12.584,
-        9.494,
-        -6.032
-      ],
-      "boss_hydra_forge_foot_br": [
-        -12.854,
-        2.219,
-        -6.975
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_pool_2_3": {
+    "fbx": "build/blender/stations/area_pool_2_3.fbx",
+    "png": "build/blender/stations/area_pool_2_3.png",
+    "preview": "build/blender/stations/previews/area_pool_2_3.png",
+    "size_studs": [
+      97.56,
+      1.74,
+      19.5
+    ],
+    "tris": 1360,
+    "parts": {
+      "area_pool_2_3_body": 1360
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at levels 2 to 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_pool_2_3_body": [
+        -9.959,
+        0.872,
+        -2.5
       ]
     },
-    "skinned": true,
-    "root": [
-      -0.46,
-      20.405,
-      -11.151
-    ]
+    "joints": {},
+    "lift": 2.751
+  },
+  "area_pool_3_3": {
+    "fbx": "build/blender/stations/area_pool_3_3.fbx",
+    "png": "build/blender/stations/area_pool_3_3.png",
+    "preview": "build/blender/stations/previews/area_pool_3_3.png",
+    "size_studs": [
+      173.17,
+      28.38,
+      124.34
+    ],
+    "tris": 1772,
+    "parts": {
+      "area_pool_3_3_body": 1772
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_pool_3_3_body": [
+        -0.143,
+        14.192,
+        -2.865
+      ]
+    },
+    "joints": {},
+    "lift": 0.592
+  },
+  "area_pool_4_4": {
+    "fbx": "build/blender/stations/area_pool_4_4.fbx",
+    "png": "build/blender/stations/area_pool_4_4.png",
+    "preview": "build/blender/stations/previews/area_pool_4_4.png",
+    "size_studs": [
+      149.84,
+      28.77,
+      83.62
+    ],
+    "tris": 4094,
+    "parts": {
+      "area_pool_4_4_body": 3974,
+      "area_pool_4_4_body_glow": 120
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The pool's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {
+      "area_pool_4_4_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_pool_4_4_body": [
+        -1.956,
+        14.385,
+        -0.81
+      ],
+      "area_pool_4_4_body_glow": [
+        0.5,
+        14.396,
+        0.625
+      ]
+    },
+    "joints": {},
+    "lift": 0.604
+  },
+  "area_library_1_1": {
+    "fbx": "build/blender/stations/area_library_1_1.fbx",
+    "png": "build/blender/stations/area_library_1_1.png",
+    "preview": "build/blender/stations/previews/area_library_1_1.png",
+    "size_studs": [
+      91.07,
+      20.89,
+      91.07
+    ],
+    "tris": 308,
+    "parts": {
+      "area_library_1_1_body": 308
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_1_1_body": [
+        -0.0,
+        10.445,
+        -5.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_library_1_2": {
+    "fbx": "build/blender/stations/area_library_1_2.fbx",
+    "png": "build/blender/stations/area_library_1_2.png",
+    "preview": "build/blender/stations/previews/area_library_1_2.png",
+    "size_studs": [
+      5.5,
+      13.62,
+      5.5
+    ],
+    "tris": 40,
+    "parts": {
+      "area_library_1_2_body": 24,
+      "area_library_1_2_body_glow": 16
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 1 to 2 of the Training Grounds.",
+    "glow": {
+      "area_library_1_2_body_glow": [
+        170,
+        110,
+        255
+      ]
+    },
+    "centres": {
+      "area_library_1_2_body": [
+        13.75,
+        3.125,
+        -12.5
+      ],
+      "area_library_1_2_body_glow": [
+        13.75,
+        9.0,
+        -12.5
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_library_2_2": {
+    "fbx": "build/blender/stations/area_library_2_2.fbx",
+    "png": "build/blender/stations/area_library_2_2.png",
+    "preview": "build/blender/stations/previews/area_library_2_2.png",
+    "size_studs": [
+      117.92,
+      12.75,
+      88.5
+    ],
+    "tris": 3176,
+    "parts": {
+      "area_library_2_2_body": 3176
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 2 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_2_2_body": [
+        0.0,
+        6.375,
+        -19.75
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_library_3_3": {
+    "fbx": "build/blender/stations/area_library_3_3.fbx",
+    "png": "build/blender/stations/area_library_3_3.png",
+    "preview": "build/blender/stations/previews/area_library_3_3.png",
+    "size_studs": [
+      117.92,
+      32.3,
+      88.5
+    ],
+    "tris": 2184,
+    "parts": {
+      "area_library_3_3_body": 2184
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_3_3_body": [
+        0.0,
+        16.15,
+        -19.75
+      ]
+    },
+    "joints": {},
+    "lift": 1.375
+  },
+  "area_library_3_4": {
+    "fbx": "build/blender/stations/area_library_3_4.fbx",
+    "png": "build/blender/stations/area_library_3_4.png",
+    "preview": "build/blender/stations/previews/area_library_3_4.png",
+    "size_studs": [
+      42.88,
+      13.65,
+      43.9
+    ],
+    "tris": 324,
+    "parts": {
+      "area_library_3_4_body": 324
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at levels 3 to 4 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_3_4_body": [
+        0.212,
+        6.823,
+        -6.904
+      ]
+    },
+    "joints": {},
+    "lift": 12.202
+  },
+  "area_library_4_4": {
+    "fbx": "build/blender/stations/area_library_4_4.fbx",
+    "png": "build/blender/stations/area_library_4_4.png",
+    "preview": "build/blender/stations/previews/area_library_4_4.png",
+    "size_studs": [
+      126.73,
+      97.25,
+      107.95
+    ],
+    "tris": 5442,
+    "parts": {
+      "area_library_4_4_body": 5442
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The library's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_library_4_4_body": [
+        4.403,
+        48.625,
+        -17.839
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_spring_1_1": {
+    "fbx": "build/blender/stations/area_spring_1_1.fbx",
+    "png": "build/blender/stations/area_spring_1_1.png",
+    "preview": "build/blender/stations/previews/area_spring_1_1.png",
+    "size_studs": [
+      28.94,
+      5.28,
+      27.9
+    ],
+    "tris": 384,
+    "parts": {
+      "area_spring_1_1_body": 384
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_spring_1_1_body": [
+        -16.921,
+        2.638,
+        26.959
+      ]
+    },
+    "joints": {},
+    "lift": -0.471
+  },
+  "area_spring_3_3": {
+    "fbx": "build/blender/stations/area_spring_3_3.fbx",
+    "png": "build/blender/stations/area_spring_3_3.png",
+    "preview": "build/blender/stations/previews/area_spring_3_3.png",
+    "size_studs": [
+      25.95,
+      22.18,
+      14.15
+    ],
+    "tris": 436,
+    "parts": {
+      "area_spring_3_3_body": 380,
+      "area_spring_3_3_body_glow": 56
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {
+      "area_spring_3_3_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_spring_3_3_body": [
+        0.0,
+        11.089,
+        -51.673
+      ],
+      "area_spring_3_3_body_glow": [
+        0.0,
+        15.753,
+        -47.0
+      ]
+    },
+    "joints": {},
+    "lift": -1.178
+  },
+  "area_spring_4_4": {
+    "fbx": "build/blender/stations/area_spring_4_4.fbx",
+    "png": "build/blender/stations/area_spring_4_4.png",
+    "preview": "build/blender/stations/previews/area_spring_4_4.png",
+    "size_studs": [
+      29.0,
+      27.25,
+      23.5
+    ],
+    "tris": 356,
+    "parts": {
+      "area_spring_4_4_body": 272,
+      "area_spring_4_4_body_glow": 84
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The spring's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {
+      "area_spring_4_4_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "area_spring_4_4_body": [
+        0.0,
+        13.625,
+        -55.0
+      ],
+      "area_spring_4_4_body_glow": [
+        0.0,
+        15.175,
+        -44.5
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_1_1": {
+    "fbx": "build/blender/stations/area_guard_1_1.fbx",
+    "png": "build/blender/stations/area_guard_1_1.png",
+    "preview": "build/blender/stations/previews/area_guard_1_1.png",
+    "size_studs": [
+      131.95,
+      11.0,
+      102.67
+    ],
+    "tris": 1312,
+    "parts": {
+      "area_guard_1_1_body": 1312
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 1 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_1_1_body": [
+        0.0,
+        5.5,
+        2.712
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_1_4": {
+    "fbx": "build/blender/stations/area_guard_1_4.fbx",
+    "png": "build/blender/stations/area_guard_1_4.png",
+    "preview": "build/blender/stations/previews/area_guard_1_4.png",
+    "size_studs": [
+      130.0,
+      0.3,
+      92.5
+    ],
+    "tris": 12,
+    "parts": {
+      "area_guard_1_4_body": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 1 to 4 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_1_4_body": [
+        0.0,
+        0.15,
+        5.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_2_2": {
+    "fbx": "build/blender/stations/area_guard_2_2.fbx",
+    "png": "build/blender/stations/area_guard_2_2.png",
+    "preview": "build/blender/stations/previews/area_guard_2_2.png",
+    "size_studs": [
+      147.38,
+      14.0,
+      102.75
+    ],
+    "tris": 5456,
+    "parts": {
+      "area_guard_2_2_body": 5456
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 2 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_2_2_body": [
+        0.0,
+        7.0,
+        2.5
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_2_3": {
+    "fbx": "build/blender/stations/area_guard_2_3.fbx",
+    "png": "build/blender/stations/area_guard_2_3.png",
+    "preview": "build/blender/stations/previews/area_guard_2_3.png",
+    "size_studs": [
+      4.53,
+      10.03,
+      31.0
+    ],
+    "tris": 212,
+    "parts": {
+      "area_guard_2_3_body": 212
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at levels 2 to 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_2_3_body": [
+        -66.486,
+        5.013,
+        -17.5
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
+  },
+  "area_guard_3_3": {
+    "fbx": "build/blender/stations/area_guard_3_3.fbx",
+    "png": "build/blender/stations/area_guard_3_3.png",
+    "preview": "build/blender/stations/previews/area_guard_3_3.png",
+    "size_studs": [
+      147.38,
+      37.86,
+      102.75
+    ],
+    "tris": 6134,
+    "parts": {
+      "area_guard_3_3_body": 6134
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 3 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_3_3_body": [
+        0.0,
+        18.931,
+        2.5
+      ]
+    },
+    "joints": {},
+    "lift": 0.589
+  },
+  "area_guard_4_4": {
+    "fbx": "build/blender/stations/area_guard_4_4.fbx",
+    "png": "build/blender/stations/area_guard_4_4.png",
+    "preview": "build/blender/stations/previews/area_guard_4_4.png",
+    "size_studs": [
+      150.75,
+      44.36,
+      117.75
+    ],
+    "tris": 6564,
+    "parts": {
+      "area_guard_4_4_body": 6564
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/areas.py",
+    "notes": "The guard's training area: what stands at level 4 of the Training Grounds.",
+    "glow": {},
+    "centres": {
+      "area_guard_4_4_body": [
+        0.0,
+        22.182,
+        -1.125
+      ]
+    },
+    "joints": {},
+    "lift": 0.625
   },
   "home_armory_1": {
     "fbx": "build/blender/stations/home_armory_1.fbx",
@@ -16866,5 +17405,208 @@
     },
     "joints": {},
     "lift": 0.0
+  },
+  "boss_hydra_forge": {
+    "fbx": "build/blender/stations/boss_hydra_forge.fbx",
+    "png": "build/blender/stations/boss_hydra_forge.png",
+    "preview": "build/blender/stations/previews/boss_hydra_forge_rest.png",
+    "size_studs": [
+      80.84,
+      70.18,
+      128.0
+    ],
+    "tris": 5320,
+    "parts": {
+      "boss_hydra_forge_body": 5320
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 35 bones, clips baked from the hydra set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "boss_hydra_forge_body": [
+        0.0,
+        35.091,
+        -0.0
+      ]
+    },
+    "joints": {
+      "boss_hydra_forge_root": [
+        -0.46,
+        0.064,
+        0.164
+      ],
+      "boss_hydra_forge_spine": [
+        -0.46,
+        23.099,
+        2.993
+      ],
+      "boss_hydra_forge_chest": [
+        -0.46,
+        24.446,
+        17.272
+      ],
+      "boss_hydra_forge_neck1": [
+        -0.46,
+        25.793,
+        31.417
+      ],
+      "boss_hydra_forge_neck2": [
+        -4.502,
+        35.223,
+        38.557
+      ],
+      "boss_hydra_forge_neck3": [
+        -6.118,
+        43.306,
+        39.23
+      ],
+      "boss_hydra_forge_head": [
+        -6.657,
+        51.388,
+        44.618
+      ],
+      "boss_hydra_forge_rneck1": [
+        -0.46,
+        25.793,
+        31.417
+      ],
+      "boss_hydra_forge_rneck2": [
+        -12.584,
+        32.529,
+        39.23
+      ],
+      "boss_hydra_forge_rneck3": [
+        -21.34,
+        35.897,
+        41.924
+      ],
+      "boss_hydra_forge_rhead": [
+        -28.076,
+        41.285,
+        44.618
+      ],
+      "boss_hydra_forge_lneck1": [
+        -0.46,
+        25.793,
+        31.417
+      ],
+      "boss_hydra_forge_lneck2": [
+        7.218,
+        32.529,
+        38.557
+      ],
+      "boss_hydra_forge_lneck3": [
+        11.663,
+        39.264,
+        39.23
+      ],
+      "boss_hydra_forge_lhead": [
+        16.782,
+        45.326,
+        42.598
+      ],
+      "boss_hydra_forge_leg_fl": [
+        16.244,
+        19.058,
+        26.972
+      ],
+      "boss_hydra_forge_lower_fl": [
+        18.129,
+        9.494,
+        25.894
+      ],
+      "boss_hydra_forge_foot_fl": [
+        18.129,
+        2.219,
+        28.723
+      ],
+      "boss_hydra_forge_leg_fr": [
+        -17.164,
+        19.058,
+        26.972
+      ],
+      "boss_hydra_forge_lower_fr": [
+        -19.05,
+        9.494,
+        25.894
+      ],
+      "boss_hydra_forge_foot_fr": [
+        -19.05,
+        2.219,
+        28.723
+      ],
+      "boss_hydra_forge_tail": [
+        -4.502,
+        19.058,
+        -13.307
+      ],
+      "boss_hydra_forge_tail2": [
+        -3.828,
+        17.711,
+        -24.083
+      ],
+      "boss_hydra_forge_tail3": [
+        0.887,
+        17.307,
+        -34.86
+      ],
+      "boss_hydra_forge_tail4": [
+        7.622,
+        16.364,
+        -40.922
+      ],
+      "boss_hydra_forge_tail5": [
+        15.705,
+        16.094,
+        -46.31
+      ],
+      "boss_hydra_forge_tail6": [
+        24.461,
+        14.747,
+        -51.699
+      ],
+      "boss_hydra_forge_tail7": [
+        32.543,
+        15.017,
+        -57.761
+      ],
+      "boss_hydra_forge_leg_bl": [
+        10.451,
+        19.058,
+        -7.11
+      ],
+      "boss_hydra_forge_lower_bl": [
+        11.663,
+        9.494,
+        -6.032
+      ],
+      "boss_hydra_forge_foot_bl": [
+        11.933,
+        2.219,
+        -6.975
+      ],
+      "boss_hydra_forge_leg_br": [
+        -11.372,
+        19.058,
+        -7.11
+      ],
+      "boss_hydra_forge_lower_br": [
+        -12.584,
+        9.494,
+        -6.032
+      ],
+      "boss_hydra_forge_foot_br": [
+        -12.854,
+        2.219,
+        -6.975
+      ]
+    },
+    "skinned": true,
+    "root": [
+      -0.46,
+      20.405,
+      -11.151
+    ]
   }
 }
