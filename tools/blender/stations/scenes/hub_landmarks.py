@@ -7,6 +7,7 @@ import math
 import os
 import random
 
+import bmesh
 import bpy
 import stage as S
 from mathutils import Matrix, Vector
@@ -432,6 +433,100 @@ def wheel_face(r, rng, y=0.0):
     turn([(1.7, 0), (1.7, 0.5), (1.2, 0.8), (0.9, 0.8), (0.7, 1.1), (0, 1.3)], (0, 0, 0.4), GOLD, rng, n=24)
 
 
+# The Gifts window's wheel (HudGifts `WHEEL`), its prize on each slice: StationRewards.WHEEL in order, the first straight
+# up, clockwise seen from the front.
+UI_SLICES = ((246, 234, 204), (250, 196, 44), (166, 214, 92), (112, 194, 236), (36, 142, 222), (172, 134, 224), (240, 166, 206), (250, 168, 40))
+RAINBOW = ((232, 60, 60), (250, 150, 40), (250, 220, 60), (90, 200, 90), (60, 140, 230), (150, 90, 210))
+
+
+def flat_egg(at, h, rgb, rng, bands=None):
+    """An egg lying on the face, its top to +Y; `bands` paints it in stripes across."""
+    for i, tone in enumerate(bands or (rgb,)):
+        e = k.ico(1.0, scale=(0.72 * h / 2, h / 2, 0.42 * h / 2), subdiv=3)
+        if bands:
+            bm = bmesh.new()
+            bm.from_mesh(e.data)
+            lo, hi = -h / 2 + i * h / len(bands), -h / 2 + (i + 1) * h / len(bands)
+            for y, n in ((lo, (0, -1, 0)), (hi, (0, 1, 0))):
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, y, 0), plane_no=n, clear_outer=True)
+            bm.to_mesh(e.data)
+            bm.free()
+        e.data.transform(Matrix.Translation(Vector(at)))
+        S.paint(e, tone, rng, kind=S.PALE, chance=0.03)
+
+
+def bolt(at, s, rgb, rng):
+    prism([(x * s + at[0], y * s + at[1]) for x, y in ((0.2, 1.0), (-0.5, -0.05), (-0.02, -0.05), (-0.25, -1.0), (0.5, 0.15), (0.02, 0.15))], (0, 0, at[2]), 0.22, rgb, rng)
+
+
+def star(at, s, rgb, rng):
+    pts = [((s if i % 2 == 0 else s * 0.45) * math.cos(math.radians(90 + i * 36)), (s if i % 2 == 0 else s * 0.45) * math.sin(math.radians(90 + i * 36))) for i in range(10)]
+    prism([(x + at[0], y + at[1]) for x, y in pts], (0, 0, at[2]), 0.3, rgb, rng)
+
+
+def coin_stack(at, n, rng):
+    for j in range(n):
+        turn([(0.6, 0), (0.6, 0.2)], Vector(at) + V(0.06 * (j % 2), 0.0, j * 0.22), GOLD, rng, n=16)
+
+
+def prize(k_, rng):
+    """Slice k_'s prize, its top to +Y, round the origin, on the face (z = 0.5)."""
+    z = 0.5
+    if k_ in (1, 2):  # wave pays: stacks of coins
+        stacks = ((-0.5, -0.2, 3), (0.5, 0.2, 4)) if k_ == 1 else ((-0.7, -0.5, 3), (0.7, -0.4, 4), (0.0, 0.45, 5))
+        for x, y, n in stacks:
+            coin_stack((x, y, z), n, rng)
+    elif k_ == 3:  # a Meadow Egg
+        flat_egg((0, 0, z + 0.3), 2.4, (150, 206, 100), rng)
+        for x, y in ((-0.4, 0.4), (0.35, -0.1), (-0.2, -0.6), (0.45, 0.65)):
+            lump((x, y, z + 0.78), (0.2, 0.2, 0.1), (70, 140, 60), rng)
+    elif k_ == 4:  # hatching x2: a cracked egg and a bolt
+        flat_egg((0, 0, z + 0.3), 2.4, (250, 236, 206), rng)
+        bolt((0.05, 0.0, z + 0.65), 0.75, GOLD, rng)
+    elif k_ == 5:  # training x2: a dumbbell and a bolt
+        post(0.16, 2.6, (-1.3, 0, z + 0.45), IRON, rng, n=8, rot=(0, 90, 0))
+        for x in (-1.0, 0.75):
+            post(0.62, 0.42, (x, 0, z + 0.45), (54, 56, 64), rng, n=12, rot=(0, 90, 0))
+        bolt((0.0, 0.2, z + 0.9), 0.65, (226, 52, 60), rng)
+    elif k_ == 6:  # samples: green gems
+        for x, y, h in ((-0.55, -0.4, 1.5), (0.15, 0.1, 1.9), (0.7, -0.5, 1.3)):
+            S.gem(V(x, y - h / 2, z + 0.35), V(x, y + h / 2, z + 0.35), 0.8, (110, 214, 90), 0.6, rng)
+    elif k_ == 7:  # your best egg: a speckled egg with a star
+        flat_egg((0, -0.15, z + 0.3), 2.3, (250, 214, 228), rng)
+        for x, y in ((-0.4, 0.1), (0.35, -0.5), (0.2, 0.35)):
+            lump((x, y - 0.15, z + 0.75), (0.17, 0.17, 0.08), (226, 110, 160), rng)
+        star((0.55, 0.85, z + 0.62), 0.55, GOLD, rng)
+    else:  # the rainbow mythic
+        flat_egg((0, 0, z + 0.3), 2.5, None, rng, bands=RAINBOW)
+
+
+def wheel_ui(r, rng):
+    """The Gifts window's wheel lying round the origin, its front +Z: eight slices, a prize on each, a gold rim with
+    studs and a gold hub; a board behind."""
+    slab(0, r + 1.0, 0, 360, -0.45, 0.45, S.WOOD_DARK, rng, step=6)
+    for i, rgb in enumerate(UI_SLICES):
+        mid = 90 - i * 45  # the first straight up, clockwise
+        slab(1.2, r, mid - 22.2, mid + 22.2, 0, 0.5, rgb, rng, chance=0.02, step=5)
+        before = names()
+        prize(i + 1, rng)
+        m = Matrix.Translation(polar(r * 0.6, mid)) @ Matrix.Rotation(math.radians(mid - 90), 4, "Z")
+        for ob in since(before):
+            ob.data.transform(m)
+        a = math.radians(mid + 22.5)  # a gold spoke between slices
+        box((0.22, r - 1.2, 0.16), (math.cos(a) * (r + 1.2) / 2, math.sin(a) * (r + 1.2) / 2, 0.5), GOLD, rng, mid + 22.5 - 90)
+    H.ring(r - 0.05, r + 1.0, (0, 0, -0.1), 0.95, GOLD, rng, chance=0.05)
+    for i in range(16):
+        lump(polar(r + 0.48, i * 22.5 + 11.25, 0.85), (0.3, 0.3, 0.16), (255, 236, 150), rng)
+    turn([(1.5, 0), (1.5, 0.6), (1.1, 0.95), (0.8, 0.95), (0.55, 1.25), (0, 1.4)], (0, 0, 0.4), GOLD, rng, n=24)
+
+
+def wheel_disc(rng):
+    """The Daily Wheel's turning wheel, its middle on the origin: the game stands it on the Sun Wheel and turns it."""
+    before = names()
+    wheel_ui(6.2, rng)
+    upright(before, (0, 0, 0))
+
+
 def wheel_a(rng):
     """Sun Wheel."""
     post(8.6, 0.4, (0, 0, 0), (206, 186, 150), rng, n=32, surface="rock", kind=S.PALE)
@@ -441,15 +536,19 @@ def wheel_a(rng):
     for i in range(16):  # the sun's rays behind the wheel
         long = i % 2 == 0
         prism([(6.6, -1.2 if long else -0.8), (10.2 if long else 8.6, 0), (6.6, 1.2 if long else 0.8)], (0, 0, -0.9), 0.5, GOLD if long else H.TERRACOTTA, rng, yaw=i * 22.5, chance=0.05)
-    wheel_face(6.2, rng)
+    if not H.GAME:  # in the game its wheel is the model hub_wheel_disc, which turns
+        wheel_ui(6.2, rng)
     upright(before, (0, 0, z))
     for sx in (-1, 1):  # two tusks carry it
         H.boulder((sx * 5.6, 1.4, 0.6), (1.9, 1.7, 1.3), (170, 150, 122), rng, f=0.6)
         H.tusk((sx * 5.4, 1.4, 0.8), (sx * 1.0, 1.2, 14.4), (sx * 5.0, 0, -1.0), 1.1, rng, bands=(0.14, 0.4))
         H.brazier((sx * 8.8, -2, 0.0), rng, h=3.0, s=0.8, metal=H.GOLD_DARK)
     pipe([(0, 2.0, z), (0, -0.4, z)], [0.8, 0.8], IRON, rng, n=10)
-    # the pointer
-    neon(k.cyl(0.6, 1.8, (0, -0.8, z + 6.1), n=4, r2=0.0, rot=(180, 0, 0)), (255, 60, 70), 1.4)
+    # the pointer, in front of the wheel at its top, as the Gifts window's
+    before = names()
+    prism([(0, -1.5), (0.85, 0.15), (0.7, 0.85), (0, 1.15), (-0.7, 0.85), (-0.85, 0.15)], (0, 0, 0), 0.55, (220, 44, 56), rng)
+    H.ring(0.0, 0.5, (0, 0, 0.5), 0.15, GOLD, rng, n=12)
+    upright(before, (0, -2.0, z + 6.9))
     H.sun((0, -0.5, z + 8.2), 1.7, rng, rays=12)
     H.board((0, -4.2, 1.9), 8.6, 1.9, "DAILY WHEEL", rng, size=1.0)
     for sx in (-3.6, 3.6):

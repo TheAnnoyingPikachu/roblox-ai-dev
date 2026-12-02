@@ -2,7 +2,9 @@
 -- The Gifts window (the RanchGifts board): the week, the month and the daily wheel on one page.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -391,6 +393,7 @@ function Hud.landWheel(payload: any)
 	local slice = 360 / n
 	local target = -((payload.prize - 1) * slice) + math.random(-12, 12)
 	wheelTurn += 360 * 5 + ((target - wheelTurn) % 360)
+	Hud.landHubWheel(math.rad(target))
 	local disc = wheelDisc
 	local function done()
 		spinning = false
@@ -414,11 +417,56 @@ function Hud.landWheel(payload: any)
 		t.Completed:Connect(done)
 		t:Play()
 	else
-		done()
+		task.delay(4, done) -- spun at the hub's wheel: said when it stops
 	end
 end
 
 App.rewardWords = rewardWords
+-- The Daily Wheel in the hub (the model hub_wheel_disc, tagged HubWheel by World.luau) turns slowly, clockwise; a
+-- spin whirls it onto the prize with the Gifts window's wheel, and it rests there a while.
+local hubTurn = 0
+local landing: { from: number, to: number, at: number }? = nil
+function Hud.landHubWheel(target: number)
+	local from = hubTurn
+	landing = { from = from, to = from + math.pi * 10 + ((target - from) % (math.pi * 2)), at = os.clock() }
+end
+-- Its Spin prompt: the same daily spin as the Gifts window's button.
+function Hud.spinHub()
+	if spinning then
+		return
+	end
+	local now = Workspace:GetServerTimeNow()
+	if not StationRewards.canSpin(S.profile, now) then
+		local nextIn = (StationRewards.day(now) + 1) * 86400 - now
+		Style.toast(screen, `Your next spin is in {Format.ago(nextIn)}`)
+		return
+	end
+	spinning = true
+	local ok, code = request:InvokeServer("spin")
+	if not ok then
+		spinning = false
+		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+	end
+end
+RunService.Heartbeat:Connect(function(dt)
+	local l = landing
+	if l then
+		local t = (os.clock() - l.at) / 4
+		hubTurn = l.from + (l.to - l.from) * (1 - (1 - math.min(t, 1)) ^ 5) -- as the window's Quint out
+		if t > 2 then -- four seconds turning, four resting on the prize
+			landing, hubTurn = nil, hubTurn % (math.pi * 2)
+		end
+	else
+		hubTurn = (hubTurn + dt * math.rad(24)) % (math.pi * 2)
+	end
+	for _, disc in CollectionService:GetTagged("HubWheel") do
+		local base = disc:GetAttribute("Base")
+		if typeof(base) == "CFrame" then
+			(disc :: Model):PivotTo(base * CFrame.Angles(0, 0, hubTurn))
+		end
+	end
+end)
+
 App.ICON = ICON
 App.iconsOf = iconsOf
 App.giftsReady = giftsReady

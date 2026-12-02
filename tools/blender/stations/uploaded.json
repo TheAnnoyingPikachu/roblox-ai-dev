@@ -1235,8 +1235,8 @@
     "texture": null
   },
   "hub_wheel": {
-    "model": 76463235133702,
-    "decal": 101867559779264,
+    "model": 107453975563566,
+    "decal": 77754552836731,
     "texture": null
   },
   "hub_gifts": {
@@ -1372,6 +1372,11 @@
   "hub_lion": {
     "model": 107212273065460,
     "decal": 86673412389056,
+    "texture": null
+  },
+  "hub_wheel_disc": {
+    "model": 74415267160153,
+    "decal": 106206971782782,
     "texture": null
   }
 }

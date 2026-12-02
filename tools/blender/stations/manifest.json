@@ -13406,49 +13406,31 @@
     "preview": "build/blender/stations/previews/hub_wheel.png",
     "size_studs": [
       20.4,
-      22.2,
+      22.15,
       17.2
     ],
-    "tris": 10034,
+    "tris": 4320,
     "parts": {
-      "hub_wheel_body": 7948,
-      "hub_wheel_body_glow": 6,
-      "hub_wheel_body2_glow": 1920,
-      "hub_wheel_body3_glow": 16,
-      "hub_wheel_body4_glow": 48,
-      "hub_wheel_body5_glow": 48,
-      "hub_wheel_body6_glow": 48
+      "hub_wheel_body": 4176,
+      "hub_wheel_body_glow": 48,
+      "hub_wheel_body2_glow": 48,
+      "hub_wheel_body3_glow": 48
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/hub.py",
-    "notes": "The Daily Wheel: the face of a sun between two tusks.",
+    "notes": "The Daily Wheel: a sun between two tusks, the pointer on top; its wheel is hub_wheel_disc.",
     "glow": {
       "hub_wheel_body_glow": [
-        255,
-        64,
-        64
-      ],
-      "hub_wheel_body2_glow": [
-        255,
-        224,
-        160
-      ],
-      "hub_wheel_body3_glow": [
-        128,
-        224,
-        255
-      ],
-      "hub_wheel_body4_glow": [
         255,
         224,
         96
       ],
-      "hub_wheel_body5_glow": [
+      "hub_wheel_body2_glow": [
         255,
         128,
         32
       ],
-      "hub_wheel_body6_glow": [
+      "hub_wheel_body3_glow": [
         255,
         96,
         32
@@ -13457,42 +13439,27 @@
     "centres": {
       "hub_wheel_body": [
         0.0,
-        11.101,
+        11.076,
         -0.0
       ],
       "hub_wheel_body_glow": [
-        0.0,
-        18.103,
-        0.8
+        0.021,
+        4.925,
+        2.053
       ],
       "hub_wheel_body2_glow": [
-        0.0,
-        12.003,
-        0.8
+        0.045,
+        4.575,
+        2.008
       ],
       "hub_wheel_body3_glow": [
-        0.0,
-        12.003,
-        0.85
-      ],
-      "hub_wheel_body4_glow": [
-        -0.04,
-        4.937,
-        2.095
-      ],
-      "hub_wheel_body5_glow": [
-        -0.019,
-        4.573,
-        1.956
-      ],
-      "hub_wheel_body6_glow": [
-        0.127,
-        4.411,
-        1.99
+        0.068,
+        4.398,
+        1.983
       ]
     },
     "joints": {},
-    "lift": -0.803
+    "lift": -0.752
   },
   "hub_gifts": {
     "fbx": "build/blender/stations/hub_gifts.fbx",
@@ -14779,5 +14746,44 @@
     },
     "joints": {},
     "lift": 0.001
+  },
+  "hub_wheel_disc": {
+    "fbx": "build/blender/stations/hub_wheel_disc.fbx",
+    "png": "build/blender/stations/hub_wheel_disc.png",
+    "preview": "build/blender/stations/previews/hub_wheel_disc.png",
+    "size_studs": [
+      14.4,
+      14.4,
+      2.25
+    ],
+    "tris": 4994,
+    "parts": {
+      "hub_wheel_disc_body": 4970,
+      "hub_wheel_disc_body_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/hub.py",
+    "notes": "The Daily Wheel's wheel, as the Gifts window draws it: the game turns it.",
+    "glow": {
+      "hub_wheel_disc_body_glow": [
+        96,
+        224,
+        96
+      ]
+    },
+    "centres": {
+      "hub_wheel_disc_body": [
+        0.0,
+        7.2,
+        0.675
+      ],
+      "hub_wheel_disc_body_glow": [
+        -2.454,
+        4.905,
+        0.85
+      ]
+    },
+    "joints": {},
+    "lift": -7.2
   }
 }

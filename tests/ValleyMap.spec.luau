@@ -5,6 +5,11 @@ local StationConfig = require("../src/shared/StationConfig")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
+-- how far (x, z) is from the group's middle
+local function out(x: number, z: number): number
+	return math.sqrt(x * x + (z + ValleyMap.OUT) ^ 2)
+end
+
 describe("ValleyMap", function()
 	it("has a ground for every station, in the stations' order, on whole voxels", function()
 		expect(#ValleyMap.GROUNDS).toBe(#StationConfig.STATIONS)
@@ -15,31 +20,36 @@ describe("ValleyMap", function()
 		end
 	end)
 
-	it("keeps the homestead and every ground level, and the grounds clear of each other", function()
+	it("keeps the homestead and every ground level, clear of each other and inside the ranch's third", function()
 		for _, p in { { 0, 0 }, { 60, -40 }, { -100, 20 }, { 0, 108 } } do
 			expect(math.abs(ValleyMap.height(p[1], p[2])) < 1e-6).toBeTruthy()
 		end
 		for k, g in ValleyMap.GROUNDS do
-			for _, off in { { 0, 0 }, { 100, 0 }, { -70, 70 }, { 0, -104 } } do
+			for _, off in { { 0, 0 }, { 88, 0 }, { -62, 62 }, { 0, -90 } } do
 				expect(math.abs(ValleyMap.height(g.x + off[1], g.z + off[2]) - g.h) < 1e-6).toBeTruthy()
 			end
 			-- its levelled round does not reach the homestead's, another ground's or the wall
-			local d = math.sqrt(g.x ^ 2 + g.z ^ 2)
-			expect(d > ValleyMap.HOME + ValleyMap.PAD).toBeTruthy()
-			expect(d + ValleyMap.PAD < ValleyMap.WALL).toBeTruthy()
+			expect(math.sqrt(g.x ^ 2 + g.z ^ 2) > ValleyMap.HOME + ValleyMap.PAD).toBeTruthy()
+			expect(out(g.x, g.z) + ValleyMap.PAD < ValleyMap.WALL).toBeTruthy()
 			for j, other in ValleyMap.GROUNDS do
 				if j > k then
 					expect(math.sqrt((g.x - other.x) ^ 2 + (g.z - other.z) ^ 2) > 2 * ValleyMap.PAD).toBeTruthy()
 				end
 			end
+			-- nor, with the 46 studs the land takes to come to its height, over the line into a neighbour's third
+			for deg = 0, 350, 10 do
+				local r = ValleyMap.PAD + 46
+				expect(ValleyMap.inside(g.x + math.cos(math.rad(deg)) * r, g.z + math.sin(math.rad(deg)) * r)).toBeTruthy()
+			end
 		end
 	end)
 
-	it("runs a path from the homestead to every ground with no step in it", function()
+	it("runs a path to every ground, from the homestead or from another ground, with no step in it", function()
+		expect(#ValleyMap.EXITS).toBe(2) -- two leave the homestead; the other four start at a ground
 		for k, w in ValleyMap.WAYS do
 			local g = ValleyMap.GROUNDS[k]
 			local last = ValleyMap.height(w.ax, w.az)
-			expect(math.abs(last) < 1e-6).toBeTruthy()
+			expect(math.abs(last - w.h0) < 1e-6).toBeTruthy()
 			for step = 1, 60 do
 				local t = step / 60
 				local h = ValleyMap.height(w.ax + (w.bx - w.ax) * t, w.az + (w.bz - w.az) * t)
@@ -47,6 +57,16 @@ describe("ValleyMap", function()
 				last = h
 			end
 			expect(math.abs(last - g.h) < 1e-6).toBeTruthy()
+			-- and it crosses no other ground's levelled round
+			for j, other in ValleyMap.GROUNDS do
+				if j ~= k and other.id ~= g.from then
+					for step = 0, 40 do
+						local t = step / 40
+						local x, z = w.sx + (w.bx - w.sx) * t, w.sz + (w.bz - w.sz) * t
+						expect(math.sqrt((x - other.x) ^ 2 + (z - other.z) ^ 2) > ValleyMap.PAD).toBeTruthy()
+					end
+				end
+			end
 		end
 	end)
 
@@ -67,55 +87,73 @@ describe("ValleyMap", function()
 		expect(den.face > ValleyMap.HOME).toBeTruthy() -- and the hall is outside the homestead's level round
 	end)
 
-	it("brings the road to the hub down to the hub's level before the valley's edge", function()
-		expect(math.abs(ValleyMap.height(0, -ValleyMap.ROAD_TOP + 20)) < 1e-6).toBeTruthy()
-		local last = 0
-		for z = ValleyMap.ROAD_TOP, ValleyMap.HALF - 2, 4 do
-			local h = ValleyMap.height(0, -z)
-			expect(h <= last + 1e-6).toBeTruthy() -- only ever down
-			expect(math.abs(ValleyMap.height(30, -z) - h) < 1e-6).toBeTruthy() -- and level across the road
-			last = h
+	it("keeps the road to the group's middle, and the green there, level with the homestead", function()
+		for z = 0, ValleyMap.OUT + ValleyMap.GREEN - 4, 4 do
+			expect(math.abs(ValleyMap.height(0, -z)) < 1e-6).toBeTruthy()
+			expect(math.abs(ValleyMap.height(30, -z)) < 1e-6).toBeTruthy() -- and level across the road
 		end
-		expect(math.abs(last - ValleyMap.HUB) < 1e-6).toBeTruthy()
-		expect(math.abs(ValleyMap.height(0, -ValleyMap.ROAD_FOOT - 10) - ValleyMap.HUB) < 1e-6).toBeTruthy()
+		expect(ValleyMap.kind(0, -100, 0, 0.05)).toBe("path")
 	end)
 
-	it("closes the valley: high ground inside the wall all round, the land outside's level at its edge", function()
-		for deg = 0, 359, 3 do
-			local a = math.rad(deg)
-			local x, z = math.cos(a), math.sin(a)
-			if not (z < 0 and math.abs(x) * ValleyMap.HALF < 90) then -- but for the road's gap
-				local best = -math.huge
-				for r = ValleyMap.WALL - 60, ValleyMap.HALF - 2, 4 do
-					local scale = r / math.max(math.abs(x), math.abs(z))
-					best = math.max(best, ValleyMap.height(x * scale, z * scale))
-				end
-				expect(best > ValleyMap.LAKE + 20).toBeTruthy() -- a rise the lake cannot spill over
+	it(
+		"meets its neighbours' land with no step: the same height either side of the line between two ranches",
+		function()
+			-- a point on that line is as far to this ranch's right as to its neighbour's left
+			for r = 4, ValleyMap.HALF - 4, 12 do
+				local x, z = r * math.sin(math.rad(60)), r * math.cos(math.rad(60)) - ValleyMap.OUT
+				expect(math.abs(ValleyMap.height(x, z) - ValleyMap.height(-x, z)) < 1e-6).toBeTruthy()
+				expect(ValleyMap.kind(x, z, 0, 0) == ValleyMap.kind(-x, z, 0, 0)).toBeTruthy()
 			end
 		end
-		for _, p in { { ValleyMap.HALF - 1, 0 }, { 0, ValleyMap.HALF - 1 }, { -ValleyMap.HALF + 1, 200 } } do
-			expect(math.abs(ValleyMap.height(p[1], p[2]) - ValleyMap.HUB) < 1e-6).toBeTruthy()
+	)
+
+	it("closes the valley: peaks at its rim all round, the land outside's level at its edge", function()
+		for deg = -58, 58, 4 do
+			local sx, sz = math.sin(math.rad(deg)), math.cos(math.rad(deg))
+			local best = -math.huge
+			for r = ValleyMap.WALL - 20, ValleyMap.HALF - 60, 8 do
+				best = math.max(best, ValleyMap.height(sx * r, sz * r - ValleyMap.OUT))
+			end
+			expect(best > 100).toBeTruthy()
+			local r = ValleyMap.HALF - 2
+			expect(math.abs(ValleyMap.height(sx * r, sz * r - ValleyMap.OUT) + 22) < 1e-6).toBeTruthy()
 		end
 	end)
 
-	it("has a lake by the two beach grounds, and water in the stream on its way down", function()
+	it("stands every kopje clear of the homestead, every ground and every path, in the ranch's own third", function()
+		for _, k in ValleyMap.KOPJES do
+			if k ~= ValleyMap.KOPJES[1] then -- (the first stands on the den's hill, by the homestead on purpose)
+				expect(math.sqrt(k.x ^ 2 + k.z ^ 2) - k.r > ValleyMap.HOME + 20).toBeTruthy()
+			end
+			for _, g in ValleyMap.GROUNDS do
+				expect(math.sqrt((k.x - g.x) ^ 2 + (k.z - g.z) ^ 2) - k.r > ValleyMap.PAD + 6).toBeTruthy()
+			end
+			for _, w in ValleyMap.WAYS do
+				local dx, dz = w.bx - w.sx, w.bz - w.sz
+				local t = math.clamp(((k.x - w.sx) * dx + (k.z - w.sz) * dz) / (dx * dx + dz * dz), 0, 1)
+				expect(math.sqrt((k.x - w.sx - dx * t) ^ 2 + (k.z - w.sz - dz * t) ^ 2) - k.r > 12).toBeTruthy()
+			end
+			expect(ValleyMap.inside(k.x, k.z)).toBeTruthy()
+			expect(ValleyMap.kopje(k.x, k.z) < 0).toBeTruthy()
+		end
+		expect(ValleyMap.kind(400, 300, 0, 0)).toBe("dry") -- the savanna is golden
+		expect(ValleyMap.kind(-70, -30, 0, 0)).toBe("grass") -- but green round the homestead
+	end)
+
+	it("has a tarn by the pool, and water in the brook above the spring", function()
 		local lake = 0
-		for x = -ValleyMap.HALF, ValleyMap.HALF, 16 do
-			for z = -ValleyMap.HALF, ValleyMap.HALF, 16 do
-				local h = ValleyMap.height(x, z)
-				if ValleyMap.water(x, z, h) == ValleyMap.LAKE then
+		for x = -400, 0, 8 do
+			for z = 200, 560, 8 do
+				if ValleyMap.water(x, z, ValleyMap.height(x, z)) == ValleyMap.LAKE then
 					lake += 1
-					expect(x > 150).toBeTruthy() -- all of it on the lake's side
 				end
 			end
 		end
-		expect(lake > 30).toBeTruthy() -- 16-stud squares: over 7,000 square studs of water
-		local x, z = 100, 71 -- half way down the stream, between two of its bends
-		local d = ValleyMap.stream(x, z)
-		expect(d < 2).toBeTruthy()
+		expect(lake > 12).toBeTruthy() -- 8-stud squares: over 750 square studs of water
+		local x, z = -123, 602 -- half way down the brook's first stretch
+		expect(ValleyMap.stream(x, z) < 2).toBeTruthy()
 		local h = ValleyMap.height(x, z)
 		expect(ValleyMap.water(x, z, h) == h + 1.3).toBeTruthy()
-		expect(ValleyMap.kind(263, 61, -12, 0)).toBe("track")
-		expect(ValleyMap.kind(0, -200, -4, 0.05)).toBe("path")
+		expect(ValleyMap.kind(112, 210, 0, 0)).toBe("track")
 	end)
 end)

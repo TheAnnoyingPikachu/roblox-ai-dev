@@ -634,8 +634,8 @@ end
 local function scatter(seed: number, n: number, margin: number): { Vector3 }
 	local rng, out = Random.new(seed), {}
 	local ways = { HUB_WAY, ValleyMap.DEN.deg } -- and the way into the den
-	for _, g in ValleyMap.GROUNDS do
-		table.insert(ways, math.deg(math.atan2(g.z, g.x)))
+	for _, deg in ValleyMap.EXITS do
+		table.insert(ways, deg)
 	end
 	for _ = 1, 900 do
 		if #out >= n then
@@ -703,8 +703,8 @@ function Ranch.render(i: number, levels: { [string]: number })
 	-- the team's pen (decision 0080): a rail fence round the meadow, its one gate towards the road in,
 	-- under a "Your Team" board; only the team walks in it (StationsServer's herd)
 	local ways = { HUB_WAY } -- where each path leaves (the rim's bushes keep off them)
-	for _, g in ValleyMap.GROUNDS do
-		table.insert(ways, (math.deg(math.atan2(g.z, g.x)) + 360) % 360)
+	for _, deg in ValleyMap.EXITS do
+		table.insert(ways, deg)
 	end
 	local FENCE, GATE_GAP, STEP = MEADOW + 1, 9, 8
 	local function shut(deg: number): boolean
@@ -764,8 +764,8 @@ function Ranch.render(i: number, levels: { [string]: number })
 		way(f, out((r0 + r1) / 2, deg) * CFrame.new(0, 0.1, 0), w, r1 - r0, paved, rng)
 	end
 	strip(HUB_WAY, RING1 - 0.5, World.RANCH_GATE + 22, 10)
-	for _, g in ValleyMap.GROUNDS do
-		strip(math.deg(math.atan2(g.z, g.x)), RING1 - 0.5, HOME - 2, 9)
+	for _, deg in ValleyMap.EXITS do
+		strip(deg, RING1 - 0.5, HOME - 2, 9)
 	end
 	for id, where in PLACE do
 		strip(where[2], RING1 - 0.5, where[1] - ROOM[id] * 0.36, 6)
@@ -851,8 +851,8 @@ function Ranch.render(i: number, levels: { [string]: number })
 		-- stand on a path or a bench steps along the ring to the nearest clear spot (decision 0091)
 		local LAMP_R = RING1 + 1.4
 		local busy: { { number } } = { { HUB_WAY, 10 } } -- (angle, width) of everything at the ring's edge
-		for _, g in ValleyMap.GROUNDS do
-			table.insert(busy, { math.deg(math.atan2(g.z, g.x)), 9 })
+		for _, deg in ValleyMap.EXITS do
+			table.insert(busy, { deg, 9 })
 		end
 		for _, where in PLACE do
 			table.insert(busy, { where[2], 6 })
