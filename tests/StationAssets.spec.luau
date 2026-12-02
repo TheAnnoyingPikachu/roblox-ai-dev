@@ -169,7 +169,7 @@ describe("StationAssets", function()
 				end
 			end
 		end
-		expect(count(looks)).toBe(41)
+		expect(count(looks)).toBe(47)
 		for name in manifest do
 			if string.sub(name, 1, 5) == "home_" then
 				expect(looks[name]).toBe(true)
