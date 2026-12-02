@@ -1638,5 +1638,95 @@
     "model": 85708336319833,
     "decal": 107111208805772,
     "texture": null
+  },
+  "home_armory_1": {
+    "model": 133123509078757,
+    "decal": 95479565804650,
+    "texture": null
+  },
+  "home_armory_2": {
+    "model": 83665146916728,
+    "decal": 132353906188819,
+    "texture": null
+  },
+  "home_armory_3": {
+    "model": 110488297546677,
+    "decal": 75225553556104,
+    "texture": null
+  },
+  "home_armory_4": {
+    "model": 120747410464685,
+    "decal": 82617017040643,
+    "texture": null
+  },
+  "home_armory_5": {
+    "model": 140329076464561,
+    "decal": 132615260449884,
+    "texture": null
+  },
+  "home_armory_6": {
+    "model": 101911253411942,
+    "decal": 112298909890556,
+    "texture": null
+  },
+  "home_banners_1": {
+    "model": 116765883229689,
+    "decal": 74662069780927,
+    "texture": null
+  },
+  "home_banners_2": {
+    "model": 136994418594587,
+    "decal": 86170498266632,
+    "texture": null
+  },
+  "home_banners_3": {
+    "model": 124243032602306,
+    "decal": 101936253500900,
+    "texture": null
+  },
+  "home_banners_4": {
+    "model": 117699569882053,
+    "decal": 108565085676056,
+    "texture": null
+  },
+  "home_banners_5": {
+    "model": 126724653840239,
+    "decal": 121331213633576,
+    "texture": null
+  },
+  "home_banners_6": {
+    "model": 92661346512978,
+    "decal": 127894113255998,
+    "texture": null
+  },
+  "home_drums_1": {
+    "model": 78061474982111,
+    "decal": 82542008816482,
+    "texture": null
+  },
+  "home_drums_2": {
+    "model": 117316942661794,
+    "decal": 139754989903822,
+    "texture": null
+  },
+  "home_drums_3": {
+    "model": 93240244824544,
+    "decal": 89677353218300,
+    "texture": null
+  },
+  "home_drums_4": {
+    "model": 112326827108650,
+    "decal": 78373093215172,
+    "texture": null
+  },
+  "home_drums_5": {
+    "model": 127974090791380,
+    "decal": 112900610900525,
+    "texture": null
+  },
+  "home_drums_6": {
+    "model": 80459342339532,
+    "decal": 90678384000053,
+    "texture": null
   }
 }

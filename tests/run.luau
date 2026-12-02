@@ -119,6 +119,9 @@ local SPECS = {
 	["StationTrade.spec.luau"] = function()
 		require("./StationTrade.spec")
 	end,
+	["WarCamp.spec.luau"] = function()
+		require("./WarCamp.spec")
+	end,
 	["StationAssets.spec.luau"] = function()
 		require("./StationAssets.spec")
 	end,

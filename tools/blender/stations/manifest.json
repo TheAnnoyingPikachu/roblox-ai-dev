@@ -16647,5 +16647,763 @@
     },
     "joints": {},
     "lift": 0.625
+  },
+  "home_armory_1": {
+    "fbx": "build/blender/stations/home_armory_1.fbx",
+    "png": "build/blender/stations/home_armory_1.png",
+    "preview": "build/blender/stations/previews/home_armory_1.png",
+    "size_studs": [
+      14.95,
+      7.2,
+      3.31
+    ],
+    "tris": 464,
+    "parts": {
+      "home_armory_1_body": 464
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a toppled rack of rusty poles, a dented horned helm on a stake, a cold ash heap.",
+    "glow": {},
+    "centres": {
+      "home_armory_1_body": [
+        0.02,
+        3.598,
+        1.457
+      ]
+    },
+    "joints": {},
+    "lift": -0.712
+  },
+  "home_armory_2": {
+    "fbx": "build/blender/stations/home_armory_2.fbx",
+    "png": "build/blender/stations/home_armory_2.png",
+    "preview": "build/blender/stations/previews/home_armory_2.png",
+    "size_studs": [
+      12.4,
+      6.9,
+      8.46
+    ],
+    "tris": 1816,
+    "parts": {
+      "home_armory_2_body": 1816
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: a lean-to of poles and thatch over a rack of leather armour and wooden shields, a stump anvil.",
+    "glow": {},
+    "centres": {
+      "home_armory_2_body": [
+        0.0,
+        3.452,
+        1.072
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_armory_3": {
+    "fbx": "build/blender/stations/home_armory_3.fbx",
+    "png": "build/blender/stations/home_armory_3.png",
+    "preview": "build/blender/stations/previews/home_armory_3.png",
+    "size_studs": [
+      19.71,
+      11.5,
+      10.8
+    ],
+    "tris": 2520,
+    "parts": {
+      "home_armory_3_body": 2508,
+      "home_armory_3_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "An open smithy: a plank roof on timber posts over a stone forge glowing orange, an anvil, a bellows, armour.",
+    "glow": {
+      "home_armory_3_body_glow": [
+        255,
+        128,
+        32
+      ]
+    },
+    "centres": {
+      "home_armory_3_body": [
+        1.807,
+        5.75,
+        -0.0
+      ],
+      "home_armory_3_body_glow": [
+        -2.0,
+        2.1,
+        0.25
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_armory_4": {
+    "fbx": "build/blender/stations/home_armory_4.fbx",
+    "png": "build/blender/stations/home_armory_4.png",
+    "preview": "build/blender/stations/previews/home_armory_4.png",
+    "size_studs": [
+      16.44,
+      14.1,
+      14.2
+    ],
+    "tris": 2998,
+    "parts": {
+      "home_armory_4_body": 2974,
+      "home_armory_4_body_glow": 12,
+      "home_armory_4_body2_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: a timber armory with a stone chimney and a glowing forge window, shields on its walls, an anvil out front.",
+    "glow": {
+      "home_armory_4_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_armory_4_body2_glow": [
+        255,
+        128,
+        32
+      ]
+    },
+    "centres": {
+      "home_armory_4_body": [
+        0.028,
+        7.05,
+        -1.1
+      ],
+      "home_armory_4_body_glow": [
+        -2.0,
+        4.3,
+        3.1
+      ],
+      "home_armory_4_body2_glow": [
+        5.6,
+        2.4,
+        1.45
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_armory_5": {
+    "fbx": "build/blender/stations/home_armory_5.fbx",
+    "png": "build/blender/stations/home_armory_5.png",
+    "preview": "build/blender/stations/previews/home_armory_5.png",
+    "size_studs": [
+      22.0,
+      15.5,
+      18.0
+    ],
+    "tris": 3200,
+    "parts": {
+      "home_armory_5_body": 3176,
+      "home_armory_5_body_glow": 12,
+      "home_armory_5_body2_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A stone armory under a red tiled roof, a glowing forge arch, racks of steel armour, a rhino's suit of plate.",
+    "glow": {
+      "home_armory_5_body_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_armory_5_body2_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_armory_5_body": [
+        0.0,
+        7.75,
+        0.6
+      ],
+      "home_armory_5_body_glow": [
+        -2.0,
+        2.9,
+        3.3
+      ],
+      "home_armory_5_body2_glow": [
+        -7.0,
+        4.7,
+        3.2
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_armory_6": {
+    "fbx": "build/blender/stations/home_armory_6.fbx",
+    "png": "build/blender/stations/home_armory_6.png",
+    "preview": "build/blender/stations/previews/home_armory_6.png",
+    "size_studs": [
+      24.0,
+      14.6,
+      20.21
+    ],
+    "tris": 5295,
+    "parts": {
+      "home_armory_6_body": 5091,
+      "home_armory_6_body_glow": 96,
+      "home_armory_6_body2_glow": 12,
+      "home_armory_6_body3_glow": 48,
+      "home_armory_6_body4_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: a gold-trimmed armory hall, a golden anvil before it, molten metal glowing round its plinth, a golden\nelephant in armour, crimson banners and braziers.",
+    "glow": {
+      "home_armory_6_body_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_armory_6_body2_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_armory_6_body3_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_armory_6_body4_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_armory_6_body": [
+        0.0,
+        7.3,
+        1.106
+      ],
+      "home_armory_6_body_glow": [
+        0.0,
+        3.388,
+        1.035
+      ],
+      "home_armory_6_body2_glow": [
+        0.0,
+        5.44,
+        3.4
+      ],
+      "home_armory_6_body3_glow": [
+        -0.047,
+        3.946,
+        10.062
+      ],
+      "home_armory_6_body4_glow": [
+        0.099,
+        3.394,
+        10.01
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_banners_1": {
+    "fbx": "build/blender/stations/home_banners_1.fbx",
+    "png": "build/blender/stations/home_banners_1.png",
+    "preview": "build/blender/stations/previews/home_banners_1.png",
+    "size_studs": [
+      8.08,
+      6.45,
+      2.37
+    ],
+    "tris": 380,
+    "parts": {
+      "home_banners_1_body": 380
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: one bent stick in the dirt with a torn, faded rag, a fallen pole, dry grass.",
+    "glow": {},
+    "centres": {
+      "home_banners_1_body": [
+        1.794,
+        3.223,
+        0.967
+      ]
+    },
+    "joints": {},
+    "lift": -0.016
+  },
+  "home_banners_2": {
+    "fbx": "build/blender/stations/home_banners_2.fbx",
+    "png": "build/blender/stations/home_banners_2.png",
+    "preview": "build/blender/stations/previews/home_banners_2.png",
+    "size_studs": [
+      3.42,
+      6.74,
+      3.29
+    ],
+    "tris": 652,
+    "parts": {
+      "home_banners_2_body": 652
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: one pole with a painted paw banner, a ring of stones at its foot.",
+    "glow": {},
+    "centres": {
+      "home_banners_2_body": [
+        0.025,
+        3.372,
+        -0.037
+      ]
+    },
+    "joints": {},
+    "lift": -0.297
+  },
+  "home_banners_3": {
+    "fbx": "build/blender/stations/home_banners_3.fbx",
+    "png": "build/blender/stations/home_banners_3.png",
+    "preview": "build/blender/stations/previews/home_banners_3.png",
+    "size_studs": [
+      11.95,
+      8.62,
+      2.1
+    ],
+    "tris": 1656,
+    "parts": {
+      "home_banners_3_body": 1656
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Three tall poles on stone drums, paw banners in red, gold and green joined by a string of pennants.",
+    "glow": {},
+    "centres": {
+      "home_banners_3_body": [
+        0.004,
+        4.312,
+        0.15
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_banners_4": {
+    "fbx": "build/blender/stations/home_banners_4.fbx",
+    "png": "build/blender/stations/home_banners_4.png",
+    "preview": "build/blender/stations/previews/home_banners_4.png",
+    "size_studs": [
+      14.87,
+      13.8,
+      11.66
+    ],
+    "tris": 2788,
+    "parts": {
+      "home_banners_4_body": 2788
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: a timber banner tower with a lookout platform, big paw banners down two sides, pennants to the ground.",
+    "glow": {},
+    "centres": {
+      "home_banners_4_body": [
+        0.008,
+        6.902,
+        0.242
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_banners_5": {
+    "fbx": "build/blender/stations/home_banners_5.fbx",
+    "png": "build/blender/stations/home_banners_5.png",
+    "preview": "build/blender/stations/previews/home_banners_5.png",
+    "size_studs": [
+      18.68,
+      15.74,
+      8.91
+    ],
+    "tris": 3658,
+    "parts": {
+      "home_banners_5_body": 3514,
+      "home_banners_5_body_glow": 48,
+      "home_banners_5_body2_glow": 48,
+      "home_banners_5_body3_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A stone banner gate: an arch between two towers hung with long crimson banners, war horns on top, braziers.",
+    "glow": {
+      "home_banners_5_body_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_banners_5_body2_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_banners_5_body3_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_banners_5_body": [
+        0.0,
+        7.872,
+        1.556
+      ],
+      "home_banners_5_body_glow": [
+        -0.003,
+        3.38,
+        4.856
+      ],
+      "home_banners_5_body2_glow": [
+        0.043,
+        2.949,
+        4.805
+      ],
+      "home_banners_5_body3_glow": [
+        0.081,
+        2.751,
+        4.845
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_banners_6": {
+    "fbx": "build/blender/stations/home_banners_6.fbx",
+    "png": "build/blender/stations/home_banners_6.png",
+    "preview": "build/blender/stations/previews/home_banners_6.png",
+    "size_studs": [
+      20.8,
+      20.24,
+      15.8
+    ],
+    "tris": 10439,
+    "parts": {
+      "home_banners_6_body": 10151,
+      "home_banners_6_body_glow": 96,
+      "home_banners_6_body2_glow": 96,
+      "home_banners_6_body3_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: a golden banner monument on a stepped plinth, great silk banners from gold poles crowned with suns,\ngolden animal statues and flaming braziers.",
+    "glow": {
+      "home_banners_6_body_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_banners_6_body2_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_banners_6_body3_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_banners_6_body": [
+        0.0,
+        10.12,
+        0.4
+      ],
+      "home_banners_6_body_glow": [
+        -0.056,
+        3.476,
+        0.575
+      ],
+      "home_banners_6_body2_glow": [
+        0.009,
+        2.987,
+        0.442
+      ],
+      "home_banners_6_body3_glow": [
+        0.145,
+        2.795,
+        0.553
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_drums_1": {
+    "fbx": "build/blender/stations/home_drums_1.fbx",
+    "png": "build/blender/stations/home_drums_1.png",
+    "preview": "build/blender/stations/previews/home_drums_1.png",
+    "size_studs": [
+      8.6,
+      3.6,
+      4.52
+    ],
+    "tris": 272,
+    "parts": {
+      "home_drums_1_body": 272
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a split hollow log on its side with a torn hide flapping over its end, a broken drumstick, weeds.",
+    "glow": {},
+    "centres": {
+      "home_drums_1_body": [
+        0.899,
+        1.8,
+        0.859
+      ]
+    },
+    "joints": {},
+    "lift": -0.2
+  },
+  "home_drums_2": {
+    "fbx": "build/blender/stations/home_drums_2.fbx",
+    "png": "build/blender/stations/home_drums_2.png",
+    "preview": "build/blender/stations/previews/home_drums_2.png",
+    "size_studs": [
+      3.3,
+      3.41,
+      2.8
+    ],
+    "tris": 622,
+    "parts": {
+      "home_drums_2_body": 622
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: one hide drum on a tree stump, painted with a paw, two knobbly drumsticks on its skin.",
+    "glow": {},
+    "centres": {
+      "home_drums_2_body": [
+        -0.011,
+        1.706,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_drums_3": {
+    "fbx": "build/blender/stations/home_drums_3.fbx",
+    "png": "build/blender/stations/home_drums_3.png",
+    "preview": "build/blender/stations/previews/home_drums_3.png",
+    "size_studs": [
+      10.0,
+      7.6,
+      11.36
+    ],
+    "tris": 2192,
+    "parts": {
+      "home_drums_3_body": 2192
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Two tall painted drums of two sizes under a little thatched canopy on four posts, a bench.",
+    "glow": {},
+    "centres": {
+      "home_drums_3_body": [
+        0.0,
+        3.802,
+        0.026
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_drums_4": {
+    "fbx": "build/blender/stations/home_drums_4.fbx",
+    "png": "build/blender/stations/home_drums_4.png",
+    "preview": "build/blender/stations/previews/home_drums_4.png",
+    "size_studs": [
+      14.0,
+      11.4,
+      14.5
+    ],
+    "tris": 936,
+    "parts": {
+      "home_drums_4_body": 936
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: a round raised drum stage under a thatched roof, three big painted drums, horns on its posts.",
+    "glow": {},
+    "centres": {
+      "home_drums_4_body": [
+        0.0,
+        5.7,
+        0.25
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_drums_5": {
+    "fbx": "build/blender/stations/home_drums_5.fbx",
+    "png": "build/blender/stations/home_drums_5.png",
+    "preview": "build/blender/stations/previews/home_drums_5.png",
+    "size_studs": [
+      14.92,
+      18.4,
+      11.49
+    ],
+    "tris": 3532,
+    "parts": {
+      "home_drums_5_body": 3316,
+      "home_drums_5_body_glow": 12,
+      "home_drums_5_body2_glow": 60,
+      "home_drums_5_body3_glow": 48,
+      "home_drums_5_body4_glow": 48,
+      "home_drums_5_body5_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A stone drum tower with a great drum on top under a red tiled roof, smaller drums round its foot, banners.",
+    "glow": {
+      "home_drums_5_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_drums_5_body2_glow": [
+        255,
+        160,
+        64
+      ],
+      "home_drums_5_body3_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_drums_5_body4_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_drums_5_body5_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_drums_5_body": [
+        0.1,
+        9.202,
+        0.746
+      ],
+      "home_drums_5_body_glow": [
+        0.0,
+        2.96,
+        3.8
+      ],
+      "home_drums_5_body2_glow": [
+        0.0,
+        12.0,
+        2.01
+      ],
+      "home_drums_5_body3_glow": [
+        -0.071,
+        2.968,
+        5.466
+      ],
+      "home_drums_5_body4_glow": [
+        0.017,
+        2.663,
+        5.368
+      ],
+      "home_drums_5_body5_glow": [
+        0.065,
+        2.483,
+        5.415
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_drums_6": {
+    "fbx": "build/blender/stations/home_drums_6.fbx",
+    "png": "build/blender/stations/home_drums_6.png",
+    "preview": "build/blender/stations/previews/home_drums_6.png",
+    "size_studs": [
+      22.77,
+      15.76,
+      22.25
+    ],
+    "tris": 3488,
+    "parts": {
+      "home_drums_6_body": 3094,
+      "home_drums_6_body_glow": 60,
+      "home_drums_6_body2_glow": 238,
+      "home_drums_6_body3_glow": 48,
+      "home_drums_6_body4_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: a colossal golden war drum on a stepped stone dais, its skin a glowing sunburst, giant golden\ndrumsticks in tusk holders, a ring of gold-banded drums, braziers and crimson banners.",
+    "glow": {
+      "home_drums_6_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_drums_6_body2_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_drums_6_body3_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_drums_6_body4_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_drums_6_body": [
+        0.001,
+        7.88,
+        1.177
+      ],
+      "home_drums_6_body_glow": [
+        0.0,
+        9.4,
+        3.77
+      ],
+      "home_drums_6_body2_glow": [
+        0.024,
+        6.69,
+        6.23
+      ],
+      "home_drums_6_body3_glow": [
+        -0.054,
+        3.407,
+        8.071
+      ],
+      "home_drums_6_body4_glow": [
+        0.193,
+        2.832,
+        7.992
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
   }
 }

@@ -14,7 +14,8 @@ type Stats = StationConfig.Stats
 -- coat: the coat it wears (decision 0110, StationConfig.COATS), absent on most; `stat` adds its buff.
 -- rainbow = true: the rainbow coat (decision 0058); kept beside `coat = "rainbow"` so saves and code from
 -- before coats read it the same.
--- `boost` is never stored: StationProgress.fighters sets it on the Titan for a wave (the Titan's Den).
+-- `boost` is never stored: StationProgress.fighters sets it on the Titan for a wave (the Titan's Den). Nor is `camp`:
+-- fighters sets it on each of a player's animals for a wave (the War Camp, decision 0145; BattleRules.fighter reads it).
 -- `rush` and `elite` are a wave foe's (decision 0101): which rush it comes in, and whether it is an elite.
 export type Owned = {
 	s: string,
@@ -24,6 +25,7 @@ export type Owned = {
 	rainbow: boolean?,
 	coat: string?,
 	boost: number?,
+	camp: { attack: number, health: number, charge: number }?,
 	rush: number?,
 	elite: boolean?,
 	boss: boolean?, -- a wave's boss (LevelRules.enemies, decision 0127): it stands bigger and lands on the circle

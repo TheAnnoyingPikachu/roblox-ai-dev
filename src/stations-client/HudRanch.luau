@@ -18,12 +18,13 @@ local send = App.send
 local redraw = App.redraw
 local ranch = App.ranch
 
--- Ranch: upgrades in three groups, each with a picture of its building (decision 0091) -----------------
+-- Ranch: upgrades in four groups, each with a picture of its building (decision 0091; the War Camp has none yet)
 
 local GROUPS = {
 	{ id = "animals", name = "Animals", upgrades = { "house", "barn", "grounds" } },
 	{ id = "eggs", name = "Eggs", upgrades = { "hatchery", "cellar", "brooder" } },
 	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
+	{ id = "war", name = "War Camp", upgrades = { "armory", "banners", "drums" } },
 }
 
 -- Pictures of the buildings (decisions 0091, 0144): each building's looks, and the Training Grounds (the Speed Track)
@@ -85,6 +86,30 @@ local PICTURES: { [string]: { string } } = {
 		"88851868637057",
 		"110526367089217",
 		"70449021428676",
+	},
+	armory = {
+		"127117970339308",
+		"88367269292838",
+		"96852436297647",
+		"135070535482972",
+		"80178647156558",
+		"137269395042620",
+	},
+	banners = {
+		"88503541379957",
+		"95195741220495",
+		"90774940525353",
+		"127451478370601",
+		"105468914413573",
+		"122216834846620",
+	},
+	drums = {
+		"80535691770948",
+		"129222210078180",
+		"105166693306758",
+		"91183190127097",
+		"84125969330435",
+		"95475820992680",
 	},
 	grounds = {
 		"103615363181535",
