@@ -120,3 +120,5 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end)
 	end
 end)
+
+return nil
