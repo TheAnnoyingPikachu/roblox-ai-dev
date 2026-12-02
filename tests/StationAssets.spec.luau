@@ -90,7 +90,7 @@ describe("StationAssets", function()
 				expect(tris <= 20000).toBeTruthy()
 			end
 		end
-		expect(pieces).toBe(33)
+		expect(pieces).toBe(34)
 		for name in manifest do -- and nothing is built for the hub that is not used
 			if string.sub(name, 1, 4) == "hub_" then
 				pieces -= 1

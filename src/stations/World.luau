@@ -834,6 +834,13 @@ local function plaza(root: Instance, _rng: Random)
 	promptAt(f, spot(cf, 0, -4, 1.8).Position, "HubGifts", "Open", "Daily Gifts")
 	cf = stopAt("wheel")
 	stand(f, "wheel", cf)
+	task.spawn(function() -- its wheel, the Gifts window's in 3D, its middle 11.2 up: the clients turn it (HudGifts)
+		local wheel = Creatures.still("hub_wheel_disc", cf * CFrame.new(0, 11.2, 0) * CFrame.Angles(0, math.pi, 0), 1, f)
+		if wheel then
+			wheel:SetAttribute("Base", wheel:GetPivot())
+			CollectionService:AddTag(wheel, "HubWheel")
+		end
+	end)
 	column(f, cf, 0, 0, 8.6, 0.45)
 	block(f, cf, 0, -4.2, 8.8, 0.6, 2.9)
 	block(f, cf, 0, 1, 12, 2, 6)

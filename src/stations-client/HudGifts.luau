@@ -2,7 +2,9 @@
 -- The Gifts window (the RanchGifts board): the week, the month and the daily wheel on one page.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -419,6 +421,18 @@ function Hud.landWheel(payload: any)
 end
 
 App.rewardWords = rewardWords
+-- The Daily Wheel in the hub (the model hub_wheel_disc, tagged HubWheel by World.luau) turns slowly, clockwise.
+local hubTurn = 0
+RunService.Heartbeat:Connect(function(dt)
+	hubTurn = (hubTurn + dt * math.rad(24)) % (math.pi * 2)
+	for _, disc in CollectionService:GetTagged("HubWheel") do
+		local base = disc:GetAttribute("Base")
+		if typeof(base) == "CFrame" then
+			(disc :: Model):PivotTo(base * CFrame.Angles(0, 0, -hubTurn))
+		end
+	end
+end)
+
 App.ICON = ICON
 App.iconsOf = iconsOf
 App.giftsReady = giftsReady
