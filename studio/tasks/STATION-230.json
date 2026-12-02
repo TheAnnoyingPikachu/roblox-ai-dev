@@ -1,0 +1,29 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-230",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "No ranch building stands on a path, and no tree, bush or bench stands on a path or in a building, at any level (SHANNON, 2026-12-02: 'a few of the buildings are overlapping with the pathways and such').",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/Ranch.luau",
+    "studio/tasks/STATION-230.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "At every level 0 to 5, no building's mesh crosses a path that is not its own door path",
+    "No two buildings overlap",
+    "No tree, bush or bench trunk stands on a path or inside a building"
+  ],
+  "verification": "Studio Play (2 December), six ranches rendered at levels 0 to 5, each building's mesh boxes tested against every path strip and every other building. Before: the Armory crossed the way out at 110 at every level (7.6 studs at level 5), the Egg Storage the way out at 62 from level 2 (9.5 studs), the Hatchery the Brooder's and the Egg Storage's door paths from level 2 (9.4 studs); 4 to 17 trees and bushes per ranch stood on a path and 1 to 4 inside a building. After: 0 buildings on a path, 0 overlapping, 0 trees, bushes or benches on a path or in a building, at every level.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The Hatchery moves to the lawn between the egg stall and the windmill (65, 325.5); the Brooder (14) and the Egg Storage (42) spread into the room it leaves, with the orchard between their paths; the Armory (122) and the War Drums (140) step clear of the way out at 110. Scattered trees and bushes now keep off every door path and the stall's path and clear of each building's biggest look (REACH, from StationAssets); the rim bushes keep clear of the buildings; the bench at 122 moves to 131."
+}
