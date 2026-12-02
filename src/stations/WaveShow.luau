@@ -74,7 +74,8 @@ type Show = {
 local shows: { [Player]: Show } = {}
 local TAP_AHEAD = FightFx.TAP_AHEAD -- seconds ahead of the show a tap lands
 local pending: { [Player]: () -> () } = {} -- the result report, owed once per show
-local active: Player? = nil -- whose show is on the field (it holds one at a time): its host
+local active: { [number]: Player } = {} -- whose show is on each arena (decision 0147: one at a time each): its host
+local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
 
 -- A team to try the waves with: the three starters, or the strongest team there is, all stats
 -- trained to 70 (the best a player can reach), so waves up to the 60s are fair.
@@ -113,9 +114,9 @@ local function folderOf(player: Player): Folder
 	return f :: Folder
 end
 
--- Whose show is in the arena now, if any.
-function WaveShow.active(): Player?
-	return active
+-- Whose show is in arena `arena` now, if any.
+function WaveShow.active(arena: number): Player?
+	return active[arena]
 end
 
 -- The fight lets go of `player`'s view and HUD.
@@ -152,8 +153,10 @@ function WaveShow.clear(player: Player)
 		release(m)
 	end
 	release(player)
-	if active == player then
-		active = nil
+	local arena = arenaOf[player]
+	arenaOf[player] = nil
+	if arena and active[arena] == player then
+		active[arena] = nil
 	end
 	local owed = pending[player]
 	if owed then
@@ -245,11 +248,12 @@ local function pop(player: Player, words: string, kind: string)
 	player:SetAttribute("FxPopAt", Workspace:GetServerTimeNow())
 end
 
--- Show wave `wave` between `team` (side 1) and its enemies (side 2) for `members`, and report the
--- result. `team` is every member's animals, each marked with its player's place in `members` (`owner`;
--- one member's need none). `setup` is a wave run's carried HP and boons (decision 0098). Returns false
--- and a code when it cannot start. The result's `stars` and `missed` are by member.
+-- Show wave `wave` in arena `arena` (decision 0147) between `team` (side 1) and its enemies (side 2) for
+-- `members`, and report the result. `team` is every member's animals, each marked with its player's place in
+-- `members` (`owner`; one member's need none). `setup` is a wave run's carried HP and boons (decision 0098).
+-- Returns false and a code when it cannot start. The result's `stars` and `missed` are by member.
 function WaveShow.run(
+	arena: number,
 	members: { Player },
 	wave: number,
 	team: { Owned },
@@ -257,18 +261,26 @@ function WaveShow.run(
 	setup: BattleRules.Setup?
 ): (boolean, string?)
 	local player = members[1] -- the host
-	local stand = CollectionService:GetTagged("FieldStand")[1] :: BasePart?
-	local gatePart = CollectionService:GetTagged("FieldGate")[1] :: BasePart?
+	local function marked(tag: string): BasePart? -- this arena's stand or gate (Battlefield.build)
+		for _, p in CollectionService:GetTagged(tag) do
+			if p:GetAttribute("Arena") == arena then
+				return p :: BasePart
+			end
+		end
+		return nil
+	end
+	local stand, gatePart = marked("FieldStand"), marked("FieldGate")
 	if stand == nil then
 		return false, "arena"
 	end
-	if active ~= nil and not table.find(members, active) then
+	local host = active[arena]
+	if host ~= nil and not table.find(members, host) then
 		return false, "busy"
 	end
 	for _, m in members do -- each leaves the show they were in (a run's last wave)
 		WaveShow.clear(m)
 	end
-	active = player
+	active[arena], arenaOf[player] = player, arena
 	counter += 1
 	local token = counter
 	runs[player] = token
@@ -465,9 +477,13 @@ function WaveShow.run(
 	-- ArenaCamera) from where their team stands (CamFrom) the way it looks (CamFocus, a point ahead of it)
 	for k, m in members do
 		local seat = seatAt[math.min(k, players)]
-		if m.Character then
-			m.Character:PivotTo(seat * CFrame.new(-14, 4, Battlefield.TITAN_BACK + 24))
-		end
+		task.spawn(function() -- the place streams: load the arena round them first (it may be far off)
+			local to = seat * CFrame.new(-14, 4, Battlefield.TITAN_BACK + 24)
+			pcall(m.RequestStreamAroundAsync, m, to.Position)
+			if m.Character and hostOf[m] == player then
+				m.Character:PivotTo(to)
+			end
+		end)
 		local tall = 0 -- a team of small animals is watched from nearer
 		for _, i in seats[m] do
 			tall = math.max(tall, slots[1][i].model:GetExtentsSize().Y)

@@ -597,7 +597,12 @@ end
 
 fight = function(n: number): boolean
 	local ok, code = request:InvokeServer("wave", n)
-	if not ok then
+	local secs = tonumber(string.match(code or "", "^field:(%d+)$")) -- every arena is taken (decision 0147)
+	if secs then
+		local howLong = if secs < 90 then `{secs} seconds` else `{math.ceil(secs / 60)} minutes`
+		Style.toast(screen, string.format(REFUSED.field, howLong), nil, "bad")
+		return false
+	elseif not ok then
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return false
 	end
