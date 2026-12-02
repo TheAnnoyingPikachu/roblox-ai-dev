@@ -1,5 +1,5 @@
 """The ranch's buildings (decision 0144): a look for every level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder
-and Windmill, and three looks of the Trophy Lodge and the Titan's Den, after the painted sheets SHANNON marked on the
+and Windmill, and (2 December) of the Trophy Lodge and the Titan's Den, after the painted sheets SHANNON marked on the
 Workboard's Map tab (`rt_*`, `b_lodge`, `b_den`): from run down to worth showing off.
 
 Each is built round its own middle on the ground (z = 0), 1 unit = 1 stud, its front to -Y. Not in the models: what the
@@ -1711,7 +1711,7 @@ def thin(ob, n, rng, rgb=(206, 198, 186)):
     S.paint(ob, rgb, rng, kind=S.PALE, chance=0.1)
 
 
-# The Trophy Lodge: three looks -----------------------------------------------------------------------------------------
+# The Trophy Lodge: levels 1, 3 and 5 -----------------------------------------------------------------------------------------
 
 
 def cup(at, s, rng, rgb=GOLD):
@@ -1821,7 +1821,7 @@ def lodge_3(rng):
         cup((x, -5.4, 1.5), 1.5, rng, (GOLD, SILVER)[x > 0])
 
 
-# The Titan's Den: three looks, the front of the hall in its hill (its mouth 35 wide, 21.5 tall; ValleyMap.DEN) ----------
+# The Titan's Den: levels 1, 3 and 5, the front of the hall in its hill (its mouth 35 wide, 21.5 tall; ValleyMap.DEN) ----------
 
 HALF, TALL, DEEP = 17.5, 21.5, 32.0
 
@@ -1945,6 +1945,181 @@ def den_3(rng):
                 turn([(0.3, 0), (0.55, 0.24), (0.55, 0.6), (0.3, 0.84)], c, (96, 98, 108), rng, n=6)
 
 
+# Levels 0, 2 and 4 of the Lodge and the Den, from their sheets (Workboard `rt_lodge`, `rt_den`, 2 December) -----------
+
+
+def web(at, r, a0, a1, rng, n=5):
+    """A cobweb across a corner, facing -Y: spokes out of `at` from angle a0 to a1, and two threads across them."""
+    x, y, z = at
+    ends = [(x + r * math.cos(math.radians(a0 + (a1 - a0) * i / (n - 1))), y, z + r * math.sin(math.radians(a0 + (a1 - a0) * i / (n - 1)))) for i in range(n)]
+    for e in ends:
+        pipe([tuple(at), e], [0.05, 0.05], (236, 236, 240), rng, n=3)
+    for f in (0.45, 0.8):
+        pts = [(x + (e[0] - x) * f, y, z + (e[2] - z) * f) for e in ends]
+        pipe(pts, [0.04] * len(pts), (236, 236, 240), rng, n=3)
+
+
+def stained(at, w, h, rng):
+    """A stained-glass window facing -Y: lit panes of colour in a dark frame, its foot at `at`."""
+    x, y, z = at
+    box((w + 0.6, 0.3, h + 0.6), (x, y + 0.15, z - 0.3), WOOD_DARK, rng)
+    colours = ((210, 60, 60), (70, 120, 230), (245, 200, 80), (80, 180, 110))
+    for i in range(2):
+        for j in range(3):
+            neon(k.box((w / 2 - 0.2, 0.12, h / 3 - 0.2), (x - w / 4 + i * w / 2, y - 0.05, z + (j + 0.5) * h / 3)), colours[(i + j) % 4], 1.2)
+
+
+def lodge_0(rng):
+    """Run down: a crooked plank on two old barrels, one dented cup and a frayed ribbon, a torn awning on a broken pole."""
+    for x in (-4.2, 4.0):
+        H.barrel((x, 0, 0), 1.2, 2.8, rng)
+    box((11.6, 1.6, 0.36), (0, -0.2, 2.8), OLD, rng, tilt=(0, -3))
+    box((3.0, 1.0, 0.3), (5.6, 0.3, 2.95), OLD_DARK, rng, yaw=12, tilt=(0, 8))  # a split end
+    turn([(0.5, 0), (0.55, 0.9), (0.6, 1.2), (0.5, 1.2)], (-2.0, -0.2, 3.1), STEEL, rng, n=10)
+    lump((-2.1, -0.7, 3.5), (0.3, 0.12, 0.25), (150, 150, 156), rng)  # the dent
+    pipe([(-1.0, -0.9, 3.2), (-0.8, -1.0, 2.4), (-1.2, -1.0, 1.6)], [0.18, 0.16, 0.08], (196, 40, 44), rng, n=4)
+    H.limb([(-6.2, 1.2, 0), (-6.0, 1.1, 5), (-5.6, 1.2, 9.4)], 0.32, 0.24, rng, OLD_DARK, n=6, steps=3)
+    H.limb([(6.0, 1.2, 0), (6.2, 1.2, 3.6), (6.4, 1.2, 5.8)], 0.32, 0.26, rng, OLD_DARK, n=6, steps=3)  # snapped
+    H.limb([(6.6, 0.6, 0.2), (8.4, -0.6, 0.6), (10.2, -1.8, 0.4)], 0.24, 0.2, rng, OLD_DARK, n=6, steps=3)  # its top
+    pipe([(-5.7, 1.2, 9.0), (0.0, 1.2, 8.0), (6.3, 1.2, 5.6)], [0.07] * 3, (150, 130, 100), rng, n=4)
+    wall([(-5.6, 8.9), (-2.0, 8.2), (0.4, 7.8), (2.2, 7.4), (1.6, 6.0), (0.6, 6.8), (-0.6, 5.4), (-1.8, 6.6), (-3.4, 5.8), (-4.6, 7.0), (-5.6, 6.6)], 1.1, 0.12, CANVAS_OLD, rng)
+    web((-6.0, 1.0, 9.0), 2.4, -90, 0, rng)
+    web((-4.2, -1.1, 0.2), 1.6, 0, 90, rng)
+    web((4.0, -1.1, 2.7), 1.4, 180, 270, rng)
+    for x in (-8.0, 2.6, 8.4):
+        H.grass_tuft((x, -1.6, 0), rng, 6, 1.0, (170, 150, 90))
+
+
+def lodge_hut(rng):
+    """Level 2: a small log hut with a plank roof, a carved shield over its door, horns on the gable, cups by the step."""
+    box((15.0, 12.4, 0.8), (0, 0.6, 0), STONE, rng, kind=S.COOL, bevel=0.1)
+    log_walls(13, 9, 0.8, 5, rng, 0.7, y=1.0)
+    box((12.6, 8.6, 7.0), (0, 1.0, 0.6), WOOD_DARK, rng)
+    y = -4.3  # in front of the front logs
+    door((0, y, 0.8), 3.0, 5.4, rng, (170, 96, 54))
+    for x in (-4.4, 4.4):
+        window((x, y, 3.0), 2.2, 2.2, rng)
+    for wy in (-3.3, 5.4):
+        wall([(-7.0, 7.6), (7.0, 7.6), (0, 12.6)], wy, 0.4, WOOD_DARK, rng)
+    gable(-6.9, 6.9, -3.6, 5.6, 7.8, 5.0, 1.6, rng, lambda a, b, c, d, rng: course(a, b, c, d, (176, 122, 72), rng, 5, 8, jitter=0.3))
+    pipe([(0, -5.6, 13.2), (0, 7.6, 13.2)], [0.45] * 2, WOOD_DARK, rng, n=7)
+    for sx in (-1, 1):
+        pipe([(sx * 0.4, -5.6, 12.6), (sx * 2.0, -6.4, 14.6)], [0.3, 0.2], WOOD, rng, n=5)  # the crossed gable ends
+    shield((0, y - 0.3, 8.8), 1.1, rng)
+    head((0, -5.4, 11.2), 0.9, rng, (236, 226, 200))
+    for i in range(2):
+        box((5.0, 1.2, 0.5 + 0.5 * i), (0, -5.4 + i * 1.0, 0), WOOD, rng)
+    for sx in (-1, 1):
+        box((3.6, 1.6, 0.3), (sx * 4.4, -4.8, 1.6), WOOD, rng)
+        for sx2 in (-1, 1):
+            box((0.3, 1.2, 1.6), (sx * 4.4 + sx2 * 1.6, -4.8, 0), WOOD_DARK, rng)
+        for j, x in enumerate((3.4, 4.5, 5.6)):
+            cup((sx * x, -4.8, 1.9), 0.55, rng, (BRONZE, SILVER, BRONZE)[j])
+
+
+def lodge_hall(rng):
+    """Level 4: a great timber and stone hall, its porch on carved pillars, stained glass, a dragon's tooth on a plinth,
+    gold cups and crimson banners."""
+    box((28, 21, 1.2), (0, 0, 0), STONE, rng, kind=S.COOL, bevel=0.15)
+    masonry((24, 14, 5.0), (0, 2.4, 1.2), rng)
+    box((23.6, 13.6, 6.0), (0, 2.4, 6.2), WALL, rng, kind=S.PALE)
+    for x in range(-11, 12, 2):  # the timber frame above the stone
+        box((0.5, 0.3, 6.0), (x, -4.65, 6.2), WOOD_DARK, rng)
+    box((24.4, 0.5, 0.6), (0, -4.7, 6.0), WOOD_DARK, rng)
+    gable(-12, 12, -4.6, 9.4, 12.2, 7.0, 1.6, rng, tiles(rows=7, cols=11))
+    wall([(-12, 12.2), (12, 12.2), (0, 19.2)], -4.9, 0.4, WOOD_DARK, rng)
+    for x in (-5.4, 5.4):
+        for y in (-9.6, -5.4):
+            post(0.9, 9.6, (x, y, 1.2), WOOD, rng, n=8)
+            for z in (0.6, 4.2, 8.4):
+                post(1.08, 0.5, (x, y, 1.2 + z), WOOD_DARK, rng, n=8)
+    gable(-6.4, 6.4, -10.6, -4.6, 10.8, 4.4, 1.0, rng, tiles(rows=4, cols=6))
+    wall([(-6.4, 10.8), (6.4, 10.8), (0, 15.2)], -10.7, 0.3, WOOD_DARK, rng)
+    shield((0, -11.0, 12.4), 1.0, rng, GOLD)
+    door((0, -4.9, 1.2), 4.0, 6.6, rng, (150, 80, 46))
+    for x in (-8.6, 8.6):
+        stained((x, -4.9, 3.2), 3.0, 5.6, rng)
+    stained((0, -5.1, 13.2), 2.6, 3.4, rng)
+    box((22, 1.0, 0.4), (0, -5.3, 10.6), WOOD_DARK, rng)
+    for i, x in enumerate((-10, -8.2, -6.4, 6.4, 8.2, 10)):
+        cup((x, -5.3, 11.0), 0.7, rng, (GOLD, SILVER)[i % 2])
+    for x in (-3.0, 3.0):
+        H.banner((x, -10.0, 9.8), 1.8, 5.4, CRIMSON, rng, emblem="paw")
+    box((2.6, 2.6, 1.6), (9.8, -9.4, 1.2), STONE, rng, kind=S.PALE, bevel=0.15)  # the dragon's tooth
+    S.shard((9.8, -9.4, 2.8), (10.4, -9.2, 7.4), 1.6, 1.4, (240, 232, 210), rng)
+    for i in range(3):
+        box((8.0 - i * 0.6, 1.4, 0.4 + 0.4 * i), (0, -13.4 + i * 1.2, 0), STONE, rng, kind=S.COOL)
+
+
+def lodge_5(rng):
+    """A showpiece: the pillared stone hall with a giant golden cup on its roof and long crimson banners."""
+    lodge_3(rng)
+    for x in (-5.6, 5.6):
+        H.banner((x, -9.4, 12.6), 2.2, 7.0, CRIMSON, rng, emblem="sun")
+
+
+def den_0(rng):
+    """Run down: the cave mouth half buried in fallen boulders, dead weeds, cobwebs and one old bone."""
+    box((HALF * 2 - 1, 4.0, TALL - 2), (0, 1.6, 0), (52, 48, 54), rng, kind=S.COOL)  # the dark behind the rubble
+    crags(13, rng, HALF - 2.6, (98, 94, 98))
+    for x, z, s in ((-10, 0, 6.4), (-3, 0, 7.0), (5, 0, 6.6), (11.6, 0, 5.8), (-7, 5.4, 5.2), (1.4, 6.6, 5.6), (8.4, 5.0, 4.8), (-2.4, 11.0, 4.4), (4.4, 11.4, 3.6)):
+        H.boulder((x, -1.6 + rng.uniform(-0.6, 0.6), z + s * 0.4), (s, s * 0.8, s * 0.85), shade((112, 106, 108), rng, 0.85, 1.08), rng, f=0.24)
+    for x, s in ((-16, 3.2), (15, 3.6), (-12.4, 2.4), (13.0, 2.0), (0, 1.8)):
+        H.boulder((x, -6.0 + rng.uniform(-1, 1), s * 0.3), (s, s * 0.8, s * 0.6), (118, 112, 112), rng, f=0.28)
+    web((-7.0, -4.4, 14.0), 3.0, -60, 40, rng)
+    web((9.0, -4.0, 12.0), 2.4, 150, 240, rng)
+    bone((6.2, -7.4, 0.4), (8.8, -8.0, 0.5), 0.36, rng)
+    for x in (-13, -6, 3, 9, 15):
+        H.grass_tuft((x, -7.0, 0), rng, 6, 1.4, (150, 128, 84))
+
+
+def den_logs(rng):
+    """Level 2: the cleared cave behind a gate frame of thick logs, one torch, a hide curtain drawn aside."""
+    den_inside(rng, 0.5)
+    crags(13, rng, HALF - 1.0)
+    w, h = HALF - 3.0, TALL - 3.6
+    for sx in (-1, 1):
+        H.limb([(sx * w, -1.6, 0), (sx * (w - 0.2), -1.6, h * 0.5), (sx * w, -1.6, h + 0.8)], 1.1, 0.95, rng, LOG, n=8, steps=3)
+    H.limb([(-w - 2.4, -1.8, h + 0.4), (0, -1.9, h + 0.9), (w + 2.4, -1.8, h + 0.4)], 1.2, 1.1, rng, LOG, n=8, steps=3)
+    pipe([(-w + 1, -2.4, h - 0.6), (w - 1, -2.4, h - 0.6)], [0.16] * 2, IRON, rng, n=5)  # the curtain's rod
+    wall([(-w + 1.0, h - 0.8), (-w + 5.6, h - 0.8), (-w + 4.0, h * 0.55), (-w + 4.6, 0.2), (-w + 1.0, 0.2)], -2.3, 0.25, (150, 104, 70), rng)
+    pipe([(-w + 4.2, -2.6, h * 0.5), (-w + 1.0, -2.6, h * 0.55)], [0.1] * 2, (196, 160, 110), rng, n=4)  # its tie
+    x = w + 1.6
+    pipe([(x, -2.4, 9.0), (x + 0.3, -3.6, 12.0)], [0.3, 0.36], WOOD_DARK, rng, n=6)
+    H.ring(0.36, 0.7, (x + 0.3, -3.6, 11.6), 0.5, IRON, rng, n=10)
+    H.fire((x + 0.3, -3.7, 12.0), 1.2, rng)
+    bone((-11, -5.0, 0.4), (-8.4, -5.6, 0.4), 0.36, rng)
+
+
+def den_tusks(rng):
+    """Level 4: a bigger carved gate between two great tusks, stone steps, braziers, chains, glowing runes and a crown of
+    sharp rocks."""
+    den_inside(rng, 1.5)
+    crags(11, rng, HALF + 3.0, tall=1.18)
+    g, rune = (150, 154, 164), (90, 200, 255)
+    for sx in (-1, 1):
+        for i in range(5):
+            box((7.0 - 0.3 * (i % 2), 6.0, 4.4), (sx * (HALF + 0.2), -1.0, i * 4.4), shade(g, rng, 0.92, 1.05), rng, kind=S.COOL, bevel=0.25, surface="rock")
+        for j in range(3):
+            neon(k.box((1.6, 0.2, 1.6), (sx * (HALF + 0.2), -4.1, 5.0 + j * 4.6)), rune, 1.6)
+        pipe([(sx * (HALF + 3.6), -4.0, 1.0), (sx * (HALF + 8.0), -7.4, 6.0), (sx * (HALF + 8.4), -8.6, 13.0), (sx * (HALF + 5.6), -8.0, 18.0)], [1.9, 1.6, 1.0, 0.2], (240, 232, 210), rng, n=10)
+        box((3.2, 3.2, 1.4), (sx * 15.0, -8.6, 0), STONE, rng, kind=S.COOL, bevel=0.15)
+        H.brazier((sx * 15.0, -8.6, 1.4), rng, h=2.6, s=1.2)
+        H.brazier((sx * (HALF + 0.2), -1.0, 22.0), rng, h=1.0, s=1.4)
+        a, b = V(sx * (HALF - 2.6), -4.6, 18.6), V(sx * 4.0, -4.6, TALL + 1.0)
+        for i in range(8):  # chains to the keystone
+            c = a.lerp(b, i / 7) - V(0, 0, 1.2 * math.sin(math.pi * i / 7))
+            turn([(0.25, 0), (0.45, 0.2), (0.45, 0.5), (0.25, 0.7)], c, (96, 98, 108), rng, n=6)
+    box((HALF * 2 + 11, 7.0, 5.0), (0, -1.0, TALL - 1.0), g, rng, kind=S.COOL, bevel=0.3, surface="rock")
+    neon(k.box((7.0, 0.2, 1.6), (0, -4.6, TALL + 1.4)), rune, 1.6)
+    for i in range(9):  # the crown of sharp rocks
+        x = -HALF - 2 + i * (HALF * 2 + 4) / 8
+        top = rng.uniform(5.0, 9.0) * (1.2 - abs(x) / (HALF * 2.4))
+        S.shard((x, -0.8, TALL + 3.8), (x * 1.05, -1.0, TALL + 3.8 + top), 3.0, 2.4, shade(g, rng, 0.85, 1.05), rng, kind=S.COOL)
+    for i, (w, y) in enumerate(((22, -5.2), (24, -7.0), (26, -8.8))):
+        box((w, 2.0, 1.0 - 0.3 * i), (0, y, 0), shade(g, rng, 0.95, 1.05), rng, kind=S.COOL, bevel=0.1)
+
+
 # name: the makers, one a look
 MAKERS = {
     "house": (house_0, house_1, house_2, house_3, house_4),
@@ -1953,8 +2128,8 @@ MAKERS = {
     "cellar": (cellar_0, cellar_1, cellar_2, cellar_3, cellar_4, cellar_5),
     "brooder": (brooder_0, brooder_1, brooder_2, brooder_3, brooder_4, brooder_5),
     "windmill": (mill_0, mill_1, mill_2, mill_3, mill_4, mill_5),
-    "lodge": (lodge_1, lodge_2, lodge_3),
-    "den": (den_1, den_2, den_3),
+    "lodge": (lodge_0, lodge_1, lodge_hut, lodge_2, lodge_hall, lodge_5),
+    "den": (den_0, den_1, den_logs, den_2, den_tusks, den_3),
 }
 
 SCENES = []  # nothing for stage.py: assets/homestead.py builds these

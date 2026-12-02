@@ -5,7 +5,7 @@
 --   the herd's meadow in the middle, inside a ring path;
 --   round the path the eight buildings of the ranch's upgrades (the Ranch House, Barn, Hatchery, Egg
 --   Cellar, Brooder, Windmill, Trophy Lodge and Titan's Den), each a Blender model: a look for every level
---   (decision 0144), from a run down one at level 0; the Trophy Lodge and Titan's Den in three looks, and a
+--   (decision 0144), from a run down one at level 0; the Trophy Lodge and Titan's Den too (their sheets of 2 December), and a
 --   staked plot while they are not bought;
 --   the two vendors' stalls by the way in, the paths, and the six training areas (Areas.luau);
 --   the sum of all levels brings the rest: paving, benches, lamps, an orchard, flowers, a field, a
@@ -79,11 +79,6 @@ local PLACE: { [string]: { number } } = {
 }
 local MARKET = { 62, 298 }
 local STALL = 0.65 -- the egg vendor's stall model, this times its built size
--- The size of the plot staked out for a building that a new ranch does not have (the rest start run down).
-local PLOT: { [string]: { number } } = {
-	lodge = { 26, 15 },
-	den = { 30, 24 },
-}
 -- Each building's looks (decision 0144), in its own numbers (scenes/ranch_tiers.py): `solid`, unseen blocks
 -- { x, y, foot, width, depth, height }; `door`, the Ranch House's { x, y, sill }; `nests`, the Hatchery's
 -- { x, y, z } and `floor` the block that carries them; `rack`, the Egg Storage's trays { x, front row's y, cols,
@@ -253,13 +248,28 @@ local LOOKS: { [string]: { Look } } = {
 		{ solid = { { 0, 0, 0, 14, 14, 29 } }, sails = { 7.6, 27.2, 28, 8, 5 }, till = { -4.2, -12.2, 0 } },
 	},
 	lodge = {
+		{ solid = { { 0, -0.2, 0, 11, 2.4, 3.2 } } },
 		{ solid = { { 0, 0, 0, 10, 4.4, 10 } } },
+		{ solid = { { 0, 0.6, 0, 15, 12.4, 0.8 }, { 0, 1, 0.8, 13.6, 9.6, 7 } } },
 		{ solid = { { 0, 3, 0, 22, 12, 18 }, { 0, -0.6, 0, 26, 20, 1.6 } }, smoke = { { 6.4, 5, 20.6 } } },
+		{
+			solid = {
+				{ 0, 0, 0, 28, 21, 1.2 },
+				{ 0, 2.4, 1.2, 24, 14, 11 },
+				{ -5.4, -9.6, 1.2, 1.8, 1.8, 9.6 },
+				{ 5.4, -9.6, 1.2, 1.8, 1.8, 9.6 },
+				{ -5.4, -5.4, 1.2, 1.8, 1.8, 9.6 },
+				{ 5.4, -5.4, 1.2, 1.8, 1.8, 9.6 },
+			},
+		},
 		{ solid = { { 0, 0, 0, 36, 24, 1.5 }, { 0, 2, 0, 24, 12, 20 }, { 0, 0, 12.9, 33, 21, 7 } } },
 	},
 	den = { -- the hall is the hill's rock (Valley.den): only the gate is solid
+		{ solid = { { 0, 0, 0, 34, 8, 20 } } }, -- the fallen rocks close the mouth
 		{ solid = {} },
+		{ solid = { { -14.5, -1.6, 0, 2.4, 2.4, 18 }, { 14.5, -1.6, 0, 2.4, 2.4, 18 } } },
 		{ solid = { { -17.1, -0.6, 0, 6, 5, 21 }, { 17.1, -0.6, 0, 6, 5, 21 }, { 0, -0.8, 19.6, 44, 6, 5 } } },
+		{ solid = { { -17.7, -1, 0, 7, 6, 22 }, { 17.7, -1, 0, 7, 6, 22 }, { 0, -1, 20.5, 46, 7, 5 } } },
 		{
 			solid = {
 				{ -23.4, -5, 0, 6.4, 6.4, 18 },
@@ -290,17 +300,9 @@ local FIXED = {
 }
 local HUB_WAY = 270
 
--- Which look a building has at `level`: its own for every level (decision 0144), or for the Trophy Lodge and the
--- Titan's Den one of three, 0 for their plot while they are not bought yet.
-local function lookOf(id: string, level: number): number
-	if not PLOT[id] then
-		return level + 1
-	end
-	if level < 1 then
-		return 0
-	end
-	local n = #(StationConfig.upgrade(id) :: StationConfig.Upgrade).levels
-	return 1 + math.min(2, (level - 1) * 3 // n)
+-- Which look a building has at `level`: its own for every level, from a ruin at 0 (decision 0144).
+local function lookOf(level: number): number
+	return level + 1
 end
 
 -- The point `r` studs out at `deg` degrees, in a ranch frame's own numbers.
@@ -647,35 +649,13 @@ local function smokeOf(f: Instance, at: CFrame)
 	})
 end
 
--- The plot of a building that is not bought yet: four stakes, a rope, its name on a board.
-local function stakes(f: Instance, b: CFrame, id: string)
-	local w, d = PLOT[id][1], PLOT[id][2]
-	part(f, V(w - 3, 0.2, d - 3), b * CFrame.new(0, 0.15, 0), DIRT, M.Ground)
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			part(f, V(0.6, 2.6, 0.6), b * CFrame.new(sx * w / 2, 1.3, sz * d / 2), WOOD_DARK, M.Wood)
-		end
-		part(f, V(0.18, 0.18, d), b * CFrame.new(sx * w / 2, 2.1, 0), HAY, M.Fabric)
-		part(f, V(w, 0.18, 0.18), b * CFrame.new(0, 2.1, sx * d / 2), HAY, M.Fabric)
-		part(f, V(0.5, 6.4, 0.5), b * CFrame.new(sx * 4.6, 3.2, d / 2 + 3), WOOD_DARK, M.Wood)
-	end
-	local board = part(f, V(10.4, 2.4, 0.4), b * CFrame.new(0, 5.4, d / 2 + 3), WOOD, M.WoodPlanks)
-	Props.label(board, (StationConfig.upgrade(id) :: StationConfig.Upgrade).name, WHITE, 0.4)
-	local note = part(f, V(10.4, 1.3, 0.4), b * CFrame.new(0, 3.5, d / 2 + 3), INK, M.SmoothPlastic)
-	Props.label(note, "Buy it in the ranch menu", GOLD, 0.25)
-end
-
 -- Stands building `id` in its look for `level` at its place: its model, the unseen blocks where it is
 -- solid, and what the game adds to it (the door's prompt, nests, the egg rack, sails).
 local function building(f: Instance, cf: CFrame, id: string, level: number, home: Home, i: number)
 	local at = polar(PLACE[id][1], PLACE[id][2])
 	local middle = cf * (at + V(0, LAWN - 0.1, 0))
 	local b = CFrame.lookAt(middle, middle + cf:VectorToWorldSpace(at)) -- its back to the outside
-	local look = lookOf(id, level)
-	if look == 0 then
-		stakes(f, if id == "den" then b * CFrame.new(0, 0, -14) else b, id) -- the den's plot is inside its cave
-		return
-	end
+	local look = lookOf(level)
 	-- its model has to load: it must not hold the rebuild up, or a second rebuild would start beside this one
 	task.spawn(Creatures.still, `home_{id}_{look}`, b * CFrame.Angles(0, math.pi, 0), 1, f)
 	local spec = LOOKS[id][look]
@@ -729,7 +709,7 @@ local function building(f: Instance, cf: CFrame, id: string, level: number, home
 		Props.label(board, "Windmill", GOLD, 0.3)
 		prompt(board, "Mill", "Collect", "Windmill", i)
 	end
-	if id == "den" then -- where the Titan sleeps, looking out of its hall
+	if id == "den" and level > 0 then -- where the Titan sleeps, looking out of its hall (the ruin is shut)
 		local stand = cf:ToObjectSpace(b * CFrame.new(0, 0, -(ValleyMap.DEN.back - ValleyMap.DEN.face) * 0.55)).Position
 			* V(1, 0, 1)
 		home.den = CFrame.lookAt(cf * (stand + V(0, LAWN + 0.45, 0)), cf * V(0, LAWN + 0.45, 0))

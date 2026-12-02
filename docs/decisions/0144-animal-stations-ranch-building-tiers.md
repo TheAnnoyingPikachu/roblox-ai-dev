@@ -16,7 +16,7 @@ those models that i loved in game please?"
   `home_<id>_<level + 1>`, built after the tier sheets in Blender (`tools/blender/stations/scenes/ranch_tiers.py`).
 - Level 0 of each is run down. The Brooder and Windmill, which began as staked plots, begin as ruins: the loved sheets
   draw level 0 that way. A run-down windmill has no sails and no till.
-- The Trophy Lodge and Titan's Den keep three looks, after their loved sheets, and keep their staked plot until bought.
+- The Trophy Lodge and Titan's Den: first three looks after their loved sheets. On 2 December SHANNON loved their new tier sheets (`rt_lodge`, `rt_den`, made with ForgeGUI credits) and chose a ruin at level 0 (Workboard, `tier_zero`), so they have six looks like the rest and no staked plot. They give nothing until level 1; the Titan does not sleep in the ruined den.
   Their tier sheets wait on ForgeGUI credits.
 - The Titan's Den's last look is the game's own Lion's head carved large; its mouth is the way in.
 - The Hatchery shows a nest for every egg its level hatches, and the Egg Storage a place on its trays for every egg it

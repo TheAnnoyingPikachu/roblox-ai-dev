@@ -81,18 +81,10 @@ local PICTURES: { [string]: { string } } = {
 		"100438873746948",
 	},
 }
-local PLOT = { lodge = true, den = true } -- as Ranch.luau: not built at level 0, three looks
-
--- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, or for the Trophy
--- Lodge and Titan's Den 1 to 3 and the first while not bought yet), or the Training Grounds' level itself (0 to 5).
+-- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, from a ruin at 0), or
+-- the Training Grounds' level itself (0 to 5).
 function Hud.pictureOf(u: StationConfig.Upgrade, level: number): number
-	if not PLOT[u.id] then
-		return math.clamp(level + 1, 1, #(PICTURES[u.id] or {}))
-	end
-	if level < 1 then
-		return 1
-	end
-	return 1 + math.min(2, (level - 1) * 3 // #u.levels)
+	return math.clamp(level + 1, 1, #(PICTURES[u.id] or {}))
 end
 
 local function picture(parent: Instance, id: string, size: UDim2): ImageLabel
@@ -121,14 +113,12 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local card = Style.card(ranch.body, UDim2.fromOffset(418, 132))
 	card.LayoutOrder = order
 	local pics = PICTURES[u.id]
-	local built = u.id == "grounds" or level >= (if PLOT[u.id] then 1 else 0)
+	-- the Trophy Lodge and Titan's Den give nothing until they are repaired: level 0 is their ruin (decision 0144)
+	local built = level > 0 or (u.id ~= "lodge" and u.id ~= "den")
 	if pics then
 		local view = picture(card, pics[Hud.pictureOf(u, level)], UDim2.fromOffset(112, 112))
 		view.Position = UDim2.fromOffset(10, 10)
 		Style.stroke(view, C.ink, 2)
-		if not built then
-			view.ImageTransparency = 0.45
-		end
 	end
 	local title = Style.text(card, u.name, 19, C.text, UDim2.new(1, -230, 0, 24))
 	title.Position, title.TextTruncate = UDim2.fromOffset(134, 10), Enum.TextTruncate.AtEnd
@@ -161,7 +151,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	end
 	if not built then
 		local first = if cost then cost.value else now
-		words = if share then `Not built yet. Then: {what} {said(first)}.` else `Not built yet. Then: {first} {what}.`
+		words = if share then `A ruin. Repaired: {what} {said(first)}.` else `A ruin. Repaired: {first} {what}.`
 	elseif cost then
 		words ..= ` Next: {said(cost.value)}.`
 	end

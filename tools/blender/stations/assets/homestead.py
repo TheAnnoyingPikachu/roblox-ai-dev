@@ -1,6 +1,5 @@
 """The homestead's eight buildings as game models (decision 0144): the makers of scenes/ranch_tiers.py, a look for every
-level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder and Windmill (`home_<id>_<level + 1>`) and three looks of
-the Trophy Lodge and the Titan's Den.
+level of all eight (`home_<id>_<level + 1>`), from a ruin at level 0.
 
 A building is built round its own middle on the ground (z = 0), its front towards -Y, and exported uncentred, so the
 game stands it on its place round the meadow, front to the middle (src/stations/Ranch.luau, `LOOKS`). It is one

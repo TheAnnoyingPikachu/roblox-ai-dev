@@ -15369,32 +15369,59 @@
     "png": "build/blender/stations/home_den_1.png",
     "preview": "build/blender/stations/previews/home_den_1.png",
     "size_studs": [
+      45.9,
+      28.46,
+      14.51
+    ],
+    "tris": 2696,
+    "parts": {
+      "home_den_1_body": 2696
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: the cave mouth half buried in fallen boulders, dead weeds, cobwebs and one old bone.",
+    "glow": {},
+    "centres": {
+      "home_den_1_body": [
+        0.543,
+        14.231,
+        1.968
+      ]
+    },
+    "joints": {},
+    "lift": -3.922
+  },
+  "home_den_2": {
+    "fbx": "build/blender/stations/home_den_2.fbx",
+    "png": "build/blender/stations/home_den_2.png",
+    "preview": "build/blender/stations/previews/home_den_2.png",
+    "size_studs": [
       51.81,
       28.36,
       39.76
     ],
     "tris": 3472,
     "parts": {
-      "home_den_1_body": 3412,
-      "home_den_1_body_glow": 60
+      "home_den_2_body": 3412,
+      "home_den_2_body_glow": 60
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/homestead.py",
     "notes": "Humble: the rough dark cave mouth, bones and a bed of straw.",
     "glow": {
-      "home_den_1_body_glow": [
+      "home_den_2_body_glow": [
         255,
         192,
         96
       ]
     },
     "centres": {
-      "home_den_1_body": [
+      "home_den_2_body": [
         0.012,
         14.181,
         -11.622
       ],
-      "home_den_1_body_glow": [
+      "home_den_2_body_glow": [
         0.0,
         12.301,
         -30.5
@@ -15403,10 +15430,143 @@
     "joints": {},
     "lift": -2.901
   },
-  "home_den_2": {
-    "fbx": "build/blender/stations/home_den_2.fbx",
-    "png": "build/blender/stations/home_den_2.png",
-    "preview": "build/blender/stations/previews/home_den_2.png",
+  "home_den_3": {
+    "fbx": "build/blender/stations/home_den_3.fbx",
+    "png": "build/blender/stations/home_den_3.png",
+    "preview": "build/blender/stations/previews/home_den_3.png",
+    "size_studs": [
+      50.14,
+      28.36,
+      37.83
+    ],
+    "tris": 2818,
+    "parts": {
+      "home_den_3_body": 2686,
+      "home_den_3_body_glow": 60,
+      "home_den_3_body2_glow": 24,
+      "home_den_3_body3_glow": 24,
+      "home_den_3_body4_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Level 2: the cleared cave behind a gate frame of thick logs, one torch, a hide curtain drawn aside.",
+    "glow": {
+      "home_den_3_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_den_3_body2_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_den_3_body3_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_den_3_body4_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_den_3_body": [
+        0.358,
+        14.181,
+        -12.586
+      ],
+      "home_den_3_body_glow": [
+        0.0,
+        12.301,
+        -30.5
+      ],
+      "home_den_3_body2_glow": [
+        16.363,
+        16.537,
+        3.667
+      ],
+      "home_den_3_body3_glow": [
+        16.413,
+        15.945,
+        3.63
+      ],
+      "home_den_3_body4_glow": [
+        16.59,
+        15.832,
+        3.785
+      ]
+    },
+    "joints": {},
+    "lift": -2.901
+  },
+  "home_lodge_6": {
+    "fbx": "build/blender/stations/home_lodge_6.fbx",
+    "png": "build/blender/stations/home_lodge_6.png",
+    "preview": "build/blender/stations/previews/home_lodge_6.png",
+    "size_studs": [
+      36.0,
+      29.75,
+      26.3
+    ],
+    "tris": 9784,
+    "parts": {
+      "home_lodge_6_body": 9496,
+      "home_lodge_6_body_glow": 96,
+      "home_lodge_6_body2_glow": 96,
+      "home_lodge_6_body3_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the pillared stone hall with a giant golden cup on its roof and long crimson banners.",
+    "glow": {
+      "home_lodge_6_body_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_lodge_6_body2_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_lodge_6_body3_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_lodge_6_body": [
+        0.0,
+        14.875,
+        1.15
+      ],
+      "home_lodge_6_body_glow": [
+        -0.036,
+        3.788,
+        13.261
+      ],
+      "home_lodge_6_body2_glow": [
+        0.002,
+        3.363,
+        13.189
+      ],
+      "home_lodge_6_body3_glow": [
+        0.111,
+        3.243,
+        13.184
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_den_4": {
+    "fbx": "build/blender/stations/home_den_4.fbx",
+    "png": "build/blender/stations/home_den_4.png",
+    "preview": "build/blender/stations/previews/home_den_4.png",
     "size_studs": [
       54.15,
       30.48,
@@ -15414,59 +15574,59 @@
     ],
     "tris": 3924,
     "parts": {
-      "home_den_2_body": 3720,
-      "home_den_2_body_glow": 60,
-      "home_den_2_body2_glow": 48,
-      "home_den_2_body3_glow": 48,
-      "home_den_2_body4_glow": 48
+      "home_den_4_body": 3720,
+      "home_den_4_body_glow": 60,
+      "home_den_4_body2_glow": 48,
+      "home_den_4_body3_glow": 48,
+      "home_den_4_body4_glow": 48
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/homestead.py",
     "notes": "Proud: the carved stone gateway, torches, claw marks and a red banner.",
     "glow": {
-      "home_den_2_body_glow": [
+      "home_den_4_body_glow": [
         255,
         192,
         96
       ],
-      "home_den_2_body2_glow": [
+      "home_den_4_body2_glow": [
         255,
         224,
         96
       ],
-      "home_den_2_body3_glow": [
+      "home_den_4_body3_glow": [
         255,
         128,
         32
       ],
-      "home_den_2_body4_glow": [
+      "home_den_4_body4_glow": [
         255,
         96,
         32
       ]
     },
     "centres": {
-      "home_den_2_body": [
+      "home_den_4_body": [
         -0.04,
         15.241,
         -12.848
       ],
-      "home_den_2_body_glow": [
+      "home_den_4_body_glow": [
         0.0,
         11.941,
         -30.5
       ],
-      "home_den_2_body2_glow": [
+      "home_den_4_body2_glow": [
         -0.07,
         18.884,
         5.223
       ],
-      "home_den_2_body3_glow": [
+      "home_den_4_body3_glow": [
         -0.034,
         18.337,
         4.986
       ],
-      "home_den_2_body4_glow": [
+      "home_den_4_body4_glow": [
         0.217,
         18.102,
         5.203
@@ -15475,10 +15635,93 @@
     "joints": {},
     "lift": -2.541
   },
-  "home_den_3": {
-    "fbx": "build/blender/stations/home_den_3.fbx",
-    "png": "build/blender/stations/home_den_3.png",
-    "preview": "build/blender/stations/previews/home_den_3.png",
+  "home_den_5": {
+    "fbx": "build/blender/stations/home_den_5.fbx",
+    "png": "build/blender/stations/home_den_5.png",
+    "preview": "build/blender/stations/previews/home_den_5.png",
+    "size_studs": [
+      57.35,
+      37.36,
+      41.7
+    ],
+    "tris": 5116,
+    "parts": {
+      "home_den_5_body": 4684,
+      "home_den_5_body_glow": 84,
+      "home_den_5_body2_glow": 60,
+      "home_den_5_body3_glow": 96,
+      "home_den_5_body4_glow": 96,
+      "home_den_5_body5_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Level 4: a bigger carved gate between two great tusks, stone steps, braziers, chains, glowing runes and a crown of\nsharp rocks.",
+    "glow": {
+      "home_den_5_body_glow": [
+        96,
+        192,
+        255
+      ],
+      "home_den_5_body2_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_den_5_body3_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_den_5_body4_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_den_5_body5_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_den_5_body": [
+        -0.04,
+        18.681,
+        -10.65
+      ],
+      "home_den_5_body_glow": [
+        0.0,
+        16.491,
+        4.35
+      ],
+      "home_den_5_body2_glow": [
+        0.0,
+        11.941,
+        -30.5
+      ],
+      "home_den_5_body3_glow": [
+        -0.022,
+        17.965,
+        4.809
+      ],
+      "home_den_5_body4_glow": [
+        -0.034,
+        17.303,
+        4.728
+      ],
+      "home_den_5_body5_glow": [
+        0.134,
+        17.098,
+        4.718
+      ]
+    },
+    "joints": {},
+    "lift": -2.541
+  },
+  "home_den_6": {
+    "fbx": "build/blender/stations/home_den_6.fbx",
+    "png": "build/blender/stations/home_den_6.png",
+    "preview": "build/blender/stations/previews/home_den_6.png",
     "size_studs": [
       54.2,
       41.35,
@@ -15486,81 +15729,81 @@
     ],
     "tris": 11476,
     "parts": {
-      "home_den_3_body": 10920,
-      "home_den_3_body_glow": 60,
-      "home_den_3_body2_glow": 160,
-      "home_den_3_body3_glow": 96,
-      "home_den_3_body4_glow": 96,
-      "home_den_3_body5_glow": 96,
-      "home_den_3_body6_glow": 48
+      "home_den_6_body": 10920,
+      "home_den_6_body_glow": 60,
+      "home_den_6_body2_glow": 160,
+      "home_den_6_body3_glow": 96,
+      "home_den_6_body4_glow": 96,
+      "home_den_6_body5_glow": 96,
+      "home_den_6_body6_glow": 48
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/homestead.py",
     "notes": "A showpiece: the colossal carved lion's head, its open mouth the way in, braziers, chains and gems.",
     "glow": {
-      "home_den_3_body_glow": [
+      "home_den_6_body_glow": [
         255,
         192,
         96
       ],
-      "home_den_3_body2_glow": [
+      "home_den_6_body2_glow": [
         255,
         192,
         64
       ],
-      "home_den_3_body3_glow": [
+      "home_den_6_body3_glow": [
         255,
         224,
         96
       ],
-      "home_den_3_body4_glow": [
+      "home_den_6_body4_glow": [
         255,
         128,
         32
       ],
-      "home_den_3_body5_glow": [
+      "home_den_6_body5_glow": [
         255,
         96,
         32
       ],
-      "home_den_3_body6_glow": [
+      "home_den_6_body6_glow": [
         64,
         192,
         255
       ]
     },
     "centres": {
-      "home_den_3_body": [
+      "home_den_6_body": [
         0.0,
         20.676,
         -10.101
       ],
-      "home_den_3_body_glow": [
+      "home_den_6_body_glow": [
         0.0,
         10.0,
         -30.5
       ],
-      "home_den_3_body2_glow": [
+      "home_den_6_body2_glow": [
         0.0,
         26.0,
         5.2
       ],
-      "home_den_3_body3_glow": [
+      "home_den_6_body3_glow": [
         -0.172,
         14.908,
         7.283
       ],
-      "home_den_3_body4_glow": [
+      "home_den_6_body4_glow": [
         0.101,
         14.044,
         7.09
       ],
-      "home_den_3_body5_glow": [
+      "home_den_6_body5_glow": [
         0.241,
         13.444,
         7.128
       ],
-      "home_den_3_body6_glow": [
+      "home_den_6_body6_glow": [
         0.0,
         13.2,
         8.4
