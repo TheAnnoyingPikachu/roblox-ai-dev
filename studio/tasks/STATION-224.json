@@ -1,0 +1,21 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-224",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "design",
+  "objective": "The Breach: plan the Eclipse Hydra, the hourly boss that comes through the huge wave portal, and make its concept and model in ForgeGUI.",
+  "inputs": ["docs/checkpoints/STATION-BREACH.md"],
+  "dependencies": [],
+  "files": ["docs/checkpoints/STATION-BREACH.md", "studio/tasks/STATION-224.json"],
+  "tests": [],
+  "acceptance_criteria": [
+    "The plan names each step, its credits and what SHANNON decides",
+    "Three ForgeGUI concepts and a 3D model of SHANNON's pick"
+  ],
+  "verification": "Pending.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "ForgeGUI credits approved by SHANNON for the Hydra's concepts and model (2026-12-02)."
+}
