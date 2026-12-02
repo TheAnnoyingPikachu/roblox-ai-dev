@@ -32,7 +32,7 @@ local ICON = App.ICON
 
 local page = Style.page(waves)
 local waveDetail = false -- a phone: the picked wave full-screen instead of the road (STATION-161)
-local PORTAL_RADIUS = 14 -- World.PORTAL_RADIUS: who stands this near the portal's middle joins the fight
+local PORTAL_RADIUS = 30 -- World.PORTAL_RADIUS: who stands this near the portal's middle joins the fight
 local WHITE = Color3.new(1, 1, 1)
 
 -- The players standing in the wave portal's ring now, the local player left out.
