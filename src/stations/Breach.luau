@@ -26,7 +26,8 @@ export type Hooks = {
 }
 
 local ENTRY = 4 -- seconds it roars in the portal's mouth before the fight starts
-local GROUND = 0.4 -- the portal's stone floor
+local GROUND = 0.4 -- the road before the portal, where the Titans stand
+local RING = 0.4 + 1.35 * World.PORTAL_SCALE -- the top of the portal's ring (World.luau: its pillar), where the boss stands
 local ROAD = 60 -- half the road north's width (World's ARENA_HALF): the road up to the portal is the hub too
 local FRONT, GAP, PER_ROW = 96, 18, 6 -- the Titans' first row from the portal's middle, their spacing, a row's length
 
@@ -91,7 +92,7 @@ local function come(hooks: Hooks)
 	folder.Name = "Breach"
 	folder.Parent = Workspace
 	-- the boss in the portal's mouth, facing the hub; it roars (its `win` clip) as it comes out
-	local mouth = World.PORTAL + Vector3.new(0, GROUND, 0)
+	local mouth = World.PORTAL + Vector3.new(0, RING, 0)
 	local bossModel = Creatures.spawn(boss.asset, CFrame.lookAt(mouth, mouth + Vector3.new(0, 0, 1)), folder)
 	if bossModel then
 		bossModel:SetAttribute("Side", 2)
