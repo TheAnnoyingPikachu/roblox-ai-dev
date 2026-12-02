@@ -1043,9 +1043,17 @@ local function clearing(root: Instance, g: number)
 end
 
 -- The hub's unseen wall, open only to the north, where the road leaves for the battlefield (Battlefield.luau: its
--- approach and peaks), and the wave portal. What closes the hub to the eye is its ring of granite domes (`savanna`).
-local function mountains(root: Instance)
+-- approach and peaks), the wave portal, and the ring of granite domes that closes the hub to the eye (decision 0143).
+local function mountains(root: Instance, rng: Random)
 	local f = folder(root, "Mountains")
+	-- the domes: mountains of granite all round, their feet clear of the wall, none across the road north
+	local N = 20
+	for i = 0, N - 1 do
+		local a = rad(-90 + 50 + i * 260 / (N - 1)) + rng:NextNumber(-0.04, 0.04)
+		local foot = rng:NextNumber(100, 134)
+		local d = World.HUB_RADIUS + 25 + foot + rng:NextNumber(0, 30)
+		mountain(f, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng, Vector3.zero)
+	end
 	-- invisible wall round the hub, open at the road north; then up both sides of the
 	-- approach and round the battlefield (as far as the castle's rock)
 	local half = ARENA_HALF + 10
@@ -1341,8 +1349,8 @@ local function open(p: Vector3, margin: number): boolean
 end
 
 -- The hub as a kopje savanna (decision 0143), after everything that turns its floors to LeafyGrass: golden grass
--- (terrain Mud) beyond a green oasis round the plaza, a ring of granite domes past the unseen wall (open to the
--- north, where the road leaves), kopjes in the open ground, and acacias.
+-- (terrain Mud) beyond a green oasis round the plaza, kopjes at the feet of the domes (`mountains`) and in the open
+-- ground, and acacias.
 local OASIS = 84 -- studs from the middle the grass stays green, give or take
 local function savanna(root: Instance, rng: Random)
 	local t = Workspace.Terrain
@@ -1356,15 +1364,6 @@ local function savanna(root: Instance, rng: Random)
 				t:ReplaceMaterial(cell:ExpandToGrid(4), 4, M.Grass, M.Mud)
 			end
 		end
-	end
-	-- the domes: mountains of granite all round, their feet clear of the wall, none across the road north
-	local ring = folder(root, "Domes")
-	local N = 20
-	for i = 0, N - 1 do
-		local a = rad(-90 + 50 + i * 260 / (N - 1)) + rng:NextNumber(-0.04, 0.04)
-		local foot = rng:NextNumber(100, 134)
-		local d = World.HUB_RADIUS + 25 + foot + rng:NextNumber(0, 30)
-		mountain(ring, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng, Vector3.zero)
 	end
 	-- kopjes between the dome feet and the wall, and in the open ground inside
 	local function flat(x: number, z: number, up: number): Vector3
@@ -1438,7 +1437,7 @@ function World.build(): Folder
 	plaza(root, rng)
 	landmarks(root, rng)
 	paths(root)
-	mountains(root)
+	mountains(root, rng)
 	for g = 1, #GROUP_AT do
 		clearing(root, g)
 	end
