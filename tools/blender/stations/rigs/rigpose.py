@@ -4,6 +4,7 @@ Every angle is about the world's axes (relative to the parent), so a pose reads 
   spine [pitch, yaw, roll]  arch, split over spine and chest
   neck  [pitch, yaw]        split over the neck bones
   head  [pitch, yaw, roll]
+  lneck lhead rneck rhead   a Hydra's side necks and heads, as neck and head; without them each follows the middle one
   tail  [up, sway, curl]    up and sway spread along the tail; curl grows towards the tip
   fl fr hl hr [side, fwd, up]   each foot's target, from where it stands
   carry [fl, fr, hl, hr]    0..1: how far each foot is carried with the body (a leap, a rear-up) instead of planted
@@ -35,6 +36,8 @@ class Rig:
         self.ank = {n: self.B[f"ik_{n}"].head_local.copy() for n in FEET}
         self.tails = sorted([b.name for b in self.B if b.name.startswith("tail")], key=lambda s: int(s[4:]))
         self.necks = sorted([b.name for b in self.B if b.name.startswith("neck")])
+        # a Hydra's other necks (quadrig `extras`: lneck1.., lhead, rneck1.., rhead)
+        self.sides = {s: sorted(b.name for b in self.B if b.name.startswith(s + "neck")) for s in ("l", "r") if (s + "head") in self.B}
         self.trunks = sorted([b.name for b in self.B if b.name.startswith("trunk")], key=lambda s: int(s[5:]))
         self.own = {b.name for b in self.B if b.name.startswith(("ear", "banner", "crest", "mane", "wing", "flop"))}
         self.floor = self.B["root"].head_local.z
@@ -116,6 +119,11 @@ class Rig:
             self.setrot(b, R(npi / len(self.necks), nya / len(self.necks), nro / len(self.necks)))
         hp, hy, hr = g("head", 3)
         self.setrot("head", R(hp, hy, hr))
+        for s, chain in self.sides.items():  # (a side neck not posed itself moves as the middle one does)
+            sp_, sy_, sr_ = g(s + "neck", 3) if (s + "neck") in pose else (npi, nya, nro)
+            for b in chain:
+                self.setrot(b, R(sp_ / len(chain), sy_ / len(chain), sr_ / len(chain)))
+            self.setrot(s + "head", R(*(g(s + "head", 3) if (s + "head") in pose else (hp, hy, hr))))
         self.setloc("head", (0, g("pull", 1)[0], 0))  # "pull": [d] draws a tortoise's head back into its shell
         ku, ks = g("trunk", 2)  # a trunk: [curl up, sway], more towards its tip
         for i, b in enumerate(self.trunks):

@@ -1,0 +1,33 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-225",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "design",
+  "objective": "The Breach: plan the Eclipse Hydra, the hourly boss that comes through the huge wave portal, and make its concept and model in ForgeGUI.",
+  "inputs": [
+    "docs/checkpoints/STATION-BREACH.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/checkpoints/STATION-BREACH.md",
+    "studio/tasks/STATION-225.json",
+    "assets/stations/sources/creature_hydra_forge.glb",
+    "docs/assets/register.md",
+    "tools/blender/stations/rigs/quadrig.py",
+    "tools/blender/stations/rigs/rigpose.py",
+    "tools/blender/stations/rigs/README.md",
+    "tools/blender/stations/rigs/clipsets/hydra.py",
+    "tools/blender/stations/rigs/species/hydra.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "The plan names each step, its credits and what SHANNON decides",
+    "Three ForgeGUI concepts and a 3D model of SHANNON's pick"
+  ],
+  "verification": "Concepts: ForgeGUI job 6aec2c5c (3 images). Model: ForgeGUI job 590d734c (standard), checked in Blender from three sides: three separate necks, four legs apart, tail straight. Not yet rigged. Rigged by hand (rigs/species/hydra.json, 34 skinned bones, 5,320 triangles); clips baked with worst skin stretch: idle 0.05 %, walk 5.4 %, triple bite 1.9 %, breath 6.0 %, flinch 1.4 %, collapse 3.1 %, roar 6.3 %.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "ForgeGUI credits approved by SHANNON for the Hydra's concepts and model (2026-12-02)."
+}
