@@ -35,7 +35,7 @@
     "The door opens the ranch menu, the Hatchery has a nest per egg it hatches, the trays hold every egg the storage keeps, the Windmill's till collects from its first level",
     "The ranch menu shows a picture of each level's look"
   ],
-  "verification": "Pending: the upload run, then Studio.",
+  "verification": "Upload run 46775653530 (41 models). Studio, 2 December, local build (build stamp: dev, no CI stamp), ranch 1 rendered at levels 0, 3 and 5 and every level for the counts: every model textured once loaded; one door and its prompt at every level; Hatchery nest spots 3, 4, 5, 6, 8, 10 (its values); 48 eggs at Egg Storage level 5 all by the cellar, none on one spot; the Windmill till from level 1. Lune 854/854.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",
