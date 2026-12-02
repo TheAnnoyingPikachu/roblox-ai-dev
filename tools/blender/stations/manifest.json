@@ -15231,20 +15231,47 @@
     "png": "build/blender/stations/home_lodge_1.png",
     "preview": "build/blender/stations/previews/home_lodge_1.png",
     "size_studs": [
+      18.45,
+      9.44,
+      3.62
+    ],
+    "tris": 1488,
+    "parts": {
+      "home_lodge_1_body": 1488
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a crooked plank on two old barrels, one dented cup and a frayed ribbon, a torn awning on a broken pole.",
+    "glow": {},
+    "centres": {
+      "home_lodge_1_body": [
+        1.084,
+        4.719,
+        0.29
+      ]
+    },
+    "joints": {},
+    "lift": -0.015
+  },
+  "home_lodge_2": {
+    "fbx": "build/blender/stations/home_lodge_2.fbx",
+    "png": "build/blender/stations/home_lodge_2.png",
+    "preview": "build/blender/stations/previews/home_lodge_2.png",
+    "size_studs": [
       14.0,
       12.9,
       12.2
     ],
     "tris": 4076,
     "parts": {
-      "home_lodge_1_body": 4076
+      "home_lodge_2_body": 4076
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/homestead.py",
     "notes": "Humble: the open shelf stand with a few cups and medals under thatch.",
     "glow": {},
     "centres": {
-      "home_lodge_1_body": [
+      "home_lodge_2_body": [
         0.0,
         6.45,
         -0.202
@@ -15253,112 +15280,40 @@
     "joints": {},
     "lift": -0.012
   },
-  "home_lodge_2": {
-    "fbx": "build/blender/stations/home_lodge_2.fbx",
-    "png": "build/blender/stations/home_lodge_2.png",
-    "preview": "build/blender/stations/previews/home_lodge_2.png",
-    "size_studs": [
-      26.8,
-      20.9,
-      25.1
-    ],
-    "tris": 8388,
-    "parts": {
-      "home_lodge_2_body": 8352,
-      "home_lodge_2_body_glow": 12,
-      "home_lodge_2_body2_glow": 24
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "Proud: the log cabin lodge, its porch lined with trophies, shields and banners.",
-    "glow": {
-      "home_lodge_2_body_glow": [
-        255,
-        192,
-        96
-      ],
-      "home_lodge_2_body2_glow": [
-        160,
-        192,
-        255
-      ]
-    },
-    "centres": {
-      "home_lodge_2_body": [
-        0.002,
-        10.45,
-        1.15
-      ],
-      "home_lodge_2_body_glow": [
-        0.0,
-        6.14,
-        3.7
-      ],
-      "home_lodge_2_body2_glow": [
-        0.0,
-        5.0,
-        3.6
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
   "home_lodge_3": {
     "fbx": "build/blender/stations/home_lodge_3.fbx",
     "png": "build/blender/stations/home_lodge_3.png",
     "preview": "build/blender/stations/previews/home_lodge_3.png",
     "size_studs": [
-      36.0,
-      29.75,
-      26.3
+      18.36,
+      14.73,
+      14.53
     ],
-    "tris": 8612,
+    "tris": 4472,
     "parts": {
-      "home_lodge_3_body": 8324,
-      "home_lodge_3_body_glow": 96,
-      "home_lodge_3_body2_glow": 96,
-      "home_lodge_3_body3_glow": 96
+      "home_lodge_3_body": 4436,
+      "home_lodge_3_body_glow": 36
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "A showpiece: the pillared stone hall with a giant golden cup on its roof.",
+    "notes": "Level 2: a small log hut with a plank roof, a carved shield over its door, horns on the gable, cups by the step.",
     "glow": {
       "home_lodge_3_body_glow": [
         255,
-        224,
+        192,
         96
-      ],
-      "home_lodge_3_body2_glow": [
-        255,
-        128,
-        32
-      ],
-      "home_lodge_3_body3_glow": [
-        255,
-        96,
-        32
       ]
     },
     "centres": {
       "home_lodge_3_body": [
-        0.0,
-        14.875,
-        1.15
+        0.002,
+        7.363,
+        -0.335
       ],
       "home_lodge_3_body_glow": [
-        -0.036,
-        3.788,
-        13.261
-      ],
-      "home_lodge_3_body2_glow": [
-        0.002,
-        3.363,
-        13.189
-      ],
-      "home_lodge_3_body3_glow": [
-        0.111,
-        3.243,
-        13.184
+        0.0,
+        4.168,
+        4.39
       ]
     },
     "joints": {},
@@ -15811,5 +15766,138 @@
     },
     "joints": {},
     "lift": -0.6
+  },
+  "home_lodge_4": {
+    "fbx": "build/blender/stations/home_lodge_4.fbx",
+    "png": "build/blender/stations/home_lodge_4.png",
+    "preview": "build/blender/stations/previews/home_lodge_4.png",
+    "size_studs": [
+      26.8,
+      20.9,
+      25.1
+    ],
+    "tris": 8388,
+    "parts": {
+      "home_lodge_4_body": 8352,
+      "home_lodge_4_body_glow": 12,
+      "home_lodge_4_body2_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the log cabin lodge, its porch lined with trophies, shields and banners.",
+    "glow": {
+      "home_lodge_4_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_lodge_4_body2_glow": [
+        160,
+        192,
+        255
+      ]
+    },
+    "centres": {
+      "home_lodge_4_body": [
+        0.002,
+        10.45,
+        1.15
+      ],
+      "home_lodge_4_body_glow": [
+        0.0,
+        6.14,
+        3.7
+      ],
+      "home_lodge_4_body2_glow": [
+        0.0,
+        5.0,
+        3.6
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_lodge_5": {
+    "fbx": "build/blender/stations/home_lodge_5.fbx",
+    "png": "build/blender/stations/home_lodge_5.png",
+    "preview": "build/blender/stations/previews/home_lodge_5.png",
+    "size_studs": [
+      28.5,
+      19.2,
+      25.1
+    ],
+    "tris": 6700,
+    "parts": {
+      "home_lodge_5_body": 6472,
+      "home_lodge_5_body_glow": 12,
+      "home_lodge_5_body2_glow": 36,
+      "home_lodge_5_body3_glow": 72,
+      "home_lodge_5_body4_glow": 72,
+      "home_lodge_5_body5_glow": 36
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Level 4: a great timber and stone hall, its porch on carved pillars, stained glass, a dragon's tooth on a plinth,\ngold cups and crimson banners.",
+    "glow": {
+      "home_lodge_5_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_lodge_5_body2_glow": [
+        224,
+        64,
+        64
+      ],
+      "home_lodge_5_body3_glow": [
+        64,
+        128,
+        224
+      ],
+      "home_lodge_5_body4_glow": [
+        255,
+        192,
+        64
+      ],
+      "home_lodge_5_body5_glow": [
+        64,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_lodge_5_body": [
+        0.002,
+        9.602,
+        1.55
+      ],
+      "home_lodge_5_body_glow": [
+        0.0,
+        6.084,
+        5.1
+      ],
+      "home_lodge_5_body2_glow": [
+        -0.75,
+        8.767,
+        5.05
+      ],
+      "home_lodge_5_body3_glow": [
+        0.0,
+        9.333,
+        5.05
+      ],
+      "home_lodge_5_body4_glow": [
+        0.0,
+        10.833,
+        5.05
+      ],
+      "home_lodge_5_body5_glow": [
+        0.75,
+        11.767,
+        5.05
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
   }
 }
