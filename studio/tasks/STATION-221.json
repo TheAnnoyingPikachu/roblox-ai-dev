@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-221",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Every level of the ranch's buildings as SHANNON's loved tier sheets draw them (decision 0142), in the game.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0142-animal-stations-ranch-building-tiers.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/Ranch.luau",
+    "src/stations/Creatures.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/HudRanch.luau",
+    "src/shared/StationAssets.luau",
+    "assets/stations/home_*",
+    "tools/blender/stations/assets/homestead.py",
+    "tools/blender/stations/scenes/ranch_tiers.py",
+    "tools/blender/stations/scenes/_hub_kit.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "docs/assets/register.md",
+    "docs/decisions/0142-animal-stations-ranch-building-tiers.md",
+    "studio/tasks/STATION-221.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A model for every level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder and Windmill, and three for the Trophy Lodge and Titan's Den, uploaded (StationAssets.spec.luau)",
+    "The door opens the ranch menu, the Hatchery has a nest per egg it hatches, the trays hold every egg the storage keeps, the Windmill's till collects from its first level",
+    "The ranch menu shows a picture of each level's look"
+  ],
+  "verification": "Pending: the upload run, then Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Over ten files because a model is an FBX and a texture. Replaced uploads, for SHANNON to archive: the 24 old home_* models and decals (ids in uploaded.json before this task)."
+}

@@ -4453,1013 +4453,6 @@
     "joints": {},
     "lift": 5.75
   },
-  "home_house_1": {
-    "fbx": "build/blender/stations/home_house_1.fbx",
-    "png": "build/blender/stations/home_house_1.png",
-    "preview": "build/blender/stations/previews/home_house_1.png",
-    "size_studs": [
-      27.04,
-      26.14,
-      24.53
-    ],
-    "tris": 4472,
-    "parts": {
-      "home_house_1_body": 2252,
-      "home_house_1_body_glow": 68,
-      "home_house_1_body2_glow": 2152
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Ranch House: a timber cottage on a fieldstone footing, with a stone chimney and a stoop.",
-    "glow": {
-      "home_house_1_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_house_1_body2_glow": [
-        244,
-        242,
-        234
-      ]
-    },
-    "centres": {
-      "home_house_1_body": [
-        1.319,
-        13.069,
-        3.637
-      ],
-      "home_house_1_body_glow": [
-        -1.35,
-        5.8,
-        0.25
-      ],
-      "home_house_1_body2_glow": [
-        0.023,
-        9.063,
-        13.22
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_house_2": {
-    "fbx": "build/blender/stations/home_house_2.fbx",
-    "png": "build/blender/stations/home_house_2.png",
-    "preview": "build/blender/stations/previews/home_house_2.png",
-    "size_studs": [
-      38.8,
-      30.53,
-      30.59
-    ],
-    "tris": 6068,
-    "parts": {
-      "home_house_2_body": 3712,
-      "home_house_2_body_glow": 164,
-      "home_house_2_body2_glow": 40,
-      "home_house_2_body3_glow": 2152
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Ranch House: a farmhouse, fieldstone below and timber above, two dormers, a porch the length of its front.",
-    "glow": {
-      "home_house_2_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_house_2_body2_glow": [
-        255,
-        214,
-        130
-      ],
-      "home_house_2_body3_glow": [
-        244,
-        242,
-        234
-      ]
-    },
-    "centres": {
-      "home_house_2_body": [
-        1.4,
-        15.266,
-        4.664
-      ],
-      "home_house_2_body_glow": [
-        0.0,
-        10.25,
-        0.25
-      ],
-      "home_house_2_body2_glow": [
-        1.2,
-        5.65,
-        19.4
-      ],
-      "home_house_2_body3_glow": [
-        0.026,
-        6.757,
-        16.77
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_house_3": {
-    "fbx": "build/blender/stations/home_house_3.fbx",
-    "png": "build/blender/stations/home_house_3.png",
-    "preview": "build/blender/stations/previews/home_house_3.png",
-    "size_studs": [
-      50.01,
-      36.67,
-      32.98
-    ],
-    "tris": 9214,
-    "parts": {
-      "home_house_3_body": 6690,
-      "home_house_3_body_glow": 332,
-      "home_house_3_body2_glow": 40,
-      "home_house_3_body3_glow": 2152
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Ranch House: a great farmhouse with a cross wing, two chimneys, a cupola and a long porch.",
-    "glow": {
-      "home_house_3_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_house_3_body2_glow": [
-        255,
-        214,
-        130
-      ],
-      "home_house_3_body3_glow": [
-        244,
-        242,
-        234
-      ]
-    },
-    "centres": {
-      "home_house_3_body": [
-        1.005,
-        18.337,
-        4.868
-      ],
-      "home_house_3_body_glow": [
-        0.5,
-        15.25,
-        1.525
-      ],
-      "home_house_3_body2_glow": [
-        -4.8,
-        6.05,
-        20.8
-      ],
-      "home_house_3_body3_glow": [
-        -5.971,
-        6.753,
-        17.97
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_barn_1": {
-    "fbx": "build/blender/stations/home_barn_1.fbx",
-    "png": "build/blender/stations/home_barn_1.png",
-    "preview": "build/blender/stations/previews/home_barn_1.png",
-    "size_studs": [
-      28.88,
-      13.11,
-      17.0
-    ],
-    "tris": 1084,
-    "parts": {
-      "home_barn_1_body": 1084
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Barn: a shed with its hay.",
-    "glow": {},
-    "centres": {
-      "home_barn_1_body": [
-        -3.942,
-        6.555,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_barn_2": {
-    "fbx": "build/blender/stations/home_barn_2.fbx",
-    "png": "build/blender/stations/home_barn_2.png",
-    "preview": "build/blender/stations/previews/home_barn_2.png",
-    "size_studs": [
-      46.14,
-      22.2,
-      23.0
-    ],
-    "tris": 1216,
-    "parts": {
-      "home_barn_2_body": 1216
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Barn: a barn with a silo.",
-    "glow": {},
-    "centres": {
-      "home_barn_2_body": [
-        0.685,
-        11.1,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_barn_3": {
-    "fbx": "build/blender/stations/home_barn_3.fbx",
-    "png": "build/blender/stations/home_barn_3.png",
-    "preview": "build/blender/stations/previews/home_barn_3.png",
-    "size_studs": [
-      55.66,
-      27.03,
-      34.29
-    ],
-    "tris": 1428,
-    "parts": {
-      "home_barn_3_body": 1428
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Barn: a great barn with two silos, a weather vane and a hay cart.",
-    "glow": {},
-    "centres": {
-      "home_barn_3_body": [
-        -0.072,
-        13.515,
-        3.643
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_hatchery_1": {
-    "fbx": "build/blender/stations/home_hatchery_1.fbx",
-    "png": "build/blender/stations/home_hatchery_1.png",
-    "preview": "build/blender/stations/previews/home_hatchery_1.png",
-    "size_studs": [
-      19.97,
-      11.05,
-      12.8
-    ],
-    "tris": 1628,
-    "parts": {
-      "home_hatchery_1_body": 1608,
-      "home_hatchery_1_body_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Hatchery: an open shed under a gabled canvas, over a bed of straw.",
-    "glow": {
-      "home_hatchery_1_body_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "home_hatchery_1_body": [
-        0.487,
-        5.525,
-        -0.0
-      ],
-      "home_hatchery_1_body_glow": [
-        -7.8,
-        5.15,
-        5.8
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_hatchery_2": {
-    "fbx": "build/blender/stations/home_hatchery_2.fbx",
-    "png": "build/blender/stations/home_hatchery_2.png",
-    "preview": "build/blender/stations/previews/home_hatchery_2.png",
-    "size_studs": [
-      27.6,
-      19.6,
-      27.6
-    ],
-    "tris": 1284,
-    "parts": {
-      "home_hatchery_2_body": 1276,
-      "home_hatchery_2_body_glow": 8
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Hatchery: a round pavilion.",
-    "glow": {
-      "home_hatchery_2_body_glow": [
-        255,
-        226,
-        150
-      ]
-    },
-    "centres": {
-      "home_hatchery_2_body": [
-        0.0,
-        8.3,
-        -0.0
-      ],
-      "home_hatchery_2_body_glow": [
-        0.0,
-        17.95,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_hatchery_3": {
-    "fbx": "build/blender/stations/home_hatchery_3.fbx",
-    "png": "build/blender/stations/home_hatchery_3.png",
-    "preview": "build/blender/stations/previews/home_hatchery_3.png",
-    "size_studs": [
-      32.6,
-      28.0,
-      32.6
-    ],
-    "tris": 1892,
-    "parts": {
-      "home_hatchery_3_body": 1804,
-      "home_hatchery_3_body_glow": 80,
-      "home_hatchery_3_body2_glow": 8
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Hatchery: a great pavilion under a two-tiered roof, with lanterns.",
-    "glow": {
-      "home_hatchery_3_body_glow": [
-        255,
-        214,
-        130
-      ],
-      "home_hatchery_3_body2_glow": [
-        255,
-        226,
-        150
-      ]
-    },
-    "centres": {
-      "home_hatchery_3_body": [
-        0.0,
-        12.5,
-        -0.0
-      ],
-      "home_hatchery_3_body_glow": [
-        1.2,
-        6.15,
-        -0.0
-      ],
-      "home_hatchery_3_body2_glow": [
-        0.0,
-        26.35,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_cellar_1": {
-    "fbx": "build/blender/stations/home_cellar_1.fbx",
-    "png": "build/blender/stations/home_cellar_1.png",
-    "preview": "build/blender/stations/previews/home_cellar_1.png",
-    "size_studs": [
-      29.27,
-      12.56,
-      13.54
-    ],
-    "tris": 6488,
-    "parts": {
-      "home_cellar_1_body": 6432,
-      "home_cellar_1_body_glow": 56
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Egg Cellar: the egg storage greenhouse.",
-    "glow": {
-      "home_cellar_1_body_glow": [
-        255,
-        160,
-        70
-      ]
-    },
-    "centres": {
-      "home_cellar_1_body": [
-        -9.367,
-        6.279,
-        -2.165
-      ],
-      "home_cellar_1_body_glow": [
-        -17.0,
-        7.245,
-        -2.22
-      ]
-    },
-    "joints": {},
-    "lift": -2.245
-  },
-  "home_cellar_2": {
-    "fbx": "build/blender/stations/home_cellar_2.fbx",
-    "png": "build/blender/stations/home_cellar_2.png",
-    "preview": "build/blender/stations/previews/home_cellar_2.png",
-    "size_studs": [
-      34.95,
-      18.5,
-      17.71
-    ],
-    "tris": 7720,
-    "parts": {
-      "home_cellar_2_body": 7548,
-      "home_cellar_2_body_glow": 88,
-      "home_cellar_2_body2_glow": 84
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Egg Cellar: a cellar dug into a grassy mound, the greenhouse beside it.",
-    "glow": {
-      "home_cellar_2_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_cellar_2_body2_glow": [
-        255,
-        160,
-        70
-      ]
-    },
-    "centres": {
-      "home_cellar_2_body": [
-        -11.025,
-        9.248,
-        -1.72
-      ],
-      "home_cellar_2_body_glow": [
-        0.0,
-        5.918,
-        1.99
-      ],
-      "home_cellar_2_body2_glow": [
-        -19.0,
-        8.918,
-        -1.66
-      ]
-    },
-    "joints": {},
-    "lift": -2.918
-  },
-  "home_cellar_3": {
-    "fbx": "build/blender/stations/home_cellar_3.fbx",
-    "png": "build/blender/stations/home_cellar_3.png",
-    "preview": "build/blender/stations/previews/home_cellar_3.png",
-    "size_studs": [
-      41.78,
-      21.84,
-      19.77
-    ],
-    "tris": 8860,
-    "parts": {
-      "home_cellar_3_body": 8568,
-      "home_cellar_3_body_glow": 108,
-      "home_cellar_3_body2_glow": 80,
-      "home_cellar_3_body3_glow": 84,
-      "home_cellar_3_body4_glow": 20
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Egg Cellar: a bigger mound with two doors and a grander greenhouse.",
-    "glow": {
-      "home_cellar_3_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_cellar_3_body2_glow": [
-        255,
-        214,
-        130
-      ],
-      "home_cellar_3_body3_glow": [
-        255,
-        160,
-        70
-      ],
-      "home_cellar_3_body4_glow": [
-        255,
-        200,
-        70
-      ]
-    },
-    "centres": {
-      "home_cellar_3_body": [
-        -10.608,
-        10.922,
-        -1.648
-      ],
-      "home_cellar_3_body_glow": [
-        0.0,
-        11.056,
-        -0.903
-      ],
-      "home_cellar_3_body2_glow": [
-        -10.0,
-        10.67,
-        6.02
-      ],
-      "home_cellar_3_body3_glow": [
-        -21.0,
-        12.37,
-        -0.88
-      ],
-      "home_cellar_3_body4_glow": [
-        -21.0,
-        19.89,
-        -0.28
-      ]
-    },
-    "joints": {},
-    "lift": -5.37
-  },
-  "home_brooder_1": {
-    "fbx": "build/blender/stations/home_brooder_1.fbx",
-    "png": "build/blender/stations/home_brooder_1.png",
-    "preview": "build/blender/stations/previews/home_brooder_1.png",
-    "size_studs": [
-      11.5,
-      10.1,
-      8.75
-    ],
-    "tris": 2408,
-    "parts": {
-      "home_brooder_1_body": 2368,
-      "home_brooder_1_body_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Brooder: two warm beds under heat lamps and a glass roof.",
-    "glow": {
-      "home_brooder_1_body_glow": [
-        255,
-        160,
-        70
-      ]
-    },
-    "centres": {
-      "home_brooder_1_body": [
-        0.0,
-        5.05,
-        0.125
-      ],
-      "home_brooder_1_body_glow": [
-        0.0,
-        5.35,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_brooder_2": {
-    "fbx": "build/blender/stations/home_brooder_2.fbx",
-    "png": "build/blender/stations/home_brooder_2.png",
-    "preview": "build/blender/stations/previews/home_brooder_2.png",
-    "size_studs": [
-      16.5,
-      11.1,
-      10.75
-    ],
-    "tris": 2536,
-    "parts": {
-      "home_brooder_2_body": 2456,
-      "home_brooder_2_body_glow": 80
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Brooder: four warm beds.",
-    "glow": {
-      "home_brooder_2_body_glow": [
-        255,
-        160,
-        70
-      ]
-    },
-    "centres": {
-      "home_brooder_2_body": [
-        0.0,
-        5.55,
-        0.125
-      ],
-      "home_brooder_2_body_glow": [
-        0.0,
-        6.35,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_brooder_3": {
-    "fbx": "build/blender/stations/home_brooder_3.fbx",
-    "png": "build/blender/stations/home_brooder_3.png",
-    "preview": "build/blender/stations/previews/home_brooder_3.png",
-    "size_studs": [
-      27.3,
-      18.62,
-      12.75
-    ],
-    "tris": 2812,
-    "parts": {
-      "home_brooder_3_body": 2692,
-      "home_brooder_3_body_glow": 120
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Brooder: six warm beds and a boiler.",
-    "glow": {
-      "home_brooder_3_body_glow": [
-        255,
-        160,
-        70
-      ]
-    },
-    "centres": {
-      "home_brooder_3_body": [
-        -2.901,
-        9.311,
-        0.125
-      ],
-      "home_brooder_3_body_glow": [
-        0.0,
-        7.35,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_windmill_1": {
-    "fbx": "build/blender/stations/home_windmill_1.fbx",
-    "png": "build/blender/stations/home_windmill_1.png",
-    "preview": "build/blender/stations/previews/home_windmill_1.png",
-    "size_studs": [
-      10.5,
-      19.0,
-      10.85
-    ],
-    "tris": 528,
-    "parts": {
-      "home_windmill_1_body": 528
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Windmill: a post mill, without its sails.",
-    "glow": {},
-    "centres": {
-      "home_windmill_1_body": [
-        0.0,
-        9.5,
-        0.175
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_windmill_2": {
-    "fbx": "build/blender/stations/home_windmill_2.fbx",
-    "png": "build/blender/stations/home_windmill_2.png",
-    "preview": "build/blender/stations/previews/home_windmill_2.png",
-    "size_studs": [
-      12.36,
-      28.0,
-      13.0
-    ],
-    "tris": 540,
-    "parts": {
-      "home_windmill_2_body": 528,
-      "home_windmill_2_body_glow": 12
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Windmill: a stone tower mill, without its sails.",
-    "glow": {
-      "home_windmill_2_body_glow": [
-        255,
-        226,
-        150
-      ]
-    },
-    "centres": {
-      "home_windmill_2_body": [
-        0.0,
-        14.0,
-        -0.0
-      ],
-      "home_windmill_2_body_glow": [
-        0.0,
-        11.37,
-        5.46
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_windmill_3": {
-    "fbx": "build/blender/stations/home_windmill_3.fbx",
-    "png": "build/blender/stations/home_windmill_3.png",
-    "preview": "build/blender/stations/previews/home_windmill_3.png",
-    "size_studs": [
-      30.85,
-      39.29,
-      19.2
-    ],
-    "tris": 860,
-    "parts": {
-      "home_windmill_3_body": 848,
-      "home_windmill_3_body_glow": 12
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Windmill: a tall tower mill with a gallery and a store, without its sails.",
-    "glow": {
-      "home_windmill_3_body_glow": [
-        255,
-        226,
-        150
-      ]
-    },
-    "centres": {
-      "home_windmill_3_body": [
-        -6.075,
-        19.643,
-        -0.0
-      ],
-      "home_windmill_3_body_glow": [
-        0.0,
-        14.416,
-        6.3
-      ]
-    },
-    "joints": {},
-    "lift": -0.136
-  },
-  "home_lodge_1": {
-    "fbx": "build/blender/stations/home_lodge_1.fbx",
-    "png": "build/blender/stations/home_lodge_1.png",
-    "preview": "build/blender/stations/previews/home_lodge_1.png",
-    "size_studs": [
-      11.6,
-      11.0,
-      4.6
-    ],
-    "tris": 2344,
-    "parts": {
-      "home_lodge_1_body": 2344
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Trophy Lodge: a first cup between two banners.",
-    "glow": {},
-    "centres": {
-      "home_lodge_1_body": [
-        0.0,
-        5.5,
-        0.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_lodge_2": {
-    "fbx": "build/blender/stations/home_lodge_2.fbx",
-    "png": "build/blender/stations/home_lodge_2.png",
-    "preview": "build/blender/stations/previews/home_lodge_2.png",
-    "size_studs": [
-      23.0,
-      15.6,
-      15.0
-    ],
-    "tris": 2756,
-    "parts": {
-      "home_lodge_2_body": 2756
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Trophy Lodge: a hall of three cups.",
-    "glow": {},
-    "centres": {
-      "home_lodge_2_body": [
-        0.0,
-        7.8,
-        -0.0
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_lodge_3": {
-    "fbx": "build/blender/stations/home_lodge_3.fbx",
-    "png": "build/blender/stations/home_lodge_3.png",
-    "preview": "build/blender/stations/previews/home_lodge_3.png",
-    "size_studs": [
-      37.6,
-      18.6,
-      20.3
-    ],
-    "tris": 3244,
-    "parts": {
-      "home_lodge_3_body": 3228,
-      "home_lodge_3_body_glow": 16
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Trophy Lodge: a great hall with the great cup in the middle.",
-    "glow": {
-      "home_lodge_3_body_glow": [
-        255,
-        150,
-        60
-      ]
-    },
-    "centres": {
-      "home_lodge_3_body": [
-        0.0,
-        9.3,
-        1.15
-      ],
-      "home_lodge_3_body_glow": [
-        0.0,
-        5.45,
-        9.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.15
-  },
-  "home_den_1": {
-    "fbx": "build/blender/stations/home_den_1.fbx",
-    "png": "build/blender/stations/home_den_1.png",
-    "preview": "build/blender/stations/previews/home_den_1.png",
-    "size_studs": [
-      39.0,
-      19.72,
-      36.67
-    ],
-    "tris": 1232,
-    "parts": {
-      "home_den_1_body": 1172,
-      "home_den_1_body_glow": 60
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Titan's Den: a timber frame in the mouth of a cave in a hill.",
-    "glow": {
-      "home_den_1_body_glow": [
-        255,
-        226,
-        150
-      ]
-    },
-    "centres": {
-      "home_den_1_body": [
-        0.0,
-        9.859,
-        -13.164
-      ],
-      "home_den_1_body_glow": [
-        0.0,
-        9.4,
-        -30.5
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "home_den_2": {
-    "fbx": "build/blender/stations/home_den_2.fbx",
-    "png": "build/blender/stations/home_den_2.png",
-    "preview": "build/blender/stations/previews/home_den_2.png",
-    "size_studs": [
-      57.0,
-      26.3,
-      34.66
-    ],
-    "tris": 1460,
-    "parts": {
-      "home_den_2_body": 1360,
-      "home_den_2_body_glow": 60,
-      "home_den_2_body2_glow": 40
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Titan's Den: a stone gate into a hall dug into a hill.",
-    "glow": {
-      "home_den_2_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_den_2_body2_glow": [
-        255,
-        214,
-        130
-      ]
-    },
-    "centres": {
-      "home_den_2_body": [
-        0.0,
-        13.15,
-        -14.17
-      ],
-      "home_den_2_body_glow": [
-        0.0,
-        9.4,
-        -30.5
-      ],
-      "home_den_2_body2_glow": [
-        1.2,
-        8.8,
-        2.6
-      ]
-    },
-    "joints": {},
-    "lift": 0.0
-  },
-  "home_den_3": {
-    "fbx": "build/blender/stations/home_den_3.fbx",
-    "png": "build/blender/stations/home_den_3.png",
-    "preview": "build/blender/stations/previews/home_den_3.png",
-    "size_studs": [
-      57.4,
-      26.9,
-      41.3
-    ],
-    "tris": 1776,
-    "parts": {
-      "home_den_3_body": 1660,
-      "home_den_3_body_glow": 60,
-      "home_den_3_body2_glow": 40,
-      "home_den_3_body3_glow": 16
-    },
-    "tris_budget": 20000,
-    "script": "tools/blender/stations/assets/homestead.py",
-    "notes": "The Titan's Den: a great stone gate with tusks, banners and braziers.",
-    "glow": {
-      "home_den_3_body_glow": [
-        255,
-        226,
-        150
-      ],
-      "home_den_3_body2_glow": [
-        255,
-        214,
-        130
-      ],
-      "home_den_3_body3_glow": [
-        255,
-        150,
-        60
-      ]
-    },
-    "centres": {
-      "home_den_3_body": [
-        0.0,
-        13.45,
-        -10.85
-      ],
-      "home_den_3_body_glow": [
-        0.0,
-        10.0,
-        -30.5
-      ],
-      "home_den_3_body2_glow": [
-        1.2,
-        9.4,
-        2.6
-      ],
-      "home_den_3_body3_glow": [
-        0.0,
-        6.2,
-        8.0
-      ]
-    },
-    "joints": {},
-    "lift": -0.6
-  },
   "creature_giraffe": {
     "fbx": "build/blender/stations/creature_giraffe.fbx",
     "png": "build/blender/stations/creature_giraffe.png",
@@ -14779,5 +13772,1801 @@
     },
     "joints": {},
     "lift": 0.001
+  },
+  "home_house_1": {
+    "fbx": "build/blender/stations/home_house_1.fbx",
+    "png": "build/blender/stations/home_house_1.png",
+    "preview": "build/blender/stations/previews/home_house_1.png",
+    "size_studs": [
+      19.08,
+      11.25,
+      14.54
+    ],
+    "tris": 1354,
+    "parts": {
+      "home_house_1_body": 1342,
+      "home_house_1_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a torn, sagging tent with a plank for a door.",
+    "glow": {
+      "home_house_1_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_house_1_body": [
+        0.289,
+        5.627,
+        -0.029
+      ],
+      "home_house_1_body_glow": [
+        2.2,
+        3.855,
+        5.6
+      ]
+    },
+    "joints": {},
+    "lift": -0.135
+  },
+  "home_house_2": {
+    "fbx": "build/blender/stations/home_house_2.fbx",
+    "png": "build/blender/stations/home_house_2.png",
+    "preview": "build/blender/stations/previews/home_house_2.png",
+    "size_studs": [
+      20.0,
+      12.65,
+      16.04
+    ],
+    "tris": 1694,
+    "parts": {
+      "home_house_2_body": 1658,
+      "home_house_2_body_glow": 36
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the patched tent-cabin with a striped roof.",
+    "glow": {
+      "home_house_2_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_house_2_body": [
+        0.0,
+        6.326,
+        -0.029
+      ],
+      "home_house_2_body_glow": [
+        2.653,
+        2.665,
+        3.826
+      ]
+    },
+    "joints": {},
+    "lift": -0.132
+  },
+  "home_house_3": {
+    "fbx": "build/blender/stations/home_house_3.fbx",
+    "png": "build/blender/stations/home_house_3.png",
+    "preview": "build/blender/stations/previews/home_house_3.png",
+    "size_studs": [
+      26.36,
+      19.9,
+      22.3
+    ],
+    "tris": 5908,
+    "parts": {
+      "home_house_3_body": 5872,
+      "home_house_3_body_glow": 36
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A one-room log cabin under thatch, on a little deck.",
+    "glow": {
+      "home_house_3_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_house_3_body": [
+        0.066,
+        9.95,
+        0.75
+      ],
+      "home_house_3_body_glow": [
+        0.271,
+        4.685,
+        7.436
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_house_4": {
+    "fbx": "build/blender/stations/home_house_4.fbx",
+    "png": "build/blender/stations/home_house_4.png",
+    "preview": "build/blender/stations/previews/home_house_4.png",
+    "size_studs": [
+      40.15,
+      29.33,
+      27.35
+    ],
+    "tris": 12668,
+    "parts": {
+      "home_house_4_body": 12560,
+      "home_house_4_body_glow": 108
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the two-storey farmhouse, stone below and logs above, with a long porch.",
+    "glow": {
+      "home_house_4_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_house_4_body": [
+        1.125,
+        14.663,
+        2.227
+      ],
+      "home_house_4_body_glow": [
+        3.355,
+        9.927,
+        4.705
+      ]
+    },
+    "joints": {},
+    "lift": -0.227
+  },
+  "home_house_5": {
+    "fbx": "build/blender/stations/home_house_5.fbx",
+    "png": "build/blender/stations/home_house_5.png",
+    "preview": "build/blender/stations/previews/home_house_5.png",
+    "size_studs": [
+      44.51,
+      49.88,
+      26.4
+    ],
+    "tris": 17342,
+    "parts": {
+      "home_house_5_body": 16878,
+      "home_house_5_body_glow": 264,
+      "home_house_5_body2_glow": 48,
+      "home_house_5_body3_glow": 48,
+      "home_house_5_body4_glow": 48,
+      "home_house_5_body5_glow": 56
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the manor, its tower and two wings, gold trim, banners, a stair with braziers.",
+    "glow": {
+      "home_house_5_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_house_5_body2_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_house_5_body3_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_house_5_body4_glow": [
+        255,
+        96,
+        32
+      ],
+      "home_house_5_body5_glow": [
+        255,
+        192,
+        64
+      ]
+    },
+    "centres": {
+      "home_house_5_body": [
+        -0.004,
+        24.938,
+        2.4
+      ],
+      "home_house_5_body_glow": [
+        0.0,
+        19.28,
+        0.26
+      ],
+      "home_house_5_body2_glow": [
+        -0.029,
+        4.906,
+        14.462
+      ],
+      "home_house_5_body3_glow": [
+        0.025,
+        4.476,
+        14.387
+      ],
+      "home_house_5_body4_glow": [
+        0.106,
+        4.425,
+        14.381
+      ],
+      "home_house_5_body5_glow": [
+        0.0,
+        7.087,
+        6.15
+      ]
+    },
+    "joints": {},
+    "lift": -0.337
+  },
+  "home_barn_1": {
+    "fbx": "build/blender/stations/home_barn_1.fbx",
+    "png": "build/blender/stations/home_barn_1.png",
+    "preview": "build/blender/stations/previews/home_barn_1.png",
+    "size_studs": [
+      19.54,
+      11.93,
+      16.12
+    ],
+    "tris": 3696,
+    "parts": {
+      "home_barn_1_body": 3696
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a half-collapsed shelter with holes in its thatch.",
+    "glow": {},
+    "centres": {
+      "home_barn_1_body": [
+        0.73,
+        5.964,
+        -0.006
+      ]
+    },
+    "joints": {},
+    "lift": -1.324
+  },
+  "home_barn_2": {
+    "fbx": "build/blender/stations/home_barn_2.fbx",
+    "png": "build/blender/stations/home_barn_2.png",
+    "preview": "build/blender/stations/previews/home_barn_2.png",
+    "size_studs": [
+      21.63,
+      13.72,
+      18.34
+    ],
+    "tris": 4342,
+    "parts": {
+      "home_barn_2_body": 4342
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the open lean-to of poles and thatch, with hay.",
+    "glow": {},
+    "centres": {
+      "home_barn_2_body": [
+        0.0,
+        6.86,
+        -0.035
+      ]
+    },
+    "joints": {},
+    "lift": -0.035
+  },
+  "home_barn_3": {
+    "fbx": "build/blender/stations/home_barn_3.fbx",
+    "png": "build/blender/stations/home_barn_3.png",
+    "preview": "build/blender/stations/previews/home_barn_3.png",
+    "size_studs": [
+      21.4,
+      17.27,
+      19.1
+    ],
+    "tris": 2752,
+    "parts": {
+      "home_barn_3_body": 2752
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A small red shed-barn with a plank roof and one braced door.",
+    "glow": {},
+    "centres": {
+      "home_barn_3_body": [
+        -1.201,
+        8.633,
+        -0.15
+      ]
+    },
+    "joints": {},
+    "lift": -0.02
+  },
+  "home_barn_4": {
+    "fbx": "build/blender/stations/home_barn_4.fbx",
+    "png": "build/blender/stations/home_barn_4.png",
+    "preview": "build/blender/stations/previews/home_barn_4.png",
+    "size_studs": [
+      29.07,
+      22.67,
+      24.4
+    ],
+    "tris": 4932,
+    "parts": {
+      "home_barn_4_body": 4884,
+      "home_barn_4_body_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the classic big red barn with white trim.",
+    "glow": {
+      "home_barn_4_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_barn_4_body": [
+        0.057,
+        11.333,
+        -0.5
+      ],
+      "home_barn_4_body_glow": [
+        0.0,
+        6.52,
+        -1.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.02
+  },
+  "home_barn_5": {
+    "fbx": "build/blender/stations/home_barn_5.fbx",
+    "png": "build/blender/stations/home_barn_5.png",
+    "preview": "build/blender/stations/previews/home_barn_5.png",
+    "size_studs": [
+      40.24,
+      24.9,
+      30.94
+    ],
+    "tris": 9454,
+    "parts": {
+      "home_barn_5_body": 9430,
+      "home_barn_5_body_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A bigger barn with stalls down its side, a silo and a paddock.",
+    "glow": {
+      "home_barn_5_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_barn_5_body": [
+        1.229,
+        12.45,
+        1.77
+      ],
+      "home_barn_5_body_glow": [
+        2.0,
+        8.045,
+        10.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_barn_6": {
+    "fbx": "build/blender/stations/home_barn_6.fbx",
+    "png": "build/blender/stations/home_barn_6.png",
+    "preview": "build/blender/stations/previews/home_barn_6.png",
+    "size_studs": [
+      45.65,
+      47.74,
+      36.47
+    ],
+    "tris": 19756,
+    "parts": {
+      "home_barn_6_body": 19132,
+      "home_barn_6_body_glow": 480,
+      "home_barn_6_body2_glow": 48,
+      "home_barn_6_body3_glow": 48,
+      "home_barn_6_body4_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the great hall barn with a bell tower, side wings, carved heads and twin gold-capped silos.",
+    "glow": {
+      "home_barn_6_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_barn_6_body2_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_barn_6_body3_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_barn_6_body4_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_barn_6_body": [
+        0.001,
+        23.87,
+        -2.022
+      ],
+      "home_barn_6_body_glow": [
+        0.0,
+        11.64,
+        2.345
+      ],
+      "home_barn_6_body2_glow": [
+        -0.06,
+        3.397,
+        15.01
+      ],
+      "home_barn_6_body3_glow": [
+        -0.045,
+        2.942,
+        15.01
+      ],
+      "home_barn_6_body4_glow": [
+        0.09,
+        2.746,
+        15.02
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_hatchery_1": {
+    "fbx": "build/blender/stations/home_hatchery_1.fbx",
+    "png": "build/blender/stations/home_hatchery_1.png",
+    "preview": "build/blender/stations/previews/home_hatchery_1.png",
+    "size_studs": [
+      16.93,
+      10.12,
+      14.49
+    ],
+    "tris": 732,
+    "parts": {
+      "home_hatchery_1_body": 732
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a torn rag on crooked sticks over bare dirt.",
+    "glow": {},
+    "centres": {
+      "home_hatchery_1_body": [
+        0.135,
+        5.06,
+        0.755
+      ]
+    },
+    "joints": {},
+    "lift": -0.209
+  },
+  "home_hatchery_2": {
+    "fbx": "build/blender/stations/home_hatchery_2.fbx",
+    "png": "build/blender/stations/home_hatchery_2.png",
+    "preview": "build/blender/stations/previews/home_hatchery_2.png",
+    "size_studs": [
+      20.7,
+      13.8,
+      16.11
+    ],
+    "tris": 2570,
+    "parts": {
+      "home_hatchery_2_body": 2570
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: a thatched shade on four posts.",
+    "glow": {},
+    "centres": {
+      "home_hatchery_2_body": [
+        -0.011,
+        6.899,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.069
+  },
+  "home_hatchery_3": {
+    "fbx": "build/blender/stations/home_hatchery_3.fbx",
+    "png": "build/blender/stations/home_hatchery_3.png",
+    "preview": "build/blender/stations/previews/home_hatchery_3.png",
+    "size_studs": [
+      28.44,
+      14.08,
+      19.61
+    ],
+    "tris": 4244,
+    "parts": {
+      "home_hatchery_3_body": 4168,
+      "home_hatchery_3_body_glow": 76
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A wide thatched shelter: a plank floor, a back wall, a lantern.",
+    "glow": {
+      "home_hatchery_3_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_hatchery_3_body": [
+        0.0,
+        7.041,
+        0.02
+      ],
+      "home_hatchery_3_body_glow": [
+        0.0,
+        9.1,
+        1.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_hatchery_4": {
+    "fbx": "build/blender/stations/home_hatchery_4.fbx",
+    "png": "build/blender/stations/home_hatchery_4.png",
+    "preview": "build/blender/stations/previews/home_hatchery_4.png",
+    "size_studs": [
+      21.26,
+      15.13,
+      21.43
+    ],
+    "tris": 2564,
+    "parts": {
+      "home_hatchery_4_body": 2464,
+      "home_hatchery_4_body_glow": 100
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the round wooden nest house, half of it under a hood with a warm lamp.",
+    "glow": {
+      "home_hatchery_4_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_hatchery_4_body": [
+        0.0,
+        7.567,
+        0.254
+      ],
+      "home_hatchery_4_body_glow": [
+        2.145,
+        6.46,
+        4.255
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_hatchery_5": {
+    "fbx": "build/blender/stations/home_hatchery_5.fbx",
+    "png": "build/blender/stations/home_hatchery_5.png",
+    "preview": "build/blender/stations/previews/home_hatchery_5.png",
+    "size_studs": [
+      26.0,
+      17.33,
+      26.48
+    ],
+    "tris": 3832,
+    "parts": {
+      "home_hatchery_5_body": 3652,
+      "home_hatchery_5_body_glow": 48,
+      "home_hatchery_5_body2_glow": 132
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A larger nest hall on a stone footing, its hood of glass and brass, heat lamps.",
+    "glow": {
+      "home_hatchery_5_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_hatchery_5_body2_glow": [
+        255,
+        160,
+        64
+      ]
+    },
+    "centres": {
+      "home_hatchery_5_body": [
+        0.0,
+        8.667,
+        0.157
+      ],
+      "home_hatchery_5_body_glow": [
+        1.273,
+        2.905,
+        11.637
+      ],
+      "home_hatchery_5_body2_glow": [
+        0.0,
+        11.6,
+        -4.1
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_hatchery_6": {
+    "fbx": "build/blender/stations/home_hatchery_6.fbx",
+    "png": "build/blender/stations/home_hatchery_6.png",
+    "preview": "build/blender/stations/previews/home_hatchery_6.png",
+    "size_studs": [
+      35.0,
+      28.8,
+      30.39
+    ],
+    "tris": 10366,
+    "parts": {
+      "home_hatchery_6_body": 10074,
+      "home_hatchery_6_body_glow": 132,
+      "home_hatchery_6_body2_glow": 16,
+      "home_hatchery_6_body3_glow": 16,
+      "home_hatchery_6_body4_glow": 16,
+      "home_hatchery_6_body5_glow": 16,
+      "home_hatchery_6_body6_glow": 48,
+      "home_hatchery_6_body7_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the gold and glass dome with side domes, crystals and a golden egg on top.",
+    "glow": {
+      "home_hatchery_6_body_glow": [
+        255,
+        160,
+        64
+      ],
+      "home_hatchery_6_body2_glow": [
+        160,
+        224,
+        255
+      ],
+      "home_hatchery_6_body3_glow": [
+        224,
+        192,
+        255
+      ],
+      "home_hatchery_6_body4_glow": [
+        160,
+        192,
+        255
+      ],
+      "home_hatchery_6_body5_glow": [
+        255,
+        192,
+        224
+      ],
+      "home_hatchery_6_body6_glow": [
+        96,
+        192,
+        255
+      ],
+      "home_hatchery_6_body7_glow": [
+        192,
+        128,
+        255
+      ]
+    },
+    "centres": {
+      "home_hatchery_6_body": [
+        0.0,
+        14.4,
+        3.107
+      ],
+      "home_hatchery_6_body_glow": [
+        0.0,
+        13.0,
+        1.0
+      ],
+      "home_hatchery_6_body2_glow": [
+        0.0,
+        2.5,
+        10.2
+      ],
+      "home_hatchery_6_body3_glow": [
+        1.62,
+        1.7,
+        9.7
+      ],
+      "home_hatchery_6_body4_glow": [
+        -1.485,
+        1.5,
+        9.2
+      ],
+      "home_hatchery_6_body5_glow": [
+        0.405,
+        1.1,
+        8.7
+      ],
+      "home_hatchery_6_body6_glow": [
+        0.0,
+        9.7,
+        -0.0
+      ],
+      "home_hatchery_6_body7_glow": [
+        0.0,
+        9.7,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_cellar_1": {
+    "fbx": "build/blender/stations/home_cellar_1.fbx",
+    "png": "build/blender/stations/home_cellar_1.png",
+    "preview": "build/blender/stations/previews/home_cellar_1.png",
+    "size_studs": [
+      23.88,
+      7.15,
+      17.13
+    ],
+    "tris": 2560,
+    "parts": {
+      "home_cellar_1_body": 2560
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a dirt mound with a propped hole, a broken crate of straw.",
+    "glow": {},
+    "centres": {
+      "home_cellar_1_body": [
+        -1.393,
+        3.577,
+        -1.688
+      ]
+    },
+    "joints": {},
+    "lift": -0.242
+  },
+  "home_cellar_2": {
+    "fbx": "build/blender/stations/home_cellar_2.fbx",
+    "png": "build/blender/stations/home_cellar_2.png",
+    "preview": "build/blender/stations/previews/home_cellar_2.png",
+    "size_studs": [
+      25.62,
+      8.11,
+      16.75
+    ],
+    "tris": 2656,
+    "parts": {
+      "home_cellar_2_body": 2656
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the grassy mound with a round door, a tray of eggs.",
+    "glow": {},
+    "centres": {
+      "home_cellar_2_body": [
+        -1.467,
+        4.055,
+        -2.273
+      ]
+    },
+    "joints": {},
+    "lift": -0.161
+  },
+  "home_cellar_3": {
+    "fbx": "build/blender/stations/home_cellar_3.fbx",
+    "png": "build/blender/stations/home_cellar_3.png",
+    "preview": "build/blender/stations/previews/home_cellar_3.png",
+    "size_studs": [
+      32.24,
+      9.6,
+      18.42
+    ],
+    "tris": 2874,
+    "parts": {
+      "home_cellar_3_body": 2862,
+      "home_cellar_3_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A stone arch on a bigger mound, a cold frame of eggs beside it.",
+    "glow": {
+      "home_cellar_3_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_cellar_3_body": [
+        -3.78,
+        4.802,
+        -2.226
+      ],
+      "home_cellar_3_body_glow": [
+        -3.4,
+        1.036,
+        6.4
+      ]
+    },
+    "joints": {},
+    "lift": -0.191
+  },
+  "home_cellar_4": {
+    "fbx": "build/blender/stations/home_cellar_4.fbx",
+    "png": "build/blender/stations/home_cellar_4.png",
+    "preview": "build/blender/stations/previews/home_cellar_4.png",
+    "size_studs": [
+      35.8,
+      10.67,
+      18.87
+    ],
+    "tris": 4544,
+    "parts": {
+      "home_cellar_4_body": 4544
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the burrow with a stone door frame, its greenhouse beside it.",
+    "glow": {},
+    "centres": {
+      "home_cellar_4_body": [
+        -3.9,
+        5.335,
+        -2.397
+      ]
+    },
+    "joints": {},
+    "lift": -0.212
+  },
+  "home_cellar_5": {
+    "fbx": "build/blender/stations/home_cellar_5.fbx",
+    "png": "build/blender/stations/home_cellar_5.png",
+    "preview": "build/blender/stations/previews/home_cellar_5.png",
+    "size_studs": [
+      41.79,
+      14.56,
+      24.5
+    ],
+    "tris": 4822,
+    "parts": {
+      "home_cellar_5_body": 4738,
+      "home_cellar_5_body_glow": 84
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A flowering hill with a carved doorway, a round window, a chimney and a bigger greenhouse.",
+    "glow": {
+      "home_cellar_5_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_cellar_5_body": [
+        -5.956,
+        7.281,
+        -0.177
+      ],
+      "home_cellar_5_body_glow": [
+        -1.155,
+        7.913,
+        5.255
+      ]
+    },
+    "joints": {},
+    "lift": -0.263
+  },
+  "home_cellar_6": {
+    "fbx": "build/blender/stations/home_cellar_6.fbx",
+    "png": "build/blender/stations/home_cellar_6.png",
+    "preview": "build/blender/stations/previews/home_cellar_6.png",
+    "size_studs": [
+      46.9,
+      25.81,
+      26.94
+    ],
+    "tris": 10332,
+    "parts": {
+      "home_cellar_6_body": 10308,
+      "home_cellar_6_body_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: a garden hill with glass domes, a waterfall, gold doors and crystal lamps.",
+    "glow": {
+      "home_cellar_6_body_glow": [
+        128,
+        224,
+        255
+      ]
+    },
+    "centres": {
+      "home_cellar_6_body": [
+        -3.25,
+        12.906,
+        -1.878
+      ],
+      "home_cellar_6_body_glow": [
+        6.0,
+        14.262,
+        -1.705
+      ]
+    },
+    "joints": {},
+    "lift": -0.212
+  },
+  "home_brooder_1": {
+    "fbx": "build/blender/stations/home_brooder_1.fbx",
+    "png": "build/blender/stations/home_brooder_1.png",
+    "preview": "build/blender/stations/previews/home_brooder_1.png",
+    "size_studs": [
+      15.16,
+      5.38,
+      10.83
+    ],
+    "tris": 2752,
+    "parts": {
+      "home_brooder_1_body": 2672,
+      "home_brooder_1_body_glow": 80
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a dying campfire before the broken shell of an oven, one egg in a rag.",
+    "glow": {
+      "home_brooder_1_body_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_brooder_1_body": [
+        -0.178,
+        2.692,
+        0.105
+      ],
+      "home_brooder_1_body_glow": [
+        -3.2,
+        0.865,
+        0.8
+      ]
+    },
+    "joints": {},
+    "lift": -0.415
+  },
+  "home_brooder_2": {
+    "fbx": "build/blender/stations/home_brooder_2.fbx",
+    "png": "build/blender/stations/home_brooder_2.png",
+    "preview": "build/blender/stations/previews/home_brooder_2.png",
+    "size_studs": [
+      14.08,
+      8.47,
+      9.89
+    ],
+    "tris": 1058,
+    "parts": {
+      "home_brooder_2_body": 970,
+      "home_brooder_2_body_glow": 88
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the clay dome oven, one egg warming beside its fire.",
+    "glow": {
+      "home_brooder_2_body_glow": [
+        255,
+        160,
+        64
+      ]
+    },
+    "centres": {
+      "home_brooder_2_body": [
+        0.859,
+        4.233,
+        0.014
+      ],
+      "home_brooder_2_body_glow": [
+        -1.2,
+        3.107,
+        4.62
+      ]
+    },
+    "joints": {},
+    "lift": -0.066
+  },
+  "home_brooder_3": {
+    "fbx": "build/blender/stations/home_brooder_3.fbx",
+    "png": "build/blender/stations/home_brooder_3.png",
+    "preview": "build/blender/stations/previews/home_brooder_3.png",
+    "size_studs": [
+      21.6,
+      15.82,
+      17.3
+    ],
+    "tris": 5584,
+    "parts": {
+      "home_brooder_3_body": 5496,
+      "home_brooder_3_body_glow": 44,
+      "home_brooder_3_body2_glow": 44
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A sturdier oven of stone and clay under a thatched shelter, a bed of eggs, firewood.",
+    "glow": {
+      "home_brooder_3_body_glow": [
+        255,
+        160,
+        64
+      ],
+      "home_brooder_3_body2_glow": [
+        64,
+        64,
+        32
+      ]
+    },
+    "centres": {
+      "home_brooder_3_body": [
+        0.0,
+        7.91,
+        -0.606
+      ],
+      "home_brooder_3_body_glow": [
+        -2.6,
+        6.009,
+        3.32
+      ],
+      "home_brooder_3_body2_glow": [
+        -2.6,
+        1.508,
+        3.22
+      ]
+    },
+    "joints": {},
+    "lift": -0.021
+  },
+  "home_brooder_4": {
+    "fbx": "build/blender/stations/home_brooder_4.fbx",
+    "png": "build/blender/stations/home_brooder_4.png",
+    "preview": "build/blender/stations/previews/home_brooder_4.png",
+    "size_studs": [
+      18.64,
+      18.1,
+      15.95
+    ],
+    "tris": 7836,
+    "parts": {
+      "home_brooder_4_body": 7756,
+      "home_brooder_4_body_glow": 12,
+      "home_brooder_4_body2_glow": 68
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the brick kiln house with a chimney, warm windows and egg baskets.",
+    "glow": {
+      "home_brooder_4_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_brooder_4_body2_glow": [
+        255,
+        160,
+        64
+      ]
+    },
+    "centres": {
+      "home_brooder_4_body": [
+        -0.82,
+        9.05,
+        0.473
+      ],
+      "home_brooder_4_body_glow": [
+        -2.0,
+        4.452,
+        5.1
+      ],
+      "home_brooder_4_body2_glow": [
+        -2.45,
+        6.7,
+        3.795
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_brooder_5": {
+    "fbx": "build/blender/stations/home_brooder_5.fbx",
+    "png": "build/blender/stations/home_brooder_5.png",
+    "preview": "build/blender/stations/previews/home_brooder_5.png",
+    "size_studs": [
+      24.67,
+      25.1,
+      15.4
+    ],
+    "tris": 5904,
+    "parts": {
+      "home_brooder_5_body": 5740,
+      "home_brooder_5_body_glow": 152,
+      "home_brooder_5_body2_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A larger kiln house with two chimneys, a copper boiler built onto its side, a round window of eggs.",
+    "glow": {
+      "home_brooder_5_body_glow": [
+        255,
+        160,
+        64
+      ],
+      "home_brooder_5_body2_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_brooder_5_body": [
+        -0.702,
+        12.55,
+        -0.0
+      ],
+      "home_brooder_5_body_glow": [
+        -0.789,
+        10.8,
+        5.085
+      ],
+      "home_brooder_5_body2_glow": [
+        0.6,
+        4.9,
+        6.1
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_brooder_6": {
+    "fbx": "build/blender/stations/home_brooder_6.fbx",
+    "png": "build/blender/stations/home_brooder_6.png",
+    "preview": "build/blender/stations/previews/home_brooder_6.png",
+    "size_studs": [
+      29.6,
+      24.95,
+      21.56
+    ],
+    "tris": 9380,
+    "parts": {
+      "home_brooder_6_body": 4236,
+      "home_brooder_6_body_glow": 24,
+      "home_brooder_6_body2_glow": 5120
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: twin copper domes over a glass front of glowing eggs.",
+    "glow": {
+      "home_brooder_6_body_glow": [
+        255,
+        160,
+        64
+      ],
+      "home_brooder_6_body2_glow": [
+        255,
+        192,
+        128
+      ]
+    },
+    "centres": {
+      "home_brooder_6_body": [
+        0.028,
+        12.474,
+        2.182
+      ],
+      "home_brooder_6_body_glow": [
+        0.0,
+        9.6,
+        -1.0
+      ],
+      "home_brooder_6_body2_glow": [
+        0.0,
+        7.9,
+        1.4
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_windmill_1": {
+    "fbx": "build/blender/stations/home_windmill_1.fbx",
+    "png": "build/blender/stations/home_windmill_1.png",
+    "preview": "build/blender/stations/previews/home_windmill_1.png",
+    "size_studs": [
+      18.4,
+      17.45,
+      11.87
+    ],
+    "tris": 1232,
+    "parts": {
+      "home_windmill_1_body": 1232
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a leaning wreck, a sail on the ground, a cracked millstone.",
+    "glow": {},
+    "centres": {
+      "home_windmill_1_body": [
+        -0.277,
+        8.725,
+        1.734
+      ]
+    },
+    "joints": {},
+    "lift": -0.419
+  },
+  "home_windmill_2": {
+    "fbx": "build/blender/stations/home_windmill_2.fbx",
+    "png": "build/blender/stations/home_windmill_2.png",
+    "preview": "build/blender/stations/previews/home_windmill_2.png",
+    "size_studs": [
+      10.74,
+      17.63,
+      9.2
+    ],
+    "tris": 1028,
+    "parts": {
+      "home_windmill_2_body": 1028
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the rickety post mill.",
+    "glow": {},
+    "centres": {
+      "home_windmill_2_body": [
+        -0.004,
+        8.817,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.031
+  },
+  "home_windmill_3": {
+    "fbx": "build/blender/stations/home_windmill_3.fbx",
+    "png": "build/blender/stations/home_windmill_3.png",
+    "preview": "build/blender/stations/previews/home_windmill_3.png",
+    "size_studs": [
+      13.85,
+      22.6,
+      11.1
+    ],
+    "tris": 3260,
+    "parts": {
+      "home_windmill_3_body": 3248,
+      "home_windmill_3_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Repaired: a boarded mill on a stone base, a coin box beside it.",
+    "glow": {
+      "home_windmill_3_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_windmill_3_body": [
+        1.375,
+        11.301,
+        -0.0
+      ],
+      "home_windmill_3_body_glow": [
+        -0.4,
+        3.552,
+        5.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_windmill_4": {
+    "fbx": "build/blender/stations/home_windmill_4.fbx",
+    "png": "build/blender/stations/home_windmill_4.png",
+    "preview": "build/blender/stations/previews/home_windmill_4.png",
+    "size_studs": [
+      17.2,
+      27.05,
+      17.2
+    ],
+    "tris": 5946,
+    "parts": {
+      "home_windmill_4_body": 5946
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the stone tower mill with a thatched cap and a balcony.",
+    "glow": {},
+    "centres": {
+      "home_windmill_4_body": [
+        0.0,
+        13.523,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_windmill_5": {
+    "fbx": "build/blender/stations/home_windmill_5.fbx",
+    "png": "build/blender/stations/home_windmill_5.png",
+    "preview": "build/blender/stations/previews/home_windmill_5.png",
+    "size_studs": [
+      18.4,
+      31.0,
+      23.1
+    ],
+    "tris": 6358,
+    "parts": {
+      "home_windmill_5_body": 6298,
+      "home_windmill_5_body_glow": 48,
+      "home_windmill_5_body2_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A taller stone mill with a tiled cap, a lit balcony and a chest of coins.",
+    "glow": {
+      "home_windmill_5_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_windmill_5_body2_glow": [
+        255,
+        192,
+        64
+      ]
+    },
+    "centres": {
+      "home_windmill_5_body": [
+        0.0,
+        15.502,
+        2.352
+      ],
+      "home_windmill_5_body_glow": [
+        0.0,
+        18.15,
+        6.26
+      ],
+      "home_windmill_5_body2_glow": [
+        6.4,
+        1.6,
+        9.6
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_windmill_6": {
+    "fbx": "build/blender/stations/home_windmill_6.fbx",
+    "png": "build/blender/stations/home_windmill_6.png",
+    "preview": "build/blender/stations/previews/home_windmill_6.png",
+    "size_studs": [
+      21.7,
+      42.25,
+      26.08
+    ],
+    "tris": 12068,
+    "parts": {
+      "home_windmill_6_body": 11852,
+      "home_windmill_6_body_glow": 144,
+      "home_windmill_6_body2_glow": 72
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the great windmill with a copper dome, banners, stone lions and a chute that pours coins.",
+    "glow": {
+      "home_windmill_6_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_windmill_6_body2_glow": [
+        255,
+        192,
+        64
+      ]
+    },
+    "centres": {
+      "home_windmill_6_body": [
+        0.55,
+        21.125,
+        4.539
+      ],
+      "home_windmill_6_body_glow": [
+        0.0,
+        16.215,
+        2.111
+      ],
+      "home_windmill_6_body2_glow": [
+        -4.2,
+        5.443,
+        11.182
+      ]
+    },
+    "joints": {},
+    "lift": -0.05
+  },
+  "home_lodge_1": {
+    "fbx": "build/blender/stations/home_lodge_1.fbx",
+    "png": "build/blender/stations/home_lodge_1.png",
+    "preview": "build/blender/stations/previews/home_lodge_1.png",
+    "size_studs": [
+      14.0,
+      12.9,
+      12.2
+    ],
+    "tris": 4076,
+    "parts": {
+      "home_lodge_1_body": 4076
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the open shelf stand with a few cups and medals under thatch.",
+    "glow": {},
+    "centres": {
+      "home_lodge_1_body": [
+        0.0,
+        6.45,
+        -0.202
+      ]
+    },
+    "joints": {},
+    "lift": -0.012
+  },
+  "home_lodge_2": {
+    "fbx": "build/blender/stations/home_lodge_2.fbx",
+    "png": "build/blender/stations/home_lodge_2.png",
+    "preview": "build/blender/stations/previews/home_lodge_2.png",
+    "size_studs": [
+      26.8,
+      20.9,
+      25.1
+    ],
+    "tris": 8388,
+    "parts": {
+      "home_lodge_2_body": 8352,
+      "home_lodge_2_body_glow": 12,
+      "home_lodge_2_body2_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the log cabin lodge, its porch lined with trophies, shields and banners.",
+    "glow": {
+      "home_lodge_2_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_lodge_2_body2_glow": [
+        160,
+        192,
+        255
+      ]
+    },
+    "centres": {
+      "home_lodge_2_body": [
+        0.002,
+        10.45,
+        1.15
+      ],
+      "home_lodge_2_body_glow": [
+        0.0,
+        6.14,
+        3.7
+      ],
+      "home_lodge_2_body2_glow": [
+        0.0,
+        5.0,
+        3.6
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_lodge_3": {
+    "fbx": "build/blender/stations/home_lodge_3.fbx",
+    "png": "build/blender/stations/home_lodge_3.png",
+    "preview": "build/blender/stations/previews/home_lodge_3.png",
+    "size_studs": [
+      36.0,
+      29.75,
+      26.3
+    ],
+    "tris": 8612,
+    "parts": {
+      "home_lodge_3_body": 8324,
+      "home_lodge_3_body_glow": 96,
+      "home_lodge_3_body2_glow": 96,
+      "home_lodge_3_body3_glow": 96
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the pillared stone hall with a giant golden cup on its roof.",
+    "glow": {
+      "home_lodge_3_body_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_lodge_3_body2_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_lodge_3_body3_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_lodge_3_body": [
+        0.0,
+        14.875,
+        1.15
+      ],
+      "home_lodge_3_body_glow": [
+        -0.036,
+        3.788,
+        13.261
+      ],
+      "home_lodge_3_body2_glow": [
+        0.002,
+        3.363,
+        13.189
+      ],
+      "home_lodge_3_body3_glow": [
+        0.111,
+        3.243,
+        13.184
+      ]
+    },
+    "joints": {},
+    "lift": 0.0
+  },
+  "home_den_1": {
+    "fbx": "build/blender/stations/home_den_1.fbx",
+    "png": "build/blender/stations/home_den_1.png",
+    "preview": "build/blender/stations/previews/home_den_1.png",
+    "size_studs": [
+      51.81,
+      28.36,
+      39.76
+    ],
+    "tris": 3472,
+    "parts": {
+      "home_den_1_body": 3412,
+      "home_den_1_body_glow": 60
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: the rough dark cave mouth, bones and a bed of straw.",
+    "glow": {
+      "home_den_1_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_den_1_body": [
+        0.012,
+        14.181,
+        -11.622
+      ],
+      "home_den_1_body_glow": [
+        0.0,
+        12.301,
+        -30.5
+      ]
+    },
+    "joints": {},
+    "lift": -2.901
+  },
+  "home_den_2": {
+    "fbx": "build/blender/stations/home_den_2.fbx",
+    "png": "build/blender/stations/home_den_2.png",
+    "preview": "build/blender/stations/previews/home_den_2.png",
+    "size_studs": [
+      54.15,
+      30.48,
+      37.77
+    ],
+    "tris": 3924,
+    "parts": {
+      "home_den_2_body": 3720,
+      "home_den_2_body_glow": 60,
+      "home_den_2_body2_glow": 48,
+      "home_den_2_body3_glow": 48,
+      "home_den_2_body4_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: the carved stone gateway, torches, claw marks and a red banner.",
+    "glow": {
+      "home_den_2_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_den_2_body2_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_den_2_body3_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_den_2_body4_glow": [
+        255,
+        96,
+        32
+      ]
+    },
+    "centres": {
+      "home_den_2_body": [
+        -0.04,
+        15.241,
+        -12.848
+      ],
+      "home_den_2_body_glow": [
+        0.0,
+        11.941,
+        -30.5
+      ],
+      "home_den_2_body2_glow": [
+        -0.07,
+        18.884,
+        5.223
+      ],
+      "home_den_2_body3_glow": [
+        -0.034,
+        18.337,
+        4.986
+      ],
+      "home_den_2_body4_glow": [
+        0.217,
+        18.102,
+        5.203
+      ]
+    },
+    "joints": {},
+    "lift": -2.541
+  },
+  "home_den_3": {
+    "fbx": "build/blender/stations/home_den_3.fbx",
+    "png": "build/blender/stations/home_den_3.png",
+    "preview": "build/blender/stations/previews/home_den_3.png",
+    "size_studs": [
+      54.2,
+      41.35,
+      42.8
+    ],
+    "tris": 11476,
+    "parts": {
+      "home_den_3_body": 10920,
+      "home_den_3_body_glow": 60,
+      "home_den_3_body2_glow": 160,
+      "home_den_3_body3_glow": 96,
+      "home_den_3_body4_glow": 96,
+      "home_den_3_body5_glow": 96,
+      "home_den_3_body6_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: the colossal carved lion's head, its open mouth the way in, braziers, chains and gems.",
+    "glow": {
+      "home_den_3_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_den_3_body2_glow": [
+        255,
+        192,
+        64
+      ],
+      "home_den_3_body3_glow": [
+        255,
+        224,
+        96
+      ],
+      "home_den_3_body4_glow": [
+        255,
+        128,
+        32
+      ],
+      "home_den_3_body5_glow": [
+        255,
+        96,
+        32
+      ],
+      "home_den_3_body6_glow": [
+        64,
+        192,
+        255
+      ]
+    },
+    "centres": {
+      "home_den_3_body": [
+        0.0,
+        20.676,
+        -10.101
+      ],
+      "home_den_3_body_glow": [
+        0.0,
+        10.0,
+        -30.5
+      ],
+      "home_den_3_body2_glow": [
+        0.0,
+        26.0,
+        5.2
+      ],
+      "home_den_3_body3_glow": [
+        -0.172,
+        14.908,
+        7.283
+      ],
+      "home_den_3_body4_glow": [
+        0.101,
+        14.044,
+        7.09
+      ],
+      "home_den_3_body5_glow": [
+        0.241,
+        13.444,
+        7.128
+      ],
+      "home_den_3_body6_glow": [
+        0.0,
+        13.2,
+        8.4
+      ]
+    },
+    "joints": {},
+    "lift": -0.6
   }
 }

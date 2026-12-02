@@ -26,8 +26,8 @@ local GROUPS = {
 	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
 }
 
--- Pictures of the buildings as they stand in game (decision 0091): each building's three looks, and
--- the Training Grounds (the Speed Track) at each level. Screenshots from Studio, uploaded as images.
+-- Pictures of the buildings (decisions 0091, 0142): each building's looks, and the Training Grounds (the Speed Track)
+-- at each level. Renders of the game's models (tools/blender/stations), uploaded as images.
 local PICTURES: { [string]: { string } } = {
 	house = { "123119223827948", "75503797264752", "107798905588688" },
 	barn = { "101892180349204", "121151105188828", "115965219734238" },
@@ -46,19 +46,18 @@ local PICTURES: { [string]: { string } } = {
 		"100438873746948",
 	},
 }
-local PLOT = { brooder = true, windmill = true, lodge = true, den = true } -- as Ranch.luau: not built at level 0
+local PLOT = { lodge = true, den = true } -- as Ranch.luau: not built at level 0, three looks
 
--- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (1 to 3; the first look for a
--- building not bought yet), or the Training Grounds' level itself (0 to 5).
+-- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, or for the Trophy
+-- Lodge and Titan's Den 1 to 3 and the first while not bought yet), or the Training Grounds' level itself (0 to 5).
 function Hud.pictureOf(u: StationConfig.Upgrade, level: number): number
-	if u.id == "grounds" then
-		return math.clamp(level + 1, 1, #PICTURES.grounds)
+	if not PLOT[u.id] then
+		return math.clamp(level + 1, 1, #(PICTURES[u.id] or {}))
 	end
-	local first = if PLOT[u.id] then 1 else 0
-	if level < first then
+	if level < 1 then
 		return 1
 	end
-	return 1 + math.min(2, (level - first) * 3 // (#u.levels - first + 1))
+	return 1 + math.min(2, (level - 1) * 3 // #u.levels)
 end
 
 local function picture(parent: Instance, id: string, size: UDim2): ImageLabel
