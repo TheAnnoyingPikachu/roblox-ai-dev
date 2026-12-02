@@ -260,8 +260,8 @@
     "texture": null
   },
   "area_track_0_0": {
-    "model": 107758620770245,
-    "decal": 126665053917044,
+    "model": 125330718481206,
+    "decal": 101226422801848,
     "texture": null
   },
   "area_track_1_5": {
@@ -270,48 +270,48 @@
     "texture": null
   },
   "area_track_2_5": {
-    "model": 77468201679881,
-    "decal": 113761867220611,
+    "model": 106754438787445,
+    "decal": 100676949444905,
     "texture": null
   },
   "area_track_3_5": {
-    "model": 76926863222767,
-    "decal": 76533044780941,
+    "model": 92535902816242,
+    "decal": 118716667985588,
     "texture": null
   },
   "area_track_4_5": {
-    "model": 97778563381111,
-    "decal": 77953895578616,
+    "model": 102630255293750,
+    "decal": 108069543295634,
     "texture": null
   },
   "area_track_5_5": {
-    "model": 84094939236104,
-    "decal": 124969670784710,
+    "model": 71186648948371,
+    "decal": 83158167093899,
     "texture": null
   },
   "area_gym_0_0": {
-    "model": 84025339631090,
-    "decal": 117551018800890,
+    "model": 119984036240076,
+    "decal": 112619962034401,
     "texture": null
   },
   "area_gym_0_1": {
-    "model": 84789338263105,
-    "decal": 88998629733797,
+    "model": 99842236810900,
+    "decal": 130180603442723,
     "texture": null
   },
   "area_gym_0_5": {
-    "model": 74804482843235,
-    "decal": 71397337624379,
+    "model": 83785883605701,
+    "decal": 107139584333116,
     "texture": null
   },
   "area_gym_1_5": {
-    "model": 122604258909748,
-    "decal": 109592011025536,
+    "model": 94465953825855,
+    "decal": 131609004601872,
     "texture": null
   },
   "area_gym_2_5": {
-    "model": 122301057159377,
-    "decal": 108846200518755,
+    "model": 133211390123488,
+    "decal": 95431399298977,
     "texture": null
   },
   "area_gym_3_5": {
@@ -320,18 +320,18 @@
     "texture": null
   },
   "area_gym_4_5": {
-    "model": 119905094512834,
-    "decal": 111482696338540,
+    "model": 116218712020766,
+    "decal": 140712438004661,
     "texture": null
   },
   "area_gym_5_5": {
-    "model": 135916911043706,
-    "decal": 114940898868373,
+    "model": 125768022361966,
+    "decal": 122637983846485,
     "texture": null
   },
   "area_pool_0_0": {
-    "model": 136865844418010,
-    "decal": 77991335713768,
+    "model": 114563441164089,
+    "decal": 116008553055418,
     "texture": null
   },
   "area_pool_1_5": {
@@ -340,8 +340,8 @@
     "texture": null
   },
   "area_pool_2_5": {
-    "model": 119628436859821,
-    "decal": 82203679976064,
+    "model": 129613137489345,
+    "decal": 120814145218127,
     "texture": null
   },
   "area_pool_3_5": {
@@ -355,43 +355,43 @@
     "texture": null
   },
   "area_pool_5_5": {
-    "model": 105062797075018,
-    "decal": 114675122471885,
+    "model": 97226304665160,
+    "decal": 85832098242748,
     "texture": null
   },
   "area_library_0_0": {
-    "model": 116467623936626,
-    "decal": 83150865777808,
+    "model": 96404259628737,
+    "decal": 80178972571878,
     "texture": null
   },
   "area_library_1_5": {
-    "model": 133152182292749,
-    "decal": 104352545703847,
+    "model": 109663900178827,
+    "decal": 71788302534645,
     "texture": null
   },
   "area_library_2_5": {
-    "model": 71925695954923,
-    "decal": 101020396504101,
+    "model": 70857685193207,
+    "decal": 122916903465780,
     "texture": null
   },
   "area_library_3_5": {
-    "model": 74330588387634,
-    "decal": 75720876527592,
+    "model": 72735792802080,
+    "decal": 130430073084941,
     "texture": null
   },
   "area_library_4_5": {
-    "model": 139030848054772,
-    "decal": 102529474103814,
+    "model": 96533569639431,
+    "decal": 104384830440007,
     "texture": null
   },
   "area_library_5_5": {
-    "model": 71862218205108,
-    "decal": 88667685142248,
+    "model": 136879948649070,
+    "decal": 74581208454788,
     "texture": null
   },
   "area_spring_0_0": {
-    "model": 100392886855390,
-    "decal": 115039362443502,
+    "model": 137259083235935,
+    "decal": 107103305222994,
     "texture": null
   },
   "area_spring_1_5": {
@@ -400,63 +400,63 @@
     "texture": null
   },
   "area_spring_2_3": {
-    "model": 140565072058913,
-    "decal": 110468747266573,
+    "model": 108664140107423,
+    "decal": 71714943123923,
     "texture": null
   },
   "area_spring_2_5": {
-    "model": 86044718748360,
-    "decal": 71994358408709,
+    "model": 82288586144819,
+    "decal": 97769293316743,
     "texture": null
   },
   "area_spring_3_5": {
-    "model": 89567907725378,
-    "decal": 122942308857409,
+    "model": 72775309238174,
+    "decal": 94291018877516,
     "texture": null
   },
   "area_spring_4_5": {
-    "model": 110116033513001,
-    "decal": 74168239002270,
+    "model": 81207370697590,
+    "decal": 134064112665238,
     "texture": null
   },
   "area_spring_5_5": {
-    "model": 78444761678990,
-    "decal": 87614425350491,
+    "model": 102403583484379,
+    "decal": 139539724994862,
     "texture": null
   },
   "area_guard_0_0": {
-    "model": 124295207668728,
-    "decal": 90908475945666,
+    "model": 108575175389979,
+    "decal": 113511752898490,
     "texture": null
   },
   "area_guard_0_5": {
-    "model": 126345048057061,
-    "decal": 116326337758651,
+    "model": 138708623897419,
+    "decal": 71443822266725,
     "texture": null
   },
   "area_guard_1_5": {
-    "model": 76228218616098,
-    "decal": 102149674583638,
+    "model": 70943379889247,
+    "decal": 115865623008341,
     "texture": null
   },
   "area_guard_2_5": {
-    "model": 117925092376441,
-    "decal": 90461116516170,
+    "model": 86968707084639,
+    "decal": 131479138186129,
     "texture": null
   },
   "area_guard_3_5": {
-    "model": 97746333009528,
-    "decal": 111662004868867,
+    "model": 106483435787226,
+    "decal": 92627050632748,
     "texture": null
   },
   "area_guard_4_5": {
-    "model": 134126191010409,
-    "decal": 74300486382048,
+    "model": 105312152109176,
+    "decal": 106067874362568,
     "texture": null
   },
   "area_guard_5_5": {
-    "model": 75545725899063,
-    "decal": 111103147837409,
+    "model": 99842077088282,
+    "decal": 128208922570974,
     "texture": null
   },
   "kit_gym_bar": {
@@ -1492,6 +1492,151 @@
   "home_den_6": {
     "model": 78338256993961,
     "decal": 123307548587596,
+    "texture": null
+  },
+  "area_track_1_1": {
+    "model": 93915029096435,
+    "decal": 124005477348798,
+    "texture": null
+  },
+  "area_track_2_2": {
+    "model": 124700166688802,
+    "decal": 104228940813081,
+    "texture": null
+  },
+  "area_track_2_3": {
+    "model": 96311947066130,
+    "decal": 132233982908094,
+    "texture": null
+  },
+  "area_track_3_3": {
+    "model": 108797132917068,
+    "decal": 101447288209167,
+    "texture": null
+  },
+  "area_track_4_4": {
+    "model": 98215003435748,
+    "decal": 111982840929921,
+    "texture": null
+  },
+  "area_gym_1_1": {
+    "model": 97455771650043,
+    "decal": 81529775216966,
+    "texture": null
+  },
+  "area_gym_2_3": {
+    "model": 105587346351805,
+    "decal": 103976831015447,
+    "texture": null
+  },
+  "area_gym_3_3": {
+    "model": 116745960507757,
+    "decal": 93602141391260,
+    "texture": null
+  },
+  "area_gym_4_4": {
+    "model": 137655548796515,
+    "decal": 140536135481947,
+    "texture": null
+  },
+  "area_pool_1_1": {
+    "model": 71617967756894,
+    "decal": 107237879039857,
+    "texture": null
+  },
+  "area_pool_2_2": {
+    "model": 137549896783369,
+    "decal": 139812273979438,
+    "texture": null
+  },
+  "area_pool_2_3": {
+    "model": 120085078450683,
+    "decal": 98875375085900,
+    "texture": null
+  },
+  "area_pool_3_3": {
+    "model": 100769790898716,
+    "decal": 84963954979352,
+    "texture": null
+  },
+  "area_pool_4_4": {
+    "model": 135623701173571,
+    "decal": 133128248178371,
+    "texture": null
+  },
+  "area_library_1_1": {
+    "model": 126631479638296,
+    "decal": 135789807370946,
+    "texture": null
+  },
+  "area_library_1_2": {
+    "model": 136705816866193,
+    "decal": 83819378470908,
+    "texture": null
+  },
+  "area_library_2_2": {
+    "model": 101045951927628,
+    "decal": 137742962136586,
+    "texture": null
+  },
+  "area_library_3_3": {
+    "model": 114561801818895,
+    "decal": 90365630212743,
+    "texture": null
+  },
+  "area_library_3_4": {
+    "model": 111816822173568,
+    "decal": 134847242797628,
+    "texture": null
+  },
+  "area_library_4_4": {
+    "model": 124196483318308,
+    "decal": 102579332947435,
+    "texture": null
+  },
+  "area_spring_1_1": {
+    "model": 124254471284705,
+    "decal": 89829405625135,
+    "texture": null
+  },
+  "area_spring_3_3": {
+    "model": 115977244904161,
+    "decal": 82170722462508,
+    "texture": null
+  },
+  "area_spring_4_4": {
+    "model": 79930269082825,
+    "decal": 74296231055525,
+    "texture": null
+  },
+  "area_guard_1_1": {
+    "model": 77657853561091,
+    "decal": 101577389610575,
+    "texture": null
+  },
+  "area_guard_1_4": {
+    "model": 75335402075832,
+    "decal": 89472400810963,
+    "texture": null
+  },
+  "area_guard_2_2": {
+    "model": 134764772637356,
+    "decal": 140490033466431,
+    "texture": null
+  },
+  "area_guard_2_3": {
+    "model": 108348358054739,
+    "decal": 116113948489193,
+    "texture": null
+  },
+  "area_guard_3_3": {
+    "model": 89970931902061,
+    "decal": 106829349030569,
+    "texture": null
+  },
+  "area_guard_4_4": {
+    "model": 85708336319833,
+    "decal": 107111208805772,
     "texture": null
   }
 }
