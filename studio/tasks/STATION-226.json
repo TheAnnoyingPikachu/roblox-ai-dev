@@ -23,7 +23,9 @@
     "tests/StationAssets.spec.luau",
     "tests/StationProgress.spec.luau",
     "tests/run.luau",
-    "assets/stations/home_war*",
+    "assets/stations/home_armory*",
+    "assets/stations/home_banners*",
+    "assets/stations/home_drums*",
     "tools/blender/stations/assets/homestead.py",
     "tools/blender/stations/scenes/ranch_tiers.py",
     "tools/blender/stations/scenes/war_camp.py",
@@ -52,5 +54,5 @@
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",
-  "notes": "Models and pictures for the War Camp come later on this branch (hence the home_war*, Blender and upload files). Open: StationProgress.VERSION 6 -> 7 and CONTENT in StationProgress.spec.luau (count 83, sum 5282621) for the new upgrade ids, not done in this commit."
+  "notes": "The eighteen War Camp models uploaded (upload-assets run 46972109330) and registered with their menu pictures. StationProgress.VERSION is 7 (SHANNON's go, 2026-12-02)."
 }
