@@ -50,9 +50,9 @@
     "The ranch stands no building for them and does not error",
     "Existing saves load with the three at level 0, no migration"
   ],
-  "verification": "Pending: models, upload and Studio.",
+  "verification": "Pending: models, upload and Studio. Studio (local build wc.rbxl, stamp dev, 2026-12-02): ranch 1 at War Camp level 5 shows home_armory_6, home_drums_6 and home_banners_6 textured on the lawn between the house, the den's path and the Lodge; at level 0 the three ruins (home_*_1). Lune 858/858, selene clean, scope 55 files.",
   "output_artifacts": [],
   "risk_level": "medium",
-  "status": "in_progress",
+  "status": "in_review",
   "notes": "The eighteen War Camp models uploaded (upload-assets run 46972109330) and registered with their menu pictures. StationProgress.VERSION is 7 (SHANNON's go, 2026-12-02)."
 }
