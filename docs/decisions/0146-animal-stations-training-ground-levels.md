@@ -61,7 +61,7 @@ added.
   fallen one.
 - Fact: the finish arches carry no lettering.
 - Assumption: walls, palisades and stands other than those in `SOLID` need not be solid (players walk through them).
-- Not checked: Studio, a phone, how the larger levels sit on the valley's ground.
+- Checked in Studio (2 December) at levels 0 and 5. Not checked: a phone, the in-between levels in Studio.
 
 ## If rejected
 
