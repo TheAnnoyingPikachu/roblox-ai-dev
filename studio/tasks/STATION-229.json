@@ -1,0 +1,29 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-229",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The lion statues either side of the Wave Portal stand clear of the mountains beside the gate (SHANNON, 2026-12-02: 'the statues either side of the portal are in the rocks').",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0143-animal-stations-kopje-hub.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/World.luau",
+    "studio/tasks/STATION-229.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "No rock voxel inside either lion statue or its plinth by the Wave Portal",
+    "The gate still stands between mountains, with no new view out of the hub"
+  ],
+  "verification": "Studio (2 December, before the fix): both lions by the portal had rock in their box (580 and 453 of 1,232 voxels), from the mountains at (z 0, foot 92) and (z -120, foot 120). After: each mountain beside the gate stands so its foot clears the plinth (x 214 and 251, were 155 and 180); a check of the spheres against the lions' measured box and the plinth, for every sink (0.25 to 0.4) and the perched boulder's furthest places, leaves at least 3.8 studs of air. Not seen in Studio after the fix: Studio crashed on the graphics driver (DXGI_ERROR_DEVICE_HUNG) before it could be looked at.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The two mountains against the gate (STATION-223) stood over the lions' plinths (18.5 G across, 11 G behind the gate). Each now stands just far enough out that its foot clears the plinth by 4 studs."
+}
