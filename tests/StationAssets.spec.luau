@@ -244,6 +244,7 @@ describe("StationAssets", function()
 					and string.find(part, "_spine$") == nil
 					and string.find(part, "_chest$") == nil
 					and string.find(part, "_neck%d$") == nil
+					and string.find(part, "_[lr]neck%d$") == nil -- (nor the Hydra's two side necks)
 					and string.find(part, "_lower_[fb][lr]$") == nil
 					and string.find(part, "_foot_[fb][lr]$") == nil
 					and string.find(part, "_tail%d$") == nil
@@ -253,7 +254,8 @@ describe("StationAssets", function()
 					turning += 1
 				end
 			end
-			expect(turning).toBe(if string.find(name, "^foe_dragon") then 8 else 6)
+			-- a dragon's two wings, the Hydra's two side heads
+			expect(turning).toBe(if string.find(name, "^foe_dragon") or string.find(name, "^boss_hydra") then 8 else 6)
 		end
 	end)
 

@@ -34,7 +34,9 @@
     "src/stations-client/HudBreach.luau",
     "src/stations-client/Hud.client.luau",
     "src/stations-client/HudHatch.luau",
-    "docs/decisions/0148-animal-stations-the-breach.md"
+    "docs/decisions/0148-animal-stations-the-breach.md",
+    "src/shared/StationAssets.luau",
+    "tests/StationAssets.spec.luau"
   ],
   "tests": [
     "BreachRules.spec.luau"
