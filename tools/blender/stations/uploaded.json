@@ -1430,13 +1430,13 @@
     "texture": null
   },
   "home_lodge_1": {
-    "model": 135687724533117,
-    "decal": 126887939726637,
+    "model": 72258156222343,
+    "decal": 140655015756522,
     "texture": null
   },
   "home_lodge_2": {
-    "model": 129371381468495,
-    "decal": 83670554063687,
+    "model": 119045966520262,
+    "decal": 138082842584630,
     "texture": null
   },
   "home_lodge_3": {
@@ -1445,18 +1445,48 @@
     "texture": null
   },
   "home_den_1": {
-    "model": 123155579305270,
-    "decal": 103030959998140,
+    "model": 85108331652433,
+    "decal": 90451466070677,
     "texture": null
   },
   "home_den_2": {
-    "model": 134259442819826,
-    "decal": 130021852217697,
+    "model": 121260887536857,
+    "decal": 84318970368048,
     "texture": null
   },
   "home_den_3": {
-    "model": 139759730453714,
-    "decal": 90507985020172,
+    "model": 107305848637614,
+    "decal": 107143422376485,
+    "texture": null
+  },
+  "home_lodge_4": {
+    "model": 78201615096612,
+    "decal": 114261714938149,
+    "texture": null
+  },
+  "home_lodge_5": {
+    "model": 90419808961177,
+    "decal": 115869993159417,
+    "texture": null
+  },
+  "home_lodge_6": {
+    "model": 97662077560611,
+    "decal": 98874476630167,
+    "texture": null
+  },
+  "home_den_4": {
+    "model": 120172788345984,
+    "decal": 116970981312330,
+    "texture": null
+  },
+  "home_den_5": {
+    "model": 79605939838016,
+    "decal": 83538928053230,
+    "texture": null
+  },
+  "home_den_6": {
+    "model": 78338256993961,
+    "decal": 123307548587596,
     "texture": null
   }
 }
