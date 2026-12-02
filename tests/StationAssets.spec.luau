@@ -150,21 +150,26 @@ describe("StationAssets", function()
 		end
 	end)
 
-	it("has three looks of a model for every ranch upgrade's building, and no other homestead model", function()
+	it("has a model for every look of every ranch upgrade's building, and no other homestead model", function()
 		local looks: { [string]: boolean } = {}
 		for _, u in StationConfig.UPGRADES do
 			if u.id ~= "grounds" then -- the Training Grounds are the six areas
-				for look = 1, 3 do
+				local n = #u.levels + 1 -- a look for every level, from a ruin at 0 (decision 0144)
+				for look = 1, n do
 					local name = `home_{u.id}_{look}`
 					looks[name] = true
 					local asset = StationAssets[name]
 					expect(asset == nil).toBe(false)
+					expect(asset.model == nil).toBe(false) -- uploaded
 					expect(table.find(asset.parts, `{name}_body`) == nil).toBe(false)
 					expect(count(asset.joints)).toBe(0)
+					for _, tris in manifest[name].parts do
+						expect(tris <= 20000).toBeTruthy()
+					end
 				end
 			end
 		end
-		expect(count(looks)).toBe(24)
+		expect(count(looks)).toBe(47)
 		for name in manifest do
 			if string.sub(name, 1, 5) == "home_" then
 				expect(looks[name]).toBe(true)

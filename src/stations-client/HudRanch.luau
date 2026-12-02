@@ -26,17 +26,66 @@ local GROUPS = {
 	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
 }
 
--- Pictures of the buildings as they stand in game (decision 0091): each building's three looks, and
--- the Training Grounds (the Speed Track) at each level. Screenshots from Studio, uploaded as images.
+-- Pictures of the buildings (decisions 0091, 0144): each building's looks, and the Training Grounds (the Speed Track)
+-- at each level. Renders of the game's models (tools/blender/stations), uploaded as images.
 local PICTURES: { [string]: { string } } = {
-	house = { "123119223827948", "75503797264752", "107798905588688" },
-	barn = { "101892180349204", "121151105188828", "115965219734238" },
-	hatchery = { "133902304920898", "124045791914974", "123100005333170" },
-	cellar = { "90053421861862", "72531267730211", "133921641057596" },
-	brooder = { "88844343986979", "128424168474378", "125930939253883" },
-	windmill = { "95016315403212", "71885186151925", "130764990300282" },
-	lodge = { "89855001205054", "104259688695882", "92288867347305" },
-	den = { "86742890917401", "83910433232346", "101343125013182" },
+	house = { "131209206105184", "98908229548394", "96352229555440", "101224396802916", "128585285710282" },
+	barn = {
+		"80755333696916",
+		"120442867114061",
+		"72497960300375",
+		"140421822943124",
+		"133773628172132",
+		"90271674140891",
+	},
+	hatchery = {
+		"93348053929415",
+		"112306310576186",
+		"88750630247738",
+		"136054546356299",
+		"129450067544923",
+		"80131764462898",
+	},
+	cellar = {
+		"137897895043680",
+		"136220757187655",
+		"127085243463287",
+		"106736567696121",
+		"119616952470255",
+		"121147305853413",
+	},
+	brooder = {
+		"111726312829057",
+		"71446631837905",
+		"77138326522583",
+		"87595711019104",
+		"92703456012110",
+		"127135395678867",
+	},
+	windmill = {
+		"116522901867282",
+		"133662973752789",
+		"94135659248906",
+		"128713674885090",
+		"109742989547680",
+		"97826433241199",
+	},
+	lodge = {
+		"92933058644762",
+		"86400276262414",
+		"112017338026309",
+		"93453224921818",
+		"87635189864672",
+		"133483068020422",
+	},
+	den = {
+		"85979032993135",
+		"129142621636191",
+		"90270863780221",
+		"88851868637057",
+		"110526367089217",
+		"70449021428676",
+	},
 	grounds = {
 		"98297919965705",
 		"106959352530071",
@@ -46,19 +95,10 @@ local PICTURES: { [string]: { string } } = {
 		"100438873746948",
 	},
 }
-local PLOT = { brooder = true, windmill = true, lodge = true, den = true } -- as Ranch.luau: not built at level 0
-
--- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (1 to 3; the first look for a
--- building not bought yet), or the Training Grounds' level itself (0 to 5).
+-- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, from a ruin at 0), or
+-- the Training Grounds' level itself (0 to 5).
 function Hud.pictureOf(u: StationConfig.Upgrade, level: number): number
-	if u.id == "grounds" then
-		return math.clamp(level + 1, 1, #PICTURES.grounds)
-	end
-	local first = if PLOT[u.id] then 1 else 0
-	if level < first then
-		return 1
-	end
-	return 1 + math.min(2, (level - first) * 3 // (#u.levels - first + 1))
+	return math.clamp(level + 1, 1, #(PICTURES[u.id] or {}))
 end
 
 local function picture(parent: Instance, id: string, size: UDim2): ImageLabel
@@ -87,14 +127,12 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local card = Style.card(ranch.body, UDim2.fromOffset(418, 132))
 	card.LayoutOrder = order
 	local pics = PICTURES[u.id]
-	local built = u.id == "grounds" or level >= (if PLOT[u.id] then 1 else 0)
+	-- the Trophy Lodge and Titan's Den give nothing until they are repaired: level 0 is their ruin (decision 0144)
+	local built = level > 0 or (u.id ~= "lodge" and u.id ~= "den")
 	if pics then
 		local view = picture(card, pics[Hud.pictureOf(u, level)], UDim2.fromOffset(112, 112))
 		view.Position = UDim2.fromOffset(10, 10)
 		Style.stroke(view, C.ink, 2)
-		if not built then
-			view.ImageTransparency = 0.45
-		end
 	end
 	local title = Style.text(card, u.name, 19, C.text, UDim2.new(1, -230, 0, 24))
 	title.Position, title.TextTruncate = UDim2.fromOffset(134, 10), Enum.TextTruncate.AtEnd
@@ -127,7 +165,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	end
 	if not built then
 		local first = if cost then cost.value else now
-		words = if share then `Not built yet. Then: {what} {said(first)}.` else `Not built yet. Then: {first} {what}.`
+		words = if share then `A ruin. Repaired: {what} {said(first)}.` else `A ruin. Repaired: {first} {what}.`
 	elseif cost then
 		words ..= ` Next: {said(cost.value)}.`
 	end
