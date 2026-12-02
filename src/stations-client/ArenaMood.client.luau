@@ -76,6 +76,7 @@ local FIELD = {
 }
 
 local IN_AT, FULL_AT = 290, 420 -- how far north (studs) the field's light starts and is complete
+local FAR_NORTH = 1500 -- past this, north of every ranch group, is only the far arenas (World.ARENAS)
 local blend, shown = 0, -1
 
 local function apply(k: number)
@@ -105,7 +106,9 @@ RunService.Heartbeat:Connect(function(dt)
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local want = 0
-	if root and math.abs(root.Position.X) < 420 and root.Position.Y < 200 then
+	if root and root.Position.Y < 200 and -root.Position.Z > FAR_NORTH then -- arenas 2 to 4 (decision 0147)
+		want = 1
+	elseif root and math.abs(root.Position.X) < 420 and root.Position.Y < 200 then
 		want = math.clamp((-root.Position.Z - IN_AT) / (FULL_AT - IN_AT), 0, 1)
 	end
 	blend += (want - blend) * math.min(1, dt * 2)

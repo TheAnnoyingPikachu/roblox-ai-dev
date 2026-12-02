@@ -1,0 +1,45 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-228",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Four arenas (decision 0147): several parties fight their waves at once, a fifth waits for the first free arena and is told roughly how long.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0108-animal-stations-shared-fights.md",
+    "docs/decisions/0147-animal-stations-four-arenas.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/ArenaRules.luau",
+    "tests/ArenaRules.spec.luau",
+    "tests/run.luau",
+    "src/stations/Battlefield.luau",
+    "src/stations/World.luau",
+    "src/stations/WaveShow.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWaves.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/ArenaMood.client.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0147-animal-stations-four-arenas.md",
+    "studio/tasks/STATION-228.json"
+  ],
+  "tests": [
+    "ArenaRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Four battlefields, each with a stand and a gate tagged as before and an Arena attribute (1 to 4), more than 1,024 studs between arena middles",
+    "A party gets a free arena (ArenaRules.pick) and keeps it for its whole run, held while it fights and while it picks a boon",
+    "With all four held a new run is refused with the seconds until the first frees, and the HUD says roughly how long",
+    "The intro and the admin's test fights take a free arena",
+    "ArenaRules is pure and unit-tested by Lune"
+  ],
+  "verification": "Pending: Studio, four fights at once.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Over ten files because the arena touches the rules, the world, the show, the server and the HUD. SHANNON's answer on the Workboard (2026-12-02): four arenas; a fifth party waits for the first free one and is told roughly how long."
+}

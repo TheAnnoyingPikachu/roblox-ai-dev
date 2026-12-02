@@ -25,6 +25,7 @@ local StationRewards =
 local StationConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationConfig"))
 local StationAssets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationAssets"))
 local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LobbyRules"))
+local ArenaRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ArenaRules"))
 local part, pillar, label = Props.part, Props.pillar, Props.label
 
 local World = {}
@@ -37,6 +38,10 @@ local NEARER = 330 - ARENA_NEAR -- how far the battlefield has come south since 
 -- The Legion's battlefield (decision 0108), where the wave fights happen: far to the north, past the canyon's
 -- mountains, reached only through the wave portal. Its teams look north, to the castle.
 World.FIELD = CFrame.new(0, 0, -(ARENA_NEAR + Battlefield.REACH))
+-- The four arenas (decision 0147): the first is the field above; the rest stand far north, out of the groups' valleys
+-- and more than the streaming radius (1024) from each other, so a fighter's client loads only their own.
+World.ARENAS = { World.FIELD, CFrame.new(-2300, 0, -2600), CFrame.new(2300, 0, -2600), CFrame.new(0, 0, -3400) }
+assert(#World.ARENAS == ArenaRules.COUNT, "a place for every arena")
 World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR + 40)) -- the wave portal's middle, on the road in the canyon's mouth
 World.PORTAL_SCALE = 6 -- the Moon Gate stood huge across the canyon's mouth, between the mountains (STATION-223)
 World.PORTAL_RADIUS = 30 -- a player this near its middle is in it: the glowing ring under the gate
@@ -1083,14 +1088,21 @@ local function mountains(root: Instance, rng: Random)
 			barrier(f, rim(from + (to - from) * step / steps), rim(from + (to - from) * (step + 1) / steps))
 		end
 	end
-	local field = World.FIELD.Position
-	local opens, wide, ends = field.Z + 360, 300, field.Z - 190
-	for _, sx in { -1, 1 } do
-		barrier(f, rim(-90 + sx * mouth), Vector3.new(sx * half, 0, opens))
-		barrier(f, Vector3.new(sx * half, 0, opens), Vector3.new(sx * wide, 0, opens))
-		barrier(f, Vector3.new(sx * wide, 0, opens), Vector3.new(sx * wide, 0, ends))
+	for a, frame in World.ARENAS do -- the first's road comes up from the hub; the others' is closed where it opens
+		local field = frame.Position
+		local opens, wide, ends = field.Z + 360, 300, field.Z - 190
+		for _, sx in { -1, 1 } do
+			if a == 1 then
+				barrier(f, rim(-90 + sx * mouth), Vector3.new(sx * half, 0, opens))
+				barrier(f, Vector3.new(sx * half, 0, opens), Vector3.new(sx * wide, 0, opens))
+			end
+			barrier(f, Vector3.new(field.X + sx * wide, 0, opens), Vector3.new(field.X + sx * wide, 0, ends))
+		end
+		barrier(f, Vector3.new(field.X - wide, 0, ends), Vector3.new(field.X + wide, 0, ends))
+		if a > 1 then
+			barrier(f, Vector3.new(field.X - wide, 0, opens), Vector3.new(field.X + wide, 0, opens))
+		end
 	end
-	barrier(f, Vector3.new(-wide, 0, ends), Vector3.new(wide, 0, ends))
 
 	local arena = folder(root, "WaveArena")
 	-- the portal's stone floor across the road's mouth, over the seam where the battlefield's ground begins
@@ -1138,7 +1150,9 @@ local function mountains(root: Instance, rng: Random)
 	gate.Style = Enum.ProximityPromptStyle.Custom -- the client draws a paper pill (STATION-162)
 	gate.Parent = ring
 	CollectionService:AddTag(gate, "WaveGate")
-	Battlefield.build(folder(root, "Battlefield"), World.FIELD)
+	for a, frame in World.ARENAS do
+		Battlefield.build(folder(root, if a == 1 then "Battlefield" else `Battlefield{a}`), frame, a)
+	end
 end
 
 -- Where a player stands after a wave: on the road before the wave portal, outside its ring, facing it.
