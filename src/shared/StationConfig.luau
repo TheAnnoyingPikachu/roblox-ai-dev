@@ -1002,6 +1002,46 @@ StationConfig.UPGRADES = {
 			{ coins = 800000, samples = 250, value = 120 },
 		},
 	},
+	-- the War Camp (decision 0145): the player's own animals in every wave fight, at the Brooder's prices
+	{
+		id = "armory",
+		name = "Armory",
+		gives = "% your team's attack in waves",
+		base = 100,
+		levels = {
+			{ coins = 1000, samples = 0, value = 105 },
+			{ coins = 5000, samples = 0, value = 110 },
+			{ coins = 25000, samples = 10, value = 116 },
+			{ coins = 120000, samples = 50, value = 123 },
+			{ coins = 500000, samples = 150, value = 130 },
+		},
+	},
+	{
+		id = "banners",
+		name = "War Banners",
+		gives = "% your team's health in waves",
+		base = 100,
+		levels = {
+			{ coins = 1000, samples = 0, value = 105 },
+			{ coins = 5000, samples = 0, value = 110 },
+			{ coins = 25000, samples = 10, value = 116 },
+			{ coins = 120000, samples = 50, value = 123 },
+			{ coins = 500000, samples = 150, value = 130 },
+		},
+	},
+	{
+		id = "drums",
+		name = "War Drums",
+		gives = "% power attack charge speed in waves",
+		base = 100,
+		levels = {
+			{ coins = 1000, samples = 0, value = 110 },
+			{ coins = 5000, samples = 0, value = 120 },
+			{ coins = 25000, samples = 10, value = 130 },
+			{ coins = 120000, samples = 50, value = 140 },
+			{ coins = 500000, samples = 150, value = 150 },
+		},
+	},
 } :: { Upgrade }
 
 local function find<T>(list: { T }, id: string): T?

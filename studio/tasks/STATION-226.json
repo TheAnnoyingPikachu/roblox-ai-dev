@@ -1,0 +1,56 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-226",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The War Camp (decision 0145; SHANNON, 2026-12-02: 'love it all, go ahead and implement it all'): three ranch upgrades, the Armory, War Banners and War Drums, that raise the attack, health and power charge of the player's own animals in wave fights.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0145-animal-stations-war-camp.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/BattleRules.luau",
+    "src/shared/StationAssets.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations/Ranch.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WarCamp.spec.luau",
+    "tests/StationAssets.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/run.luau",
+    "assets/stations/home_war*",
+    "tools/blender/stations/assets/homestead.py",
+    "tools/blender/stations/scenes/ranch_tiers.py",
+    "tools/blender/stations/scenes/war_camp.py",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/manifest.json",
+    "docs/assets/register.md",
+    "docs/decisions/0145-animal-stations-war-camp.md",
+    "studio/tasks/STATION-226.json"
+  ],
+  "tests": [
+    "WarCamp.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "BattleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Armory, War Banners and War Drums are ranch upgrades with levels 1 to 5 giving 105/110/116/123/130 %, 105/110/116/123/130 % and 110/120/130/140/150 %, at the Brooder's coins and samples",
+    "In a wave fight the Armory multiplies the damage, the War Banners the max HP and the War Drums the power meter's gain of the buyer's own animals, the Titan too; nothing comes from the client",
+    "In a shared fight each member's War Camp reaches only their own animals (WarCamp.spec.luau)",
+    "Level 0 changes nothing, and the save never stores the bonus",
+    "The Ranch menu shows a War Camp group of the three; a missing picture draws the card without one",
+    "The ranch stands no building for them and does not error",
+    "Existing saves load with the three at level 0, no migration"
+  ],
+  "verification": "Pending: models, upload and Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Models and pictures for the War Camp come later on this branch (hence the home_war*, Blender and upload files). Open: StationProgress.VERSION 6 -> 7 and CONTENT in StationProgress.spec.luau (count 83, sum 5282621) for the new upgrade ids, not done in this commit."
+}

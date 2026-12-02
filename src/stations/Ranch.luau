@@ -943,6 +943,7 @@ function Ranch.render(i: number, levels: { [string]: number })
 	strip(MARKET[2], RING1 - 0.5, MARKET[1] - 5, 6)
 
 	-- the eight buildings, each in its look for its level, or its plot
+	-- shortcut: the War Camp has no models yet (STATION-226); they come with its models
 	for id in PLACE do
 		building(f, cf, id, levels[id] or 0, home, i)
 	end

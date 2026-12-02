@@ -18,12 +18,13 @@ local send = App.send
 local redraw = App.redraw
 local ranch = App.ranch
 
--- Ranch: upgrades in three groups, each with a picture of its building (decision 0091) -----------------
+-- Ranch: upgrades in four groups, each with a picture of its building (decision 0091; the War Camp has none yet)
 
 local GROUPS = {
 	{ id = "animals", name = "Animals", upgrades = { "house", "barn", "grounds" } },
 	{ id = "eggs", name = "Eggs", upgrades = { "hatchery", "cellar", "brooder" } },
 	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
+	{ id = "war", name = "War Camp", upgrades = { "armory", "banners", "drums" } },
 }
 
 -- Pictures of the buildings (decisions 0091, 0144): each building's looks, and the Training Grounds (the Speed Track)
