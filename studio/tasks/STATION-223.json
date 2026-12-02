@@ -1,0 +1,25 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-223",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Mountains all round the hub and a huge wave portal in the only gap (SHANNON: \"surround it all in mountains and make the wave portal HUGE\"); where the Breach's boss will come through.",
+  "inputs": ["src/stations/CLAUDE.md"],
+  "dependencies": [],
+  "files": [
+    "src/stations/World.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "studio/tasks/STATION-223.json"
+  ],
+  "tests": ["StationAssets.spec.luau"],
+  "acceptance_criteria": [
+    "The Moon Gate stands six times its size in the canyon's mouth, mountains against it either side: the hub is closed all round but for it",
+    "The wave ring (World.PORTAL_RADIUS, 30) is under the gate; after a wave a player stands outside it; the road goes on through the gate's swirl to the battlefield"
+  ],
+  "verification": "Lune 852/852 (local). Studio (local build, build dev): from the plaza the gate fills the gap between the mountains; seen from the road it stands between them.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "The gate's side pillars and its two stone lions now stand inside the new mountains (hidden)."
+}

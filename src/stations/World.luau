@@ -38,8 +38,9 @@ local NEARER = 330 - ARENA_NEAR -- how far the battlefield has come south since 
 -- The Legion's battlefield (decision 0108), where the wave fights happen: far to the north, past the canyon's
 -- mountains, reached only through the wave portal. Its teams look north, to the castle.
 World.FIELD = CFrame.new(0, 0, -(ARENA_NEAR + Battlefield.REACH))
-World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR - 26)) -- the wave portal's ring, on the road at the canyon's mouth
-World.PORTAL_RADIUS = 14 -- a player this near its middle is in it
+World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR + 40)) -- the wave portal's middle, on the road in the canyon's mouth
+World.PORTAL_SCALE = 6 -- the Moon Gate stood huge across the canyon's mouth, between the mountains (STATION-223)
+World.PORTAL_RADIUS = 30 -- a player this near its middle is in it: the glowing ring under the gate
 World.SPAWN = Vector3.new(0, 0.6, 76)
 World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player: twelve, in four groups of three (decision 0138)
 World.RANCH_DIST = 900 -- a group's middle to each of its ranches' middles: two valleys side by side must not meet
@@ -1315,23 +1316,34 @@ local function mountains(root: Instance, rng: Random)
 	-- the wave portal (decision 0108; its look, decision 0141): a ring on the road and the Moon Gate behind it.
 	-- Everyone in the ring when a fight starts goes through to the battlefield together (StationsServer). Its prompt
 	-- (tagged "WaveGate") opens the wave list on the client.
+	-- All of it is the model's own numbers times G.
+	local G = World.PORTAL_SCALE
 	local cf = standing(World.PORTAL + Vector3.new(0, 0.4, 0), SOUTH)
-	stand(arena, "portal", cf)
-	column(arena, cf, 0, 0, 18.5, 0.45)
-	column(arena, cf, 0, 0, 16.6, 0.9)
-	local ring = solid(pillar(arena, cf.Position, 1.35, 14.6, WHITE))
+	stand(arena, "portal", cf, G)
+	column(arena, cf, 0, 0, 18.5 * G, 0.45 * G)
+	column(arena, cf, 0, 0, 16.6 * G, 0.9 * G)
+	local ring = solid(pillar(arena, cf.Position, 1.35 * G, World.PORTAL_RADIUS, WHITE))
 	ring.Name = "Portal"
-	block(arena, cf, 0, 18.4, 22, 2, 26)
+	-- nothing solid across its swirl: the road goes on through it to the battlefield, to watch
 	for _, sx in { -1, 1 } do
-		block(arena, cf, sx * 11, 17.5, 6, 6, 4)
-		column(arena, cf, sx * 18.5, 11, 4.4, 5.2)
-		column(arena, cf, sx * 24, 19.5, 1.6, 22)
-		stand(arena, "lion", spot(cf, sx * 18.5, 11, 5.2, -sx * 14), 1.25)
+		block(arena, cf, sx * 11 * G, 17.5 * G, 6 * G, 6 * G, 4 * G)
+		column(arena, cf, sx * 18.5 * G, 11 * G, 4.4 * G, 5.2 * G)
+		column(arena, cf, sx * 24 * G, 19.5 * G, 1.6 * G, 22 * G)
+		stand(arena, "lion", spot(cf, sx * 18.5 * G, 11 * G, 5.2 * G, -sx * 14), 1.25 * G)
 	end
 	local VIOLET = Color3.fromRGB(112, 64, 255)
-	light(arena, spot(cf, 0, 13, 13).Position, VIOLET, 40, 2)
-	light(arena, spot(cf, 0, 0, 2).Position, VIOLET, 24, 0.8, 18)
-	signboard(arena, CFrame.new(-34, 0, -(ARENA_NEAR - 44)), 22, "Wave Portal", Color3.fromRGB(96, 50, 176), 8)
+	light(arena, spot(cf, 0, 13 * G, 13 * G).Position, VIOLET, 40 * G, 2)
+	light(arena, spot(cf, 0, 0, 2).Position, VIOLET, 24 * G, 0.8, 18 * G)
+	-- mountains against the gate either side of the road, so it stands in the only gap in the ring
+	local road = ARENA_HALF + 10
+	for _, sx in { -1, 1 } do
+		for _, m in { { 0, 92 }, { -120, 120 }, { -250, 140 } } do
+			local foot = m[2]
+			mountain(f, Vector3.new(sx * (road + foot * 0.92), 0, World.PORTAL.Z + m[1]), foot, rng)
+		end
+	end
+	local sign = World.PORTAL + Vector3.new(-World.PORTAL_RADIUS * 0.8, 0, World.PORTAL_RADIUS + 16)
+	signboard(arena, CFrame.new(sign.X, 0, sign.Z), 22, "Wave Portal", Color3.fromRGB(96, 50, 176), 8)
 	local gate = Instance.new("ProximityPrompt")
 	gate.ActionText, gate.ObjectText = "Choose a wave", "Wave portal"
 	gate.HoldDuration, gate.MaxActivationDistance, gate.RequiresLineOfSight = 0.3, World.PORTAL_RADIUS + 6, false
@@ -1343,7 +1355,8 @@ end
 
 -- Where a player stands after a wave: on the road before the wave portal, outside its ring, facing it.
 function World.arenaGate(): CFrame
-	return CFrame.lookAt(Vector3.new(0, 3, -(ARENA_NEAR - 52)), Vector3.new(0, 3, -(ARENA_NEAR + 40)))
+	local z = World.PORTAL.Z + World.PORTAL_RADIUS + 12
+	return CFrame.lookAt(Vector3.new(0, 3, z), Vector3.new(0, 3, World.PORTAL.Z))
 end
 
 -- Whether `position` is in the wave portal's ring (decision 0108).
