@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "Every level of the ranch's buildings as SHANNON's loved tier sheets draw them (decision 0144), in the game.",
+  "objective": "Every level of all eight ranch buildings as SHANNON's loved tier sheets draw them, from a ruin at level 0 (decision 0144), in the game.",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0144-animal-stations-ranch-building-tiers.md"
@@ -31,11 +31,11 @@
     "StationAssets.spec.luau"
   ],
   "acceptance_criteria": [
-    "A model for every level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder and Windmill, and three for the Trophy Lodge and Titan's Den, uploaded (StationAssets.spec.luau)",
+    "A model for every level (0 to 5, the Ranch House 0 to 4) of all eight buildings, uploaded (StationAssets.spec.luau): 47",
     "The door opens the ranch menu, the Hatchery has a nest per egg it hatches, the trays hold every egg the storage keeps, the Windmill's till collects from its first level",
     "The ranch menu shows a picture of each level's look"
   ],
-  "verification": "Upload run 46775653530 (41 models). Studio, 2 December, local build (build stamp: dev, no CI stamp), ranch 1 rendered at levels 0, 3 and 5 and every level for the counts: every model textured once loaded; one door and its prompt at every level; Hatchery nest spots 3, 4, 5, 6, 8, 10 (its values); 48 eggs at Egg Storage level 5 all by the cellar, none on one spot; the Windmill till from level 1. Lune 854/854.",
+  "verification": "Upload run 46775653530 (41 models). Studio, 2 December, local build (build stamp: dev, no CI stamp), ranch 1 rendered at levels 0, 3 and 5 and every level for the counts: every model textured once loaded; one door and its prompt at every level; Hatchery nest spots 3, 4, 5, 6, 8, 10 (its values); 48 eggs at Egg Storage level 5 all by the cellar, none on one spot; the Windmill till from level 1. Lune 854/854. Lodge and Den, 2 December (local build, stamp dev): every level 0 to 5 stands its own model (home_lodge_1..6, home_den_1..6); level 0 is the ruin, and the Titan has no den until level 1 (Ranch.den nil at 0); level 4 and 0 seen in the game.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",
