@@ -34,9 +34,9 @@
     "SOLID and STEAM in Areas.luau match the scene's pieces level by level",
     "Every area_* model in the manifest is uploaded and under 20,000 triangles (StationAssets.spec.luau)"
   ],
-  "verification": "Pending: upload, menu pictures and Studio.",
+  "verification": "Studio (local build gr.rbxl, stamp dev, 2026-12-02): ranch 1 at Training Grounds level 5 (the other session's check): the stadium track, the citadel, the gold library, the pagoda spring and the water park sit on their ground. At level 0: all six areas' models load textured (66 area models across the six ranches in that half of the map), and the ruins stand on ranch 1's grounds (cracked flagstones and boulders at the Strength Yard, a ring of stakes at the Guard Yard, rubble at the Library, a dry ring at the Spring). Lune 854/854, selene clean, scope 148 files.",
   "output_artifacts": [],
   "risk_level": "medium",
-  "status": "in_progress",
-  "notes": "Over ten files because a model is an FBX and a texture. 63 area models replace 40 (29 new names, 34 rebuilt under old names): six are retired, area_track_1_5, area_gym_3_5, area_pool_1_5, area_pool_3_5, area_pool_4_5 and area_spring_1_5 (their ids stay in uploaded.json for SHANNON to archive). StationAssets.spec.luau fails until the new models are uploaded and StationAssets.luau regenerated."
+  "status": "in_review",
+  "notes": "Over ten files because a model is an FBX and a texture. 63 area models replace 40 (29 new names, 34 rebuilt under old names): six are retired, area_track_1_5, area_gym_3_5, area_pool_1_5, area_pool_3_5, area_pool_4_5 and area_spring_1_5 (their ids stay in uploaded.json for SHANNON to archive). The 63 models are uploaded (run 46965375473)."
 }
