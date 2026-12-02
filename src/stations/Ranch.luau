@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
+local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local ValleyMap = require(Shared:WaitForChild("ValleyMap"))
 local Props = require(script.Parent:WaitForChild("Props"))
 local World = require(script.Parent:WaitForChild("World"))
@@ -70,15 +71,17 @@ local BLOOM = { Color3.fromRGB(255, 140, 185), Color3.fromRGB(255, 225, 100), Co
 local PLACE: { [string]: { number } } = {
 	house = { 84, 86 },
 	barn = { 84, 238 },
-	hatchery = { 70, 37.5 },
-	cellar = { 98, 52 },
-	brooder = { 98, 25.5 }, -- its boiler stands on its left, clear of the track's path
+	-- every look clear of every way at every level (measured in Studio, STATION-230): the Hatchery on the lawn
+	-- between the egg stall and the windmill, the Brooder and the Egg Storage either side of the orchard
+	hatchery = { 65, 325.5 },
+	cellar = { 98, 42 },
+	brooder = { 98, 14 },
 	windmill = { 86, 349 },
 	lodge = { 82, 182 },
 	-- the War Camp (decision 0145): the Armory and the Drums between the house and the way to the den, the Banners
 	-- between the Lodge and the barn
-	armory = { 94, 116 },
-	drums = { 92, 134 },
+	armory = { 94, 122 },
+	drums = { 92, 140 },
 	banners = { 96, 208 },
 	den = { ValleyMap.DEN.face, ValleyMap.DEN.deg }, -- its front on the face of its hill (decision 0075)
 }
@@ -326,13 +329,25 @@ local ROOM: { [string]: number } = {
 	banners = 15,
 }
 
+-- How far each building reaches from its middle at its biggest look (half its widest diagonal).
+local REACH: { [string]: number } = {}
+for id in PLACE do
+	REACH[id] = 0
+	for look = 1, 6 do
+		local a = StationAssets[`home_{id}_{look}`]
+		if a then
+			REACH[id] = math.max(REACH[id], math.sqrt(a.size[1] ^ 2 + a.size[3] ^ 2) / 2)
+		end
+	end
+end
+
 -- When the extras arrive: the sum of all upgrade levels (0 to 59 with the War Camp).
 local PAVED, BENCHES, LANTERNS, ORCHARD, FLOWERS, FIELD, WELL, SHELTER, GARDEN, FIRE, HIVES, FLAGS =
 	2, 4, 6, 8, 10, 12, 14, 16, 20, 22, 26, 30
 -- Decor that stands at a fixed place (how far out, angle, how much room it takes): the scattered things keep off.
 local FIXED = {
 	{ 58, 100, 7 }, -- the well
-	{ 87, 1.75, 20 }, -- the orchard
+	{ 66.5, 28.5, 14 }, -- the orchard
 	{ 91, 299, 17 }, -- the field
 	{ 82, 287.5, 9 }, -- the garden
 	{ 92, 313.5, 11 }, -- the fire
@@ -844,9 +859,12 @@ end
 -- plot and piece of fixed decor.
 local function scatter(seed: number, n: number, margin: number): { Vector3 }
 	local rng, out = Random.new(seed), {}
-	local ways = { HUB_WAY, ValleyMap.DEN.deg } -- and the way into the den
+	local ways = { HUB_WAY, ValleyMap.DEN.deg, MARKET[2] } -- and the way into the den, and to the stall
 	for _, deg in ValleyMap.EXITS do
 		table.insert(ways, deg)
+	end
+	for _, where in PLACE do -- and every building's path to its door
+		table.insert(ways, where[2])
 	end
 	for _ = 1, 900 do
 		if #out >= n then
@@ -859,7 +877,7 @@ local function scatter(seed: number, n: number, margin: number): { Vector3 }
 			free = free and math.sin(rad(math.min(apart(a, w), 90))) * r > 8 + margin
 		end
 		for id, where in PLACE do
-			free = free and (p - polar(where[1], where[2])).Magnitude > ROOM[id] + margin
+			free = free and (p - polar(where[1], where[2])).Magnitude > math.max(ROOM[id], REACH[id]) + margin
 		end
 		free = free and (p - polar(MARKET[1], MARKET[2])).Magnitude > 16 + margin
 		for _, d in FIXED do
@@ -1008,6 +1026,9 @@ function Ranch.render(i: number, levels: { [string]: number })
 		for _, w in ways do
 			clear = clear and apart(a, w) > 9
 		end
+		for id, where in PLACE do -- nor in a building, at its biggest look (a bush lands up to 4 studs off)
+			clear = clear and (polar(HOME - 3, a) - polar(where[1], where[2])).Magnitude > REACH[id] + 6
+		end
 		if clear then
 			local where = spot(HOME - 3 + wild:NextNumber(-3, 1), a + wild:NextNumber(-2, 2))
 			if wild:NextNumber() < 0.7 then
@@ -1052,7 +1073,7 @@ function Ranch.render(i: number, levels: { [string]: number })
 
 	-- the extras that come with the ranch's total level
 	local benches = if total >= BENCHES
-		then (if total >= LANTERNS then { 0, 74, 122, 170, 222, 310 } else { 74, 310 })
+		then (if total >= LANTERNS then { 0, 74, 131, 170, 222, 310 } else { 74, 310 })
 		else {}
 	for _, a in benches do
 		bench(f, out(RING1 + 3, a, 180))
@@ -1092,9 +1113,9 @@ function Ranch.render(i: number, levels: { [string]: number })
 			end
 		end
 	end
-	if total >= ORCHARD then -- between the windmill and the track's path (the mill's store is on its other side)
+	if total >= ORCHARD then -- on the lawn between the Brooder's and the Egg Storage's paths
 		for k = 0, 7 do
-			local where = spot(72 + (k // 2) * 10, 358.5 + (k % 2) * 6.5)
+			local where = spot(56 + (k // 2) * 7, 24 + (k % 2) * 9)
 			kit.tree(f, where, rng, 0.8)
 			ball(f, where + V(1.6, 6.4, -1), 0.9, Color3.fromRGB(226, 60, 50), M.SmoothPlastic)
 		end
