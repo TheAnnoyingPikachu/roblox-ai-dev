@@ -210,6 +210,7 @@ local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
+local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -513,26 +514,74 @@ type Party = {
 	votes: { [Player]: string },
 	round: number, -- counts the votes, so an old vote's timer does nothing
 	readyAt: number, -- os.clock() when the party may start another fight
-	holdTo: number, -- os.clock() until when the field is kept for it while it picks a boon
+	holdTo: number, -- os.clock() until when its arena is kept for it while it picks a boon
+	arena: number, -- the arena its run fights in (decision 0147), every wave after its first too
 }
 local partyOf: { [Player]: Party } = {}
 -- The Ranger's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
 -- in place of their animal `replaces`. Kept here, not in the save: the save only records a loan once it is used.
 local loans: { [Player]: { k: number, replaces: number } } = {}
 local VOTE_SECONDS = 7 -- a party's boon vote is this long from the offer (SHANNON, 2026-11-24); alone, no limit
-local HOLD_SECONDS = 30 -- how long the field waits for a party to pick its boon (SHANNON, 2026-11-24: was 60)
-local fieldOf: Party? = nil -- the party that last fought on the field
+local HOLD_SECONDS = 30 -- how long an arena waits for a party to pick its boon (SHANNON, 2026-11-24: was 60)
+local heldBy: { [number]: Party } = {} -- the party that last fought in each arena (decision 0147)
+local showTo: { [number]: number } = {} -- until when an intro or a test fight (no party's) has its arena
 local settle: (party: Party) -> ()
 
--- Whether a party other than `mine` holds the field: its fight is on, or it is picking its boon.
-local function fieldHeld(mine: Party?): boolean
-	local p = fieldOf
-	if p == nil or p == mine or #p.members == 0 then
-		return false
+-- When arena `a` is free for `mine` (os.clock(), for ArenaRules.pick; 0: nothing on it): another party's fight
+-- until its `readyAt`, and while it picks its boon; an intro or a test fight until `showTo`.
+local function arenaTo(a: number, mine: Party?): number
+	local p, host = heldBy[a], WaveShow.active(a)
+	if p ~= nil and p == mine then
+		return 0
 	end
-	local host = WaveShow.active()
-	return (host ~= nil and partyOf[host] == p and os.clock() < p.readyAt)
-		or (p.run.offer ~= nil and os.clock() < p.holdTo)
+	local t = if host == nil then 0 elseif p then p.readyAt else showTo[a] or 0 -- (a show on it is `p`'s, if any)
+	if p and #p.members > 0 and p.run.offer ~= nil then
+		t = math.max(t, p.holdTo)
+	end
+	return t
+end
+
+-- An arena for `mine` (nil: an intro or a test fight), `keep` for a run's next wave: its number, or nil and the
+-- seconds until the first frees.
+local function freeArena(mine: Party?, keep: number?): (number?, number)
+	local untils = {}
+	for a = 1, ArenaRules.COUNT do
+		untils[a] = arenaTo(a, mine)
+	end
+	local now = os.clock()
+	local a, at = ArenaRules.pick(untils, now, keep)
+	return a, if a then 0 else ArenaRules.wait(at, now)
+end
+
+-- A finished fight's result still in arena `a` makes way for `members`' (not a fight still on).
+local function makeWay(a: number, members: { Player }, mine: Party?)
+	local onField = WaveShow.active(a)
+	if onField and not table.find(members, onField) and arenaTo(a, mine) <= os.clock() then
+		WaveShow.clear(onField)
+	end
+end
+
+-- An intro or a test fight (no party, no pay) for `player` alone, in the first free arena.
+local function soloShow(player: Player, wave: number, team: any, report: (any) -> (), setup: any?): (boolean, string?)
+	local a = freeArena(nil)
+	if a == nil then
+		return false, "busy"
+	end
+	makeWay(a, { player })
+	local ok, why = WaveShow.run(a, { player }, wave, team, report, setup)
+	if ok then
+		heldBy[a], showTo[a] = nil, os.clock() + BattleRules.MAX_SECONDS + 4
+	end
+	return ok, why
+end
+
+-- Back to the road before the wave portal (from an arena far off: the place streams, so load it first).
+local function toPortal(player: Player)
+	local to = World.arenaGate()
+	pcall(player.RequestStreamAroundAsync, player, to.Position)
+	if player.Character then
+		player.Character:PivotTo(to)
+	end
 end
 
 -- Whether every member of `party` has voted for a boon on offer.
@@ -624,10 +673,11 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	if party and os.clock() < party.readyAt then
 		return false, "busy"
 	end
+	local arena, freeIn = freeArena(party, if continuing and party then party.arena else nil)
+	if arena == nil then -- every arena is taken (or this run's): wait in the portal to join a fight's next wave
+		return false, `field:{freeIn}`
+	end
 	if not continuing then -- a new run: the old one (if any) is banked
-		if fieldHeld(party) then
-			return false, "field" -- another party is fighting: wait in the portal to join its next wave
-		end
 		local ok, code = StationProgress.canFight(StationProgress.sanitize(p, os.time()), level)
 		if not ok then
 			return false, code
@@ -645,6 +695,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			round = 0,
 			readyAt = 0,
 			holdTo = 0,
+			arena = arena,
 		}
 		partyOf[player] = party
 	end
@@ -687,15 +738,12 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	local run = table.clone(party.run)
 	run.hp = hp
 	party.run = run
-	local onField = WaveShow.active() -- a finished fight's result still on the field makes way
-	if onField and not table.find(members, onField) then
-		WaveShow.clear(onField)
-	end
+	makeWay(arena, members, party)
 	local setup = WaveRuns.setup(run)
 	local won, _, seconds = LevelRules.fight(team :: any, level, {}, setup)
 	local began = os.clock()
 	party.readyAt = began + math.min(seconds, BattleRules.MAX_SECONDS) + 4 -- the walk-in too
-	local started, why = WaveShow.run(members, level, team :: any, function(result)
+	local started, why = WaveShow.run(arena, members, level, team :: any, function(result)
 		-- clicks shorten a fight (decision 0106): the next may start once this one's own time is up
 		party.readyAt = math.min(party.readyAt, began + math.min(result.seconds, BattleRules.MAX_SECONDS) + 4)
 		local after: WaveRuns.Run? = nil
@@ -796,7 +844,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		end
 		return false, why
 	end
-	fieldOf = party
+	heldBy[arena], showTo[arena] = party, nil
 	for m, loan in lent do -- the wave is on: the loan is used (decision 0119)
 		loans[m] = nil
 		local now = os.time()
@@ -854,14 +902,12 @@ function settle(party: Party)
 		return
 	end
 	if not waveFight(party.members[1], picked.wave, true) then
-		-- they took too long and the field is another party's now: the run ends here, its pots paid
+		-- they took too long and their arena is another's now: the run ends here, its pots paid
 		for _, m in table.clone(party.members) do
 			WaveShow.clear(m)
 			bankRun(m, false)
 			remotes.fx(m, "over", {})
-			if m.Character then
-				m.Character:PivotTo(World.arenaGate())
-			end
+			task.spawn(toPortal, m)
 		end
 	end
 end
@@ -1599,9 +1645,7 @@ local router = Router.new({
 			handler = function(player)
 				WaveShow.clear(player) -- reports a fight still on, then the run is banked
 				bankRun(player, false)
-				if player.Character then
-					player.Character:PivotTo(World.arenaGate())
-				end
+				toPortal(player)
 				return true, nil
 			end,
 		},
@@ -1676,7 +1720,7 @@ local router = Router.new({
 					Analytics.event(player, "IntroSkipped", 1)
 					return finish()
 				end
-				return WaveShow.run({ player }, StationIntro.WAVE, StationIntro.team() :: any, function(result)
+				return soloShow(player, StationIntro.WAVE, StationIntro.team() :: any, function(result)
 					finish()
 					saves.apply(player, function(q) -- the borrowed legends are met (decision 0118)
 						for _, a in StationIntro.team() do
@@ -1726,7 +1770,7 @@ local router = Router.new({
 				if #team == 0 then
 					team = WaveShow.team(if which == "mythics" then "mythics" else "starters")
 				end
-				return WaveShow.run({ player }, wave, team :: any, function(result)
+				return soloShow(player, wave, team :: any, function(result)
 					result.stars, result.missed = result.stars[1], result.missed[1]
 					remotes.fx(player, "waveshow", result)
 				end)

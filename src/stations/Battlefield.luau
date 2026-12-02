@@ -7,7 +7,7 @@
 -- comes out of. Up to three players' teams stand on the ground at the near end (`SEATS`), each before
 -- its own camp. Built once, from parts, with fixed seeds. Display only: nothing here decides anything.
 -- An unseen part tagged "FieldStand" marks where the teams stand and one tagged "FieldGate" where the
--- enemies walk in from (WaveShow.luau). x is to the right and -z towards the castle. Behind the teams the
+-- enemies walk in from (WaveShow.luau), each with its arena's number (`Arena`, decision 0147). x is to the right and -z towards the castle. Behind the teams the
 -- valley opens into the approach (`REACH` long): a road between peaks back to the hub's north edge, where
 -- the field's ground stops (World.luau clears the hub's terrain to meet it).
 
@@ -1278,8 +1278,9 @@ local function approach(parent: Instance)
 	end
 end
 
--- Build the battlefield in `parent` with its stand at `frame` (the teams look towards its -Z).
-function Battlefield.build(parent: Instance, frame: CFrame)
+-- Build arena `arena`'s battlefield (decision 0147) in `parent` with its stand at `frame` (the teams look towards its
+-- -Z). It never yields, so `W` and `rng` are this arena's for the whole build and every arena comes out the same.
+function Battlefield.build(parent: Instance, frame: CFrame, arena: number)
 	W = frame
 	rng = Random.new(11)
 	ground(parent)
@@ -1289,7 +1290,9 @@ function Battlefield.build(parent: Instance, frame: CFrame)
 	forest(parent)
 	camp(parent)
 	camps(parent)
-	approach(parent)
+	if arena == 1 then -- only the first is reached from the hub on foot (the rest through the portal)
+		approach(parent)
+	end
 	-- what a player can bump into: anything big that is not a glow, the water or a flat patch
 	for _, d in parent:GetDescendants() do
 		if d:IsA("BasePart") and d.Material ~= M.Neon and d.Parent and d.Parent.Name ~= "Water" then
@@ -1303,6 +1306,7 @@ function Battlefield.build(parent: Instance, frame: CFrame)
 		local p = Instance.new("Part")
 		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.Transparency = name, true, false, false, 1
 		p.Size, p.CFrame = Vector3.one, frame * CFrame.new(0, 0, z)
+		p:SetAttribute("Arena", arena)
 		p.Parent = parent
 		CollectionService:AddTag(p, tag)
 	end
