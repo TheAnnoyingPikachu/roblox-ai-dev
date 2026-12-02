@@ -34,6 +34,8 @@ said on 2 December 2026: "love it all, go ahead and implement it all".
 - Fact: saves need no migration: `sanitize` gives an upgrade a save does not have level 0.
 - Fact: the content check (`StationProgress.spec`, decision 0121) asks for `StationProgress.VERSION` 7, because three
   upgrades are new content: a server on version 6 would drop their levels from a save it loads.
+- Decision: SHANNON approved raising it to 7 (2 December 2026, "go ahead"). It is the content version every release that
+  adds content raises (as #97 did); no save is migrated, and a save without the War Camp starts it at level 0.
 - Assumption: the menus' power numbers (`BattleRules.powerOf` on the client) leave the War Camp out; they are estimates
   and no fight reads them.
 - Assumption: the sum of all upgrade levels, which brings the ranch's extras (benches, lanterns and so on), now counts
