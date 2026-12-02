@@ -113,7 +113,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 6 -- 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 7 -- 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -182,7 +182,8 @@ end
 -- What ranch upgrade `id` gives `p` now: animals training at once ("house"), animals kept
 -- ("barn"), training speed in percent ("grounds"), eggs hatching at once ("hatchery"), eggs stored
 -- ("cellar"), hatching speed in percent ("brooder"), coins an hour ("windmill"), wave coins in
--- percent ("lodge"), the Titan's stats in a wave in percent ("den").
+-- percent ("lodge"), the Titan's stats in a wave in percent ("den"), and the War Camp's attack, health and power
+-- charge in a wave in percent ("armory", "banners", "drums").
 function StationProgress.value(p: Profile, id: string): number
 	local u = StationConfig.upgrade(id) :: StationConfig.Upgrade
 	local level = p.upgrades[id] or 0
@@ -1314,24 +1315,35 @@ function StationProgress.earn(p: Profile, coins: number, samples: number): Profi
 	return p
 end
 
--- The animals that fight: the team in order, then the Titan, with the stats its Den gives it.
+-- The animals that fight: the team in order, then the Titan, with the stats its Den gives it. Each carries its
+-- owner's War Camp (`camp`, decision 0145) once any of it is bought; both go on copies, never on the save.
 function StationProgress.fighters(p: Profile): { Animal }
+	local camp = {
+		attack = StationProgress.value(p, "armory"),
+		health = StationProgress.value(p, "banners"),
+		charge = StationProgress.value(p, "drums"),
+	}
+	local war = camp.attack > 100 or camp.health > 100 or camp.charge > 100
+	local function armed(a: Animal, boost: number?): Animal
+		if not war and boost == nil then
+			return a
+		end
+		local copy = table.clone(a) :: any
+		copy.camp, copy.boost = if war then camp else nil, boost
+		return copy
+	end
 	local out = {}
 	for _, id in p.team do
 		local _, a = StationProgress.find(p, id)
 		if a then
-			table.insert(out, a)
+			table.insert(out, armed(a))
 		end
 	end
 	if p.titan then
 		local _, a = StationProgress.find(p, p.titan)
 		if a then
 			local den = StationProgress.value(p, "den")
-			if den > 100 then
-				a = table.clone(a);
-				(a :: any).boost = den
-			end
-			table.insert(out, a :: Animal)
+			table.insert(out, armed(a, if den > 100 then den else nil))
 		end
 	end
 	return out

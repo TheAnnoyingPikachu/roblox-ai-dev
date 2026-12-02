@@ -123,6 +123,10 @@ function BattleRules.fighter(animal: Owned, side: number, slot: number): Fighter
 	if role == "attack" then
 		dmg = math.floor(dmg * BattleRules.ATTACK_BONUS)
 	end
+	local camp = animal.camp -- its owner's War Camp (decision 0145): attack, health and charge in percent
+	if camp then
+		dmg, hp = dmg * camp.attack // 100, hp * camp.health // 100
+	end
 	local half = BattleRules.TEMPO_HALF
 	local swing = BattleRules.SWING * half / (half + stat("speed"))
 	return {
@@ -134,7 +138,7 @@ function BattleRules.fighter(animal: Owned, side: number, slot: number): Fighter
 		def = stat("defence"),
 		swing = swing,
 		rest = BattleRules.REST * half / (half + stat("stamina")),
-		gain = BattleRules.POWER_GAIN + stat("mana"),
+		gain = (BattleRules.POWER_GAIN + stat("mana")) * (if camp then camp.charge else 100) / 100,
 		energy = if coat and coat.charged then math.floor(BattleRules.POWER_COST * StationConfig.CHARGED_START) else 0,
 		next = swing, -- the first attack lands after one swing, so the faster animal strikes first
 		side = side,
