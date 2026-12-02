@@ -31,7 +31,6 @@ local World = {}
 
 World.PLAZA = 48 -- plaza radius
 World.HUB_RADIUS = 150 -- the walkable hub: an invisible wall stands here, the mountains behind it (decision 0139)
-local GROUP_RADIUS = 250 -- a ranch group's clearing: its passes and the valleys' roads are measured from this
 -- The road north out of the hub (half width, and where the battlefield's ground begins).
 local ARENA_HALF, ARENA_NEAR = 60, 220
 local NEARER = 330 - ARENA_NEAR -- how far the battlefield has come south since its ground was laid out
@@ -42,9 +41,9 @@ World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR - 26)) -- the wave portal's ring, 
 World.PORTAL_RADIUS = 14 -- a player this near its middle is in it
 World.SPAWN = Vector3.new(0, 0.6, 76)
 World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player: twelve, in four groups of three (decision 0138)
-World.RANCH_DIST = 900 -- a group's middle to each of its ranches' middles: two valleys side by side must not meet
--- The middle of each group's clearing. A group reaches 1,600 studs east, west and south of it and 550 north, so
--- these keep every group clear of the hub, the battlefield and each other. Multiples of 4: terrain is voxels.
+World.RANCH_DIST = ValleyMap.OUT -- a group's middle to each of its homesteads' middles (decision 0140)
+-- The middle of each group's valley. A valley reaches ValleyMap.HALF (1,160 studs) every way from it, so these
+-- keep every group clear of the hub, the battlefield and each other. Multiples of 4: terrain is voxels.
 local GROUP_AT = {
 	Vector3.new(-2300, 0, 0),
 	Vector3.new(2300, 0, 0),
@@ -55,12 +54,8 @@ assert(#GROUP_AT == LobbyRules.GROUPS, "a middle for every group")
 World.RANCH_Y = 22 -- the homestead's ground: the hub's is at 0, and ValleyMap.HUB below the homestead
 World.LAWN = 0 -- the homestead's lawn above that ground: none, it is the valley's own grass (a part's grass is far darker)
 World.RANCH_GATE = ValleyMap.HOME - 8 -- a homestead's middle to its gate: just inside the round the valley levels
-local PASS_HALF = 34 -- half the width of the pass from the hub up to each ranch
--- along a pass from the hub: where it starts to climb, and where it is up (ValleyMap's road, seen from the hub)
-local PASS_TOP = World.RANCH_DIST - ValleyMap.ROAD_TOP
-local PASS_RAMP = World.RANCH_DIST - ValleyMap.ROAD_FOOT
--- The ranches lie south, east and west of the hub; the wave arena is to the north.
-local RANCH_ANGLE = { 90, 0, 180 } -- where a group's three ranches lie from its middle: south, east, west
+-- A group's three homesteads stand round its middle, a third of a turn apart (decision 0140).
+local RANCH_ANGLE = { 90, 210, 330 } -- where a group's three ranches lie from its middle: south, north-west, north-east
 assert(#RANCH_ANGLE == LobbyRules.PER_GROUP, "a way to every ranch of a group")
 
 -- The middle of the clearing of ranch `i`'s group, and the way from it to the ranch (degrees).
@@ -140,26 +135,6 @@ local function bar(parent: Instance, a: Vector3, b: Vector3, r: number, colour: 
 	)
 	p.Shape = Enum.PartType.Cylinder
 	return p
-end
-
--- A flat strip from a to b on the ground (y of a/b = top surface).
-local function strip(
-	parent: Instance,
-	a: Vector3,
-	b: Vector3,
-	width: number,
-	height: number,
-	colour: Color3,
-	mat: Enum.Material?
-): Part
-	local len = (b - a).Magnitude
-	return part(
-		parent,
-		Vector3.new(width, height, len),
-		CFrame.lookAt((a + b) / 2 - Vector3.new(0, height / 2, 0), b - Vector3.new(0, height / 2, 0)),
-		colour,
-		mat
-	)
 end
 
 local function glow(p: BasePart, colour: Color3, range: number, brightness: number)
@@ -330,6 +305,32 @@ local function bush(parent: Instance, at: Vector3, s: number, rng: Random)
 	end)
 end
 
+-- An acacia (decision 0142): a leaning trunk that forks into two boughs under a wide, flat canopy, about `s` times
+-- 12 studs tall; five parts.
+local function acacia(parent: Instance, base: Vector3, s: number, rng: Random)
+	local h = rng:NextNumber(8, 11) * s
+	local lean = Vector3.new(rng:NextNumber(-1.6, 1.6), 0, rng:NextNumber(-1.6, 1.6)) * s
+	local fork = base + Vector3.new(0, h * 0.62, 0) + lean * 0.6
+	bar(parent, base, fork, 0.75 * s, BARK, M.Wood)
+	local a = rng:NextNumber(0, math.pi * 2)
+	local top = base + Vector3.new(0, h, 0) + lean
+	for _, k in { -1, 1 } do
+		local out = Vector3.new(math.cos(a), 0, math.sin(a)) * k * 3.4 * s
+		bar(parent, fork, top + out - Vector3.new(0, 0.6 * s, 0), 0.45 * s, BARK, M.Wood)
+	end
+	local leaf = LEAVES[rng:NextInteger(1, #LEAVES)]:Lerp(Color3.fromRGB(150, 150, 60), 0.25)
+	disc(parent, top + Vector3.new(0, 1.1 * s, 0), rng:NextNumber(17, 21) * s, 1.8 * s, leaf, M.SmoothPlastic)
+	local off = Vector3.new(rng:NextNumber(-2.5, 2.5), 0, rng:NextNumber(-2.5, 2.5)) * s
+	disc(
+		parent,
+		top + off + Vector3.new(0, 2.3 * s, 0),
+		rng:NextNumber(10, 13) * s,
+		1.4 * s,
+		leaf:Lerp(WHITE, 0.07),
+		M.SmoothPlastic
+	)
+end
+
 -- A boulder: a cluster of tilted blocks, about `s` studs across (decision 0085: three, and a pebble).
 local function rock(parent: Instance, at: Vector3, s: number, rng: Random)
 	for k = 1, 3 do
@@ -403,35 +404,29 @@ local function terrain()
 	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover, clouds.Density, clouds.Color = 0.45, 0.6, WHITE
 	clouds.Parent = t
-	for _, o in GROUP_AT do -- each group's clearing, at the hub's height
-		t:FillBlock(CFrame.new(o.X, -8, o.Z), Vector3.new(1500, 12, 1500), M.Grass)
-		calm(t, o, 46)
-	end
-	-- each ranch's valley: level land round it at the hub's height, then the valley itself
-	for i = 1, World.RANCHES do
-		local frame = World.ranchFrame(i)
-		local span = ValleyMap.HALF * 2 + 400
-		t:FillBlock(CFrame.new(frame.Position.X, -8, frame.Position.Z), Vector3.new(span, 12, span), M.Grass)
-		Valley.write(t, frame)
-		Valley.den(t, frame)
-		Valley.tops(t, frame)
-		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-		-- and the road up to it from its group's clearing (its pass is straight along an axis, so one box covers it)
-		local o, way = groupOf(i)
-		local a = rad(way)
-		local dir, side = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(-math.sin(a), 0, math.cos(a))
-		local from = o + dir * (World.PLAZA - 8) - side * 13 - Vector3.new(0, 10, 0)
-		local to = o
-			+ dir * (World.RANCH_DIST - World.RANCH_GATE + 4)
-			+ side * 13
-			+ Vector3.new(0, World.RANCH_Y + 8, 0)
-		local region = Region3.new(from:Min(to), from:Max(to)):ExpandToGrid(4)
-		t:ReplaceMaterial(region, 4, M.Grass, M.LeafyGrass)
+	-- each group's valley (decision 0140): level land under it at the hub's height, then the valley itself, written
+	-- once for its three ranches
+	for g, o in GROUP_AT do
+		local span = ValleyMap.HALF * 2 + 120
+		t:FillBlock(CFrame.new(o.X, -8, o.Z), Vector3.new(span, 12, span), M.Grass)
+		local middle = o + Vector3.new(0, World.RANCH_Y, 0)
+		local frames = {}
+		for k = 1, LobbyRules.PER_GROUP do
+			frames[k] = World.ranchFrame((g - 1) * LobbyRules.PER_GROUP + k)
+		end
+		Valley.write(t, middle, frames)
+		calm(t, middle, ValleyMap.GREEN) -- the green round the teleporter
+		for _, frame in frames do
+			Valley.tops(t, frame)
+			Valley.kopjes(t, frame) -- (before the den: its hall is cut through the lookout rock)
+			Valley.den(t, frame)
+			calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
+		end
 	end
 	calm(t, Vector3.zero, World.PLAZA + 6) -- the hub's plaza floor
 	-- the battlefield's ground (decision 0108) begins at the hub's north edge: no terrain under it, between
 	-- the ranches' land (their level fill reaches 248 studs from the middle in x and 648 north), then full width
-	local half = World.RANCH_DIST - (ValleyMap.HALF * 2 + 400) / 2 - 4
+	local half = 248 -- (as wide as it was cut when ranches lay either side of the hub)
 	t:FillBlock(CFrame.new(0, -8, -(ARENA_NEAR + 760) / 2), Vector3.new(half * 2, 16, 760 - ARENA_NEAR), M.Air)
 	t:FillBlock(CFrame.new(0, -8, -(705 - NEARER / 2)), Vector3.new(1500, 16, 90 + NEARER), M.Air)
 	-- and no blades up through the portal's stone floor
@@ -999,61 +994,26 @@ end
 
 -- Mountains and the wave arena ---------------------------------------------------------------------
 
-local ROCKS = { Color3.fromRGB(150, 142, 132), Color3.fromRGB(136, 128, 120), Color3.fromRGB(164, 154, 140) } -- decision 0085
-local SNOW = Color3.fromRGB(240, 244, 250)
-local FOOTHILL = Color3.fromRGB(100, 156, 82)
-
--- A mountain: a huge rock dome with two higher peaks capped with snow. `pos` is
--- the centre of its foot circle on the ground and `foot` that circle's radius. With `toward`
--- (the place it is seen from) it also gets what shows up close on that side: grassy foothills
--- with pines, and lumps and ledges of rock on the slope.
+-- A mountain (decision 0143): a dome of granite written into the terrain, half sunk, with a boulder perched on it, its
+-- foot a circle of radius `foot` round `pos` on the ground. With `toward` (where it is seen from) an acacia and bushes
+-- stand at its foot on that side.
 local function mountain(parent: Instance, pos: Vector3, foot: number, rng: Random, toward: Vector3?)
-	local r = foot / math.sqrt(1 - 0.25 ^ 2)
-	local stone = ROCKS[rng:NextInteger(1, #ROCKS)]:Lerp(INK, rng:NextNumber(0, 0.12))
-	local core = pos - Vector3.new(0, r * 0.25, 0)
-	local m = ball(parent, core, r * 2, stone, M.Slate)
-	m.Name = "Mountain"
-	local spin = rng:NextNumber(0, math.pi * 2)
-	for k = 1, 2 do
-		local a = spin + k * 2.4
-		local pr = r * (if k == 1 then 0.62 else 0.48)
-		local lift = r * (if k == 1 then 0.5 else 0.42)
-		local centre = pos + Vector3.new(math.cos(a) * r * 0.28, lift, math.sin(a) * r * 0.28)
-		ball(parent, centre, pr * 2, stone:Lerp(WHITE, 0.06 * k), M.Slate)
-		ball(parent, centre + Vector3.new(0, pr * 0.3, 0), pr * (if k == 1 then 1.7 else 1.6), SNOW, M.Snow)
-	end
+	local t = Workspace.Terrain
+	local sink = rng:NextNumber(0.25, 0.4)
+	local R = foot / math.sqrt(1 - sink * sink)
+	local c = pos - Vector3.new(0, R * sink, 0)
+	t:FillBall(c, R, M.Rock)
+	local top = c + Vector3.new(rng:NextNumber(-0.3, 0.3) * R, R * 0.92, rng:NextNumber(-0.3, 0.3) * R)
+	t:FillBall(top, R * rng:NextNumber(0.16, 0.24), M.Rock)
 	if toward == nil then
 		return
 	end
-	local inward = (toward - pos) * Vector3.new(1, 0, 1)
-	local base = math.atan2(inward.Z, inward.X)
-	for k = -2, 2 do -- foothills, each with a pine near its top
-		local a = base + k * 0.42 + rng:NextNumber(-0.12, 0.12)
-		local mr = foot * rng:NextNumber(0.2, 0.3)
-		local at = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * (foot - mr * 0.45) - Vector3.new(0, mr * 0.5, 0)
-		ball(parent, at, mr * 2, FOOTHILL:Lerp(INK, rng:NextNumber(0, 0.12)), M.Grass)
-		local dx, dz = rng:NextNumber(-0.3, 0.3) * mr, rng:NextNumber(-0.3, 0.3) * mr
-		local top = math.sqrt(mr * mr - dx * dx - dz * dz)
-		pine(parent, at + Vector3.new(dx, top - 0.5, dz), mr / 20, rng)
-	end
-	local function onSlope(a: number, e: number): Vector3 -- a direction out of the dome, e radians up from level
-		return Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
-	end
-	for _ = 1, 4 do -- pines up the slope it shows (decision 0085)
-		local out = onSlope(base + rng:NextNumber(-0.9, 0.9), rng:NextNumber(0.3, 0.6))
-		pine(parent, core + out * (r - 1), rng:NextNumber(1.6, 2.6), rng)
-	end
-	for _ = 1, 3 do -- shoulders: lumps of rock that break up the round slope
-		local out = onSlope(base + rng:NextNumber(-1.2, 1.2), rng:NextNumber(0.45, 0.85))
-		local sr = r * rng:NextNumber(0.3, 0.42)
-		ball(parent, core + out * r * 0.78, sr * 2, stone:Lerp(INK, rng:NextNumber(0, 0.12)), M.Slate)
-	end
-	for _ = 1, 7 do -- ledges: flat shelves of darker rock lying along the slope
-		local out = onSlope(base + rng:NextNumber(-1.1, 1.1), math.asin(0.25) + rng:NextNumber(0.08, 0.55))
-		local size = r * rng:NextNumber(0.07, 0.13)
-		local lie = CFrame.lookAt(core + out * (r - size * 0.2), core + out * (r + 1))
-			* CFrame.Angles(math.pi / 2 + rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), 0)
-		part(parent, Vector3.new(size * 2.4, size * 0.5, size * 1.5), lie, stone:Lerp(INK, 0.3), M.Slate)
+	local inward = ((toward - pos) * Vector3.new(1, 0, 1)).Unit
+	local side = Vector3.new(-inward.Z, 0, inward.X)
+	local at = pos + inward * (foot + 6)
+	acacia(parent, at + side * rng:NextNumber(-12, 12), rng:NextNumber(1.0, 1.4), rng)
+	for _ = 1, 2 do
+		bush(parent, at + side * rng:NextNumber(-20, 20) - inward * rng:NextNumber(0, 4), rng:NextNumber(1.1, 1.6), rng)
 	end
 end
 
@@ -1066,223 +1026,42 @@ local function barrier(parent: Instance, a: Vector3, b: Vector3)
 	w.Transparency, w.CastShadow, w.Name = 1, false, "Barrier"
 end
 
--- Where no mountain may stand: the hub, the arena's canyon, every ranch plot and clearing (circles), and
--- every pass (a strip from `a` to `b`). `r` is how near a mountain's foot may come to the middle or the
--- line. Filled by `layout` before anything is built.
-type Zone = { a: Vector3, b: Vector3?, r: number }
-local zones: { Zone } = {}
-
-local function layout()
-	table.clear(zones)
-	table.insert(zones, { a = Vector3.zero, r = World.HUB_RADIUS + 40 })
-	table.insert(zones, { a = Vector3.new(0, 0, -World.HUB_RADIUS), b = World.FIELD.Position, r = ARENA_HALF + 6 })
-	table.insert(zones, { a = World.FIELD.Position + Vector3.new(0, 0, 280), b = World.FIELD.Position, r = 320 })
-	-- a ranch's valley is its own land as far as its unseen wall: mountains stand on its rim beyond that,
-	-- where they hide the straight outer faces of the square it is written in
-	for _, o in GROUP_AT do
-		table.insert(zones, { a = o, r = GROUP_RADIUS + 40 })
-	end
-	for i = 1, World.RANCHES do
-		local home = World.ranchFrame(i).Position * FLAT
-		table.insert(zones, { a = (groupOf(i)), b = home, r = PASS_HALF - 12 })
-		table.insert(zones, { a = home, r = ValleyMap.WALL + 12 })
-	end
-end
-
--- True when a mountain at `c` with a foot of radius `foot` keeps out of every zone.
-local function clearOf(c: Vector3, foot: number): boolean
-	local p = c * FLAT
-	for _, z in zones do
-		local nearest = z.a
-		if z.b then
-			local along = z.b - z.a
-			nearest = z.a + along * math.clamp((p - z.a):Dot(along) / along:Dot(along), 0, 1)
-		end
-		if (p - nearest).Magnitude - foot < z.r then
-			return false
-		end
-	end
-	return true
-end
-
--- A mountain seated against the point `base`, reaching away from it along `u` (its middle is `lean`
--- feet out): as big as `foot` if that keeps out of every zone, else smaller, down to `least`; none if
--- even that does not fit.
-local function seated(
-	parent: Instance,
-	base: Vector3,
-	u: Vector3,
-	foot: number,
-	lean: number,
-	least: number,
-	rng: Random,
-	toward: Vector3?
-)
-	local f = foot
-	while f >= least do
-		local c = base + u * f * lean
-		if clearOf(c, f) then
-			mountain(parent, c, f, rng, toward)
-			return
-		end
-		f *= 0.86
-	end
-end
-
--- An invisible wall round `centre` at `radius`, open at each way out: {a unit vector, half the gap's width}.
-local function wallRound(parent: Instance, centre: Vector3, radius: number, ways: { { any } })
-	local gaps = {}
-	for _, w in ways do
-		table.insert(gaps, { math.atan2(w[1].Z, w[1].X), math.asin(w[2] / radius) })
-	end
-	table.sort(gaps, function(x, y)
-		return x[1] < y[1]
-	end)
-	local function rim(a: number): Vector3
-		return centre + Vector3.new(math.cos(a), 0, math.sin(a)) * radius
-	end
-	for k, gap in gaps do
-		local nxt = gaps[k % #gaps + 1]
-		local from, to = gap[1] + gap[2], nxt[1] - nxt[2]
-		if to < from then
-			to += math.pi * 2
-		end
-		local steps = math.ceil((to - from) / rad(15))
-		for s = 0, steps - 1 do
-			barrier(parent, rim(from + (to - from) * s / steps), rim(from + (to - from) * (s + 1) / steps))
-		end
-	end
-end
-
--- True when a mountain `dist` out at angle `a` (foot radius `foot`) would stand in a pass that
--- leaves along angle `way`.
-local function inPass(a: number, dist: number, foot: number, way: number): boolean
-	return math.cos(a - way) > 0 and math.abs(math.sin(a - way)) * dist < PASS_HALF + foot
-end
-
--- What closes ranch `i`'s valley: an unseen wall inside its rim, open only to the pass from the hub,
--- and a ring of mountains seated on the rim, behind the valley's own ridge.
-local function valleyRim(parent: Instance, i: number, rng: Random)
-	local cf = World.ranchFrame(i)
-	local home = cf.Position
-	wallRound(parent, home, ValleyMap.WALL, { { cf.LookVector, PASS_HALF - 2 } })
-	for k = 0, 17 do
-		local a = k / 18 * math.pi * 2
-		local u = Vector3.new(math.cos(a), 0, math.sin(a))
-		seated(parent, home * FLAT + u * (ValleyMap.WALL + 12), u, rng:NextNumber(130, 175), 1, 70, rng, nil)
-	end
-end
-
--- The pass from its group's clearing up to ranch `i`: a road through its own canyon, level from the
--- clearing, then climbing to the ranch. Mountains and invisible walls line both sides, so a ranch
--- can be walked (and one day ridden) to as well as teleported to.
-local function pass(root: Instance, i: number, rng: Random)
-	local f = folder(root, `Pass{i}`)
-	local o, way = groupOf(i)
-	local a = rad(way)
-	local dir, side = Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.new(-math.sin(a), 0, math.cos(a))
-	local gate = World.RANCH_DIST - World.RANCH_GATE
-	local function height(s: number): number
-		return World.RANCH_Y * math.clamp((s - PASS_RAMP) / (PASS_TOP - PASS_RAMP), 0, 1)
-	end
-	-- a point `s` studs along the pass from the clearing's middle, `across` to one side, `up` above the ground
-	local function at(s: number, across: number, up: number?): Vector3
-		return o + dir * s + side * across + Vector3.new(0, height(s) + (up or 0), 0)
-	end
-	-- the road, on the valley's own ground (ValleyMap's road), as far as the ranch's own path
-	for _, seg in { { World.PLAZA - 6, PASS_RAMP }, { PASS_RAMP, PASS_TOP }, { PASS_TOP, gate - 22 } } do
-		strip(f, at(seg[1], 0, 0.4), at(seg[2], 0, 0.4), 18, 0.6, STONE_DARK, M.Cobblestone)
-		strip(f, at(seg[1], 0, 0.45), at(seg[2], 0, 0.45), 15, 0.6, PATH, M.Cobblestone)
-	end
-	signboard(f, CFrame.lookAt(at(GROUP_RADIUS + 8, 0), at(0, 0)), 22, "Ranch Pass", Color3.fromRGB(110, 150, 90), 10)
-	-- lamps down one side then the other, and pines, bushes and boulders along the edges
-	for k = 0, math.floor((gate - 40 - GROUP_RADIUS) / 50) do
-		lamp(f, at(GROUP_RADIUS + 30 + k * 50, if k % 2 == 0 then 12 else -12, 0.1))
-	end
-	for s = GROUP_RADIUS + 10, gate - 30, 13 do
-		local where =
-			at(s + rng:NextNumber(-4, 4), rng:NextNumber(15, 30) * (if rng:NextNumber() < 0.5 then -1 else 1), 0.1)
-		local kind = rng:NextInteger(1, 3)
-		if kind == 1 then
-			pine(f, where, rng:NextNumber(0.9, 1.5), rng)
-		elseif kind == 2 then
-			bush(f, where, rng:NextNumber(0.9, 1.4), rng)
-		else
-			rock(f, where, rng:NextNumber(2, 4.5), rng)
-		end
-	end
-	-- mountains down both sides: big ones along the canyon, a smaller pair where it meets the ranch
-	for k, s in { GROUP_RADIUS + 130, GROUP_RADIUS + 220, GROUP_RADIUS + 310, World.RANCH_DIST - 165 } do
-		for _, sx in { -1, 1 } do
-			local foot = if k == 4 then rng:NextNumber(86, 92) else rng:NextNumber(140, 165)
-			seated(f, at(s, sx * PASS_HALF), side * sx, foot, 0.94, 60, rng, at(s, 0))
-		end
-	end
-	local w = PASS_HALF - 2
-	local from = math.sqrt(GROUP_RADIUS ^ 2 - w ^ 2)
-	local to = World.RANCH_DIST - math.sqrt(ValleyMap.WALL ^ 2 - w ^ 2)
-	for _, sx in { -1, 1 } do
-		barrier(f, o + dir * from + side * sx * w, o + dir * to + side * sx * w)
-	end
-end
-
--- A group's clearing (decision 0138): a ring of mountains and an unseen wall, open to its three passes; in its
--- middle a round of stone with the teleporter to the hub (its prompt is tagged "Teleporter", `To` = "hub":
--- StationsServer moves the player). Riding is for here and the passes.
-local function clearing(root: Instance, g: number, rng: Random)
+-- A group's middle (decisions 0138, 0140): a round of stone on the green its three homesteads stand round, with the
+-- teleporter to the hub (its prompt is tagged "Teleporter", `To` = "hub": StationsServer moves the player), and
+-- an unseen wall round the whole valley, inside its peaks.
+local function clearing(root: Instance, g: number)
 	local f = folder(root, `Group{g}`)
-	local o = GROUP_AT[g]
-	local ways = {}
-	for _, way in RANCH_ANGLE do
-		table.insert(ways, { Vector3.new(math.cos(rad(way)), 0, math.sin(rad(way))), PASS_HALF - 2 })
+	local o = GROUP_AT[g] + Vector3.new(0, World.RANCH_Y, 0)
+	local N = 48
+	for k = 0, N - 1 do
+		local a, b = k / N * math.pi * 2, (k + 1) / N * math.pi * 2
+		barrier(
+			f,
+			o + Vector3.new(math.cos(a), 0, math.sin(a)) * ValleyMap.WALL,
+			o + Vector3.new(math.cos(b), 0, math.sin(b)) * ValleyMap.WALL
+		)
 	end
-	wallRound(f, o, GROUP_RADIUS, ways)
-	local N = 26
-	for i = 0, N - 1 do
-		local a = i / N * math.pi * 2
-		local foot = rng:NextNumber(165, 220)
-		local dist = GROUP_RADIUS + 60 + foot
-		local blocked = false
-		for _, way in RANCH_ANGLE do
-			blocked = blocked or inPass(a, dist, foot, rad(way))
-		end
-		if not blocked then
-			local u = Vector3.new(math.cos(a), 0, math.sin(a))
-			seated(f, o + u * (GROUP_RADIUS + 60), u, foot, 1, 110, rng, o)
-		end
-	end
-	disc(f, o + Vector3.new(0, 0.3, 0), World.PLAZA * 2 - 8, 0.6, STONE_DARK, M.Cobblestone)
-	disc(f, o + Vector3.new(0, 0.35, 0), World.PLAZA * 2 - 14, 0.6, PATH, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.3, 0), 58, 0.6, STONE_DARK, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.35, 0), 52, 0.6, PATH, M.Cobblestone)
 	for k = 0, 5 do
-		local a = rad(30 + k * 60)
-		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * (World.PLAZA - 10))
+		local a = rad(k * 60)
+		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
 	end
-	signboard(f, CFrame.new(o + Vector3.new(0, 0, -26)), 26, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
+	signboard(f, CFrame.new(o + Vector3.new(0, 0, -20)), 22, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
 	World.teleporter(f, o, "hub", "To the hub")
-	for _ = 1, 40 do -- a few trees and bushes between the round and the wall, off the three roads
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(World.PLAZA + 20, GROUP_RADIUS - 20)
-		local x, z = math.cos(a) * r, math.sin(a) * r
-		if math.abs(z) > 24 and (math.abs(x) > 24 or z < 0) then
-			local p = o + Vector3.new(x, 0.1, z)
-			if rng:NextNumber() < 0.5 then
-				tree(f, p, rng, rng:NextNumber(0.9, 1.4))
-			else
-				bush(f, p, rng:NextNumber(0.9, 1.4), rng)
-			end
-		end
-	end
 end
 
--- The hub's mountains: a ring that is open only to the north, where the road leaves for the battlefield
--- (Battlefield.luau: its approach and peaks). The ranches are reached by teleporter (decision 0138).
+-- The hub's unseen wall, open only to the north, where the road leaves for the battlefield (Battlefield.luau: its
+-- approach and peaks), the wave portal, and the ring of granite domes that closes the hub to the eye (decision 0143).
 local function mountains(root: Instance, rng: Random)
 	local f = folder(root, "Mountains")
-	local GAP, N = 32, 26 -- degrees left open either side of north; mountains in the ring
+	-- the domes: mountains of granite all round, their feet clear of the wall, none across the road north
+	local N = 20
 	for i = 0, N - 1 do
-		local a = rad(-90 + GAP + i * (360 - 2 * GAP) / (N - 1))
-		local foot = rng:NextNumber(165, 220)
-		local u = Vector3.new(math.cos(a), 0, math.sin(a))
-		seated(f, u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, Vector3.zero)
+		local a = rad(-90 + 50 + i * 260 / (N - 1)) + rng:NextNumber(-0.04, 0.04)
+		local foot = rng:NextNumber(100, 134)
+		local d = World.HUB_RADIUS + 25 + foot + rng:NextNumber(0, 30)
+		mountain(f, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng, Vector3.zero)
 	end
 	-- invisible wall round the hub, open at the road north; then up both sides of the
 	-- approach and round the battlefield (as far as the castle's rock)
@@ -1371,32 +1150,32 @@ function World.ranchFrame(i: number): CFrame
 	local o, way = groupOf(i)
 	local a = rad(way)
 	local up = o + Vector3.new(0, World.RANCH_Y, 0)
-	return CFrame.lookAt(Vector3.new(math.cos(a), 0, math.sin(a)) * World.RANCH_DIST + up, up)
+	return CFrame.lookAt(up + Vector3.new(math.cos(a), 0, math.sin(a)) * World.RANCH_DIST, up)
 end
 
 -- Where a player arrives in the clearing of ranch `i`'s group: beside its teleporter, facing it.
 function World.groupSpawn(i: number): CFrame
-	local o = (groupOf(i))
+	local o = (groupOf(i)) + Vector3.new(0, World.RANCH_Y, 0)
 	return CFrame.lookAt(o + Vector3.new(0, 3, 14), o + Vector3.new(0, 3, 0))
 end
 
 -- The frame of ranch `i`'s training ground `k` (StationConfig.STATIONS' order, as ValleyMap.GROUNDS):
 -- half a stud under its levelled land, so that what an area's model has just above its own ground
--- lies on it; looking away from the homestead. An area's model has its gateway on its back, which so
--- faces the path in.
+-- lies on it; looking away from where its path comes from (the homestead, or the ground before it). An
+-- area's model has its gateway on its back, which so faces the path in.
 function World.areaFrame(i: number, k: number): CFrame
 	local cf = World.ranchFrame(i)
 	local g = ValleyMap.GROUNDS[k]
 	local centre = cf * Vector3.new(g.x, g.h - 0.5, g.z)
-	return CFrame.lookAt(centre, centre + cf:VectorToWorldSpace(Vector3.new(g.x, 0, g.z)).Unit)
+	return CFrame.lookAt(centre, centre + cf:VectorToWorldSpace(Vector3.new(g.x - g.fx, 0, g.z - g.fz)).Unit)
 end
 
--- In the homestead's own frame, for each ground: where its path leaves the homestead's lawn (its name
--- board stands there), and the ground's middle.
+-- In the homestead's own frame, for each ground: where its path leaves what it comes from, the homestead's lawn
+-- or the ground before it (its name board stands there), and the ground's middle.
 World.AREA_GATE, World.AREA_AT = {} :: { Vector3 }, {} :: { Vector3 }
 for k, g in ValleyMap.GROUNDS do
-	local out = Vector3.new(g.x, 0, g.z)
-	World.AREA_GATE[k], World.AREA_AT[k] = out.Unit * (ValleyMap.HOME - 6), out
+	local w = ValleyMap.WAYS[k]
+	World.AREA_GATE[k], World.AREA_AT[k] = Vector3.new(w.ax, w.h0, w.az), Vector3.new(g.x, 0, g.z)
 end
 
 -- Where the owner spawns: just inside the gate, facing the barn.
@@ -1524,8 +1303,7 @@ local function ranch(root: Instance, i: number, rng: Random)
 	part(f, Vector3.new(1.4, 1.3, 2.2), box * CFrame.new(0, 4, 0), RED, M.SmoothPlastic)
 	part(f, Vector3.new(0.15, 1, 0.5), box * CFrame.new(0.8, 4.5, 0.6), Color3.fromRGB(255, 220, 80), M.SmoothPlastic)
 	-- the valley round it: its trees, waterfall and bridges, and what closes it
-	Valley.dress(f, cf, rng, { tree = tree, pine = pine, rock = rock, bush = bush })
-	valleyRim(f, i, rng)
+	Valley.dress(f, cf, rng, { acacia = acacia, tree = tree, pine = pine, rock = rock, bush = bush })
 end
 
 local function ranches(root: Instance, rng: Random)
@@ -1579,45 +1357,70 @@ local function open(p: Vector3, margin: number): boolean
 	return true
 end
 
-local function scenery(root: Instance, rng: Random)
-	local f = folder(root, "Scenery")
-	-- groves of 4 to 8 trees between the zones, then a forest ring in front of the mountains
-	local groves, tries = 0, 0
-	while groves < 8 and tries < 2000 do
-		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(64, World.HUB_RADIUS - 24)
-		local c = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-		if open(c, 14) then
-			groves += 1
-			for _ = 1, rng:NextInteger(4, 8) do
-				local p = c + Vector3.new(rng:NextNumber(-14, 14), 0, rng:NextNumber(-14, 14))
-				if open(p, 4) then
-					tree(f, p, rng, rng:NextNumber(0.9, 1.4))
-				end
+-- The hub as a kopje savanna (decision 0143), after everything that turns its floors to LeafyGrass: golden grass
+-- (terrain Mud) beyond a green oasis round the plaza, kopjes at the feet of the domes (`mountains`) and in the open
+-- ground, and acacias.
+local OASIS = 84 -- studs from the middle the grass stays green, give or take
+local function savanna(root: Instance, rng: Random)
+	local t = Workspace.Terrain
+	local CELL, REACH = 12, 470
+	for x = -REACH, REACH - CELL, CELL do
+		for z = -REACH, REACH - CELL, CELL do
+			local cx, cz = x + CELL / 2, z + CELL / 2
+			local green = OASIS + 14 * math.noise(cx * 0.03, cz * 0.03, 4.4)
+			if cx * cx + cz * cz > green * green then
+				local cell = Region3.new(Vector3.new(x, -12, z), Vector3.new(x + CELL, 4, z + CELL))
+				t:ReplaceMaterial(cell:ExpandToGrid(4), 4, M.Grass, M.Mud)
 			end
 		end
 	end
-	for i = 0, 59 do
-		local a = i / 60 * math.pi * 2 + rng:NextNumber(-0.03, 0.03)
-		local p = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(World.HUB_RADIUS - 22, World.HUB_RADIUS - 4)
-		if open(p, 4) then
-			tree(f, p, rng, rng:NextNumber(1.3, 1.9))
+	-- kopjes between the dome feet and the wall, and in the open ground inside
+	local function flat(x: number, z: number, up: number): Vector3
+		return Vector3.new(x, up - 2, z)
+	end
+	for i = 0, 13 do
+		local a = rad(-90 + 48 + i * 264 / 13 + rng:NextNumber(-5, 5))
+		local d = World.HUB_RADIUS + rng:NextNumber(26, 44)
+		Valley.pile(t, flat, math.cos(a) * d, math.sin(a) * d, rng:NextNumber(14, 22), 6100 + i)
+	end
+	local piles, tries = 0, 0
+	while piles < 5 and tries < 400 do
+		tries += 1
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(OASIS, World.HUB_RADIUS - 22)
+		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local r = rng:NextNumber(9, 13)
+		if open(p, r + 6) then
+			Valley.pile(t, flat, p.X, p.Z, r, 6200 + piles)
+			piles += 1
+		end
+	end
+	-- acacias, a few round trees on the green, flowers
+	local f = folder(root, "Scenery")
+	local planted = 0
+	tries = 0
+	while planted < 34 and tries < 3000 do
+		tries += 1
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 6)
+		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		if open(p, 9) then
+			planted += 1
+			if d < OASIS - 6 and planted % 3 == 0 then
+				tree(f, p, rng, rng:NextNumber(0.9, 1.3))
+			elseif planted % 4 == 0 then
+				bush(f, p, rng:NextNumber(1.1, 1.6), rng)
+			else
+				acacia(f, p, rng:NextNumber(0.8, 1.15), rng) -- smaller than a ranch's: the hub is busier
+			end
 		end
 	end
 	local beds = 0
 	tries = 0
-	while beds < 20 and tries < 2000 do
+	while beds < 12 and tries < 2000 do
 		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 30)
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, OASIS)
 		local p = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 		if open(p, 2) then
 			flowers(f, p, rng, 10, 3)
-			ball(
-				f,
-				p + Vector3.new(rng:NextNumber(-4, 4), 0.6, rng:NextNumber(-4, 4)),
-				rng:NextNumber(2.5, 4),
-				LEAVES[rng:NextInteger(1, #LEAVES)]
-			)
 			beds += 1
 		end
 	end
@@ -1636,7 +1439,6 @@ function World.build(): Folder
 		old:Destroy()
 	end
 	lighting()
-	layout()
 	terrain()
 	local rng = Random.new(2026)
 	local root = Instance.new("Folder")
@@ -1646,14 +1448,11 @@ function World.build(): Folder
 	paths(root)
 	mountains(root, rng)
 	for g = 1, #GROUP_AT do
-		clearing(root, g, rng)
+		clearing(root, g)
 	end
 	World.teleporter(root, Vector3.new(0, 0, 122), "group", "To your ranch group")
 	ranches(root, rng)
-	for i = 1, World.RANCHES do
-		pass(root, i, rng)
-	end
-	scenery(root, rng)
+	savanna(root, rng)
 	root.Parent = Workspace
 	-- Rojo does not apply Position on the project's SpawnLocation, so place it here: south lawn,
 	-- facing north up the walk to the plaza.
@@ -1678,6 +1477,7 @@ World.kit = {
 	fence = fence,
 	barn = barn,
 	silo = silo,
+	acacia = acacia,
 	pine = pine,
 	bush = bush,
 	rock = rock,
