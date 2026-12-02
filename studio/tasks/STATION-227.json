@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-227",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Every level of the six ranch training areas looks like the concept sheets SHANNON approved (decision 0146): a ruin at Training Grounds level 0, growing to the showpiece at level 5.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0146-animal-stations-training-ground-levels.md"
+  ],
+  "dependencies": [
+    "STATION-224"
+  ],
+  "files": [
+    "tools/blender/stations/scenes/training.py",
+    "tools/blender/stations/assets/areas.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "assets/stations/area_*",
+    "src/stations/Areas.luau",
+    "src/shared/StationAssets.luau",
+    "src/stations-client/HudRanch.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0146-animal-stations-training-ground-levels.md",
+    "studio/tasks/STATION-227.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each area at each Training Grounds level shows what its approved sheet shows for that level, and nothing the sheets retire",
+    "Animals still train where Areas.act puts them at every level: the track's lanes (one hurdle at level 1, two at 2, three from 3), the pond then the pool from level 2, the spring's first bath from level 1, the gym's boulders and bars, the library's book, the guard yard's straw men and rams",
+    "SOLID and STEAM in Areas.luau match the scene's pieces level by level",
+    "Every area_* model in the manifest is uploaded and under 20,000 triangles (StationAssets.spec.luau)"
+  ],
+  "verification": "Studio (local build gr.rbxl, stamp dev, 2026-12-02): ranch 1 at Training Grounds level 5 (the other session's check): the stadium track, the citadel, the gold library, the pagoda spring and the water park sit on their ground. At level 0: all six areas' models load textured (66 area models across the six ranches in that half of the map), and the ruins stand on ranch 1's grounds (cracked flagstones and boulders at the Strength Yard, a ring of stakes at the Guard Yard, rubble at the Library, a dry ring at the Spring). Lune 854/854, selene clean, scope 148 files.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Over ten files because a model is an FBX and a texture. 63 area models replace 40 (29 new names, 34 rebuilt under old names): six are retired, area_track_1_5, area_gym_3_5, area_pool_1_5, area_pool_3_5, area_pool_4_5 and area_spring_1_5 (their ids stay in uploaded.json for SHANNON to archive). The 63 models are uploaded (run 46965375473)."
+}
