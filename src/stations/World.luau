@@ -985,61 +985,26 @@ end
 
 -- Mountains and the wave arena ---------------------------------------------------------------------
 
-local ROCKS = { Color3.fromRGB(150, 142, 132), Color3.fromRGB(136, 128, 120), Color3.fromRGB(164, 154, 140) } -- decision 0085
-local SNOW = Color3.fromRGB(240, 244, 250)
-local FOOTHILL = Color3.fromRGB(100, 156, 82)
-
--- A mountain: a huge rock dome with two higher peaks capped with snow. `pos` is
--- the centre of its foot circle on the ground and `foot` that circle's radius. With `toward`
--- (the place it is seen from) it also gets what shows up close on that side: grassy foothills
--- with pines, and lumps and ledges of rock on the slope.
+-- A mountain (decision 0143): a dome of granite written into the terrain, half sunk, with a boulder perched on it, its
+-- foot a circle of radius `foot` round `pos` on the ground. With `toward` (where it is seen from) an acacia and bushes
+-- stand at its foot on that side.
 local function mountain(parent: Instance, pos: Vector3, foot: number, rng: Random, toward: Vector3?)
-	local r = foot / math.sqrt(1 - 0.25 ^ 2)
-	local stone = ROCKS[rng:NextInteger(1, #ROCKS)]:Lerp(INK, rng:NextNumber(0, 0.12))
-	local core = pos - Vector3.new(0, r * 0.25, 0)
-	local m = ball(parent, core, r * 2, stone, M.Slate)
-	m.Name = "Mountain"
-	local spin = rng:NextNumber(0, math.pi * 2)
-	for k = 1, 2 do
-		local a = spin + k * 2.4
-		local pr = r * (if k == 1 then 0.62 else 0.48)
-		local lift = r * (if k == 1 then 0.5 else 0.42)
-		local centre = pos + Vector3.new(math.cos(a) * r * 0.28, lift, math.sin(a) * r * 0.28)
-		ball(parent, centre, pr * 2, stone:Lerp(WHITE, 0.06 * k), M.Slate)
-		ball(parent, centre + Vector3.new(0, pr * 0.3, 0), pr * (if k == 1 then 1.7 else 1.6), SNOW, M.Snow)
-	end
+	local t = Workspace.Terrain
+	local sink = rng:NextNumber(0.25, 0.4)
+	local R = foot / math.sqrt(1 - sink * sink)
+	local c = pos - Vector3.new(0, R * sink, 0)
+	t:FillBall(c, R, M.Rock)
+	local top = c + Vector3.new(rng:NextNumber(-0.3, 0.3) * R, R * 0.92, rng:NextNumber(-0.3, 0.3) * R)
+	t:FillBall(top, R * rng:NextNumber(0.16, 0.24), M.Rock)
 	if toward == nil then
 		return
 	end
-	local inward = (toward - pos) * Vector3.new(1, 0, 1)
-	local base = math.atan2(inward.Z, inward.X)
-	for k = -2, 2 do -- foothills, each with a pine near its top
-		local a = base + k * 0.42 + rng:NextNumber(-0.12, 0.12)
-		local mr = foot * rng:NextNumber(0.2, 0.3)
-		local at = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * (foot - mr * 0.45) - Vector3.new(0, mr * 0.5, 0)
-		ball(parent, at, mr * 2, FOOTHILL:Lerp(INK, rng:NextNumber(0, 0.12)), M.Grass)
-		local dx, dz = rng:NextNumber(-0.3, 0.3) * mr, rng:NextNumber(-0.3, 0.3) * mr
-		local top = math.sqrt(mr * mr - dx * dx - dz * dz)
-		pine(parent, at + Vector3.new(dx, top - 0.5, dz), mr / 20, rng)
-	end
-	local function onSlope(a: number, e: number): Vector3 -- a direction out of the dome, e radians up from level
-		return Vector3.new(math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))
-	end
-	for _ = 1, 4 do -- pines up the slope it shows (decision 0085)
-		local out = onSlope(base + rng:NextNumber(-0.9, 0.9), rng:NextNumber(0.3, 0.6))
-		pine(parent, core + out * (r - 1), rng:NextNumber(1.6, 2.6), rng)
-	end
-	for _ = 1, 3 do -- shoulders: lumps of rock that break up the round slope
-		local out = onSlope(base + rng:NextNumber(-1.2, 1.2), rng:NextNumber(0.45, 0.85))
-		local sr = r * rng:NextNumber(0.3, 0.42)
-		ball(parent, core + out * r * 0.78, sr * 2, stone:Lerp(INK, rng:NextNumber(0, 0.12)), M.Slate)
-	end
-	for _ = 1, 7 do -- ledges: flat shelves of darker rock lying along the slope
-		local out = onSlope(base + rng:NextNumber(-1.1, 1.1), math.asin(0.25) + rng:NextNumber(0.08, 0.55))
-		local size = r * rng:NextNumber(0.07, 0.13)
-		local lie = CFrame.lookAt(core + out * (r - size * 0.2), core + out * (r + 1))
-			* CFrame.Angles(math.pi / 2 + rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), 0)
-		part(parent, Vector3.new(size * 2.4, size * 0.5, size * 1.5), lie, stone:Lerp(INK, 0.3), M.Slate)
+	local inward = ((toward - pos) * Vector3.new(1, 0, 1)).Unit
+	local side = Vector3.new(-inward.Z, 0, inward.X)
+	local at = pos + inward * (foot + 6)
+	acacia(parent, at + side * rng:NextNumber(-12, 12), rng:NextNumber(1.0, 1.4), rng)
+	for _ = 1, 2 do
+		bush(parent, at + side * rng:NextNumber(-20, 20) - inward * rng:NextNumber(0, 4), rng:NextNumber(1.1, 1.6), rng)
 	end
 end
 
@@ -1050,63 +1015,6 @@ local function barrier(parent: Instance, a: Vector3, b: Vector3)
 	local facing = CFrame.lookAt(mid, mid + Vector3.new(-along.Z, 0, along.X))
 	local w = part(parent, Vector3.new(along.Magnitude + 2, 400, 2), facing, WHITE)
 	w.Transparency, w.CastShadow, w.Name = 1, false, "Barrier"
-end
-
--- Where no mountain may stand: the hub, the arena's canyon, every ranch plot and clearing (circles), and
--- every pass (a strip from `a` to `b`). `r` is how near a mountain's foot may come to the middle or the
--- line. Filled by `layout` before anything is built.
-type Zone = { a: Vector3, b: Vector3?, r: number }
-local zones: { Zone } = {}
-
-local function layout()
-	table.clear(zones)
-	table.insert(zones, { a = Vector3.zero, r = World.HUB_RADIUS + 40 })
-	table.insert(zones, { a = Vector3.new(0, 0, -World.HUB_RADIUS), b = World.FIELD.Position, r = ARENA_HALF + 6 })
-	table.insert(zones, { a = World.FIELD.Position + Vector3.new(0, 0, 280), b = World.FIELD.Position, r = 320 })
-	-- a group's valley has peaks of its own at its rim: no mountain stands on it
-	for _, o in GROUP_AT do
-		table.insert(zones, { a = o, r = ValleyMap.HALF + 20 })
-	end
-end
-
--- True when a mountain at `c` with a foot of radius `foot` keeps out of every zone.
-local function clearOf(c: Vector3, foot: number): boolean
-	local p = c * FLAT
-	for _, z in zones do
-		local nearest = z.a
-		if z.b then
-			local along = z.b - z.a
-			nearest = z.a + along * math.clamp((p - z.a):Dot(along) / along:Dot(along), 0, 1)
-		end
-		if (p - nearest).Magnitude - foot < z.r then
-			return false
-		end
-	end
-	return true
-end
-
--- A mountain seated against the point `base`, reaching away from it along `u` (its middle is `lean`
--- feet out): as big as `foot` if that keeps out of every zone, else smaller, down to `least`; none if
--- even that does not fit.
-local function seated(
-	parent: Instance,
-	base: Vector3,
-	u: Vector3,
-	foot: number,
-	lean: number,
-	least: number,
-	rng: Random,
-	toward: Vector3?
-)
-	local f = foot
-	while f >= least do
-		local c = base + u * f * lean
-		if clearOf(c, f) then
-			mountain(parent, c, f, rng, toward)
-			return
-		end
-		f *= 0.86
-	end
 end
 
 -- A group's middle (decisions 0138, 0140): a round of stone on the green its three homesteads stand round, with the
@@ -1134,17 +1042,10 @@ local function clearing(root: Instance, g: number)
 	World.teleporter(f, o, "hub", "To the hub")
 end
 
--- The hub's mountains: a ring that is open only to the north, where the road leaves for the battlefield
--- (Battlefield.luau: its approach and peaks). The ranches are reached by teleporter (decision 0138).
-local function mountains(root: Instance, rng: Random)
+-- The hub's unseen wall, open only to the north, where the road leaves for the battlefield (Battlefield.luau: its
+-- approach and peaks), and the wave portal. What closes the hub to the eye is its ring of granite domes (`savanna`).
+local function mountains(root: Instance)
 	local f = folder(root, "Mountains")
-	local GAP, N = 32, 26 -- degrees left open either side of north; mountains in the ring
-	for i = 0, N - 1 do
-		local a = rad(-90 + GAP + i * (360 - 2 * GAP) / (N - 1))
-		local foot = rng:NextNumber(165, 220)
-		local u = Vector3.new(math.cos(a), 0, math.sin(a))
-		seated(f, u * (World.HUB_RADIUS + 60), u, foot, 1, 110, rng, Vector3.zero)
-	end
 	-- invisible wall round the hub, open at the road north; then up both sides of the
 	-- approach and round the battlefield (as far as the castle's rock)
 	local half = ARENA_HALF + 10
@@ -1439,45 +1340,79 @@ local function open(p: Vector3, margin: number): boolean
 	return true
 end
 
-local function scenery(root: Instance, rng: Random)
-	local f = folder(root, "Scenery")
-	-- groves of 4 to 8 trees between the zones, then a forest ring in front of the mountains
-	local groves, tries = 0, 0
-	while groves < 8 and tries < 2000 do
-		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(64, World.HUB_RADIUS - 24)
-		local c = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
-		if open(c, 14) then
-			groves += 1
-			for _ = 1, rng:NextInteger(4, 8) do
-				local p = c + Vector3.new(rng:NextNumber(-14, 14), 0, rng:NextNumber(-14, 14))
-				if open(p, 4) then
-					tree(f, p, rng, rng:NextNumber(0.9, 1.4))
-				end
+-- The hub as a kopje savanna (decision 0143), after everything that turns its floors to LeafyGrass: golden grass
+-- (terrain Mud) beyond a green oasis round the plaza, a ring of granite domes past the unseen wall (open to the
+-- north, where the road leaves), kopjes in the open ground, and acacias.
+local OASIS = 84 -- studs from the middle the grass stays green, give or take
+local function savanna(root: Instance, rng: Random)
+	local t = Workspace.Terrain
+	local CELL, REACH = 12, 470
+	for x = -REACH, REACH - CELL, CELL do
+		for z = -REACH, REACH - CELL, CELL do
+			local cx, cz = x + CELL / 2, z + CELL / 2
+			local green = OASIS + 14 * math.noise(cx * 0.03, cz * 0.03, 4.4)
+			if cx * cx + cz * cz > green * green then
+				local cell = Region3.new(Vector3.new(x, -12, z), Vector3.new(x + CELL, 4, z + CELL))
+				t:ReplaceMaterial(cell:ExpandToGrid(4), 4, M.Grass, M.Mud)
 			end
 		end
 	end
-	for i = 0, 59 do
-		local a = i / 60 * math.pi * 2 + rng:NextNumber(-0.03, 0.03)
-		local p = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(World.HUB_RADIUS - 22, World.HUB_RADIUS - 4)
-		if open(p, 4) then
-			tree(f, p, rng, rng:NextNumber(1.3, 1.9))
+	-- the domes: mountains of granite all round, their feet clear of the wall, none across the road north
+	local ring = folder(root, "Domes")
+	local N = 20
+	for i = 0, N - 1 do
+		local a = rad(-90 + 50 + i * 260 / (N - 1)) + rng:NextNumber(-0.04, 0.04)
+		local foot = rng:NextNumber(100, 134)
+		local d = World.HUB_RADIUS + 25 + foot + rng:NextNumber(0, 30)
+		mountain(ring, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng, Vector3.zero)
+	end
+	-- kopjes between the dome feet and the wall, and in the open ground inside
+	local function flat(x: number, z: number, up: number): Vector3
+		return Vector3.new(x, up - 2, z)
+	end
+	for i = 0, 13 do
+		local a = rad(-90 + 48 + i * 264 / 13 + rng:NextNumber(-5, 5))
+		local d = World.HUB_RADIUS + rng:NextNumber(26, 44)
+		Valley.pile(t, flat, math.cos(a) * d, math.sin(a) * d, rng:NextNumber(14, 22), 6100 + i)
+	end
+	local piles, tries = 0, 0
+	while piles < 5 and tries < 400 do
+		tries += 1
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(OASIS, World.HUB_RADIUS - 22)
+		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local r = rng:NextNumber(9, 13)
+		if open(p, r + 6) then
+			Valley.pile(t, flat, p.X, p.Z, r, 6200 + piles)
+			piles += 1
+		end
+	end
+	-- acacias, a few round trees on the green, flowers
+	local f = folder(root, "Scenery")
+	local planted = 0
+	tries = 0
+	while planted < 34 and tries < 3000 do
+		tries += 1
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 6)
+		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		if open(p, 9) then
+			planted += 1
+			if d < OASIS - 6 and planted % 3 == 0 then
+				tree(f, p, rng, rng:NextNumber(0.9, 1.3))
+			elseif planted % 4 == 0 then
+				bush(f, p, rng:NextNumber(1.1, 1.6), rng)
+			else
+				acacia(f, p, rng:NextNumber(0.8, 1.15), rng) -- smaller than a ranch's: the hub is busier
+			end
 		end
 	end
 	local beds = 0
 	tries = 0
-	while beds < 20 and tries < 2000 do
+	while beds < 12 and tries < 2000 do
 		tries += 1
-		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 30)
+		local a, r = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, OASIS)
 		local p = Vector3.new(math.cos(a) * r, 0, math.sin(a) * r)
 		if open(p, 2) then
 			flowers(f, p, rng, 10, 3)
-			ball(
-				f,
-				p + Vector3.new(rng:NextNumber(-4, 4), 0.6, rng:NextNumber(-4, 4)),
-				rng:NextNumber(2.5, 4),
-				LEAVES[rng:NextInteger(1, #LEAVES)]
-			)
 			beds += 1
 		end
 	end
@@ -1496,7 +1431,6 @@ function World.build(): Folder
 		old:Destroy()
 	end
 	lighting()
-	layout()
 	terrain()
 	local rng = Random.new(2026)
 	local root = Instance.new("Folder")
@@ -1504,13 +1438,13 @@ function World.build(): Folder
 	plaza(root, rng)
 	landmarks(root, rng)
 	paths(root)
-	mountains(root, rng)
+	mountains(root)
 	for g = 1, #GROUP_AT do
 		clearing(root, g)
 	end
 	World.teleporter(root, Vector3.new(0, 0, 122), "group", "To your ranch group")
 	ranches(root, rng)
-	scenery(root, rng)
+	savanna(root, rng)
 	root.Parent = Workspace
 	-- Rojo does not apply Position on the project's SpawnLocation, so place it here: south lawn,
 	-- facing north up the walk to the plaza.

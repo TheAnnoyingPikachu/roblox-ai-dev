@@ -235,28 +235,43 @@ function Valley.tops(terrain: Terrain, frame: CFrame)
 	end)
 end
 
--- The kopjes of ranch `frame` (decision 0142): each a pile of granite boulders written into the terrain, a big dome
--- with smaller boulders leaning on it and one balanced on top. Called after `Valley.tops` and before `Valley.den`, so
--- the den's hall is cut through whatever lies on its hill. The same piles for every ranch (a fixed seed a kopje).
+-- One kopje (decision 0142): a pile of granite boulders written into the terrain, a big dome with round boulders
+-- leaning on it and one perched on top, reaching `r` from (x, z). `place(x, z, up)` is where a boulder's middle goes
+-- in the world, `up` above the land at (x, z). The same pile for the same `seed`.
+function Valley.pile(
+	terrain: Terrain,
+	place: (number, number, number) -> Vector3,
+	x: number,
+	z: number,
+	r: number,
+	seed: number
+)
+	local rng = Random.new(seed)
+	local function ball(bx: number, bz: number, up: number, br: number)
+		terrain:FillBall(place(bx, bz, up), br, M.Rock)
+	end
+	local big = r * 0.55
+	ball(x, z, big * 0.15, big)
+	local a0 = rng:NextNumber(0, math.pi * 2)
+	local n = rng:NextInteger(3, 4)
+	for j = 1, n do -- round boulders leaning on it, spread evenly round it
+		local a = a0 + j / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+		local d = r * rng:NextNumber(0.55, 0.8)
+		local br = r * rng:NextNumber(0.3, 0.45)
+		ball(x + math.cos(a) * d, z + math.sin(a) * d, br * 0.2, br)
+	end
+	local a = rng:NextNumber(0, math.pi * 2) -- and one perched on top, off centre
+	ball(x + math.cos(a) * big * 0.3, z + math.sin(a) * big * 0.3, big * 1.05 + r * 0.22, r * 0.3)
+end
+
+-- The kopjes of ranch `frame` (decision 0142). Called after `Valley.tops` and before `Valley.den`, so the den's hall
+-- is cut through whatever lies on its hill. The same piles for every ranch (a fixed seed a kopje).
 function Valley.kopjes(terrain: Terrain, frame: CFrame)
-	local function ball(x: number, z: number, up: number, r: number)
-		local at = frame * Vector3.new(x, ValleyMap.height(x, z) + up - 2, z)
-		terrain:FillBall(at, r, M.Rock)
+	local function place(x: number, z: number, up: number): Vector3
+		return frame * Vector3.new(x, ValleyMap.height(x, z) + up - 2, z)
 	end
 	for i, k in ValleyMap.KOPJES do
-		local rng = Random.new(4200 + i)
-		local big = k.r * 0.55
-		ball(k.x, k.z, big * 0.15, big)
-		local a0 = rng:NextNumber(0, math.pi * 2)
-		local n = rng:NextInteger(3, 4)
-		for j = 1, n do -- round boulders leaning on it, spread evenly round it
-			local a = a0 + j / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
-			local d = k.r * rng:NextNumber(0.55, 0.8)
-			local r = k.r * rng:NextNumber(0.3, 0.45)
-			ball(k.x + math.cos(a) * d, k.z + math.sin(a) * d, r * 0.2, r)
-		end
-		local a = rng:NextNumber(0, math.pi * 2) -- and one perched on top, off centre
-		ball(k.x + math.cos(a) * big * 0.3, k.z + math.sin(a) * big * 0.3, big * 1.05 + k.r * 0.22, k.r * 0.3)
+		Valley.pile(terrain, place, k.x, k.z, k.r, 4200 + i)
 	end
 end
 
