@@ -1,0 +1,34 @@
+{
+ "project_id": "STATION-001",
+ "task_id": "STATION-224",
+ "owner": "A01",
+ "verifier": "CI",
+ "task_type": "implementation",
+ "objective": "The hub in the Kopje Ranch's look (decision 0143; SHANNON, 2026-12-02: 'can you do this kinda kopje turrain to the current hub as well?').",
+ "inputs": [
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0143-animal-stations-kopje-hub.md"
+ ],
+ "dependencies": [
+  "STATION-219"
+ ],
+ "files": [
+  "src/stations/World.luau",
+  "src/stations/Valley.luau",
+  "src/stations/CLAUDE.md",
+  "docs/decisions/0143-animal-stations-kopje-hub.md",
+  "studio/tasks/STATION-224.json"
+ ],
+ "tests": [],
+ "acceptance_criteria": [
+  "Green grass within about 84 studs of the hub's middle, golden savanna beyond",
+  "A ring of granite domes round the hub, open to the north; no part mountains",
+  "Kopjes between the domes and the wall and in the open ground, acacias for trees",
+  "`mountain` still takes (parent, pos, foot, rng, toward?) and stands a granite dome"
+ ],
+ "verification": "Lune 854/854, selene clean, stylua. Studio, local build 'dev' (build/stations_kopjehub.rbxl, Play, one player, 2026-12-02): the hub built in 4 s with no error of its own; seen from above the south walk (green oasis, golden savanna, the dome ring, acacias, kopjes), from the teleporter up the walk, and from beside the pond towards the Market Tree. Not checked: the hub acacias after their last resize (0.8 to 1.15 times, a little further off the roads), a phone, frame rate.",
+ "output_artifacts": [],
+ "risk_level": "low",
+ "status": "in_review",
+ "notes": "Valley.pile is the kopje builder shared by the ranch and the hub. PR #109 (STATION-223) stands mountains either side of the huge gate with `mountain`; with this change they come out as granite domes. Checked that the two merge and build together."
+}

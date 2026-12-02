@@ -1,5 +1,5 @@
 --!strict
--- A ranch's valley in the world (decision 0070): writes the land of src/shared/ValleyMap.luau into the
+-- A ranch group's valley in the world (decisions 0070, 0140): writes the land of src/shared/ValleyMap.luau into the
 -- terrain (its lake and stream as water), and dresses it: trees, the waterfall behind the spring,
 -- bridges where a path crosses the stream. Display only: no game rules live here.
 --
@@ -23,6 +23,7 @@ local MATERIAL: { [string]: Enum.Material } = {
 	sand = M.Sand,
 	rock = M.Rock,
 	snow = M.Snow,
+	dry = M.Mud, -- the golden savanna (decision 0142): no other station terrain uses Mud
 	-- the floor of each training ground
 	track = M.LeafyGrass, -- no grass blades up through its lanes and pond (decision 0086)
 	gym = M.Sandstone,
@@ -47,6 +48,7 @@ function Valley.colours(terrain: Terrain)
 	terrain:SetMaterialColor(M.Slate, Color3.fromRGB(118, 120, 112))
 	terrain:SetMaterialColor(M.LeafyGrass, Color3.fromRGB(104, 164, 70)) -- close to Grass: it lies under floors and ponds
 	terrain:SetMaterialColor(M.Snow, Color3.fromRGB(246, 248, 252))
+	terrain:SetMaterialColor(M.Mud, Color3.fromRGB(206, 156, 74)) -- dry savanna grass (decision 0142)
 	terrain.WaterColor = Color3.fromRGB(48, 150, 196)
 	terrain.WaterTransparency, terrain.WaterReflectance = 0.35, 0.45
 	terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.1, 6
@@ -54,23 +56,37 @@ end
 
 -- Writes the valley of the ranch whose frame is `frame` (its middle on the homestead's ground, looking
 -- at the hub; turned a whole number of quarter turns, so the plan's axes lie along the world's).
-function Valley.write(terrain: Terrain, frame: CFrame)
-	local origin, right, away = frame.Position, frame.RightVector, -frame.LookVector
+-- Writes the valley of the ranches `frames` round `origin` (the group's middle, at the homesteads' height). Each
+-- column takes the plan of the ranch whose homestead is nearest: its third of the valley.
+function Valley.write(terrain: Terrain, origin: Vector3, frames: { CFrame })
 	local half = ValleyMap.HALF
+	local function plan(dx: number, dz: number): (number, number)
+		local at = origin + Vector3.new(dx, 0, dz)
+		local best, nearest = math.huge, frames[1]
+		for _, f in frames do
+			local d = (f.Position - at).Magnitude
+			if d < best then
+				best, nearest = d, f
+			end
+		end
+		local p = nearest:PointToObjectSpace(at)
+		return p.X, p.Z -- (a frame looks at the middle, so its z runs away from it)
+	end
 	local bottom = origin.Y - 2 - DEPTH
 	terrain:FillBlock(CFrame.new(origin + Vector3.new(0, 150, 0)), Vector3.new(half * 2, 396, half * 2), M.Air)
 	local span = SIDE * VOXEL
 	for cx = -half, half - span, span do
 		for cz = -half, half - span, span do
+			if math.sqrt((cx + span / 2) ^ 2 + (cz + span / 2) ^ 2) > half + span then
+				continue -- outside the valley's round: the land there is the world's own
+			end
 			local x0, z0 = origin.X + cx, origin.Z + cz -- this block of columns, in the world
 			-- heights at each column's middle, one further each way for the slope
 			local hs = table.create((SIDE + 1) * (SIDE + 1), 0)
 			local low, high = math.huge, -math.huge
 			for i = 0, SIDE do
 				for j = 0, SIDE do
-					local d = Vector3.new(cx + i * VOXEL + 2, 0, cz + j * VOXEL + 2)
-					local world = Vector3.new(d.X, 0, d.Z)
-					local px, pz = world:Dot(right), world:Dot(away)
+					local px, pz = plan(cx + i * VOXEL + 2, cz + j * VOXEL + 2)
 					local h = ValleyMap.height(px, pz)
 					hs[i * (SIDE + 1) + j + 1] = h
 					if i < SIDE and j < SIDE then
@@ -99,8 +115,7 @@ function Valley.write(terrain: Terrain, frame: CFrame)
 					local at = i * (SIDE + 1) + j + 1
 					local h = hs[at]
 					local steep = (math.abs(hs[at + SIDE + 1] - h) + math.abs(hs[at + 1] - h)) / (2 * VOXEL)
-					local d = Vector3.new(cx + i * VOXEL + 2, 0, cz + j * VOXEL + 2)
-					local px, pz = d:Dot(right), d:Dot(away)
+					local px, pz = plan(cx + i * VOXEL + 2, cz + j * VOXEL + 2)
 					local material = MATERIAL[ValleyMap.kind(px, pz, h, steep)]
 					local fill = origin.Y + h - 2
 					local wet = ValleyMap.water(px, pz, h)
@@ -148,6 +163,7 @@ function Valley.den(terrain: Terrain, frame: CFrame)
 end
 
 export type Kit = {
+	acacia: (Instance, Vector3, number, Random) -> (),
 	tree: (Instance, Vector3, Random, number) -> (),
 	pine: (Instance, Vector3, number, Random) -> (),
 	rock: (Instance, Vector3, number, Random) -> (),
@@ -157,7 +173,13 @@ export type Kit = {
 -- Whether (x, z) in the plan is clear for a tree round a training ground: off the paths, the stream,
 -- the water, the homestead, the den's hill and every ground.
 local function wild(x: number, z: number, h: number): boolean
+	if not ValleyMap.inside(x, z) then
+		return false -- a neighbour's third of the valley
+	end
 	if x * x + z * z < (ValleyMap.HOME + 12) ^ 2 or ValleyMap.stream(x, z) < 12 or ValleyMap.water(x, z, h) then
+		return false
+	end
+	if ValleyMap.kopje(x, z) < 6 then
 		return false
 	end
 	for _, g in ValleyMap.GROUNDS do
@@ -213,6 +235,46 @@ function Valley.tops(terrain: Terrain, frame: CFrame)
 	end)
 end
 
+-- One kopje (decision 0142): a pile of granite boulders written into the terrain, a big dome with round boulders
+-- leaning on it and one perched on top, reaching `r` from (x, z). `place(x, z, up)` is where a boulder's middle goes
+-- in the world, `up` above the land at (x, z). The same pile for the same `seed`.
+function Valley.pile(
+	terrain: Terrain,
+	place: (number, number, number) -> Vector3,
+	x: number,
+	z: number,
+	r: number,
+	seed: number
+)
+	local rng = Random.new(seed)
+	local function ball(bx: number, bz: number, up: number, br: number)
+		terrain:FillBall(place(bx, bz, up), br, M.Rock)
+	end
+	local big = r * 0.55
+	ball(x, z, big * 0.15, big)
+	local a0 = rng:NextNumber(0, math.pi * 2)
+	local n = rng:NextInteger(3, 4)
+	for j = 1, n do -- round boulders leaning on it, spread evenly round it
+		local a = a0 + j / n * math.pi * 2 + rng:NextNumber(-0.4, 0.4)
+		local d = r * rng:NextNumber(0.55, 0.8)
+		local br = r * rng:NextNumber(0.3, 0.45)
+		ball(x + math.cos(a) * d, z + math.sin(a) * d, br * 0.2, br)
+	end
+	local a = rng:NextNumber(0, math.pi * 2) -- and one perched on top, off centre
+	ball(x + math.cos(a) * big * 0.3, z + math.sin(a) * big * 0.3, big * 1.05 + r * 0.22, r * 0.3)
+end
+
+-- The kopjes of ranch `frame` (decision 0142). Called after `Valley.tops` and before `Valley.den`, so the den's hall
+-- is cut through whatever lies on its hill. The same piles for every ranch (a fixed seed a kopje).
+function Valley.kopjes(terrain: Terrain, frame: CFrame)
+	local function place(x: number, z: number, up: number): Vector3
+		return frame * Vector3.new(x, ValleyMap.height(x, z) + up - 2, z)
+	end
+	for i, k in ValleyMap.KOPJES do
+		Valley.pile(terrain, place, k.x, k.z, k.r, 4200 + i)
+	end
+end
+
 -- Dresses the valley of `frame`: trees and rocks on its slopes, the waterfall behind the spring, a
 -- bridge where a path crosses the stream.
 function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
@@ -220,13 +282,19 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		return (frame * CFrame.new(x, ValleyMap.height(x, z) + (up or 0), z)).Position
 	end
 	local planted, tries = 0, 0
-	while planted < 90 and tries < 1500 do
+	while planted < 46 and tries < 3000 do
 		tries += 1
-		local x, z = rng:NextNumber(-400, 400), rng:NextNumber(-400, 400)
+		local x, z = rng:NextNumber(-540, 540), rng:NextNumber(-150, 680)
 		local h = ValleyMap.height(x, z)
 		local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
-		local clear = x * x + z * z > 128 * 128 and ValleyMap.stream(x, z) > 12 and not (z < -75 and math.abs(x) < 46)
-		if clear and steep < 0.3 and h > -6 and h < 100 and ValleyMap.kind(x, z, h, steep) == "grass" then
+		local clear = ValleyMap.inside(x, z)
+			and x * x + z * z > 128 * 128
+			and x * x + (z + ValleyMap.OUT) ^ 2 > (ValleyMap.GREEN + 14) ^ 2
+			and ValleyMap.kopje(x, z) > 8
+			and ValleyMap.stream(x, z) > 12
+			and not (z < -75 and math.abs(x) < 46)
+		local kind = ValleyMap.kind(x, z, h, steep)
+		if clear and steep < 0.3 and h > -6 and h < 100 and (kind == "grass" or kind == "dry") then
 			for _, g in ValleyMap.GROUNDS do
 				clear = clear and (x - g.x) ^ 2 + (z - g.z) ^ 2 > (ValleyMap.PAD + 6) ^ 2
 			end
@@ -239,10 +307,14 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 				planted += 1
 				local at = on(x, z)
 				local roll = rng:NextNumber()
-				if roll < 0.45 then
-					kit.tree(parent, at, rng, rng:NextNumber(1.3, 2))
-				elseif roll < 0.8 then
-					kit.pine(parent, at, rng:NextNumber(1.4, 2.2), rng)
+				if roll < 0.7 then -- the savanna's flat-topped acacias, a tree now and then by the water
+					if kind == "grass" and roll < 0.2 then
+						kit.tree(parent, at, rng, rng:NextNumber(1.2, 1.7))
+					else
+						kit.acacia(parent, at, rng:NextNumber(1.0, 1.6), rng)
+					end
+				elseif roll < 0.85 then
+					kit.bush(parent, at, rng:NextNumber(1.1, 1.6), rng)
 				else
 					kit.rock(parent, at, rng:NextNumber(3, 6), rng)
 				end
@@ -254,8 +326,8 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	-- faces stone ledges with grass on them, set into the face so none stands out over a gap
 	rocky(function(x, z, s, gx, gz)
 		if s < TOP then
-			if rng:NextNumber() < 0.3 then
-				kit.pine(parent, on(x, z, -1), rng:NextNumber(1.3, 1.9), rng)
+			if rng:NextNumber() < 0.08 then
+				kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(0.9, 1.3), rng)
 			end
 		elseif s < 3.5 and rng:NextNumber() < 0.2 then -- about 220 a ranch, three parts each
 			local top = on(x, z)
@@ -282,7 +354,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	-- path comes in (no flower clumps: twelve parts each), and woods up the slopes behind (trees where it
 	-- is gentle, pines steeper)
 	for _, g in ValleyMap.GROUNDS do
-		local home = math.deg(math.atan2(-g.z, -g.x)) -- the way its path comes in from
+		local home = math.deg(math.atan2(g.fz - g.z, g.fx - g.x)) -- the way its path comes in from
 		for a = 0, 359, 9 do
 			if math.abs((a - home + 180) % 360 - 180) > 16 then
 				local r = ValleyMap.PAD + 2 + rng:NextNumber(-3, 5)
@@ -296,16 +368,34 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 				end
 			end
 		end
-		for _ = 1, 260 do -- about half land: the rest is on a path, the water or another ground
+		for _ = 1, 28 do -- about half land (few: the hills are the view, decision 0140): the rest is on a path, the water or another ground
 			local a, r = rng:NextNumber(0, 360), rng:NextNumber(ValleyMap.PAD + 6, ValleyMap.PAD + 75)
 			local x, z = g.x + math.cos(math.rad(a)) * r, g.z + math.sin(math.rad(a)) * r
 			local h = ValleyMap.height(x, z)
 			local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
 			if math.abs((a - home + 180) % 360 - 180) > 22 and steep < 1.2 and h < 100 and wild(x, z, h) then
-				if steep < 0.35 and rng:NextNumber() < 0.55 then
-					kit.tree(parent, on(x, z), rng, rng:NextNumber(1.1, 1.6))
+				if steep < 0.35 and rng:NextNumber() < 0.6 then
+					kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(1.0, 1.5), rng)
 				else
-					kit.pine(parent, on(x, z, -1), rng:NextNumber(1.3, 2.1), rng)
+					kit.bush(parent, on(x, z), rng:NextNumber(1.1, 1.6), rng)
+				end
+			end
+		end
+	end
+
+	-- at the foot of each kopje (decision 0142): an acacia and bushes, as kopjes are where the trees take hold
+	for i, k in ValleyMap.KOPJES do
+		local krng = Random.new(5200 + i)
+		for j = 1, 3 do
+			local a = krng:NextNumber(0, math.pi * 2)
+			local d = k.r + krng:NextNumber(3, 10)
+			local x, z = k.x + math.cos(a) * d, k.z + math.sin(a) * d
+			local kind = ValleyMap.kind(x, z, ValleyMap.height(x, z), 0)
+			if kind == "dry" or kind == "grass" then
+				if j == 1 and k.r > 20 then
+					kit.acacia(parent, on(x, z, -0.5), krng:NextNumber(1.2, 1.7), krng)
+				else
+					kit.bush(parent, on(x, z), krng:NextNumber(1.2, 1.8), krng)
 				end
 			end
 		end
@@ -313,11 +403,11 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 
 	-- the waterfall: down the slope behind the spring, into its basin
 	local spring = ValleyMap.GROUNDS[5]
-	local away = Vector3.new(spring.x, 0, spring.z).Unit
-	local top, foot = ValleyMap.PAD + 46, ValleyMap.PAD - 4
+	local away = Vector3.new(ValleyMap.FALL.x, 0, ValleyMap.FALL.z).Unit
+	local top, foot = ValleyMap.PAD + 96, ValleyMap.PAD - 4 -- from high on the peaks' face
 	local last: Vector3? = nil
-	for step = 0, 6 do
-		local d = top + (foot - top) * step / 6
+	for step = 0, 10 do
+		local d = top + (foot - top) * step / 10
 		local p = on(spring.x + away.X * d, spring.z + away.Z * d, 1.2)
 		if last then
 			local fall = Props.part(
