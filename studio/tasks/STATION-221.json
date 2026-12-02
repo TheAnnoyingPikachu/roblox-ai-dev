@@ -4,10 +4,10 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "Every level of the ranch's buildings as SHANNON's loved tier sheets draw them (decision 0142), in the game.",
+  "objective": "Every level of the ranch's buildings as SHANNON's loved tier sheets draw them (decision 0144), in the game.",
   "inputs": [
     "src/stations/CLAUDE.md",
-    "docs/decisions/0142-animal-stations-ranch-building-tiers.md"
+    "docs/decisions/0144-animal-stations-ranch-building-tiers.md"
   ],
   "dependencies": [],
   "files": [
@@ -15,6 +15,7 @@
     "src/stations/Creatures.luau",
     "src/stations/CLAUDE.md",
     "src/stations-client/HudRanch.luau",
+    "tests/StationAssets.spec.luau",
     "src/shared/StationAssets.luau",
     "assets/stations/home_*",
     "tools/blender/stations/assets/homestead.py",
@@ -23,7 +24,7 @@
     "tools/blender/stations/manifest.json",
     "tools/blender/stations/uploaded.json",
     "docs/assets/register.md",
-    "docs/decisions/0142-animal-stations-ranch-building-tiers.md",
+    "docs/decisions/0144-animal-stations-ranch-building-tiers.md",
     "studio/tasks/STATION-221.json"
   ],
   "tests": [

@@ -154,7 +154,7 @@ describe("StationAssets", function()
 		local looks: { [string]: boolean } = {}
 		for _, u in StationConfig.UPGRADES do
 			if u.id ~= "grounds" then -- the Training Grounds are the six areas
-				-- a look for every level (decision 0142); three for the Trophy Lodge and Titan's Den
+				-- a look for every level (decision 0144); three for the Trophy Lodge and Titan's Den
 				local n = if u.id == "lodge" or u.id == "den" then 3 else #u.levels + 1
 				for look = 1, n do
 					local name = `home_{u.id}_{look}`

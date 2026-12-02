@@ -1,4 +1,4 @@
-"""The ranch's buildings (decision 0142): a look for every level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder
+"""The ranch's buildings (decision 0144): a look for every level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder
 and Windmill, and three looks of the Trophy Lodge and the Titan's Den, after the painted sheets SHANNON marked on the
 Workboard's Map tab (`rt_*`, `b_lodge`, `b_den`): from run down to worth showing off.
 

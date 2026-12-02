@@ -5,7 +5,7 @@
 --   the herd's meadow in the middle, inside a ring path;
 --   round the path the eight buildings of the ranch's upgrades (the Ranch House, Barn, Hatchery, Egg
 --   Cellar, Brooder, Windmill, Trophy Lodge and Titan's Den), each a Blender model: a look for every level
---   (decision 0142), from a run down one at level 0; the Trophy Lodge and Titan's Den in three looks, and a
+--   (decision 0144), from a run down one at level 0; the Trophy Lodge and Titan's Den in three looks, and a
 --   staked plot while they are not bought;
 --   the two vendors' stalls by the way in, the paths, and the six training areas (Areas.luau);
 --   the sum of all levels brings the rest: paving, benches, lamps, an orchard, flowers, a field, a
@@ -84,7 +84,7 @@ local PLOT: { [string]: { number } } = {
 	lodge = { 26, 15 },
 	den = { 30, 24 },
 }
--- Each building's looks (decision 0142), in its own numbers (scenes/ranch_tiers.py): `solid`, unseen blocks
+-- Each building's looks (decision 0144), in its own numbers (scenes/ranch_tiers.py): `solid`, unseen blocks
 -- { x, y, foot, width, depth, height }; `door`, the Ranch House's { x, y, sill }; `nests`, the Hatchery's
 -- { x, y, z } and `floor` the block that carries them; `rack`, the Egg Storage's trays { x, front row's y, cols,
 -- rows }; `sails` { in front, high, span, arms, look } and `till` { x, y, its own stand? }; `glass`, panes the
@@ -290,7 +290,7 @@ local FIXED = {
 }
 local HUB_WAY = 270
 
--- Which look a building has at `level`: its own for every level (decision 0142), or for the Trophy Lodge and the
+-- Which look a building has at `level`: its own for every level (decision 0144), or for the Trophy Lodge and the
 -- Titan's Den one of three, 0 for their plot while they are not bought yet.
 local function lookOf(id: string, level: number): number
 	if not PLOT[id] then
@@ -599,7 +599,7 @@ local function sails(f: Instance, b: CFrame, spec: { number })
 	hinge.Parent = axle
 end
 
--- Glass a model leaves out (decision 0142): see-through panes over the nests and trays.
+-- Glass a model leaves out (decision 0144): see-through panes over the nests and trays.
 local GLASS = Color3.fromRGB(214, 238, 255)
 local function glassOf(f: Instance, b: CFrame, g: { any })
 	local p: Part
@@ -629,7 +629,7 @@ local function glassOf(f: Instance, b: CFrame, g: { any })
 	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 0.72, false, false, false, "Glass"
 end
 
--- Smoke from a chimney (decision 0142).
+-- Smoke from a chimney (decision 0144).
 local function smokeOf(f: Instance, at: CFrame)
 	local p = part(f, V(1, 0.4, 1), at, WHITE)
 	p.Transparency, p.CanCollide, p.CanQuery, p.CastShadow, p.Name = 1, false, false, false, "Smoke"

@@ -1,4 +1,4 @@
-"""The homestead's eight buildings as game models (decision 0142): the makers of scenes/ranch_tiers.py, a look for every
+"""The homestead's eight buildings as game models (decision 0144): the makers of scenes/ranch_tiers.py, a look for every
 level of the Ranch House, Barn, Hatchery, Egg Storage, Brooder and Windmill (`home_<id>_<level + 1>`) and three looks of
 the Trophy Lodge and the Titan's Den.
 
