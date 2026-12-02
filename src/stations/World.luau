@@ -986,9 +986,9 @@ end
 -- Mountains and the wave arena ---------------------------------------------------------------------
 
 -- A mountain (decision 0143): a dome of granite written into the terrain, half sunk, with a boulder perched on it, its
--- foot a circle of radius `foot` round `pos` on the ground. With `toward` (where it is seen from) an acacia and bushes
--- stand at its foot on that side.
-local function mountain(parent: Instance, pos: Vector3, foot: number, rng: Random, toward: Vector3?)
+-- foot a circle of radius `foot` round `pos` on the ground. (`_parent`: nothing is a part now; callers still pass one.)
+-- The trees at its foot are planted by `savanna`, once all the rock is written.
+local function mountain(_parent: Instance, pos: Vector3, foot: number, rng: Random)
 	local t = Workspace.Terrain
 	local sink = rng:NextNumber(0.25, 0.4)
 	local R = foot / math.sqrt(1 - sink * sink)
@@ -996,16 +996,6 @@ local function mountain(parent: Instance, pos: Vector3, foot: number, rng: Rando
 	t:FillBall(c, R, M.Rock)
 	local top = c + Vector3.new(rng:NextNumber(-0.3, 0.3) * R, R * 0.92, rng:NextNumber(-0.3, 0.3) * R)
 	t:FillBall(top, R * rng:NextNumber(0.16, 0.24), M.Rock)
-	if toward == nil then
-		return
-	end
-	local inward = ((toward - pos) * Vector3.new(1, 0, 1)).Unit
-	local side = Vector3.new(-inward.Z, 0, inward.X)
-	local at = pos + inward * (foot + 6)
-	acacia(parent, at + side * rng:NextNumber(-12, 12), rng:NextNumber(1.0, 1.4), rng)
-	for _ = 1, 2 do
-		bush(parent, at + side * rng:NextNumber(-20, 20) - inward * rng:NextNumber(0, 4), rng:NextNumber(1.1, 1.6), rng)
-	end
 end
 
 -- An invisible wall from a to b (ground points), so nobody climbs the mountains to the void.
@@ -1052,7 +1042,7 @@ local function mountains(root: Instance, rng: Random)
 		local a = rad(-90 + 50 + i * 260 / (N - 1)) + rng:NextNumber(-0.04, 0.04)
 		local foot = rng:NextNumber(100, 134)
 		local d = World.HUB_RADIUS + 25 + foot + rng:NextNumber(0, 30)
-		mountain(f, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng, Vector3.zero)
+		mountain(f, Vector3.new(math.cos(a) * d, 0, math.sin(a) * d), foot, rng)
 	end
 	-- invisible wall round the hub, open at the road north; then up both sides of the
 	-- approach and round the battlefield (as far as the castle's rock)
@@ -1385,22 +1375,29 @@ local function savanna(root: Instance, rng: Random)
 			piles += 1
 		end
 	end
-	-- acacias, a few round trees on the green, flowers
+	-- acacias, a few round trees on the green, flowers; beyond the wall, acacias at the domes' feet (not in the gap
+	-- north, where the road leaves). No tree's crown in rock: planted after all of it is written (`Valley.room`).
 	local f = folder(root, "Scenery")
 	local planted = 0
 	tries = 0
-	while planted < 34 and tries < 3000 do
+	while planted < 46 and tries < 3000 do
 		tries += 1
-		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS - 6)
+		local a, d = rng:NextNumber(0, math.pi * 2), rng:NextNumber(60, World.HUB_RADIUS + 45)
 		local p = Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
-		if open(p, 9) then
-			planted += 1
+		local s = rng:NextNumber(0.8, 1.15) -- smaller than a ranch's: the hub is busier
+		local beyond = d > World.HUB_RADIUS - 6
+		if open(p, 9) and not (beyond and math.sin(a) < -0.64) then
 			if d < OASIS - 6 and planted % 3 == 0 then
-				tree(f, p, rng, rng:NextNumber(0.9, 1.3))
-			elseif planted % 4 == 0 then
-				bush(f, p, rng:NextNumber(1.1, 1.6), rng)
-			else
-				acacia(f, p, rng:NextNumber(0.8, 1.15), rng) -- smaller than a ranch's: the hub is busier
+				if Valley.room(t, p, 6 * s, 5 * s, 15 * s) then
+					tree(f, p, rng, s * 1.12)
+					planted += 1
+				end
+			elseif planted % 4 == 0 and not beyond then
+				bush(f, p, s * 1.4, rng)
+				planted += 1
+			elseif Valley.room(t, p, 10 * s, 7 * s, 14 * s) then
+				acacia(f, p, s, rng)
+				planted += 1
 			end
 		end
 	end

@@ -18,6 +18,8 @@ the current hub as well?"
 - **Kopjes:** piles of granite boulders between the domes' feet and the unseen wall, and a few in the open ground
   inside (`Valley.pile`, the same piles as a ranch's).
 - **Acacias** in place of the groves and the forest ring; a few round trees stay on the green.
+- **No tree in the rock.** A tree is planted only where its crown is clear of solid terrain (`Valley.room`), checked
+  after every dome and kopje is written, in the hub and on the ranches; beyond the wall, acacias stand at the domes' feet.
 
 ## Consequences
 

@@ -235,6 +235,25 @@ function Valley.tops(terrain: Terrain, frame: CFrame)
 	end)
 end
 
+-- Whether no solid terrain stands from `lo` to `hi` over `base`, within `r` of it (a box, give or take two studs):
+-- room for a tree's crown, so none stands half in a kopje, a dome or a hillside. Read from the terrain as written.
+function Valley.room(terrain: Terrain, base: Vector3, r: number, lo: number, hi: number): boolean
+	local inset = Vector3.new(2, 2, 2) -- the region snaps out to whole voxels: start half a voxel in
+	local box = Region3.new(base + Vector3.new(-r, lo, -r) + inset, base + Vector3.new(r, hi, r) - inset)
+	local materials, occupancy = terrain:ReadVoxels(box:ExpandToGrid(VOXEL), VOXEL)
+	for x = 1, #materials do
+		for y = 1, #materials[x] do
+			for z = 1, #materials[x][y] do
+				local m = materials[x][y][z]
+				if m ~= M.Air and m ~= M.Water and occupancy[x][y][z] > 0.5 then
+					return false
+				end
+			end
+		end
+	end
+	return true
+end
+
 -- One kopje (decision 0142): a pile of granite boulders written into the terrain, a big dome with round boulders
 -- leaning on it and one perched on top, reaching `r` from (x, z). `place(x, z, up)` is where a boulder's middle goes
 -- in the world, `up` above the land at (x, z). The same pile for the same `seed`.
@@ -281,6 +300,18 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	local function on(x: number, z: number, up: number?): Vector3
 		return (frame * CFrame.new(x, ValleyMap.height(x, z) + (up or 0), z)).Position
 	end
+	-- no tree where its crown would stand in rock or a hillside (a kopje's boulders reach past its `r`)
+	local land = game:GetService("Workspace").Terrain
+	local function acacia(at: Vector3, s: number, r: Random)
+		if Valley.room(land, at, 10 * s, 7 * s, 14 * s) then
+			kit.acacia(parent, at, s, r)
+		end
+	end
+	local function tree(at: Vector3, s: number)
+		if Valley.room(land, at, 6 * s, 5 * s, 15 * s) then
+			kit.tree(parent, at, rng, s)
+		end
+	end
 	local planted, tries = 0, 0
 	while planted < 46 and tries < 3000 do
 		tries += 1
@@ -309,9 +340,9 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 				local roll = rng:NextNumber()
 				if roll < 0.7 then -- the savanna's flat-topped acacias, a tree now and then by the water
 					if kind == "grass" and roll < 0.2 then
-						kit.tree(parent, at, rng, rng:NextNumber(1.2, 1.7))
+						tree(at, rng:NextNumber(1.2, 1.7))
 					else
-						kit.acacia(parent, at, rng:NextNumber(1.0, 1.6), rng)
+						acacia(at, rng:NextNumber(1.0, 1.6), rng)
 					end
 				elseif roll < 0.85 then
 					kit.bush(parent, at, rng:NextNumber(1.1, 1.6), rng)
@@ -327,7 +358,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	rocky(function(x, z, s, gx, gz)
 		if s < TOP then
 			if rng:NextNumber() < 0.08 then
-				kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(0.9, 1.3), rng)
+				acacia(on(x, z, -0.5), rng:NextNumber(0.9, 1.3), rng)
 			end
 		elseif s < 3.5 and rng:NextNumber() < 0.2 then -- about 220 a ranch, three parts each
 			local top = on(x, z)
@@ -375,7 +406,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 			local steep = (math.abs(ValleyMap.height(x + 4, z) - h) + math.abs(ValleyMap.height(x, z + 4) - h)) / 8
 			if math.abs((a - home + 180) % 360 - 180) > 22 and steep < 1.2 and h < 100 and wild(x, z, h) then
 				if steep < 0.35 and rng:NextNumber() < 0.6 then
-					kit.acacia(parent, on(x, z, -0.5), rng:NextNumber(1.0, 1.5), rng)
+					acacia(on(x, z, -0.5), rng:NextNumber(1.0, 1.5), rng)
 				else
 					kit.bush(parent, on(x, z), rng:NextNumber(1.1, 1.6), rng)
 				end
@@ -388,12 +419,12 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		local krng = Random.new(5200 + i)
 		for j = 1, 3 do
 			local a = krng:NextNumber(0, math.pi * 2)
-			local d = k.r + krng:NextNumber(3, 10)
+			local d = (if j == 1 then k.r * 1.25 + 14 else k.r) + krng:NextNumber(3, 10) -- the acacia clear of the boulders
 			local x, z = k.x + math.cos(a) * d, k.z + math.sin(a) * d
 			local kind = ValleyMap.kind(x, z, ValleyMap.height(x, z), 0)
 			if kind == "dry" or kind == "grass" then
 				if j == 1 and k.r > 20 then
-					kit.acacia(parent, on(x, z, -0.5), krng:NextNumber(1.2, 1.7), krng)
+					acacia(on(x, z, -0.5), krng:NextNumber(1.2, 1.7), krng)
 				else
 					kit.bush(parent, on(x, z), krng:NextNumber(1.2, 1.8), krng)
 				end

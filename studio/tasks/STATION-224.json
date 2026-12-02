@@ -24,9 +24,10 @@
   "Green grass within about 84 studs of the hub's middle, golden savanna beyond",
   "A ring of granite domes round the hub, open to the north; no part mountains",
   "Kopjes between the domes and the wall and in the open ground, acacias for trees",
-  "`mountain` still takes (parent, pos, foot, rng, toward?) and stands a granite dome"
+  "`mountain` still takes (parent, pos, foot, rng, toward?) and stands a granite dome",
+  "No tree's crown stands in rock or a hillside, in the hub or a ranch (Valley.room, read from the terrain once it is written)"
  ],
- "verification": "Lune 854/854, selene clean, stylua. Studio, local build 'dev' (build/stations_kopjehub.rbxl, Play, one player, 2026-12-02): the hub built in 4 s with no error of its own; seen from above the south walk (green oasis, golden savanna, the dome ring, acacias, kopjes), from the teleporter up the walk, and from beside the pond towards the Market Tree. Not checked: the hub acacias after their last resize (0.8 to 1.15 times, a little further off the roads), a phone, frame rate.",
+ "verification": "Lune 854/854, selene clean, stylua. Studio, local build 'dev' (build/stations_kopjehub.rbxl, Play, one player, 2026-12-02): the hub built in 4 s with no error of its own; seen from above the south walk (green oasis, golden savanna, the dome ring, acacias, kopjes), from the teleporter up the walk, and from beside the pond towards the Market Tree. Not checked: the hub acacias after their last resize (0.8 to 1.15 times, a little further off the roads), a phone, frame rate. Trees out of the rock (SHANNON: 'can you fix the trees that are half inside the mountain'): Studio, merge_trees.rbxl (this branch with #108 and #109 merged in), Play: acacia crowns touching solid terrain went from 28 of 90 in the hub and 101 of 2884 in the ranches to 3 of 78 and 27 of 2702, and by a ray test none of those is more than a tenth under the land (was: the dome-foot acacias planted before the next dome and the kopjes were written, and trees at kopje feet inside the boulders, which reach about 1.25 times a kopje's r). Seen from above the hub and from the plaza both ways.",
  "output_artifacts": [],
  "risk_level": "low",
  "status": "in_review",
