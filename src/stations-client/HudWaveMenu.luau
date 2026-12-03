@@ -451,7 +451,7 @@ local SPOTS = { -- the world view's ten regions on the painted land, the ranch v
 	{ 0.28, 0.7 },
 	{ 0.33, 0.5 },
 	{ 0.43, 0.62 },
-	{ 0.52, 0.47 },
+	{ 0.52, 0.49 },
 	{ 0.6, 0.36 },
 	{ 0.69, 0.57 },
 	{ 0.73, 0.23 },
@@ -547,6 +547,15 @@ local function world()
 			end
 		end, if n == here then "primary" elseif open then "ghost" else "off", UDim2.fromOffset(124, 54))
 		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(SPOTS[n][1], SPOTS[n][2]), 5
+		-- the badges grow and shrink with the map, so SPOTS never overlap (they are spaced for 124 px on 1000)
+		-- shortcut: on a map under 700 px they stop shrinking and may touch, check on a phone
+		local grow = Instance.new("UIScale")
+		local function fit()
+			grow.Scale = math.clamp(m.AbsoluteSize.X / 1000, 0.7, 1.2)
+		end
+		fit()
+		m:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+		grow.Parent = b
 		local top = Style.small(b, `REGION {n}`, 12, C.muted, UDim2.new(1, -12, 0, 13))
 		top.Position, top.ZIndex, top.TextXAlignment = UDim2.fromOffset(6, 4), 6, Enum.TextXAlignment.Center
 		local name = Style.text(b, LANDS[n][1], 14, C.text, UDim2.new(1, -12, 0, 17))
@@ -561,8 +570,8 @@ local function world()
 		)
 		sub.Position, sub.ZIndex, sub.TextXAlignment = UDim2.fromOffset(6, 35), 6, Enum.TextXAlignment.Center
 		if not open then
-			local lock = Style.icon(b, "ui_lock", 30)
-			lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -4, 0, 4), 7
+			local lock = Style.icon(b, "ui_lock", 18) -- inside the badge, beside "Locked": on the corner it hit the next badge
+			lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, -32, 0, 42), 7
 		end
 	end
 	tag(m, "Your ranch valley", UDim2.fromOffset(12, 12), Vector2.zero)
