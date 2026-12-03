@@ -172,6 +172,7 @@ local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
+local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
@@ -346,6 +347,67 @@ local function rewardMonth(player: Player, d: number): (boolean, string?)
 	if ok then
 		remotes.fx(player, "reward", { items = items })
 		betaGift(player)
+	end
+	return ok, why
+end
+
+-- The Fishing Hole (decision 0159). A cast takes a bait and rolls what is on the line; the client hooks the bite and
+-- reels it in on its reel bar, then asks to land it. The server cannot see the reel: it lands a catch no sooner than a
+-- perfect reel could (`minReel`) and no later than MAX_REEL after its bite, and bait is what limits the catches.
+local casts: { [Player]: { k: number, tier: number, at: number, bite: number } } = {}
+local FISH_REACH = 14 -- how near the end of the jetty a player must stand to cast
+
+local function castLine(player: Player): (boolean, string?)
+	local i = ranchOf(player)
+	local spot = if i then Ranch.fishSpot(i) else nil
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if spot == nil or root == nil or (root.Position - spot.Position).Magnitude > FISH_REACH then
+		return false, "fish_far"
+	end
+	local now = os.time()
+	local ok, code = apply(player, function(q)
+		return FishingRules.cast(q, now)
+	end)
+	local p = saves.get(player)
+	if not ok or p == nil then
+		return false, code
+	end
+	local power = FishingRules.power(StationProgress.sanitize(p, now))
+	local roll, wait
+	roll, rng = Rng.int(rng, 0, 999999)
+	wait, rng = Rng.int(rng, FishingRules.BITE_MIN * 10, FishingRules.BITE_MAX * 10)
+	local k = FishingRules.roll(power, roll / 1e6)
+	local tier = FishingRules.CATCHES[k].tier
+	casts[player] = { k = k, tier = tier, at = os.clock(), bite = wait / 10 }
+	remotes.fx(player, "fish", { bite = wait / 10, tier = tier, power = power })
+	return true, nil
+end
+
+local function landCatch(player: Player): (boolean, string?)
+	local c = casts[player]
+	if c == nil then
+		return false, "fish_none"
+	end
+	casts[player] = nil
+	local since = os.clock() - c.at - c.bite -- the client's bite came later than this (the trip), never sooner
+	if since < FishingRules.minReel(c.tier) - 0.5 then
+		return false, "fish_early"
+	elseif since > FishingRules.MAX_REEL then
+		return false, "fish_gone"
+	end
+	local p = saves.get(player)
+	if p == nil then
+		return false, "loading"
+	end
+	local now = os.time()
+	local items = FishingRules.items(StationProgress.sanitize(p, now), c.k)
+	local animals = rollEggs(items)
+	local ok, why = apply(player, function(q)
+		return StationRewards.grant(q, items, animals, nil, now)
+	end)
+	if ok then
+		remotes.fx(player, "fish", { caught = c.k, items = items })
 	end
 	return ok, why
 end
@@ -1216,6 +1278,8 @@ local router = Router.new({
 		claim_week = { args = {}, handler = rewardWeek },
 		claim_month = { args = { Payload.int({ min = 1, max = 31 }) }, handler = rewardMonth },
 		spin = { args = {}, handler = spinWheel },
+		fish_cast = { args = {}, handler = castLine },
+		fish_land = { args = {}, handler = landCatch },
 		trade_ask = {
 			args = { Payload.int({ min = 1, max = 1e12 }) },
 			handler = function(player, userId: number)
@@ -2097,6 +2161,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Follower.remove(player)
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
+	casts[player] = nil
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)
 	local t = trades[player]

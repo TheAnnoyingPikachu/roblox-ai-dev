@@ -21,6 +21,7 @@ local ICON_OF: { [string]: string } = {
 	Egg = "egg",
 	Vendor = "egg",
 	Mill = "gift",
+	Fishing = "gift",
 	HubGifts = "gift",
 	HubSpin = "gift",
 	HubTrade = "swap",

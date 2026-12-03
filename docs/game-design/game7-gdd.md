@@ -122,6 +122,10 @@ vendors.
   Cellar: eggs stored (8 to 48). Brooder: hatching speed (100% to 200%). Windmill: coins an hour
   (60 to 2,500), held at the mill up to eight hours' worth until you collect them. Trophy Lodge: coins from waves (100% to 150%).
   Titan's Den: the Titan's stats in a wave (100% to 120%). Every level changes how the ranch looks.
+- The Fishing Hole (decision 0159, draft numbers): a jetty on the oasis pond's bank and a ranch upgrade, fishing power
+  100% to 250% (a bait bucket of 3 to 8, a wider reel zone, luckier catches). Cast from the end of the jetty (one bait;
+  one comes back every 10 minutes), hook the bite, reel the catch in on the reel bar: coins, samples, charms and eggs up
+  to a Golden Egg, never fish. Six looks, from rotten planks to a gold-trimmed pier.
 - Eggs (decision 0036): bought from the egg vendor on the ranch into the egg storage; the player
   chooses which to hatch, as many at once as the Hatchery has nests; they take 1 minute to 4 hours,
   less with the Brooder; a finished egg is opened by

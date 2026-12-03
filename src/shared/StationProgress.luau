@@ -71,6 +71,7 @@ export type Profile = {
 	upgrades: { [string]: number }, -- level of each ranch upgrade (StationConfig.UPGRADES), 0 = not bought
 	eggs: { HeldEgg }, -- bought eggs, oldest first: some hatching (the Hatchery says how many), the rest in the egg storage
 	mill: number?, -- when the Windmill was last emptied (os.time); nil without one
+	fish: number, -- the Fishing Hole's bait clock (decision 0159, FishingRules.bait): 0 for a full bucket
 	boosts: Boosts,
 	rewards: Rewards,
 	stars: string, -- the best stars won on each wave (decision 0097): character n is wave n's, "0" to "3"
@@ -114,7 +115,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 7 -- 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 8 -- 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -153,6 +154,7 @@ function StationProgress.defaults(now: number): Profile
 		samples = 0,
 		upgrades = {},
 		eggs = {},
+		fish = 0,
 		boosts = { hatch = {}, train = {} },
 		rewards = {
 			day = 0,
@@ -273,6 +275,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	if StationProgress.value(p, "windmill") > 0 then -- never ahead of the clock: it would not pay until then
 		p.mill = math.min(int(record.mill, 0, MAX_TIME, now or 0), now or MAX_TIME)
 	end
+	p.fish = math.min(int(record.fish, 0, MAX_TIME, 0), now or MAX_TIME) -- never ahead of the clock either
 	local slots = StationProgress.value(p, "house")
 	local ids: { [number]: Animal } = {}
 	local maxId = 0

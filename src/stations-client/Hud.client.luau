@@ -136,6 +136,11 @@ local REFUSED: { [string]: string } = {
 	admin = "Admins only",
 	breach_on = "The Breach is on already",
 	eggs_full = "Your egg storage is full: upgrade the Egg Storage",
+	no_bait = "No bait left: one comes back every 10 minutes",
+	fish_far = "Stand at the end of the jetty to fish",
+	fish_none = "That one got away",
+	fish_early = "That one got away",
+	fish_gone = "That one got away",
 	nests_full = "Every nest is taken: upgrade the Hatchery",
 	no_mill = "Build the Windmill first",
 	mill_empty = "The windmill has no coins for you yet",
@@ -973,6 +978,7 @@ for _, part in
 		"HudMoments",
 		"HudBreach",
 		"HudNotices",
+		"HudFishing",
 		"HudPrompts",
 	}
 do
@@ -1084,6 +1090,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		or CollectionService:HasTag(prompt, "EggStorage")
 		or CollectionService:HasTag(prompt, "Egg")
 		or CollectionService:HasTag(prompt, "Mill")
+		or CollectionService:HasTag(prompt, "Fishing")
 	if owners and not mine then
 		Style.toast(screen, "This is not your ranch")
 	elseif CollectionService:HasTag(prompt, "RanchMenu") then
@@ -1105,6 +1112,8 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		Hud.openEgg((prompt.Parent :: BasePart).Position)
 	elseif CollectionService:HasTag(prompt, "Mill") then
 		send("collect")
+	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
+		Hud.fish(prompt.Parent :: BasePart)
 	elseif CollectionService:HasTag(prompt, "Vendor") and prompt:GetAttribute("Kind") == "eggs" then
 		show("shop") -- no gear vendor until gear exists (decision 0121)
 	end
@@ -1448,6 +1457,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Style.toast(screen, `You got: {rewardWords(payload.items)}`, 4, "good", (iconsOf(payload.items)))
 	elseif kind == "spun" then
 		Hud.landWheel(payload)
+	elseif kind == "fish" then -- a cast's bite, or what was landed (decision 0159)
+		Hud.fishFx(payload)
 	elseif kind == "collected" then
 		Style.toast(
 			screen,

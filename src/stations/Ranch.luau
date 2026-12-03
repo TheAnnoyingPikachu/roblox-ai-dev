@@ -92,6 +92,8 @@ local PLACE: { [string]: { number } } = {
 	drums = camp(-8, 30),
 	banners = camp(-8, -30),
 	den = { ValleyMap.DEN.face, ValleyMap.DEN.deg }, -- its front on the face of its knoll (decisions 0075, 0157)
+	-- on the pond's bank, its jetty out over the water (decision 0159)
+	fishing = { ValleyMap.FISH.r, ValleyMap.FISH.deg },
 }
 local MARKET = { 62, 298 }
 local STALL = 0.65 -- the egg vendor's stall model, this times its built size
@@ -100,7 +102,8 @@ local STALL = 0.65 -- the egg vendor's stall model, this times its built size
 -- { x, y, z } and `floor` the block that carries them; `rack`, the Egg Storage's trays { x, front row's y, cols,
 -- rows }; `sails` { in front, high, span, arms, look } and `till` { x, y, its own stand? }; `glass`, panes the
 -- model leaves out: { "dome", x, y, z, radius, squash } (a half ball), { "cyl", x, y, z, radius, height },
--- { "box", x, y, z, width, depth, height, tilt }; `smoke`, chimneys { x, y, z }.
+-- { "box", x, y, z, width, depth, height, tilt }; `smoke`, chimneys { x, y, z }; `fish`, how far out along the
+-- Fishing Hole's jetty the player stands to fish (scenes/fishing_hole.py: TIP).
 type Look = {
 	solid: { { number } }?,
 	door: { number }?,
@@ -111,6 +114,7 @@ type Look = {
 	till: { number }?,
 	glass: { { any } }?,
 	smoke: { { number } }?,
+	fish: number?,
 }
 local function ring(n: number, r: number, z: number, turn: number?): { { number } }
 	local out = {}
@@ -313,6 +317,33 @@ local LOOKS: { [string]: { Look } } = {
 		{ solid = { { -6.4, 0, 0, 5.6, 5.6, 13 }, { 6.4, 0, 0, 5.6, 5.6, 13 } } },
 		{ solid = { { 0, 0, 0, 20, 15, 2.4 }, { 0, 1, 2.4, 7, 2, 16 } } },
 	},
+	-- the Fishing Hole (decision 0159, scenes/fishing_hole.py): its decks' tops are 0.6 over the bank
+	fishing = {
+		{ fish = 13, solid = { { 0, 8.75, -1.4, 3.4, 11.5, 2 } } },
+		{ fish = 19, solid = { { 0, 11.25, -1.4, 3.8, 18.5, 2 } } },
+		{
+			fish = 23,
+			solid = { { 0, 13.25, -1.4, 4.4, 22.5, 2 }, { 8.5, 1.4, 0, 6.6, 0.6, 4.6 }, { 8.5, -3.2, 0, 6, 1.2, 1.4 } },
+		},
+		{
+			fish = 27,
+			solid = { { 0, 13.5, -1.4, 4.6, 23, 2 }, { 0, 26.5, -1.4, 10, 5, 2 }, { 10, -1, 0, 6.4, 5.6, 6 } },
+		},
+		{
+			fish = 30,
+			solid = { { 0, 13.75, -1.4, 5.4, 25.5, 2 }, { 0, 29.5, -1.4, 12, 8, 2 }, { -11, -1, 0, 8, 7.6, 7 } },
+		},
+		{
+			fish = 32,
+			solid = {
+				{ 0, 0.4, -0.3, 9, 6, 0.9 },
+				{ 0, 15.75, -1.4, 6, 25.5, 2 },
+				{ 0, 31.5, -1.4, 13, 8, 2 },
+				{ -12, -1.4, 0, 9, 8.4, 7.5 },
+				{ 9, -2.4, 0, 3.4, 3.4, 2.3 },
+			},
+		},
+	},
 	drums = {
 		{ solid = { { 0, 0, 0, 6, 3, 3 } } },
 		{ solid = { { 0, 0, 0, 3, 3, 4.5 } } },
@@ -335,6 +366,7 @@ local ROOM: { [string]: number } = {
 	armory = 18,
 	drums = 15,
 	banners = 15,
+	fishing = 30,
 }
 
 -- How far each building reaches from its middle at its biggest look (half its widest diagonal).
@@ -535,7 +567,16 @@ end
 
 -- What the game keeps of each ranch's homestead for the eggs and the Titan: where the Hatchery's nests
 -- are, the egg rack and how many it shows, where the Titan stands in its den.
-type Home = { nests: { CFrame }, rack: CFrame?, rackX: number, rackY: number, cols: number, rows: number, den: CFrame? }
+type Home = {
+	nests: { CFrame },
+	rack: CFrame?,
+	rackX: number,
+	rackY: number,
+	cols: number,
+	rows: number,
+	den: CFrame?,
+	fish: CFrame?,
+}
 local homes: { [number]: Home } = {}
 
 -- An unseen block where a building's model is solid (the models take no collisions): its middle (x, y)
@@ -773,11 +814,24 @@ local function building(f: Instance, cf: CFrame, id: string, level: number, home
 		Props.label(board, "Windmill", GOLD, 0.3)
 		prompt(board, "Mill", "Collect", "Windmill", i)
 	end
+	if spec.fish then -- the end of the Fishing Hole's jetty: its prompt, looking out over the pond (decision 0159)
+		local spot = part(f, V(4, 5, 4), b * CFrame.new(0, 0.6 + 2.5, -spec.fish), WHITE)
+		spot.Transparency, spot.CanCollide, spot.CanQuery, spot.CastShadow, spot.Name =
+			1, false, false, false, "FishSpot"
+		spot:SetAttribute("Water", (cf * V(0, ValleyMap.POND.water, 0)).Y) -- where the bobber floats
+		prompt(spot, "Fishing", "Fish", "Fishing Hole", i)
+		home.fish = spot.CFrame
+	end
 	if id == "den" and level > 0 then -- where the Titan sleeps, looking out of its hall (the ruin is shut)
 		local stand = cf:ToObjectSpace(b * CFrame.new(0, 0, -(ValleyMap.DEN.back - ValleyMap.DEN.face) * 0.55)).Position
 			* V(1, 0, 1)
 		home.den = CFrame.lookAt(cf * (stand + V(0, LAWN + 0.45, 0)), cf * V(0, LAWN + 0.45, 0))
 	end
+end
+
+-- The end of ranch `i`'s Fishing Hole jetty, looking out over the pond: where its owner fishes from.
+function Ranch.fishSpot(i: number): CFrame?
+	return homes[i] and homes[i].fish
 end
 
 -- Where ranch `i`'s Titan stands in its den, looking out of it; nil while the den is not built.

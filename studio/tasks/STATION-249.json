@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-249",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Fishing Hole's rules and save (decision 0159): bait from a bucket on the save's clock, the catches (eggs and items, never fish) rolled by fishing power, the reel's numbers, and the Fishing Hole upgrade that raises fishing power. SHANNON, 2026-12-03: 'ok make a concept on the current single player map for a fishing hole and then make a fishing minigame and give it upgrades that make it look better and increase your fishing minigame power and stuff' (concept: the Workboard's Fishing Hole section, cards fh_*).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0159-animal-stations-fishing-hole.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/FishingRules.luau",
+    "tests/FishingRules.spec.luau",
+    "tests/run.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationProgress.luau",
+    "tests/StationProgress.spec.luau",
+    "docs/decisions/0159-animal-stations-fishing-hole.md",
+    "docs/game-design/game7-gdd.md",
+    "studio/tasks/STATION-249.json"
+  ],
+  "tests": [
+    "FishingRules.spec.luau",
+    "StationProgress.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new save has a full bucket (3 bait at level 0, one more every level); a cast takes one; one comes back every 10 minutes and never past the bucket; a stored clock is never ahead of the server's",
+    "The catches' chances add up to a million at power 100 and the harder ones grow likelier with power; every catch is coins, samples, a charm or an egg",
+    "The reel's zone widens with power and the catch fights harder by tier; the Fishing Hole's levels each cost more and give more (StationConfig spec)",
+    "StationProgress.VERSION 8 with the content check updated"
+  ],
+  "verification": "Lune specs (lune run tests/run); Studio playtest notes with the build stamp follow before review.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Checkpoint for SHANNON (decision 0159): the draft numbers (power, costs, bait and its refill, the catch table), and raising StationProgress.VERSION to 8 (recommended: yes; if not, the upgrade waits for the next content release)."
+}

@@ -23,7 +23,7 @@ local ranch = App.ranch
 local GROUPS = {
 	{ id = "animals", name = "Animals", upgrades = { "house", "barn", "grounds" } },
 	{ id = "eggs", name = "Eggs", upgrades = { "hatchery", "cellar", "brooder" } },
-	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
+	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den", "fishing" } },
 	{ id = "war", name = "War Camp", upgrades = { "armory", "banners", "drums" } },
 }
 

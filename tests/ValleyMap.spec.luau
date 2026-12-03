@@ -170,12 +170,47 @@ describe("ValleyMap", function()
 		expect(tops > 36).toBeTruthy()
 	end)
 
+	it("stands the Fishing Hole on a level bank of the pond, its jetty out over deep water", function()
+		local f = ValleyMap.FISH
+		-- the building's own frame: y out over the pond (towards its middle), x across
+		local uy = { (ValleyMap.POND.x - f.x) / 84, (ValleyMap.POND.z - f.z) / 84 }
+		local ux = { uy[2], -uy[1] }
+		local function at(x: number, y: number): (number, number)
+			return f.x + ux[1] * x + uy[1] * y, f.z + ux[2] * x + uy[2] * y
+		end
+		for x = -16, 16, 4 do -- where its huts and its jetty's foot stand: level with the homestead, and dry
+			for y = -8, 4, 4 do
+				local px, pz = at(x, y)
+				local h = ValleyMap.height(px, pz)
+				expect(math.abs(h) < 1e-6).toBeTruthy()
+				expect(ValleyMap.water(px, pz, h)).toBeNil()
+			end
+		end
+		for y = 12, 46, 2 do -- the jetty, and where a line lands beyond its end: water, deep from a few studs out
+			local px, pz = at(0, y)
+			local h = ValleyMap.height(px, pz)
+			expect(ValleyMap.water(px, pz, h)).toBe(ValleyMap.POND.water)
+			if y >= 16 then
+				expect(h < ValleyMap.POND.water - 6).toBeTruthy()
+			end
+		end
+		expect(f.r - f.pad > ValleyMap.ROAD).toBeTruthy() -- beyond the ring road, its path from there
+		expect(
+			ValleyMap.kind(
+				(ValleyMap.FISHWAY.sx + ValleyMap.FISHWAY.bx) / 2,
+				(ValleyMap.FISHWAY.sz + ValleyMap.FISHWAY.bz) / 2,
+				0,
+				0
+			)
+		).toBe("path")
+	end)
+
 	it("has the pond and the lagoon, and each valley its own ground", function()
 		local function wet(x0: number, z0: number, r: number): number
 			local n = 0
 			for x = x0 - r, x0 + r, 8 do
 				for z = z0 - r, z0 + r, 8 do
-					if ValleyMap.water(x, z, ValleyMap.height(x, z)) == ValleyMap.LAKE then
+					if ValleyMap.water(x, z, ValleyMap.height(x, z)) ~= nil then
 						n += 1
 					end
 				end
