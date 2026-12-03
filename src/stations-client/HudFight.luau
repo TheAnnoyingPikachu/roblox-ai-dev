@@ -805,7 +805,8 @@ local function plate(slot: number, label: string, press: string, asset: string?,
 end
 
 do
-	-- Clicks (decision 0106): a click anywhere on the fight that is not on a button strikes the front line.
+	-- Clicks (decision 0106): a click anywhere on the fight that is not on a button strikes: the foe it is on
+	-- (SHANNON, 2026-12-03: "whoever you click receives the damage"), else the front line.
 	-- The server lands each strike FightFx.TAP_AHEAD later; here a click is answered at once (a slash on the
 	-- nearest foe, a tick, the hit count), and the clicks go up in batches (`strike`) every STRIKE_SEND
 	-- seconds. The quick presses' pop-ups live here too, above the clicks. A screen of its own, under the HUD.
@@ -831,6 +832,28 @@ do
 	Style.outline(hitCount)
 	local STRIKE_SEND, CHAIN_HIT = 0.25, 0.8 -- seconds between sends; clicks this close keep the hit count
 	local clicks, hits, lastClick = 0, 0, -math.huge
+	local aim: number? = nil -- the slot of the last foe clicked since the last send
+
+	-- the standing foe under screen point `at` (InputObject.Position), by its unseen Hit box
+	local function foeAt(at: Vector3): BasePart?
+		local camera = Workspace.CurrentCamera
+		local folder = Workspace:FindFirstChild(player:GetAttribute("FightFolder") or `WaveShow{player.UserId}`)
+		local boxes = {}
+		for _, m in if folder then folder:GetChildren() else {} do
+			local hit, hp = m:FindFirstChild("Hit"), m:GetAttribute("Hp")
+			if m:IsA("Model") and m:GetAttribute("Side") == 2 and hit and type(hp) == "number" and hp > 0 then
+				table.insert(boxes, hit)
+			end
+		end
+		if camera == nil or #boxes == 0 then
+			return nil
+		end
+		local params = RaycastParams.new()
+		params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Include, boxes
+		local ray = camera:ScreenPointToRay(at.X, at.Y)
+		local found = Workspace:Raycast(ray.Origin, ray.Direction * 2000, params)
+		return if found then found.Instance :: BasePart else nil
+	end
 
 	-- the standing foes nearest the team (the front line first), up to `n`, by their unseen Hit boxes
 	local function frontFoes(n: number): { BasePart }
@@ -882,17 +905,20 @@ do
 		Debris:AddItem(bar, 0.25)
 	end
 
-	catcher.Activated:Connect(function()
+	catcher.Activated:Connect(function(input: InputObject)
 		-- clicks count only once the wave has started, not while the enemies walk in (SHANNON, 2026-11-24)
 		if not plates.Visible or Workspace:GetServerTimeNow() < (player:GetAttribute("FightFrom") or math.huge) then
 			return
 		end
+		local on = foeAt(input.Position)
+		local slot = if on and on.Parent then on.Parent:GetAttribute("Slot") else nil
+		aim = if type(slot) == "number" then slot else aim
 		clicks = math.min(clicks + 1, 40)
 		local now = os.clock()
 		hits = if now - lastClick <= CHAIN_HIT then hits + 1 else 1
 		lastClick = now
 		Style.sound("hover")
-		local foe = frontFoes(1)[1]
+		local foe = on or frontFoes(1)[1]
 		if foe then
 			slash(foe.Position)
 		end
@@ -902,11 +928,11 @@ do
 		while true do
 			task.wait(STRIKE_SEND)
 			if clicks > 0 then
-				local n = math.min(clicks, 20)
-				clicks -= n
+				local n, at = math.min(clicks, 20), aim
+				clicks, aim = clicks - n, nil
 				S.strikes = (S.strikes or 0) + n -- the intro's first lesson counts them
 				task.spawn(function()
-					request:InvokeServer("strike", n)
+					request:InvokeServer("strike", n, at)
 				end)
 			end
 		end

@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -80,41 +81,58 @@ skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "IntroSkip", false, 9, 15
 -- fight's knockout badge and above the messages (the level pill has the top left in a fight)
 skip.AnchorPoint, skip.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 78)
 
--- The lessons, during the borrowed fight: four steps along the top and one paper note that says the one
--- thing to do next. They are chances, not gates: the fight goes on and cannot be lost.
+-- The lessons, during the borrowed fight: six steps along the top and one paper note that says the one thing
+-- to do. The fight stands still for each until it is done (the server's `Lesson`; SHANNON, 2026-12-03:
+-- "freezing the fight to let them learn"), and cannot be lost.
 local steps = Instance.new("Frame")
 steps.Name, steps.BackgroundTransparency, steps.Visible, steps.ZIndex = "IntroSteps", 1, false, 7
 steps.AnchorPoint, steps.Position, steps.Size =
-	Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 128), UDim2.fromOffset(520, 30)
+	Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 128), UDim2.fromOffset(700, 30)
 local stepList = Style.list(steps, 8, true)
 stepList.HorizontalAlignment = Enum.HorizontalAlignment.Center
 steps.Parent = root
-local LESSONS = {
+local LESSONS = { -- `id`: the server's Lesson (a press is its kind, BattleRules.pressOf)
 	{
 		id = "tap",
-		name = "Tap",
-		says = "Tap the enemies: every tap is a strike on the front line",
-		phone = "Tap the enemies: every tap is a strike on the front line",
+		name = "Click",
+		says = "Click an enemy: the one you click takes the hit",
+		phone = "Tap an enemy: the one you tap takes the hit",
 	},
 	{
 		id = "ring",
 		name = "Hold",
-		says = "A gold plate means its power attack is ready: hold its key until the ring is full",
-		phone = "A gold plate means its power attack is ready: hold the card until the ring is full",
+		says = "A power attack is ready: hold its key until the ring is full",
+		phone = "A power attack is ready: hold the card until the ring is full",
+	},
+	{
+		id = "needle",
+		name = "Stop",
+		says = "Press its key as the needle crosses the green",
+		phone = "Tap the card as the needle crosses the green",
+	},
+	{
+		id = "chain",
+		name = "Chain",
+		says = "Press the keys in the order shown",
+		phone = "Tap the arrows in the order shown",
 	},
 	{
 		id = "shield",
 		name = "Shield",
-		says = "When the boss winds up, press F: the shield halves the hit",
-		phone = "When the boss winds up, tap the shield: it halves the hit",
+		says = "A big attack is coming: press F to raise the shield",
+		phone = "A big attack is coming: tap the shield",
 	},
 	{
 		id = "mash",
 		name = "Titan",
-		says = "The Titan's finisher: mash Space when its plate turns gold",
-		phone = "The Titan's finisher: mash its card when its plate turns gold",
+		says = "The Titan's finisher: mash its key until the bar is full",
+		phone = "The Titan's finisher: mash its card until the bar is full",
 	},
 }
+local lessonOf: { [string]: any } = {}
+for _, lesson in LESSONS do
+	lessonOf[lesson.id] = lesson
+end
 local chips: { [string]: TextLabel } = {}
 for k, lesson in LESSONS do
 	local chip = Style.chip(steps, `{k}  {lesson.name}`, N.glass, N.text)
@@ -187,9 +205,43 @@ Style.round(ring, 18)
 local ringEdge = Style.stroke(ring, N.gold, 5)
 ring.Parent = over
 over.Parent = spot.Parent
--- what the lesson `id` points at, when it is up: the gold press card it teaches, or the shield
-local function spotOf(id: string): GuiObject?
-	if id == "ring" or id == "mash" then
+-- the foe nearest the player's team, which the click lesson rings
+local function firstFoe(): BasePart?
+	local folder = workspace:FindFirstChild(player:GetAttribute("FightFolder") or `WaveShow{player.UserId}`)
+	local mid, n, best, far = Vector3.zero, 0, nil, math.huge
+	for _, m in if folder then folder:GetChildren() else {} do
+		local hit = m:FindFirstChild("Hit")
+		if m:IsA("Model") and m:GetAttribute("Side") == 1 and hit and hit:IsA("BasePart") then
+			mid, n = mid + hit.Position, n + 1
+		end
+	end
+	for _, m in if folder and n > 0 then folder:GetChildren() else {} do
+		local hit, hp = m:FindFirstChild("Hit"), m:GetAttribute("Hp")
+		if m:IsA("Model") and m:GetAttribute("Side") == 2 and hit and hit:IsA("BasePart") and (hp or 0) > 0 then
+			local d = (hit.Position - mid / n).Magnitude
+			if d < far then
+				best, far = hit, d
+			end
+		end
+	end
+	return best
+end
+
+-- what the lesson `id` points at, when it is up: the gold press card it teaches, the shield, or (the click
+-- lesson) the nearest foe, as a box on the screen
+local function spotOf(id: string): (GuiObject | Rect)?
+	if id == "tap" then
+		local hit, camera = firstFoe(), workspace.CurrentCamera
+		if hit == nil or camera == nil then
+			return nil
+		end
+		local top = camera:WorldToViewportPoint(hit.Position + Vector3.new(0, hit.Size.Y / 2, 0))
+		local bottom = camera:WorldToViewportPoint(hit.Position - Vector3.new(0, hit.Size.Y / 2, 0))
+		local inset = GuiService:GetGuiInset() -- the viewport's point in the HUD's space
+		local side = math.max(90, math.abs(bottom.Y - top.Y) * 1.3)
+		local middle = Vector2.new((top.X + bottom.X) / 2, (top.Y + bottom.Y) / 2) - inset
+		return Rect.new(middle - Vector2.new(side, side) / 2, middle + Vector2.new(side, side) / 2)
+	elseif id == "ring" or id == "needle" or id == "chain" or id == "mash" then
 		local clicks = player.PlayerGui:FindFirstChild("StationsClicks")
 		for _, c in (if clicks then clicks:GetChildren() else {}) do
 			if c:IsA("GuiObject") and c.Visible and c:GetAttribute("PressKind") == id then
@@ -202,13 +254,17 @@ local function spotOf(id: string): GuiObject?
 	end
 	return nil
 end
-local function lit(target: GuiObject?)
-	local goal = if target then 0.55 else 1
+-- the field goes `dark` (0 to 1) round a gold ring on `target`
+local function lit(target: (GuiObject | Rect)?, dark: number)
+	local goal = if target then 1 - dark else 1
 	dim.BackgroundTransparency += (goal - dim.BackgroundTransparency) * 0.15
 	ring.Visible = target ~= nil
 	if target then
-		local size = target.AbsoluteSize + Vector2.new(24, 24)
-		local middle = target.AbsolutePosition + target.AbsoluteSize / 2
+		local box = if typeof(target) == "Rect"
+			then target
+			else Rect.new(target.AbsolutePosition, target.AbsolutePosition + target.AbsoluteSize)
+		local size = Vector2.new(box.Width, box.Height) + Vector2.new(24, 24)
+		local middle = (box.Min + box.Max) / 2
 		ring.Position, ring.Size = UDim2.fromOffset(middle.X, middle.Y), UDim2.fromOffset(size.X, size.Y)
 		ringEdge.Transparency = 0.25 + 0.25 * math.sin(os.clock() * 6)
 	end
@@ -261,7 +317,7 @@ skip.Activated:Connect(function()
 	end
 	if fighting then -- out of the borrowed fight: the lessons go and the field is cleared
 		steps.Visible, note.Visible = false, false
-		lit(nil)
+		lit(nil, 0)
 		S.intro = false
 		S.music(nil)
 		request:InvokeServer("home")
@@ -297,7 +353,7 @@ function Hud.introWon()
 	end
 	S.lesson = false
 	steps.Visible, note.Visible = false, false
-	lit(nil)
+	lit(nil, 0)
 	dim.BackgroundTransparency, ring.Visible = 1, false
 	task.spawn(function() -- the legends go home: they fade one by one (the IntroOwn board)
 		task.wait(1.2)
@@ -323,26 +379,29 @@ RunService.Heartbeat:Connect(function()
 	skip.Visible = offer.Visible or S.lesson == true
 	if not S.lesson then
 		if dim.BackgroundTransparency < 1 then
-			lit(nil)
+			lit(nil, 0)
 		end
 		return
 	end
 	done.tap = done.tap or (S.strikes or 0) >= TAPS
-	done.ring = done.ring or (S.fired ~= nil and S.fired.ring == true)
-	done.mash = done.mash or (S.fired ~= nil and S.fired.mash == true)
+	for _, press in { "ring", "needle", "chain", "mash" } do
+		done[press] = done[press] or (S.fired ~= nil and S.fired[press] == true)
+	end
 	done.shield = done.shield or player:GetAttribute("ShieldAt") ~= shieldsAt
-	local now: any = nil
 	for _, lesson in LESSONS do
 		local chip = chips[lesson.id]
 		chip.BackgroundColor3 = if done[lesson.id] then N.gold else N.glass
 		chip.TextColor3 = if done[lesson.id] then Color3.fromRGB(42, 22, 64) else N.text
-		now = now or (if done[lesson.id] then nil else lesson)
 	end
+	-- the lesson the fight stands still for; once it goes on, the clicks are counted up to TAPS
+	local held = player:GetAttribute("Lesson")
+	local now = if type(held) == "string" then lessonOf[held] elseif not done.tap then lessonOf.tap else nil
 	note.Visible = now ~= nil
-	lit(if now then spotOf(now.id) else nil)
+	lit(if type(held) == "string" then spotOf(held) else nil, if held == "tap" then 0.25 else 0.45)
 	if now then
 		local words = if Style.touch() then now.phone else now.says
-		noteText.Text = if now.id == "tap" then `{words} ({math.min(S.strikes or 0, TAPS)} of {TAPS})` else words
+		local count = if now.id == "tap" then ` ({math.min(S.strikes or 0, TAPS)} of {TAPS})` else ""
+		noteText.Text = words .. count .. (if held then "\nThe battle waits for you" else "")
 	end
 end)
 
