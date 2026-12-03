@@ -1,0 +1,28 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-239",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The timers beside the dock (SHANNON, 2026-12-03: 'can you make the egg hatching ui a bit smaller as currently its quite long and put a similar training UI next to it'): a smaller Hatching pill for the eggs and a Training pill of the same look beside it.",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-239.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "Hatching eggs show in their own pill, 200 wide with rows 30 high (was one 256-wide pill with rows 38 high for both)",
+    "Animals in training show in a pill of the same look beside it; either pill hides when it has nothing, and the other slides into its place",
+    "Each shows its soonest three on a computer and its soonest one on a phone, side by side under the purses"
+  ],
+  "verification": "Studio Play: three hatching starter eggs filled the Hatching pill (209 x 105 on screen); two animals sent to the track and the gym filled the Training pill alone in the first place once the eggs were opened; a bought Meadow Egg brought the Hatching pill back beside it, both clear of To battle. With UiSize 844 x 390 and UiInput touch, the two showed one row each side by side under the purses.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "A long animal name is cut short with an ellipsis (the line has room for about 23 letters). Not seen on a real phone."
+}
