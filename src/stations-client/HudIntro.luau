@@ -333,11 +333,47 @@ local function begin()
 end
 toBattle.Activated:Connect(begin)
 nextBattle.Activated:Connect(begin)
-UserInputService.InputBegan:Connect(function(input, typing)
+-- (not the event's own "used": after a battle the fight still holds Space for its presses, PressPops.listen)
+UserInputService.InputBegan:Connect(function(input)
+	local typing = UserInputService:GetFocusedTextBox() ~= nil
 	if input.KeyCode == Enum.KeyCode.Space and not typing and (offer.Visible or between.Visible) then
 		begin()
 	end
 end)
+-- The Professor's eggs hatch here and now, one scene after another (the server only opens one that is due; the
+-- save with them may come in a moment after the intro ends).
+local function hatchStarters()
+	task.spawn(function()
+		for _ = 1, StationIntro.EGGS do
+			local opened = false
+			for _ = 1, 40 do -- (an egg is due five seconds after the intro ends: a few tries at most)
+				while os.clock() < S.hatchFree do
+					task.wait(0.1)
+				end
+				local k = nil
+				for j, e in if S.profile then S.profile.eggs else {} do
+					if e.quick and e.since then
+						k = j
+						break
+					end
+				end
+				if k then
+					S.hatchFree = os.clock() + 2 -- until "hatched" says how long its scene shows
+					opened = request:InvokeServer("open", k)
+					if opened then
+						break
+					end
+					S.hatchFree = 0
+				end
+				task.wait(0.5)
+			end
+			if not opened then
+				return
+			end
+			task.wait(1) -- the save's change, with the egg gone, comes in meanwhile
+		end
+	end)
+end
 skip.Activated:Connect(function()
 	local fighting = S.lesson == true
 	S.lesson = false -- before the server answers: the cleared fight's "intro" message then shows no goodbye
@@ -355,6 +391,7 @@ skip.Activated:Connect(function()
 		request:InvokeServer("home")
 		layout()
 	end
+	hatchStarters() -- a skip gives the eggs too
 end)
 home.Activated:Connect(function()
 	bye.Visible = false
@@ -362,38 +399,7 @@ home.Activated:Connect(function()
 	S.music(nil)
 	request:InvokeServer("home") -- clears the field and walks nobody anywhere: they never left the ranch
 	layout()
-	-- the Professor's eggs hatch here and now, one scene after another (the server only opens one that is due)
-	task.spawn(function()
-		for _ = 1, StationIntro.EGGS do
-			local opened = false
-			for _ = 1, 40 do -- (an egg is due five seconds after the last battle: a few tries at most)
-				while os.clock() < S.hatchFree do
-					task.wait(0.1)
-				end
-				local k = nil
-				for j, e in if S.profile then S.profile.eggs else {} do
-					if e.quick and e.since then
-						k = j
-						break
-					end
-				end
-				if k == nil then
-					return
-				end
-				S.hatchFree = os.clock() + 2 -- until "hatched" says how long its scene shows
-				opened = request:InvokeServer("open", k)
-				if opened then
-					break
-				end
-				S.hatchFree = 0
-				task.wait(0.5)
-			end
-			if not opened then
-				return
-			end
-			task.wait(1) -- the save's change, with the egg gone, comes in meanwhile
-		end
-	end)
+	hatchStarters()
 end)
 
 -- The save arrived or changed: show the offer to a save that has not done the intro.

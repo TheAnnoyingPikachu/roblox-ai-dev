@@ -35,7 +35,11 @@ Meadow commons around a rare; and a player who followed the guide lost wave 2 at
   it); the `intro` message carries `k`. Only the last battle's win finishes the intro. A battle reuses the arena of
   the player's own battle before it.
 - **The starter eggs hatch on the spot**: the goodbye's button ("Hatch my team") opens the three eggs one scene
-  after another; their `hatched` message names the egg `starter`, so the strip spins `STARTER_EGG`'s animals.
+  after another, and so does Skip; their `hatched` message names the egg `starter`, so the strip spins
+  `STARTER_EGG`'s animals.
+- **A held press always lands** (a fix found in the Studio test): while the fight stands still for a press lesson,
+  a press with no foe in reach at that moment (between rushes) lands as the next foe comes in. Before, the client's
+  re-sends asked the same frozen moment and the battle waited for ever.
 - **Retired animals** (`StationConfig.RETIRED`): the Sphinx Jackal and the Gemshell Tortoise come out of
   `STARTER_EGG`, the only egg that still dropped them. Anyone who hatched one keeps it. New best-of-three for a new
   player (simulated, 200,000): rare 88.7%, epic 10.4%, legendary or rarer 0.93% (about one in 107; was one in 97).
