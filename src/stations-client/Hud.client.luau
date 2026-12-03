@@ -399,7 +399,7 @@ for k, p in
 	}
 do
 	local b = Style.button(places, p[1], function()
-		Hud.travelTo(p[3], p[4])
+		Hud.travelTo(table.unpack(p, 3)) -- not p[4]: a nil there is an extra argument, and "home" takes none
 	end, p[2], UDim2.new(1, 0, 0, 44))
 	b.LayoutOrder = k + 1
 end
