@@ -58,10 +58,12 @@ vendors.
 - **Player level:** from XP, and XP comes from everything: hatching and creature level-ups now;
   waves, daily, weekly and monthly login tracks and gear levels when they exist.
 - **Places:** the hub (a plaza made as a place to gather: a fire pit ringed by benches, a market, a
-  cafe, a stage, a green with a meeting tree and a pond, decision 0064) and one ranch per player, each a Dune Oasis of
-  its own far from the hub and every other ranch (decision 0151): a round of sand closed by tall dunes, the homestead
-  at its south end (open, with no fence: the herd's meadow inside a ring path, and the buildings to upgrade round it,
-  decision 0072), a lake ringed by palms beyond it, and its six training grounds round the lake with a path to each.
+  cafe, a stage, a green with a meeting tree and a pond, decision 0064) and one ranch per player, each a map of
+  its own far from the hub and every other ranch (decisions 0151, 0157): the homestead in an oasis in the middle (open,
+  with no fence: the herd's meadow inside a ring path, and the buildings to upgrade round it, decision 0072), each
+  training ground in a valley of its own behind a named gate (Salt Flats, the Rock Basin, Lagoon Falls, Crystal
+  Mountain, Whitestep Springs, Sentinel Ridge), the Windmill on a bluff, the Trophy Lodge on a crag, the Titan's Den
+  in the north mountains, the War Camp on a mesa by the way in, and one valley kept for later, mountains all round.
   A teleporter beyond the homestead's gate (and the one in the hub) lets a player choose the hub, their own ranch or
   anyone else's in the server. The road north out of the hub leads to the Legion's battlefield, where the waves are
   fought (decision 0108). A server holds 12 players, a ranch each.

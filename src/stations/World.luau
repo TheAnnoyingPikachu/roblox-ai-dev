@@ -1,9 +1,9 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
 -- gathering place (made of Blender models, decisions 0064 and 0141), and twelve home ranches (one per player), each a
--- Dune Oasis of its own far from the hub and from every other (decision 0151): a round of sand closed by dunes (laid
--- out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with a lake in its middle, the
--- homestead at its south end, a teleporter beyond its gate and its six training grounds round the lake. A ranch is the
+-- map of its own far from the hub and from every other (decisions 0151, 0157): the homestead in an oasis in its
+-- middle, a teleporter beyond its gate, and each training ground and some of its buildings out in valleys round it,
+-- closed by mountains (laid out in src/shared/ValleyMap.luau, written into the terrain by Valley.luau). A ranch is the
 -- player's base, where animals live and train: its plot is built here, and what stands on it
 -- by Ranch.luau from its owner's upgrades. Mountains ring every area to hide the void; a canyon through
 -- the hub's mountains is the wave arena. Built once from parts, Roblox materials and terrain.
@@ -46,8 +46,8 @@ World.PORTAL_SCALE = 6 -- the Moon Gate stood huge across the canyon's mouth, be
 World.PORTAL_RADIUS = 30 -- a player this near its middle is in it: the glowing ring under the gate
 World.SPAWN = Vector3.new(0, 0.6, 76)
 World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player (decision 0151)
--- Where each ranch's homestead stands (decision 0151). Its land reaches ValleyMap.HALF (1,020 studs) round the oasis's
--- middle, 400 studs behind the homestead: four a row, three rows south of the hub, 2,200 studs apart, so each is clear
+-- Where each ranch's homestead stands (decisions 0151, 0157). Its land reaches ValleyMap.HALF (1,020 studs) round the
+-- homestead: four a row, three rows south of the hub, 2,200 studs apart, so each is clear
 -- of the hub, the battlefield and the others, and a client at one homestead is further than the streaming radius
 -- (1,024) from any other. Multiples of 4: terrain is voxels.
 local SITE: { Vector3 } = {}
@@ -1174,8 +1174,8 @@ function World.ranchFrame(i: number): CFrame
 	return CFrame.new(SITE[i] + Vector3.new(0, World.RANCH_Y, 0))
 end
 
--- Writes ranch `i`'s oasis into the terrain, once (decision 0151): when its first owner arrives, as only a ranch with
--- an owner is ever visited, so the server starts without writing twelve (about a second each). Yields until it is
+-- Writes ranch `i`'s land into the terrain, once (decision 0151): when its first owner arrives, as only a ranch with
+-- an owner is ever visited, so the server starts without writing twelve (about three seconds each). Yields until it is
 -- written, also when another call is writing it.
 local landOf: { [number]: string } = {} -- "writing", then "done"
 function World.land(i: number)
@@ -1204,8 +1204,8 @@ function World.areaFrame(i: number, k: number): CFrame
 	return CFrame.lookAt(centre, centre + cf:VectorToWorldSpace(Vector3.new(g.x - g.fx, 0, g.z - g.fz)).Unit)
 end
 
--- In the homestead's own frame, for each ground: where its path leaves what it comes from, the homestead's lawn
--- or the ground before it (its name board stands there), and the ground's middle.
+-- In the homestead's own frame, for each ground: where its path leaves the ring road round the homestead (its name
+-- board stands there), and the ground's middle.
 World.AREA_GATE, World.AREA_AT = {} :: { Vector3 }, {} :: { Vector3 }
 for k, g in ValleyMap.GROUNDS do
 	local w = ValleyMap.WAYS[k]
@@ -1345,7 +1345,7 @@ local function ranch(root: Instance, i: number, rng: Random)
 		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
 	end
 	World.teleporter(f, o)
-	-- an unseen wall round the oasis, inside its dunes
+	-- an unseen wall round the map, at the foot of its mountains
 	local mid = at(ValleyMap.MID.x, 0, ValleyMap.MID.z).Position
 	for k = 0, 47 do
 		local a, b = k / 48 * math.pi * 2, (k + 1) / 48 * math.pi * 2
@@ -1355,8 +1355,18 @@ local function ranch(root: Instance, i: number, rng: Random)
 			mid + Vector3.new(math.cos(b), 0, math.sin(b)) * ValleyMap.WALL
 		)
 	end
-	-- the oasis round it: palms, bushes and rocks
-	Valley.dress(f, cf, rng, { palm = palm, rock = rock, bush = bush })
+	-- the land round it: its valleys' gates and landmarks, palms, acacias, bushes and rocks
+	Valley.dress(f, cf, rng, {
+		palm = palm,
+		rock = rock,
+		bush = bush,
+		pine = pine,
+		acacia = acacia,
+		bar = bar,
+		ball = ball,
+		disc = disc,
+		glow = glow,
+	})
 end
 
 local function ranches(root: Instance, rng: Random)

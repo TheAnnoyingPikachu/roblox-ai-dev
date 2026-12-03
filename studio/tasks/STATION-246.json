@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-246",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The ranch as a whole map (SHANNON, 2026-12-03, on the Workboard's ranch_world concepts: 'i like this, go ahead and make it the new ranch look'): the homestead in an oasis in the middle, each training ground in a valley of its own (Salt Flats, the Rock Basin, Lagoon Falls, Crystal Mountain, Whitestep Springs, Sentinel Ridge) behind a named gate in a ring of dunes, the Windmill on a bluff, the Trophy Lodge on a crag, the Titan's Den in a knoll at the foot of the north mountains, the War Camp on a mesa by the way in, one spare valley, mountains all round.",
+  "inputs": [
+    "docs/decisions/0151-animal-stations-solo-dune-oasis.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/ValleyMap.luau",
+    "src/stations/Valley.luau",
+    "src/stations/World.luau",
+    "src/stations/Ranch.luau",
+    "tests/ValleyMap.spec.luau",
+    "docs/decisions/0157-animal-stations-ranch-map.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-246.json"
+  ],
+  "tests": [
+    "ValleyMap.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every training ground stands level in its own valley, reached by a path from the ring road round the homestead through a gate with the valley's name",
+    "The Windmill, Trophy Lodge, Titan's Den and the War Camp's three buildings stand on their landmarks; the Ranch House, Barn, Hatchery, Egg Cellar and Brooder stay on the homestead",
+    "Every path can be walked (no slope over 0.6) and stays out of the water; every ground and landmark is level, dry, inside the wall and clear of the others; mountains close the map all round (the ValleyMap spec)",
+    "Each valley has its own ground: white salt, red rock, white terraces, violet rock, the lagoon's water",
+    "lune run tests/run passes; selene and stylua are clean"
+  ],
+  "verification": "lune run tests/run (874 passed). Studio Play, build 'build dev' (local, offline saves), ranch 1: the land written on arrival with no new errors in the output; looked at from above and at the Rock Basin, Lagoon Falls, the Windmill's bluff, the den, Crystal Mountain, the springs and the homestead. World.land(2) took 2.8 s (the oasis 1.1 s); ValleyMap.height costs 2.3 microseconds a point.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Decision 0157. The Workboard's concepts are section ranch_world (cards rw_*). Not built: the concept's idea of each valley's gate opening with that ground's first upgrade."
+}
