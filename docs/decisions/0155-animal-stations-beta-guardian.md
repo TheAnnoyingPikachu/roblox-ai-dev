@@ -26,7 +26,8 @@ beta lion exclusive to those 2 conditions".
 
 ## Facts and assumptions
 
-- Fact: the game has never been published, so no player save holds a beta Guardian from the old rule.
+- Fact: the game is not public. Only saves on the private test place can hold a Guardian from the old rule, and
+  they keep it (`Profile.beta` is set, so the month never gives a second).
 - Assumption: "this month's gifts" means any month's planner finished while the beta runs, not one named month.
 - Assumption: a save gets the Guardian at most once from the month, even if it also bought one.
 - Hypothesis: the monthly planner needs 28 days played in one calendar month, so a player who starts after the
