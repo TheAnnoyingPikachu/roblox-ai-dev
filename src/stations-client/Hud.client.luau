@@ -112,9 +112,9 @@ local REFUSED: { [string]: string } = {
 	trade_their_level = `That player can't trade yet (level {StationTrade.MIN_LEVEL})`,
 	trade_limit = `You've done your {StationTrade.PER_DAY} trades today: more tomorrow`,
 	trade_locked = "That animal is locked: unlock it in Animals first",
-	intro_done = "You have already met the Ranger",
-	loan = "The Ranger can't lend that one",
-	loan_used = "You've had today's loan from the Ranger: back tomorrow",
+	intro_done = "You have already met the Professor",
+	loan = "The Professor can't lend that one",
+	loan_used = "You've had today's loan from the Professor: back tomorrow",
 	loan_titan = "The War Elephant stands in for your Titan; the others for one of your team",
 	loan_slot = "Pick one of your fighting animals for the legend to stand in for",
 	trade_wait = "Look the trade over first: it opens in a moment",
@@ -1188,8 +1188,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		refresh()
 		Hud.intro()
-	elseif kind == "intro" then -- the borrowed fight is won (decision 0116)
-		Hud.introWon()
+	elseif kind == "intro" then -- the Professor's battle `k` is won (decisions 0116 and 0158)
+		Hud.introWon(payload.k)
 	elseif kind == "announce" then -- another player's rare hatch (SHANNON, 2026-11-24)
 		Hud.announce(payload.who, payload.what)
 	elseif kind == "hatched" then -- the case spin and the stat reels (decision 0153); nothing hatches in the world

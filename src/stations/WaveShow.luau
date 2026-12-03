@@ -924,7 +924,7 @@ function WaveShow.run(
 			foeLeft = if hpAll > 0 then hpLeft / hpAll else 0, -- 0 to 1: display only
 		})
 	end
-	local lessons = setup ~= nil and setup.lessons == true
+	local lessons = if setup and setup.lessons then setup.lessons else {} -- this fight's lessons (the intro's)
 	task.spawn(function()
 		local nextHit, cheered = 1, false
 		local told: { [string]: boolean } = {}
@@ -971,17 +971,18 @@ function WaveShow.run(
 					end
 				end
 			end
-			-- the intro's lessons (Setup.lessons): the replay stands still until the player does each one, once:
-			-- the first click, each class's press when its meter first fills, the shield before an enemy power attack
-			if lessons and not show.held and not show.skipping and now < show.seconds then
-				local due: string? = if show.taught.tap or now < 0.5 then nil else "tap"
+			-- the intro's lessons (Setup.lessons, each battle its own): the replay stands still until the player does
+			-- each, once: the first click, each class's press when its meter first fills, the shield before an enemy
+			-- power attack
+			if next(lessons) and not show.held and not show.skipping and now < show.seconds then
+				local due: string? = if not lessons.tap or show.taught.tap or now < 0.5 then nil else "tap"
 				for i, m in show.ours do
 					local kind = BattleRules.pressOf(show.team[i] :: any)
-					if not due and not show.taught[kind] and (m:GetAttribute("Power") or 0) >= 1 then
+					if not due and lessons[kind] and not show.taught[kind] and (m:GetAttribute("Power") or 0) >= 1 then
 						due = kind
 					end
 				end
-				for _, e in if due or show.taught.shield then {} else show.log do
+				for _, e in if due or not lessons.shield or show.taught.shield then {} else show.log do
 					-- a shield raised now (it lands TAP_AHEAD on) is up half its time when this lands
 					if
 						e.side == 2

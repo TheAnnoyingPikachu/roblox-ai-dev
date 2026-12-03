@@ -226,23 +226,39 @@ local function wavePanel(col: Instance, team: { any })
 	bar.Position = UDim2.fromOffset(0, 22)
 	bar.BackgroundColor3 = C.bad
 	set(ours / math.max(1, ours + theirs))
+	-- a team animal away training (it left its place to train; Stop puts it back) before "train first": the
+	-- first-15-minutes sweep lost wave 2 to a Lion that the guide had sent to train
+	local away = nil
+	for _, a in S.profile.animals do
+		if a.at and a.slot then
+			away = a
+			break
+		end
+	end
 	local odds = if #team == 0
 		then "Your team is empty: open Animals and put one on it."
+		elseif away and ours < theirs * 1.1 then `Your {App.nameOf(away)} is training, not fighting`
 		elseif ours >= theirs * 1.1 then "You are stronger"
 		elseif ours >= theirs then "A close one"
 		else "They are stronger: train first, or bring a friend"
 	local verdict =
 		Style.text(inner, odds, 16, if ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad, UDim2.new(1, 0, 0, 22))
 	verdict.LayoutOrder = 5
+	if away and #team > 0 and ours < theirs * 1.1 then
+		local back = Style.button(inner, `Bring {App.nameOf(away)} back`, function()
+			send("stop", away.id)
+		end, "primary", UDim2.fromOffset(240, 40))
+		back.LayoutOrder = 6
+	end
 
 	local first = S.wave > S.profile.best
 	local payHead =
 		Style.small(inner, if first then "FIRST CLEAR PAYS" else "A REPLAY PAYS", 12, C.muted, UDim2.new(1, 0, 0, 16))
-	payHead.LayoutOrder = 6
+	payHead.LayoutOrder = 7
 	local coinsWon, xpWon, samplesWon = StationProgress.payout(S.profile, S.wave)
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency = 1
-	pay.Size, pay.LayoutOrder = UDim2.new(1, 0, 0, 26), 7
+	pay.Size, pay.LayoutOrder = UDim2.new(1, 0, 0, 26), 8
 	Style.list(pay, 16, true)
 	pay.Parent = inner
 	Style.amount(pay, "coins", Format.commas(coinsWon))
@@ -257,10 +273,10 @@ local function wavePanel(col: Instance, team: { any })
 		C.muted,
 		UDim2.new(1, 0, 0, 16)
 	)
-	note.LayoutOrder = 8
+	note.LayoutOrder = 9
 end
 
--- The Ranger's loan (decision 0119): when one is open for the wave picked, the four legends, which of the
+-- The Professor's loan (decision 0119): when one is open for the wave picked, the four legends, which of the
 -- player's animals the chosen one stands in for (a Titan for the War Elephant), and Take: it fights the next wave.
 local loanPick, loanReplaces, loanTaken = 1, nil :: number?, false
 local function loanCard(col: Instance, team: { any })
@@ -285,7 +301,7 @@ local function loanCard(col: Instance, team: { any })
 	loanReplaces = chosen and chosen.id
 	local card = Style.card(col, UDim2.new(1, -8, 0, 214), C.gold)
 	card.LayoutOrder = 5
-	local title = Style.text(card, "The Ranger's loan", 17, C.text, UDim2.new(1, -20, 0, 22))
+	local title = Style.text(card, "The Professor's loan", 17, C.text, UDim2.new(1, -20, 0, 22))
 	title.Position, title.ZIndex = UDim2.fromOffset(10, 8), 3
 	local sub = Style.small(
 		card,

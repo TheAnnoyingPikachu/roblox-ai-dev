@@ -546,7 +546,8 @@ do
 		end
 		local bar = strip :: Frame
 		local fought = player:GetAttribute("FightWave")
-		bar.Visible = showing and type(fought) == "number" and not result.Visible
+		-- (not in the Professor's battles: they are no wave of the player's; the intro says which battle it is)
+		bar.Visible = showing and type(fought) == "number" and not result.Visible and not S.intro
 		bar.Position = UDim2.new(0.5, 0, 0, 14)
 		bossBar.Position = UDim2.new(0.5, 0, 0, if bar.Visible then 80 else 14)
 		if type(fought) == "number" and bar:GetAttribute("Wave") ~= fought then

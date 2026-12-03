@@ -1,0 +1,51 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-247",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Professor's intro (SHANNON, 2026-12-03: 'the professor will give you his team for a few fights and then he'll give you the special starter eggs that provide your first team'): three battles on loan, each teaching its own lessons, then the starter eggs hatch the player's first team on the spot; the Sphinx Jackal and Gemshell Tortoise retired from the eggs but kept in his team; and the first-15-minutes sweep's lost wave 2 fixed (training after wave 3, the portal says when a team animal is training).",
+  "inputs": [
+    "docs/decisions/0116-animal-stations-intro.md",
+    "docs/decisions/0152-animal-stations-first-steps-guide.md",
+    "docs/decisions/0154-animal-stations-generous-starter-eggs.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationIntro.luau",
+    "src/shared/BattleRules.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationGoals.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/WaveShow.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudFight.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/HatchSpin.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationGoals.spec.luau",
+    "docs/decisions/0158-animal-stations-professor-intro.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-247.json"
+  ],
+  "tests": [
+    "StationIntro.spec.luau",
+    "StationGoals.spec.luau",
+    "BattleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new player meets the Professor, fights three battles (waves 20, 30, 40), each showing only its own lessons, with a card between them",
+    "No battle can be lost; only the third battle's win finishes the intro",
+    "The goodbye's button hatches the three starter eggs one scene after another, the strip spinning the starter table",
+    "No egg drops the Sphinx Jackal or the Gemshell Tortoise; the Professor's team still has both",
+    "The training goal comes after 'Clear wave 3'; the Wave Portal names a team animal that is away training and can bring it back",
+    "lune run tests/run passes"
+  ],
+  "verification": "Pending: lune run tests/run, then Studio Play of the three battles and the goodbye.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Remote contract change (rule 8): decision 0158. For SHANNON at the checkpoint: the three waves and which lessons each teaches, and the goal order (Claude's drafts)."
+}

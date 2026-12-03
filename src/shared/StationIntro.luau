@@ -1,8 +1,9 @@
 --!strict
--- The intro (decision 0116, the Intro boards): a new player's first fight is with four legends on loan
--- from the Ranger, on the real field, and cannot be lost. Then the legends go home and three starter eggs hatch
--- in seconds, any animal at all (decision 0154). Pure rules, no Roblox APIs: who is lent, which wave, what the fight's setup is,
--- and what finishing (or skipping) gives. The save only records that it is done.
+-- The intro (decisions 0116 and 0158): a new player's first fights are three battles with the Professor's team on
+-- loan, on the real field, that cannot be lost; each teaches part of the controls. Then the legends go home and the
+-- Professor gives three starter eggs that hatch at once, any animal at all (decision 0154). Pure rules, no Roblox
+-- APIs: who is lent, which battles, what each one's setup is, and what finishing (or skipping) gives. The save only
+-- records that it is done.
 
 local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
@@ -15,21 +16,33 @@ local StationIntro = {}
 
 type Profile = StationProgress.Profile
 
--- One of each class, and the Titan: real animals from real eggs, never a special version.
+-- One of each class, and the Titan. The Sphinx Jackal and the Gemshell Tortoise are out of every egg now and only
+-- the Professor still has them (SHANNON, 2026-12-03: "keep them in the professors team"; StationConfig.RETIRED).
 StationIntro.TEAM = {
 	{ s = "jackal", v = "sphinx_jackal" },
-	{ s = "rhino", v = "lava_rhino" },
+	{ s = "tortoise", v = "gemshell_tortoise" },
 	{ s = "flamingo", v = "phoenix_flamingo" },
 	{ s = "elephant", v = "war_elephant" },
 }
--- The Shadow Dragon's wave. At level 1 the legends take about a minute over it untouched; with the Ranger's
--- blessing (four times their health) none of them drops under two thirds, and `immortal` is the net under
--- that: whatever the player does or does not press, the fight is won.
-StationIntro.WAVE = 40
--- `patient`: a press bubble stays until the player does it or the fight ends (SHANNON, 2026-11-24); `lessons`:
--- the fight stands still for each lesson until the player has done it (SHANNON, 2026-12-03: "freezing the fight
--- to let them learn")
-StationIntro.SETUP = { clicks = true, maxHp = 4, immortal = true, patient = true, lessons = true } :: BattleRules.Setup
+-- The three battles (decision 0158; SHANNON, 2026-12-03: "the professor will give you his team for a few fights"):
+-- the second to fourth bosses' waves, each teaching its own `lessons` (the fight stands still for each until it is
+-- done: SHANNON, 2026-12-03, "freezing the fight to let them learn"): the click, then each class's press, then the
+-- shield against the Shadow Dragon. With the Professor's blessing (four times their health) and `immortal` under
+-- it, each is won whatever the player does or does not press.
+local function blessed(lessons: { [string]: boolean }, gain: number?): BattleRules.Setup
+	-- `patient`: a press bubble stays until the player does it or the fight ends (SHANNON, 2026-11-24)
+	return { clicks = true, maxHp = 4, immortal = true, patient = true, lessons = lessons, gain = gain }
+end
+StationIntro.FIGHTS = {
+	-- the first only clicks: its meters stand still, so no press comes up before it is taught
+	{ wave = 20, setup = blessed({ tap = true }, 0), teaches = "Clicking" },
+	{
+		wave = 30,
+		setup = blessed({ ring = true, needle = true, chain = true, mash = true }),
+		teaches = "Power attacks",
+	},
+	{ wave = 40, setup = blessed({ shield = true }), teaches = "The shield, against the Shadow Dragon" },
+} :: { { wave: number, setup: BattleRules.Setup, teaches: string } }
 -- The starter eggs (decision 0154): Meadow Eggs, already hatching when they are given, whose animals are rolled
 -- from StationConfig.STARTER_EGG (every animal); at least one of the three is AT_LEAST or rarer.
 StationIntro.EGG = "meadow"
@@ -55,7 +68,7 @@ function StationIntro.team(): { StationRules.Owned }
 	return team
 end
 
--- The Ranger's loan (decision 0119; SHANNON, 2026-11-24: "Wave 10 boss, then daily", and 2026-11-25: the player
+-- The Professor's loan (decision 0119; SHANNON, 2026-11-24: "Wave 10 boss, then daily", and 2026-11-25: the player
 -- picks, it replaces one animal, at max level, for one wave). The first is for the first boss (LOAN_WAVE); after
 -- it has been used, one a day (UTC). The legend fights in place of one of the player's own animals (a Titan for
 -- the War Elephant, never a Titan for the others) for that wave only: it is never owned, only met.

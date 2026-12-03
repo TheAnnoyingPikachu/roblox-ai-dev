@@ -859,11 +859,16 @@ StationConfig.EGGS = {
 	}),
 } :: { Egg }
 
+-- Out of the game (SHANNON, 2026-12-03: "they are not in the game anymore but keep them in the professors team"):
+-- no egg drops them; the Professor's team (StationIntro.TEAM) still has them, and anyone who hatched one keeps it.
+StationConfig.RETIRED = { ["jackal/sphinx_jackal"] = true, ["tortoise/gemshell_tortoise"] = true }
+
 -- The intro's three starter eggs (decision 0154; SHANNON, 2026-12-03: "keep them as meadow eggs but make them drop
 -- like a gold egg with every creature and make them kinda generous like every 100 or so players gets a legendary
 -- and give everyone a rare or epic at least"). Held as Meadow Eggs; what hatches is rolled from this, never sold
--- (so not in EGGS): every animal and every egg variant. About a quarter of hatches are rare or better, and with
--- StationIntro's guarantee about one player in a hundred gets a legendary or rarer (the StationIntro spec).
+-- (so not in EGGS): every animal and every egg variant but the RETIRED ones. About a quarter of hatches are rare or
+-- better, and with StationIntro's guarantee about one player in a hundred gets a legendary or rarer (the StationIntro
+-- spec).
 StationConfig.STARTER_EGG = egg({
 	id = "starter",
 	name = "Meadow Egg",
@@ -886,7 +891,6 @@ StationConfig.STARTER_EGG = egg({
 		w("rhino", "earth_rhino", 3000),
 		w("cheetah", "lightning_cheetah", 3000),
 		w("tortoise", "mesa_tortoise", 3000),
-		w("tortoise", "gemshell_tortoise", 3000),
 		w("flamingo", "peacock_flamingo", 3000),
 		w("meerkat", "storm_meerkat", 3000),
 		w("giraffe", "acacia_giraffe", 150), -- legendary
@@ -898,7 +902,6 @@ StationConfig.STARTER_EGG = egg({
 		w("flamingo", "thunderbird_flamingo", 150),
 		w("tortoise", "woodland_tortoise", 150),
 		w("jackal", "zeus_jackal", 150),
-		w("jackal", "sphinx_jackal", 150),
 		w("meerkat", "blackhole_meerkat", 50), -- mythic
 		w("giraffe", "diamond_giraffe", 50),
 		w("cheetah", "fire_cheetah", 50),
