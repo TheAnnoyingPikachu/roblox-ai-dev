@@ -25,7 +25,7 @@ upgrade.
   | Power, % | 100 | 130 | 160 | 190 | 220 | 250 |
   | Cost | free | 600 | 3,500 | 18,000 + 10 samples | 90,000 + 40 | 450,000 + 150 |
   | Bait bucket | 3 | 4 | 5 | 6 | 7 | 8 |
-  | Reel zone, % of the bar | 20 | 22.4 | 24.8 | 27.2 | 29.6 | 32 |
+  | Reel zone, % of the bar | 26 | 27.8 | 29.6 | 31.4 | 33.2 | 35 |
 
   Power gives a bigger bucket (3, and one more every 30 power), a wider zone on the reel bar (`FishingRules.reel`) and
   luckier catches (a catch is (power / 100) ^ ((tier - 1) / 2) times likelier, then all are scaled to add up to one).
@@ -53,8 +53,9 @@ upgrade.
 - **The minigame** (`HudFishing.luau`): the prompt at the end of the jetty (tag `Fishing`) casts; the bobber bobs for 2
   to 6 seconds (rolled by the server) until a bite; a press within a second hooks it; then the reel bar: holding lifts
   the player's zone, letting go drops it, and the bar beside it fills while the zone covers the catch (which darts about
-  faster the higher its tier) and empties while it does not. Full lands it, empty loses it. The player is held still
-  while the line is out.
+  faster the higher its tier) and empties while it does not. The zone starts round the catch and the bar 40% full; full
+  lands it, empty loses it (an empty-from-full takes 6 seconds at power 100, 9 at 250). The player is held still while
+  the line is out.
 - **Remotes:** two new actions. `fish_cast` (no arguments): refused `fish_far` unless the player's character is within 14
   studs of the end of their own ranch's jetty, `no_bait`, `eggs_full`; on success the save loses a bait and the
   server sends the `fish` message `{ bite, tier, power }`. `fish_land` (no arguments): pays the catch rolled at the cast
@@ -70,6 +71,10 @@ upgrade.
 - Fact: at power 100 a cast is worth about 0.45 wave pays in coins on average, plus a 15% Meadow Egg, a 3% best egg and
   the charms; at six casts an hour about 2.7 wave pays an hour. Assumption: that tops up a day without out-earning the
   waves; not playtested.
+- Fact (simulated, not playtested): a player who reacts a quarter second late and eases off ahead of the catch lands,
+  at power 100, the tier 1 catches nearly every time, tier 3 about half the time and the Golden Egg's tier 5 about 1
+  in 10; at power 250 nearly every catch. The first draft (a 20% zone, the bar a third full, 4 seconds to empty) landed
+  even tier 1 under 1 time in 5 at power 100, so it was eased before review.
 - Fact: saves need no migration: `sanitize` reads a missing `fish` as 0 (a full bucket) and gives the new upgrade level 0.
 - Fact: the content check (decision 0121) asks for `StationProgress.VERSION` 8, since an upgrade is new content: a
   server on version 7 would drop its level from a save. Decision for SHANNON: approve raising it, as for the War Camp.

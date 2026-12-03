@@ -127,7 +127,8 @@ function Valley.write(terrain: Terrain, frame: CFrame)
 					local material = MATERIAL[ValleyMap.kind(px, pz, h, steep)]
 					local fill = frame.Y + h - 2
 					local wet = ValleyMap.water(px, pz, h)
-					local pour = if wet then frame.Y + wet - 2 else -math.huge
+					-- land stands 2 studs above what it is filled to, water's face is where it is filled to
+					local pour = if wet then frame.Y + wet else -math.huge
 					for k = 1, layers do
 						local y = y0 + (k - 1) * VOXEL
 						local solid = math.clamp((fill - y) / VOXEL, 0, 1)

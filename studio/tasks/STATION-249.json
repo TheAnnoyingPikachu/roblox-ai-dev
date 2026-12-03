@@ -31,7 +31,7 @@
     "The reel's zone widens with power and the catch fights harder by tier; the Fishing Hole's levels each cost more and give more (StationConfig spec)",
     "StationProgress.VERSION 8 with the content check updated"
   ],
-  "verification": "Lune specs (lune run tests/run); Studio playtest notes with the build stamp follow before review.",
+  "verification": "lune run tests/run: 886/886 passed (FishingRules 9/9, StationProgress content check at VERSION 8). Studio playtest on the local build (corner stamp 'build dev', branch game7/fishing, 2026-12-03): a new save had 3 of 3 bait; each cast took one and showed the 10-minute refill; at 0 the cast was refused with the no_bait toast. The reel's numbers were eased after a simulation showed the first draft too hard at power 100 (decision 0159, Consequences).",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",

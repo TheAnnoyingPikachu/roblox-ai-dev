@@ -28,7 +28,7 @@
     "The minigame plays on a desk and a phone: cast, bite, hook, reel, the catch card, Cast again and Done",
     "The Fishing Hole is in the Ranch menu's Earnings group"
   ],
-  "verification": "Lune specs (lune run tests/run); Studio playtest notes with the build stamp follow before review.",
+  "verification": "Studio playtest on the local build (stamp 'build dev', 2026-12-03): the Fishing prompt at the end of ranch 1's jetty opened the panel and cast (bobber and line out, player held still); a click in the bite window hooked; the reel bar showed (zone, catch mark, meter, fight dots) and a landed catch paid a Meadow Egg through fish_land. Too slow to hook and a lost reel both showed 'It got away!' with Cast again. The server refused fish_cast from the ranch's middle (fish_far) and fish_land with no cast (fish_none). Ranch menu shows the Fishing Hole card in Earnings (its picture waits on Roblox's moderation of the new images).",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",

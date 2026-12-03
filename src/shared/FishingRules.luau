@@ -16,7 +16,7 @@ type Profile = StationProgress.Profile
 FishingRules.REFILL = 600 -- seconds for one bait to come back
 FishingRules.BITE_MIN, FishingRules.BITE_MAX = 2, 6 -- seconds from the cast to the bite
 FishingRules.HOOK = 1 -- seconds a bite waits to be hooked (judged on the client)
-FishingRules.START = 1 / 3 -- how full the reel's bar is when a catch is hooked
+FishingRules.START = 0.4 -- how full the reel's bar is when a catch is hooked
 FishingRules.MAX_REEL = 60 -- a catch not landed this long after its bite has got away
 
 -- What can be on the line: its reward (StationRewards.Spec, coins in wave pays), how hard it fights on the reel
@@ -89,11 +89,11 @@ export type Reel = { zone: number, speed: number, turn: number, fill: number, lo
 function FishingRules.reel(power: number, tier: number): Reel
 	local up = math.clamp((power - 100) / 150, 0, 1)
 	return {
-		zone = 0.2 + 0.12 * up,
+		zone = 0.26 + 0.09 * up,
 		speed = 0.35 + 0.15 * (tier - 1),
 		turn = 1.4 - 0.15 * (tier - 1),
 		fill = 2.5 + 0.5 * tier,
-		lose = 4 + 2 * up,
+		lose = 6 + 3 * up,
 	}
 end
 

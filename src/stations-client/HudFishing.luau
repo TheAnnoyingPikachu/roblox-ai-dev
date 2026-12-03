@@ -288,7 +288,7 @@ end
 
 local function hook()
 	phase, at = "reel", os.clock()
-	zoneY, zoneV, meter = 0, 0, FishingRules.START
+	zoneY, zoneV, meter = 0.5 - reel.zone / 2, 0, FishingRules.START -- the zone starts round the catch
 	catchY, catchTo, turnAt = 0.5, rng:NextNumber(0.1, 0.9), 0
 	zone.Size = UDim2.fromOffset(62, math.floor(reel.zone * BAR))
 	fishMark.Text = "?"

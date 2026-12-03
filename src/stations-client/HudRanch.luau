@@ -119,6 +119,14 @@ local PICTURES: { [string]: { string } } = {
 		"109176449215357",
 		"124512715884787",
 	},
+	fishing = {
+		"125042488121599",
+		"100353608687001",
+		"117332216746023",
+		"78983901467905",
+		"113846754727786",
+		"131955519673850",
+	},
 }
 -- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, from a ruin at 0), or
 -- the Training Grounds' level itself (0 to 5).

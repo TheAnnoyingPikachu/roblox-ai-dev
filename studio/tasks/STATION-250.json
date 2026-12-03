@@ -21,6 +21,7 @@
     "tools/blender/stations/manifest.json",
     "tools/blender/stations/uploaded.json",
     "src/shared/StationAssets.luau",
+    "tests/StationAssets.spec.luau",
     "docs/assets/register.md",
     "studio/tasks/STATION-250.json"
   ],
@@ -33,7 +34,7 @@
     "Each level stands its own look (home_fishing_1 to _6, uploaded: StationAssets spec), with unseen solid decks and the prompt at the end of the jetty",
     "No palm, bush or rock stands on it or its path"
   ],
-  "verification": "Lune specs (lune run tests/run); Studio playtest notes with the build stamp follow before review.",
+  "verification": "lune run tests/run: 886/886 passed (ValleyMap, StationAssets with 71 looks). Studio on the local build (stamp 'build dev', 2026-12-03): the pond's face measured 20 studs at ranch 1 (frame 22, POND.water -2), equal to the FishSpot's Water attribute, after Valley filled water to its height instead of 2 studs under it; the lagoon's face is at LAKE as its foam rings expect. Ranch.render at levels 0 to 5 stood all six uploaded models (upload-assets run 47225325810) on the bank with the jetty out over deep water; the level 4 rowboat floats on the face.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",

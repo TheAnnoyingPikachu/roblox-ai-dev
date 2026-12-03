@@ -6189,6 +6189,101 @@ local StationAssets: { [string]: Asset } = {
 		skinned = true,
 		root = { -0.46, 20.405, -11.151 },
 	},
+	home_fishing_1 = {
+		size = { 14.06, 19.84, 21.71 },
+		parts = { "home_fishing_1_body" },
+		glow = {},
+		centres = {
+			home_fishing_1_body = { -0.503, 9.921, -6.324 },
+		},
+		joints = {},
+		model = 96506614628120,
+		decal = 130980111737680,
+		texture = nil,
+		lift = -16.027,
+	},
+	home_fishing_2 = {
+		size = { 14.07, 21.93, 26.49 },
+		parts = { "home_fishing_2_body", "home_fishing_2_body_glow" },
+		glow = {
+			home_fishing_2_body_glow = { 255, 192, 96 },
+		},
+		centres = {
+			home_fishing_2_body = { -0.488, 10.965, -8.704 },
+			home_fishing_2_body_glow = { 1.6, 19.85, -21.5 },
+		},
+		joints = {},
+		model = 95006291322246,
+		decal = 84180397638927,
+		texture = nil,
+		lift = -16,
+	},
+	home_fishing_3 = {
+		size = { 23.96, 21.93, 33.6 },
+		parts = { "home_fishing_3_body", "home_fishing_3_body_glow" },
+		glow = {
+			home_fishing_3_body_glow = { 255, 192, 96 },
+		},
+		centres = {
+			home_fishing_3_body = { 2.243, 10.967, -9.68 },
+			home_fishing_3_body_glow = { 1.9, 19.85, -25.5 },
+		},
+		joints = {},
+		model = 138082564883361,
+		decal = 97753919678773,
+		texture = nil,
+		lift = -16,
+	},
+	home_fishing_4 = {
+		size = { 24.6, 23.8, 35.16 },
+		parts = { "home_fishing_4_body", "home_fishing_4_body_glow" },
+		glow = {
+			home_fishing_4_body_glow = { 255, 192, 96 },
+		},
+		centres = {
+			home_fishing_4_body = { 2.363, 11.902, -12.406 },
+			home_fishing_4_body_glow = { 4.255, 19.3, -10.055 },
+		},
+		joints = {},
+		model = 97831049930027,
+		decal = 136662412756438,
+		texture = nil,
+		lift = -16,
+	},
+	home_fishing_5 = {
+		size = { 31.64, 27.92, 46.22 },
+		parts = { "home_fishing_5_body", "home_fishing_5_body_glow" },
+		glow = {
+			home_fishing_5_body_glow = { 255, 192, 96 },
+		},
+		centres = {
+			home_fishing_5_body = { -0.425, 13.96, -16.074 },
+			home_fishing_5_body_glow = { -3.897, 18.8, 0.695 },
+		},
+		joints = {},
+		model = 125063169036763,
+		decal = 104302707532774,
+		texture = nil,
+		lift = -16,
+	},
+	home_fishing_6 = {
+		size = { 30.44, 29.69, 48.11 },
+		parts = { "home_fishing_6_body", "home_fishing_6_body_glow", "home_fishing_6_body2_glow" },
+		glow = {
+			home_fishing_6_body_glow = { 255, 192, 96 },
+			home_fishing_6_body2_glow = { 255, 224, 128 },
+		},
+		centres = {
+			home_fishing_6_body = { -2.534, 14.847, -17.04 },
+			home_fishing_6_body_glow = { -3.912, 19.803, -12.84 },
+			home_fishing_6_body2_glow = { 3.271, 24.035, -13.584 },
+		},
+		joints = {},
+		model = 120850691549716,
+		decal = 95918594668185,
+		texture = nil,
+		lift = -16,
+	},
 }
 
 return StationAssets
