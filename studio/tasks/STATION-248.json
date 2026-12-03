@@ -1,0 +1,21 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-248",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Fix the payload error on the Travel panel's My ranch button (SHANNON, 2026-12-03: 'can you fix the payload error for teleporting to your ranch').",
+  "inputs": ["src/stations/CLAUDE.md"],
+  "dependencies": [],
+  "files": ["src/stations-client/Hud.client.luau", "studio/tasks/STATION-248.json"],
+  "tests": [],
+  "acceptance_criteria": [
+    "The Travel panel's My ranch sends home with no arguments, so the server teleports the player instead of refusing with payload",
+    "The hub and wave arena buttons still send their one argument"
+  ],
+  "verification": "The Go to... list called Hud.travelTo(p[3], p[4]); for My ranch p[4] is nil, so the request carried two arguments and Router refused the no-argument home action as payload. Lune check of the argument counts: before 2, after 1 (home) and 2 (travel, hub).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "No contract change: the client now sends what the home action always expected."
+}
