@@ -46,7 +46,6 @@ for i = 1, World.RANCHES do
 end
 -- and the eggs waiting in its hatchery
 local held: { [number]: string } = {}
-local hatchedAt: { [number]: CFrame } = {} -- animal id -> the nest it has just hatched in
 local syncHerd: (i: number, animals: { any }, grounds: number, titan: number?, team: { number }) -> ()
 -- `eggs`: the profile's list, each hatching one with `due`, when it can be opened (the Brooder shortens it)
 -- Which nest each hatching egg sits in, in the order of the hatching eggs: an egg keeps its nest until it is
@@ -1457,14 +1456,10 @@ local router = Router.new({
 					nth += if j <= k and e.since then 1 else 0
 				end
 				local eggId = p.eggs[k].egg -- read now: the profile is changed in place below
-				local i, look = ranchOf(player), Ranch.look(eggId)
-				local at = nil
-				if i then -- its own nest, which is free from now on (the others keep theirs)
-					local places = nestList(i, hatching)
-					at = Ranch.nest(i, places[nth])
-					table.remove(places, nth)
+				local i = ranchOf(player)
+				if i then -- its own nest is free from now on (the others keep theirs)
+					table.remove(nestList(i, hatching), nth)
 				end
-				hatchedAt[born.id] = at
 				saves.apply(player, function(q)
 					return (StationProgress.crack(q, k, now))
 				end)
@@ -1475,10 +1470,7 @@ local router = Router.new({
 					trained = born.trained,
 					rainbow = born.rainbow,
 					coat = born.coat,
-					at = at,
-					egg = eggId,
-					body = look.body,
-					spot = look.spot,
+					egg = eggId, -- the client's HatchSpin scene; nothing hatches in the world (decision 0153)
 				})
 				-- an epic or rarer hatch, or any coat, is announced to the server (SHANNON, 2026-11-24)
 				local rank = table.find(StationConfig.RARITIES, StationRules.rarity(born :: any)) or 0
@@ -2112,8 +2104,8 @@ end)
 
 -- The herd (decisions 0037, 0080): a ranch owner's team walks the pen in the meadow; the rest are off
 -- the ranch unless they train (then they are in their training area). Each wanders on its own: it
--- walks to a spot, stands a while, and now and then shows an attack. One that has just hatched steps
--- out of its nest first.
+-- walks to a spot, stands a while, and now and then shows an attack. A hatch never walks out of its nest: it goes
+-- to the barn (decision 0153).
 -- shortcut: the server tweens each Root, which replicates at network rate, move them on the
 -- client if it looks rough online.
 local herds: { [number]: { [number]: Model | boolean } } = {} -- false while its model loads
@@ -2304,12 +2296,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 			local home = if id == titan then den else nil
 			placed[id] = home ~= nil
 			task.spawn(function()
-				local nest = hatchedAt[id]
-				hatchedAt[id] = nil
-				if nest then
-					task.wait(1.4) -- the hatching animation plays first
-				end
-				local at = home or nest or CFrame.new(somewhere(i))
+				local at = home or CFrame.new(somewhere(i))
 				local model = Creatures.spawn(Creatures.asset(a.s, a.v), at, plot, nil, a.coat or a.rainbow)
 				if model and herd[id] == false then
 					herd[id] = model

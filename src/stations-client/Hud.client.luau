@@ -995,7 +995,6 @@ local showStars = App.showStars
 local coinBurst = App.coinBurst
 local offerBoons = App.offerBoons
 local buttons = App.buttons
-local hatchEffect = App.hatchEffect
 
 -- Refreshing ------------------------------------------------------------------------------------------
 
@@ -1193,22 +1192,22 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.introWon()
 	elseif kind == "announce" then -- another player's rare hatch (SHANNON, 2026-11-24)
 		Hud.announce(payload.who, payload.what)
-	elseif kind == "hatched" then
-		local lucky = ""
-		for _, stat in StationConfig.STATS do
-			if StationRules.level(payload, stat) >= StationConfig.STAR_FROM then
-				lucky = `  JACKPOT: {STAT_SHORT[stat]} is already level {StationConfig.STAR_FROM}!`
+	elseif kind == "hatched" then -- the case spin and the stat reels (decision 0153); nothing hatches in the world
+		S.hatchFree = math.huge -- the next egg waits until this scene is closed
+		task.spawn(function()
+			local ok, err = pcall(
+				require(script.Parent:WaitForChild("HatchSpin")).play,
+				screen,
+				payload,
+				function(row: Frame, close: () -> ())
+					Hud.hatchChoice(payload, row, close)
+				end
+			)
+			if not ok then
+				warn(`[Hud] hatch scene: {err}`)
 			end
-		end
-		if payload.at then
-			hatchEffect(payload.at, payload.egg, payload.body, payload.spot) -- then the animal steps out
-		end
-		local seconds = showRarity(payload)
-		S.hatchFree = os.clock() + seconds -- the next egg waits for this reveal
-		Hud.hatchChoice(payload, seconds)
-		if lucky ~= "" then
-			Style.toast(screen, lucky, 4)
-		end
+			S.hatchFree = 0
+		end)
 	elseif kind == "wavedone" then
 		local took = string.format("%.1f", payload.seconds)
 		S.readyAt = os.clock() + (payload.readyIn or 0)

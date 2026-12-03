@@ -1,8 +1,7 @@
 --!strict
 -- The moments (the Moments board): menus stay calm so these can be loud. Another player's rare hatch runs
 -- across the top in ink, a new level says what it unlocked with one click to go and look, and a hatch's
--- reveal says where the animal went. (The reveal itself is HudWaves' `showRarity`; messages are
--- `Style.toast`.) One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
+-- scene ends on where the animal goes. (The scene itself is `HatchSpin`; messages are `Style.toast`.) One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -11,13 +10,11 @@ local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Forma
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationGoals = require(Shared:WaitForChild("StationGoals"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
-local StationRules = require(Shared:WaitForChild("StationRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local App: any = require(script.Parent:WaitForChild("HudApp"))
 local S = App.S
 local C = App.C
 local root = App.root
-local screen = App.screen
 local Hud = App.Hud
 
 local SLIDE = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -161,57 +158,31 @@ function Hud.welcomeBack(p: any, now: number)
 	end)
 end
 
--- Under a hatch's reveal: where the new animal went. A hatched animal joins the team when there is room
--- (StationProgress.crack); otherwise one click opens it in Animals to swap it in.
-local choice = Instance.new("Frame")
-choice.Name, choice.BackgroundTransparency, choice.Visible = "HatchChoice", 1, false
-choice.AnchorPoint, choice.Position, choice.Size =
-	Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0.5, 150), UDim2.fromOffset(0, 48)
-choice.AutomaticSize, choice.ZIndex = Enum.AutomaticSize.X, 45
-Style.list(choice, 10, true).VerticalAlignment = Enum.VerticalAlignment.Center
-choice.Parent = screen
-local choiceAt = 0
-function Hud.hatchChoice(a: any, seconds: number)
-	choiceAt += 1
-	local mine = choiceAt
-	task.delay(0.6, function() -- the profile with the new animal arrives just after the reveal starts
-		if choiceAt ~= mine or S.profile == nil then
-			return
-		end
-		local born: any = nil
+-- The end of a hatch's scene (HatchSpin): every hatch goes to the barn (decision 0153), so the new animal can be
+-- put in the team from here (Animals opens on it); an intro starter that joined the team says so. `row` is the
+-- scene's button row, `close` closes the scene.
+function Hud.hatchChoice(a: any, row: Frame, close: () -> ())
+	local born: any = nil
+	if S.profile then
 		for _, x in S.profile.animals do
 			if x.s == a.s and x.v == a.v and (born == nil or x.id > born.id) then
 				born = x
 			end
 		end
-		Style.clear(choice)
-		if born == nil then
-			return
-		end
-		local joined = table.find(S.profile.team, born.id) ~= nil or S.profile.titan == born.id
-		if joined then
-			Style.chip(choice, "Joined your team", C.good, Color3.new(1, 1, 1)).TextSize = 18
-		elseif (App.RANK[StationRules.rarity(born)] or 0) < (App.RANK.rare or 3) then -- a quick hatch: a word only
-			Style.chip(choice, `In the barn · team full ({#S.profile.team}/{StationProgress.TEAM_SIZE})`).TextSize = 16
-		else -- rare and up: the choice (the Moments board)
-			local id = born.id
-			Style.button(choice, "Add to my team", function()
-				choice.Visible = false
-				Hud.chooseAnimal(id)
-			end, "primary", UDim2.fromOffset(170, 44)).TextSize =
-				17
-			Style.button(choice, "Keep in the barn", function()
-				choice.Visible = false
-			end, "ghost", UDim2.fromOffset(170, 44)).TextSize =
-				17
-		end
-		choice.Visible = true
-		task.delay(seconds - 0.6, function()
-			if choiceAt == mine then
-				choice.Visible = false
-			end
-		end)
-	end)
+	end
+	if born and (table.find(S.profile.team, born.id) ~= nil or S.profile.titan == born.id) then
+		Style.chip(row, "Joined your team", C.good, Color3.new(1, 1, 1)).TextSize = 18
+	elseif born then
+		local id = born.id
+		Style.button(row, "Add to my team", function()
+			close()
+			Hud.chooseAnimal(id)
+		end, "primary", UDim2.fromOffset(190, 44)).TextSize =
+			17
+		Style.button(row, "Keep in the barn", close, "ghost", UDim2.fromOffset(190, 44)).TextSize = 17
+		return
+	end
+	Style.button(row, "Continue", close, "primary", UDim2.fromOffset(170, 44)).TextSize = 17
 end
 
 -- The goal log (the IntroOwn board): the goals done with what they pay, the one on screen with how far it is,

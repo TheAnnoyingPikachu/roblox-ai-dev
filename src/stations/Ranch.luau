@@ -772,18 +772,6 @@ local function building(f: Instance, cf: CFrame, id: string, level: number, home
 	end
 end
 
--- Where the `n`th hatching egg stands in ranch `i`'s hatchery (facing out of it), and an egg type's
--- two colours: for the hatching animation.
-function Ranch.nest(i: number, n: number): CFrame
-	local home = homes[i]
-	local list = if home then home.nests else {}
-	return list[math.clamp(n, 1, math.max(1, #list))] or World.ranchFrame(i)
-end
-
-function Ranch.look(kind: string): { body: Color3, spot: Color3 }
-	return kit.eggLook[kind] or kit.eggLook.meadow
-end
-
 -- Where ranch `i`'s Titan stands in its den, looking out of it; nil while the den is not built.
 function Ranch.den(i: number): CFrame?
 	return homes[i] and homes[i].den
