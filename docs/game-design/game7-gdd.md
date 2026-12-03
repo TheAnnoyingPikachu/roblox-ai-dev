@@ -58,13 +58,13 @@ vendors.
 - **Player level:** from XP, and XP comes from everything: hatching and creature level-ups now;
   waves, daily, weekly and monthly login tracks and gear levels when they exist.
 - **Places:** the hub (a plaza made as a place to gather: a fire pit ringed by benches, a market, a
-  cafe, a stage, a green with a meeting tree and a pond, decision 0064) and one ranch per player behind the hub's mountains,
-  south, east and west (decision 0035). A ranch is reached by teleport pad or on foot up its own
-  mountain pass, ready for riding animals later. A ranch is one valley (decision 0070): the
-  homestead in its middle (open, with no fence: the herd's meadow inside a ring path, and eight
-  buildings to upgrade round it, decision 0072) and its six training grounds set into the land round it, four up the
-  mountainside and two on a beach by a lake, with a path to each. Mountains ring every area. The road north out of the
-  hub leads to the Legion's battlefield, where the waves are fought (decision 0108). A server holds 12 players: four groups of three ranches, each group apart from the hub with a teleporter to it (decision 0138).
+  cafe, a stage, a green with a meeting tree and a pond, decision 0064) and one ranch per player, each a Dune Oasis of
+  its own far from the hub and every other ranch (decision 0151): a round of sand closed by tall dunes, the homestead
+  at its south end (open, with no fence: the herd's meadow inside a ring path, and the buildings to upgrade round it,
+  decision 0072), a lake ringed by palms beyond it, and its six training grounds round the lake with a path to each.
+  A teleporter beyond the homestead's gate (and the one in the hub) lets a player choose the hub, their own ranch or
+  anyone else's in the server. The road north out of the hub leads to the Legion's battlefield, where the waves are
+  fought (decision 0108). A server holds 12 players, a ranch each.
 
 ## Words
 

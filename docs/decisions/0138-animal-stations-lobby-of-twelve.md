@@ -1,6 +1,6 @@
 # 0138: A lobby of twelve in four groups of three ranches
 
-Date: 2026-12-01. Status: accepted (SHANNON) for the layout; the placement rule is Claude's draft. Task: STATION-216.
+Date: 2026-12-01. Status: accepted (SHANNON) for the layout; the placement rule is Claude's draft. Task: STATION-216. The groups of three are replaced by decision 0151: a ranch of one's own each.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0140: A ranch group is one valley, its three homesteads close together
 
-Date: 2026-12-01. Status: accepted (SHANNON) for the idea; every number is Claude's draft. Task: STATION-219.
+Date: 2026-12-01. Status: accepted (SHANNON) for the idea; every number is Claude's draft. Task: STATION-219. Replaced by decision 0151 (each ranch a Dune Oasis of its own).
 
 ## Context
 

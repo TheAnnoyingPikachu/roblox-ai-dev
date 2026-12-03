@@ -1,6 +1,6 @@
 # 0142: The Kopje Ranch
 
-Date: 2026-12-02. Status: accepted (SHANNON). Task: STATION-219 (with the ranch group's valley, decision 0140).
+Date: 2026-12-02. Status: accepted (SHANNON). Task: STATION-219 (with the ranch group's valley, decision 0140). The ranch's look is replaced by decision 0151 (the Dune Oasis); the hub keeps it (decision 0143).
 
 ## Context
 

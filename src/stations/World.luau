@@ -1,10 +1,9 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
--- gathering place (made of Blender models, decisions 0064 and 0141), and twelve home ranches (one per player) in four groups
--- of three (decision 0138). A group stands far from the hub and from the other groups, round a clearing of its
--- own with a teleporter to the hub; each ranch is reached up its own pass from that clearing: a valley
--- (decision 0070, laid out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with
--- the homestead in its middle and its six training grounds set into the land round it. A ranch is the
+-- gathering place (made of Blender models, decisions 0064 and 0141), and twelve home ranches (one per player), each a
+-- Dune Oasis of its own far from the hub and from every other (decision 0151): a round of sand closed by dunes (laid
+-- out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with a lake in its middle, the
+-- homestead at its south end, a teleporter beyond its gate and its six training grounds round the lake. A ranch is the
 -- player's base, where animals live and train: its plot is built here, and what stands on it
 -- by Ranch.luau from its owner's upgrades. Mountains ring every area to hide the void; a canyon through
 -- the hub's mountains is the wave arena. Built once from parts, Roblox materials and terrain.
@@ -46,28 +45,22 @@ World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR + 40)) -- the wave portal's middle
 World.PORTAL_SCALE = 6 -- the Moon Gate stood huge across the canyon's mouth, between the mountains (STATION-223)
 World.PORTAL_RADIUS = 30 -- a player this near its middle is in it: the glowing ring under the gate
 World.SPAWN = Vector3.new(0, 0.6, 76)
-World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player: twelve, in four groups of three (decision 0138)
-World.RANCH_DIST = ValleyMap.OUT -- a group's middle to each of its homesteads' middles (decision 0140)
--- The middle of each group's valley. A valley reaches ValleyMap.HALF (1,160 studs) every way from it, so these
--- keep every group clear of the hub, the battlefield and each other. Multiples of 4: terrain is voxels.
-local GROUP_AT = {
-	Vector3.new(-2300, 0, 0),
-	Vector3.new(2300, 0, 0),
-	Vector3.new(-2300, 0, 2400),
-	Vector3.new(2300, 0, 2400),
-}
-assert(#GROUP_AT == LobbyRules.GROUPS, "a middle for every group")
-World.RANCH_Y = 22 -- the homestead's ground: the hub's is at 0, and ValleyMap.HUB below the homestead
+World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player (decision 0151)
+-- Where each ranch's homestead stands (decision 0151). Its land reaches ValleyMap.HALF (1,020 studs) round the oasis's
+-- middle, 400 studs behind the homestead: four a row, three rows south of the hub, 2,200 studs apart, so each is clear
+-- of the hub, the battlefield and the others, and a client at one homestead is further than the streaming radius
+-- (1,024) from any other. Multiples of 4: terrain is voxels.
+local SITE: { Vector3 } = {}
+for row = 0, 2 do
+	for col = 0, 3 do
+		table.insert(SITE, Vector3.new(-3300 + col * 2200, 0, 1800 + row * 2200))
+	end
+end
+assert(#SITE == LobbyRules.PLAYERS, "a place for every ranch")
+World.RANCH_Y = 22 -- the homestead's ground: the land outside the dunes is at the hub's height, 22 below it
 World.LAWN = 0 -- the homestead's lawn above that ground: none, it is the valley's own grass (a part's grass is far darker)
 World.RANCH_GATE = ValleyMap.HOME - 8 -- a homestead's middle to its gate: just inside the round the valley levels
--- A group's three homesteads stand round its middle, a third of a turn apart (decision 0140).
-local RANCH_ANGLE = { 90, 210, 330 } -- where a group's three ranches lie from its middle: south, north-west, north-east
-assert(#RANCH_ANGLE == LobbyRules.PER_GROUP, "a way to every ranch of a group")
 
--- The middle of the clearing of ranch `i`'s group, and the way from it to the ranch (degrees).
-local function groupOf(i: number): (Vector3, number)
-	return GROUP_AT[LobbyRules.group(i)], RANCH_ANGLE[(i - 1) % LobbyRules.PER_GROUP + 1]
-end
 local FLAT = Vector3.new(1, 0, 1)
 
 local M = Enum.Material
@@ -91,6 +84,7 @@ local FLOWERS = {
 local WARM = Color3.fromRGB(255, 210, 150)
 local GRASS = Color3.fromRGB(108, 168, 72) -- terrain grass, and the parts that continue it (decision 0085)
 local PINE = { Color3.fromRGB(50, 124, 82), Color3.fromRGB(62, 140, 92) }
+local PALM_BARK, COCONUT = Color3.fromRGB(150, 112, 74), Color3.fromRGB(110, 76, 44)
 
 local EGG_LOOK: { [string]: { body: Color3, spot: Color3 } } = {
 	meadow = { body = Color3.fromRGB(250, 240, 200), spot = Color3.fromRGB(130, 210, 110) },
@@ -337,6 +331,38 @@ local function acacia(parent: Instance, base: Vector3, s: number, rng: Random)
 	)
 end
 
+-- A palm (decision 0151, the oasis): a trunk that curves as it leans, a crown of fronds that rise and droop, and two
+-- coconuts; about `s` times 19 studs tall, seventeen parts.
+local function palm(parent: Instance, base: Vector3, s: number, rng: Random)
+	local h = rng:NextNumber(16, 22) * s
+	local a = rng:NextNumber(0, math.pi * 2)
+	local lean = Vector3.new(math.cos(a), 0, math.sin(a)) * rng:NextNumber(2, 6) * s
+	local top = base
+	for k = 1, 3 do -- the trunk bends more as it rises
+		local t = k / 3
+		local p = base + Vector3.new(0, h * t, 0) + lean * t * t
+		bar(parent, top, p, (0.85 - 0.12 * k) * s, PALM_BARK, M.Wood)
+		top = p
+	end
+	local leaf = LEAVES[rng:NextInteger(1, #LEAVES)]
+	local function frond(from: Vector3, to: Vector3, w: number)
+		local size = Vector3.new(w * s, 0.3 * s, (to - from).Magnitude + 0.6 * s)
+		part(parent, size, CFrame.lookAt((from + to) / 2, to), leaf, M.SmoothPlastic)
+	end
+	local turn = rng:NextNumber(0, math.pi * 2)
+	for k = 0, 5 do
+		local b = turn + k / 6 * math.pi * 2 + rng:NextNumber(-0.2, 0.2)
+		local out = Vector3.new(math.cos(b), 0, math.sin(b)) * s
+		local bend = top + out * 4.5 + Vector3.new(0, 1.4 * s, 0)
+		frond(top, bend, 2.2)
+		frond(bend, top + out * 9 - Vector3.new(0, 2.8 * s, 0), 1.6)
+	end
+	for k = 0, 1 do
+		local b = turn + 0.5 + k * 2.6
+		ball(parent, top + Vector3.new(math.cos(b), -1, math.sin(b)) * 1.1 * s, 1.3 * s, COCONUT, M.SmoothPlastic)
+	end
+end
+
 -- A boulder: a cluster of tilted blocks, about `s` studs across (decision 0085: three, and a pebble).
 local function rock(parent: Instance, at: Vector3, s: number, rng: Random)
 	for k = 1, 3 do
@@ -410,25 +436,7 @@ local function terrain()
 	local clouds = t:FindFirstChildOfClass("Clouds") or Instance.new("Clouds")
 	clouds.Cover, clouds.Density, clouds.Color = 0.45, 0.6, WHITE
 	clouds.Parent = t
-	-- each group's valley (decision 0140): level land under it at the hub's height, then the valley itself, written
-	-- once for its three ranches
-	for g, o in GROUP_AT do
-		local span = ValleyMap.HALF * 2 + 120
-		t:FillBlock(CFrame.new(o.X, -8, o.Z), Vector3.new(span, 12, span), M.Grass)
-		local middle = o + Vector3.new(0, World.RANCH_Y, 0)
-		local frames = {}
-		for k = 1, LobbyRules.PER_GROUP do
-			frames[k] = World.ranchFrame((g - 1) * LobbyRules.PER_GROUP + k)
-		end
-		Valley.write(t, middle, frames)
-		calm(t, middle, ValleyMap.GREEN) -- the green round the teleporter
-		for _, frame in frames do
-			Valley.tops(t, frame)
-			Valley.kopjes(t, frame) -- (before the den: its hall is cut through the lookout rock)
-			Valley.den(t, frame)
-			calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-		end
-	end
+	-- (each ranch's oasis is written when its first owner arrives: World.land)
 	calm(t, Vector3.zero, World.PLAZA + 6) -- the hub's plaza floor
 	-- the battlefield's ground (decision 0108) begins at the hub's north edge: no terrain under it, between
 	-- the ranches' land (their level fill reaches 248 studs from the middle in x and 648 north), then full width
@@ -972,9 +980,9 @@ local function paths(root: Instance)
 	end
 end
 
--- A teleporter (decision 0138): a glowing round on the ground at `at` with a prompt tagged "Teleporter". `to`
--- is "hub" or "group" (the player's own ranch group); StationsServer moves whoever uses it.
-function World.teleporter(parent: Instance, at: Vector3, to: string, text: string)
+-- A teleporter (decision 0151): a glowing round on the ground at `at` with a prompt tagged "Teleporter". Its prompt
+-- opens the Teleport menu on the client (the hub, the player's ranch, or anyone else's in the server).
+function World.teleporter(parent: Instance, at: Vector3)
 	local cf = standing(at, SOUTH)
 	stand(parent, "teleporter", cf)
 	column(parent, cf, 0, 0, 9.2, 0.4)
@@ -986,14 +994,13 @@ function World.teleporter(parent: Instance, at: Vector3, to: string, text: strin
 	pad.Name = "Teleporter"
 	light(parent, at + Vector3.new(0, 1.4, 0), Color3.fromRGB(255, 200, 90), 24, 1.4, 8)
 	local sign = part(parent, Vector3.new(8.6, 1.7, 0.5), spot(cf, 0, -10.6, 1.6), WOOD, M.WoodPlanks)
-	label(sign, if to == "hub" then "To the hub" else "My ranch", Color3.fromRGB(255, 225, 120), 0.3)
+	label(sign, "Teleport", Color3.fromRGB(255, 225, 120), 0.3)
 	for _, x in { -3.4, 3.4 } do
 		pillar(parent, spot(cf, x, -10.3, 0).Position, 1.2, 0.2, WOOD_DARK, M.Wood)
 	end
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText, prompt.ObjectText = text, "Teleporter"
+	prompt.ActionText, prompt.ObjectText = "Travel", "Teleporter"
 	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.3, 14, false
-	prompt:SetAttribute("To", to)
 	prompt.Parent = pad
 	CollectionService:AddTag(prompt, "Teleporter")
 end
@@ -1030,31 +1037,6 @@ local function barrier(parent: Instance, a: Vector3, b: Vector3)
 	local facing = CFrame.lookAt(mid, mid + Vector3.new(-along.Z, 0, along.X))
 	local w = part(parent, Vector3.new(along.Magnitude + 2, 400, 2), facing, WHITE)
 	w.Transparency, w.CastShadow, w.Name = 1, false, "Barrier"
-end
-
--- A group's middle (decisions 0138, 0140): a round of stone on the green its three homesteads stand round, with the
--- teleporter to the hub (its prompt is tagged "Teleporter", `To` = "hub": StationsServer moves the player), and
--- an unseen wall round the whole valley, inside its peaks.
-local function clearing(root: Instance, g: number)
-	local f = folder(root, `Group{g}`)
-	local o = GROUP_AT[g] + Vector3.new(0, World.RANCH_Y, 0)
-	local N = 48
-	for k = 0, N - 1 do
-		local a, b = k / N * math.pi * 2, (k + 1) / N * math.pi * 2
-		barrier(
-			f,
-			o + Vector3.new(math.cos(a), 0, math.sin(a)) * ValleyMap.WALL,
-			o + Vector3.new(math.cos(b), 0, math.sin(b)) * ValleyMap.WALL
-		)
-	end
-	disc(f, o + Vector3.new(0, 0.3, 0), 58, 0.6, STONE_DARK, M.Cobblestone)
-	disc(f, o + Vector3.new(0, 0.35, 0), 52, 0.6, PATH, M.Cobblestone)
-	for k = 0, 5 do
-		local a = rad(k * 60)
-		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
-	end
-	signboard(f, CFrame.new(o + Vector3.new(0, 0, -20)), 22, `Ranch Group {g}`, Color3.fromRGB(110, 150, 90), 10)
-	World.teleporter(f, o, "hub", "To the hub")
 end
 
 -- The hub's unseen wall, open only to the north, where the road leaves for the battlefield (Battlefield.luau: its
@@ -1185,18 +1167,28 @@ local RED = Color3.fromRGB(196, 64, 54)
 local HAY = Color3.fromRGB(232, 196, 110)
 local ROOF = Color3.fromRGB(84, 72, 76)
 
--- Local frame of ranch `i`: origin at its centre, -Z (look) points back at its group's clearing.
+-- Local frame of ranch `i`: origin at the middle of its homestead, -Z (look) points at its teleporter.
 function World.ranchFrame(i: number): CFrame
-	local o, way = groupOf(i)
-	local a = rad(way)
-	local up = o + Vector3.new(0, World.RANCH_Y, 0)
-	return CFrame.lookAt(up + Vector3.new(math.cos(a), 0, math.sin(a)) * World.RANCH_DIST, up)
+	return CFrame.new(SITE[i] + Vector3.new(0, World.RANCH_Y, 0))
 end
 
--- Where a player arrives in the clearing of ranch `i`'s group: beside its teleporter, facing it.
-function World.groupSpawn(i: number): CFrame
-	local o = (groupOf(i)) + Vector3.new(0, World.RANCH_Y, 0)
-	return CFrame.lookAt(o + Vector3.new(0, 3, 14), o + Vector3.new(0, 3, 0))
+-- Writes ranch `i`'s oasis into the terrain, once (decision 0151): when its first owner arrives, as only a ranch with
+-- an owner is ever visited, so the server starts without writing twelve (about a second each). Yields until it is
+-- written, also when another call is writing it.
+local landOf: { [number]: string } = {} -- "writing", then "done"
+function World.land(i: number)
+	while landOf[i] == "writing" do
+		task.wait()
+	end
+	if landOf[i] == "done" then
+		return
+	end
+	landOf[i] = "writing"
+	local t, frame = Workspace.Terrain, World.ranchFrame(i)
+	Valley.write(t, frame)
+	Valley.den(t, frame)
+	calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
+	landOf[i] = "done"
 end
 
 -- The frame of ranch `i`'s training ground `k` (StationConfig.STATIONS' order, as ValleyMap.GROUNDS):
@@ -1342,8 +1334,27 @@ local function ranch(root: Instance, i: number, rng: Random)
 	pillar(f, box.Position, 3.4, 0.25, WOOD_DARK, M.Wood)
 	part(f, Vector3.new(1.4, 1.3, 2.2), box * CFrame.new(0, 4, 0), RED, M.SmoothPlastic)
 	part(f, Vector3.new(0.15, 1, 0.5), box * CFrame.new(0.8, 4.5, 0.6), Color3.fromRGB(255, 220, 80), M.SmoothPlastic)
-	-- the valley round it: its trees, waterfall and bridges, and what closes it
-	Valley.dress(f, cf, rng, { acacia = acacia, tree = tree, pine = pine, rock = rock, bush = bush })
+	-- its teleporter at the end of the road from the gate, on a round of stone with lamps round it
+	local o = at(0, 0, -ValleyMap.OUT).Position
+	disc(f, o + Vector3.new(0, 0.3, 0), 58, 0.6, STONE_DARK, M.Cobblestone)
+	disc(f, o + Vector3.new(0, 0.35, 0), 52, 0.6, PATH, M.Cobblestone)
+	for k = 0, 5 do
+		local a = rad(k * 60 + 30)
+		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
+	end
+	World.teleporter(f, o)
+	-- an unseen wall round the oasis, inside its dunes
+	local mid = at(ValleyMap.MID.x, 0, ValleyMap.MID.z).Position
+	for k = 0, 47 do
+		local a, b = k / 48 * math.pi * 2, (k + 1) / 48 * math.pi * 2
+		barrier(
+			f,
+			mid + Vector3.new(math.cos(a), 0, math.sin(a)) * ValleyMap.WALL,
+			mid + Vector3.new(math.cos(b), 0, math.sin(b)) * ValleyMap.WALL
+		)
+	end
+	-- the oasis round it: palms, bushes and rocks
+	Valley.dress(f, cf, rng, { palm = palm, rock = rock, bush = bush })
 end
 
 local function ranches(root: Instance, rng: Random)
@@ -1480,6 +1491,7 @@ function World.build(): Folder
 	end
 	lighting()
 	terrain()
+	table.clear(landOf) -- (terrain() cleared every ranch's land)
 	local rng = Random.new(2026)
 	local root = Instance.new("Folder")
 	root.Name = "Hub"
@@ -1487,10 +1499,7 @@ function World.build(): Folder
 	landmarks(root, rng)
 	paths(root)
 	mountains(root, rng)
-	for g = 1, #GROUP_AT do
-		clearing(root, g)
-	end
-	World.teleporter(root, Vector3.new(0, 0, 122), "group", "To your ranch group")
+	World.teleporter(root, Vector3.new(0, 0, 122))
 	ranches(root, rng)
 	savanna(root, rng)
 	root.Parent = Workspace
@@ -1518,6 +1527,7 @@ World.kit = {
 	barn = barn,
 	silo = silo,
 	acacia = acacia,
+	palm = palm,
 	pine = pine,
 	bush = bush,
 	rock = rock,

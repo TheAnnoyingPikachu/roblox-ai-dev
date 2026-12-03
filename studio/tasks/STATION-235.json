@@ -1,0 +1,48 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-235",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Solo ranches (SHANNON, 2026-12-03: 'we're gonna go for the solo ranch now, can you make the dune oasis now and implement it, also can you make the little teleporter allow you to choose each ranch as a teleport option so people can visit each other'): every player's ranch is a Dune Oasis of its own, and every teleporter opens a menu of the hub, the player's ranch and everyone else's.",
+  "inputs": [
+    "docs/decisions/0138-animal-stations-lobby-of-twelve.md",
+    "docs/decisions/0140-animal-stations-ranch-group-valley.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/LobbyRules.luau",
+    "src/shared/ValleyMap.luau",
+    "src/stations/Valley.luau",
+    "src/stations/World.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudPrompts.luau",
+    "tests/LobbyRules.spec.luau",
+    "tests/ValleyMap.spec.luau",
+    "docs/decisions/0151-animal-stations-solo-dune-oasis.md",
+    "docs/decisions/0138-animal-stations-lobby-of-twelve.md",
+    "docs/decisions/0140-animal-stations-ranch-group-valley.md",
+    "docs/decisions/0142-animal-stations-kopje-ranch.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-235.json"
+  ],
+  "tests": [
+    "LobbyRules.spec.luau",
+    "ValleyMap.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each player who joins gets a ranch of their own, the lowest free one of 12",
+    "Each ranch is an oasis far from the others: a lake ringed by palms, the homestead at its south end, the six grounds round the lake, dunes all round and an unseen wall inside them",
+    "A ranch's land is written when its first owner arrives, without stalling the server, and the owner is moved there once it is written",
+    "The teleporter at the hub and at every ranch opens a menu of the hub, the player's own ranch and every other player's ranch in the server, and each choice moves the player there",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (866 passed). Studio Play: spawned at ranch 1 on its land; raycasts found the homestead, the teleporter's green and the track level at 22, the lake water and dunes about 236 studs up behind the teleporter; the ranch's teleporter prompt opened 'Teleport to…' with The hub and My ranch; the travel and home actions moved the player to the hub and back.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "The visit rows were not run with a second client. The concept's War Camp fort, its den in the north dune and its empty plots were not built: the War Camp and the den stay where Ranch.luau has them."
+}
