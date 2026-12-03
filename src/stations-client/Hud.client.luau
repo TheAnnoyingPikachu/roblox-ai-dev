@@ -930,6 +930,7 @@ for _, part in
 		"HudHover",
 		"HudHatch",
 		"HudIntro",
+		"HudGuide",
 		"HudMoments",
 		"HudBreach",
 		"HudNotices",

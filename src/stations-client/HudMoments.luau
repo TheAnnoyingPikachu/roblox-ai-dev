@@ -225,7 +225,7 @@ App.redraw.goals = function()
 	local nextGoal = StationGoals.next(p)
 	local done, ahead = 0, 0
 	for k, g in StationGoals.LIST do
-		local got = table.find(p.goals, g.id) ~= nil
+		local got = StationGoals.done(p, g)
 		local now = nextGoal ~= nil and g.id == nextGoal.id
 		done += if got then 1 else 0
 		if not got and not now then
