@@ -302,6 +302,24 @@ function StationRewards.claimMonth(
 	return p, true, nil
 end
 
+-- Whether every milestone of the month being counted is claimed.
+function StationRewards.monthDone(p: Profile): boolean
+	for _, d in StationRewards.MILESTONES do
+		if table.find(p.rewards.monthGot, d) == nil then
+			return false
+		end
+	end
+	return true
+end
+
+-- The beta reward (decision 0155): StationConfig.BETA_GIFT, once per save, for a month's gifts all claimed.
+function StationRewards.betaGift(p: Profile, coat: string?): (Profile, boolean, string?, StationProgress.Animal?)
+	if not StationRewards.monthDone(p) then
+		return p, false, "month", nil
+	end
+	return StationProgress.betaGift(p, coat)
+end
+
 -- Whether `p` has a spin: the day's free one, or one won.
 function StationRewards.canSpin(p: Profile, now: number): boolean
 	return p.rewards.spinDay < StationRewards.day(now) or p.rewards.spins > 0

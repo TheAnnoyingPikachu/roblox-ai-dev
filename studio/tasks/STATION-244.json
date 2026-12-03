@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-244",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The beta lion only for the two conditions (SHANNON, 2026-12-03: 'make the beta lion exclusive to those 2 conditions'): the Sahara Guardian is given once to a save that claims every gift of a month's planner while the beta runs, and sold in the Beta Shop (the Eggs shelf) only while the beta runs; playing the beta alone no longer gives it.",
+  "inputs": [
+    "docs/decisions/0117-animal-stations-eternal-rarity-and-robux.md",
+    "docs/decisions/0150-animal-stations-notice-board.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRewards.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudGifts.luau",
+    "src/stations-client/HudEggs.luau",
+    "tests/StationRewards.spec.luau",
+    "docs/decisions/0155-animal-stations-beta-guardian.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-244.json"
+  ],
+  "tests": [
+    "StationRewards.spec.luau",
+    "StationProgress.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A save that loads during the beta without a month's gifts all claimed gets no Sahara Guardian",
+    "Claiming the last of the nine month milestones gives the Guardian once (Profile.beta), with the beta toast",
+    "The Eggs shelf shows the Guardian under 'Beta Shop' only while StationConfig.BETA_GIFT is set; the other Eternals stay under 'Eternal animals'",
+    "A receipt for the Guardian's product is still granted after the beta ends",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (875 passed; the StationRewards spec claims the nine month milestones one by one and checks the Guardian is refused ('month') until the last, given once, then refused ('done'), and that the Beta Shop sells only the beta reward). Studio Play, build 'build dev' (local, offline saves; a Studio-only hook, not in the repo, marked the save online and set the month): a fresh save and one with 8 of 9 milestones claimed got no Guardian from the load call; the Gifts month line read '28 days played · claim all 9 for the Sahara Guardian (beta only)'; clicking Day 28's Collect gave the Rainbow Jackal, then the Sahara Guardian with the toast 'You claimed every gift this month: a beta thank-you!', and the line went back to 'a missed day never resets it'; a second load call gave nothing (1 Guardian, beta=true). The Eggs shelf showed 'Beta Shop · gone when the beta ends' with the Guardian ('Coming soon') above 'Eternal animals' with the other three. With BETA_GIFT set to nil in the place: no Beta Shop and no Guardian on the shelf, the month line plain, and all nine claimed gave no Guardian. No new errors in the output. Not checked: a real Robux purchase (no product id yet) and an online save.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Economy change (rule 8): decision 0155. For SHANNON at the checkpoint: create the Guardian's developer product and set its price (decision 0117 recommended 799 Robux), then put its id in PRODUCTS."
+}

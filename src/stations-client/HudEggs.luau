@@ -349,7 +349,7 @@ end
 -- An exclusive animal on the shelf (decision 0117): its picture, its name in the eternal colour and its Robux
 -- price; pressing it asks Roblox to sell it. "Coming soon" while its product is not made.
 local prices: { [number]: number } = {}
-local function productCard(col: Instance, k: number, item: StationConfig.Product)
+local function productCard(col: Instance, order: number, item: StationConfig.Product)
 	local va = StationConfig.variant(item.s, item.v) :: StationConfig.Variant
 	local product = item.product
 	local card = Style.button(col, "", function()
@@ -357,7 +357,7 @@ local function productCard(col: Instance, k: number, item: StationConfig.Product
 			MarketplaceService:PromptProductPurchase(player, product)
 		end
 	end, if product then "primary" else "ghost", UDim2.fromOffset(150, 190))
-	card.LayoutOrder = 100 + k
+	card.LayoutOrder = order
 	local view = Portrait.new(card, StationRules.assetOf(item.s, item.v), {
 		size = UDim2.fromOffset(110, 92),
 		background = darker(RARITY_COLOUR.eternal),
@@ -456,8 +456,22 @@ redraw.eggs = function()
 	note.LayoutOrder = 0
 	local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
 	special.LayoutOrder = 100
+	if StationConfig.BETA_GIFT then -- the Beta Shop (decision 0155), above the other Eternals
+		local beta = Style.text(
+			shelf,
+			"Beta Shop · gone when the beta ends",
+			20,
+			RARITY_COLOUR.eternal,
+			UDim2.new(1, -12, 0, 26)
+		)
+		beta.LayoutOrder = 50
+	end
 	for k, item in StationConfig.PRODUCTS do
-		productCard(shelf, k, item)
+		if not item.beta then
+			productCard(shelf, 100 + k, item)
+		elseif StationConfig.BETA_GIFT then
+			productCard(shelf, 50 + k, item)
+		end
 	end
 	if list == nil then
 		local right = Style.column(page, UDim.new(1, -330), UDim.new(0, 330), 3, 6)
