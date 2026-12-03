@@ -1,0 +1,57 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-232",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Waves window becomes the Wave Portal of SHANNON's pick (portal home C): tabs for Campaign, Rift Dive, Modes and Events; Campaign opens on the world view, a region on its War Map, a battle on the launch panel; ForgeGUI art in the look of the other HUD icons (SHANNON, 2026-12-03: 'portal home c opens to the world view that opens to the war map and finally the launch panel before starting? implement this please', 'use forge to make it look awesome and like the other menus').",
+  "inputs": [
+    "docs/decisions/0149-animal-stations-wave-portal-campaign.md",
+    "src/stations-client/HudWaveMenu.luau"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/Style.luau",
+    "tools/blender/upload-assets.mjs",
+    "tools/blender/stations/uploaded.json",
+    "assets/stations/icons/ui_boss.png",
+    "assets/stations/icons/ui_flag.png",
+    "assets/stations/icons/ui_lock.png",
+    "assets/stations/icons/ui_tab_campaign.png",
+    "assets/stations/icons/ui_tab_events.png",
+    "assets/stations/icons/ui_tab_modes.png",
+    "assets/stations/icons/ui_tab_rift.png",
+    "assets/stations/icons/ui_world.png",
+    "assets/stations/icons/ui_region_1.png",
+    "assets/stations/icons/ui_region_2.png",
+    "assets/stations/icons/ui_region_3.png",
+    "assets/stations/icons/ui_region_4.png",
+    "assets/stations/icons/ui_region_5.png",
+    "assets/stations/icons/ui_region_6.png",
+    "assets/stations/icons/ui_region_7.png",
+    "assets/stations/icons/ui_region_8.png",
+    "assets/stations/icons/ui_region_9.png",
+    "assets/stations/icons/ui_region_10.png",
+    "docs/assets/register.md",
+    "docs/decisions/0149-animal-stations-wave-portal-campaign.md",
+    "studio/tasks/STATION-232.json",
+    "src/stations/World.luau"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Opening the portal (the To battle button or B) shows the Campaign tab's world view: ten regions, their stars, the locked ones shut",
+    "A region opens its War Map: its ten battles (waves) on a road to the boss, stars under the cleared ones, the next one flying the banner, arrows to the regions either side",
+    "Next opens the launch panel with the existing wave panel, loan, portal ring, invites and Fight; Back returns to the War Map, and the War Map's World returns to the world view",
+    "Rift Dive keeps the old climb to wave 300; Modes and Events show what is coming",
+    "Every picture is ForgeGUI art registered in docs/assets/register.md"
+  ],
+  "verification": "Lint, stylua and the test suite. Seen in Studio Play on 3 December with a test save at wave 23 and 54 stars: the Wave Portal opens on the world view (all ForgeGUI art showing once Roblox moderation cleared), Continue opens Region 3's War Map with stars under cleared battles, the banner on the next and the boss helmet, Next opens the launch panel with the War Map back button, and the Rift Dive tab holds the old climb. Not seen on a phone screen. Then the same day: the world badges grow and shrink with the map and the padlocks sit inside them (no overlaps on screen), and travelling to the Wave arena lands on the portal's floor (root at y 8.9 over the floor at 5.8; it was y 3, under it).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Display only: no server change. The War Map's battles are waves 1 to 100. Images upload with the upload-assets workflow (ui_ names) and their image ids go in Style.ICONS; until then each map shows its region's colour and the icons are blank."
+}

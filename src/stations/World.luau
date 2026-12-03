@@ -1165,7 +1165,13 @@ end
 -- Where a player stands after a wave: on the road before the wave portal, outside its ring, facing it.
 function World.arenaGate(): CFrame
 	local z = World.PORTAL.Z + World.PORTAL_RADIUS + 12
-	return CFrame.lookAt(Vector3.new(0, 3, z), Vector3.new(0, 3, World.PORTAL.Z))
+	-- stand on whatever floor is there (the portal's steps stand above the road): a fixed height put players under it
+	local ray = RaycastParams.new()
+	ray.FilterType = Enum.RaycastFilterType.Include
+	ray.FilterDescendantsInstances = { Workspace.Terrain, Workspace:FindFirstChild("Hub") :: Instance }
+	local hit = Workspace:Raycast(Vector3.new(0, 200, z), Vector3.new(0, -400, 0), ray)
+	local y = (if hit then hit.Position.Y else 0) + 3
+	return CFrame.lookAt(Vector3.new(0, y, z), Vector3.new(0, y, World.PORTAL.Z))
 end
 
 -- Whether `position` is in the wave portal's ring (decision 0108).
