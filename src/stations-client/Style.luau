@@ -990,6 +990,27 @@ Style.ICONS = {
 	boon_twin = "rbxassetid://95869110378988",
 	boon_roar = "rbxassetid://133757953439447",
 	boon_jackpot = "rbxassetid://123833635018138",
+	-- the Wave Portal (STATION-232, ForgeGUI): tab icons, the War Map's marks, the world view and each region's map.
+	-- shortcut: shown by the decal's thumbnail (the image ids did not resolve from CI), sharp to 768 px; put the image
+	-- ids here once resolved (Studio: game:GetObjects("rbxassetid://<decal>")[1].Texture).
+	ui_tab_campaign = "rbxthumb://type=Asset&id=77964250007225&w=150&h=150",
+	ui_tab_rift = "rbxthumb://type=Asset&id=83502975916829&w=150&h=150",
+	ui_tab_modes = "rbxthumb://type=Asset&id=140655070970595&w=150&h=150",
+	ui_tab_events = "rbxthumb://type=Asset&id=101855592326483&w=150&h=150",
+	ui_boss = "rbxthumb://type=Asset&id=134147907459406&w=150&h=150",
+	ui_lock = "rbxthumb://type=Asset&id=131609918633076&w=150&h=150",
+	ui_flag = "rbxthumb://type=Asset&id=89721117541698&w=150&h=150",
+	ui_world = "rbxthumb://type=Asset&id=106418012800177&w=768&h=432",
+	ui_region_1 = "rbxthumb://type=Asset&id=86697767113397&w=768&h=432",
+	ui_region_2 = "rbxthumb://type=Asset&id=140168224655013&w=768&h=432",
+	ui_region_3 = "rbxthumb://type=Asset&id=127033234682111&w=768&h=432",
+	ui_region_4 = "rbxthumb://type=Asset&id=80650221842295&w=768&h=432",
+	ui_region_5 = "rbxthumb://type=Asset&id=115790931262996&w=768&h=432",
+	ui_region_6 = "rbxthumb://type=Asset&id=109638148917107&w=768&h=432",
+	ui_region_7 = "rbxthumb://type=Asset&id=78761842294353&w=768&h=432",
+	ui_region_8 = "rbxthumb://type=Asset&id=140308108193005&w=768&h=432",
+	ui_region_9 = "rbxthumb://type=Asset&id=122821551124024&w=768&h=432",
+	ui_region_10 = "rbxthumb://type=Asset&id=101728424408620&w=768&h=432",
 } :: { [string]: string }
 function Style.image(name: string): string
 	return Style.ICONS[name] or ""

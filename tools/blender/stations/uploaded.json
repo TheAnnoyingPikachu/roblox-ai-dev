@@ -1733,5 +1733,95 @@
     "model": 137946916032382,
     "decal": 72603108177215,
     "texture": null
+  },
+  "ui_boss": {
+    "model": null,
+    "decal": 134147907459406,
+    "texture": null
+  },
+  "ui_flag": {
+    "model": null,
+    "decal": 89721117541698,
+    "texture": null
+  },
+  "ui_lock": {
+    "model": null,
+    "decal": 131609918633076,
+    "texture": null
+  },
+  "ui_region_1": {
+    "model": null,
+    "decal": 86697767113397,
+    "texture": null
+  },
+  "ui_region_10": {
+    "model": null,
+    "decal": 101728424408620,
+    "texture": null
+  },
+  "ui_region_2": {
+    "model": null,
+    "decal": 140168224655013,
+    "texture": null
+  },
+  "ui_region_3": {
+    "model": null,
+    "decal": 127033234682111,
+    "texture": null
+  },
+  "ui_region_4": {
+    "model": null,
+    "decal": 80650221842295,
+    "texture": null
+  },
+  "ui_region_5": {
+    "model": null,
+    "decal": 115790931262996,
+    "texture": null
+  },
+  "ui_region_6": {
+    "model": null,
+    "decal": 109638148917107,
+    "texture": null
+  },
+  "ui_region_7": {
+    "model": null,
+    "decal": 78761842294353,
+    "texture": null
+  },
+  "ui_region_8": {
+    "model": null,
+    "decal": 140308108193005,
+    "texture": null
+  },
+  "ui_region_9": {
+    "model": null,
+    "decal": 122821551124024,
+    "texture": null
+  },
+  "ui_tab_campaign": {
+    "model": null,
+    "decal": 77964250007225,
+    "texture": null
+  },
+  "ui_tab_events": {
+    "model": null,
+    "decal": 101855592326483,
+    "texture": null
+  },
+  "ui_tab_modes": {
+    "model": null,
+    "decal": 140655070970595,
+    "texture": null
+  },
+  "ui_tab_rift": {
+    "model": null,
+    "decal": 83502975916829,
+    "texture": null
+  },
+  "ui_world": {
+    "model": null,
+    "decal": 106418012800177,
+    "texture": null
   }
 }
