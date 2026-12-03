@@ -1610,9 +1610,9 @@ local router = Router.new({
 			handler = WaveShow.power,
 		},
 		-- the clicks since the client last sent: each a strike (decision 0106); half a token, so clicking
-		-- never starves power and shield
+		-- never starves power and shield. `aim`: the foe they were on, by slot (BattleRules: Tap.aim)
 		strike = {
-			args = { Payload.int({ min = 1, max = 20 }) },
+			args = { Payload.int({ min = 1, max = 20 }), Payload.optional(Payload.int({ min = 1, max = 200 })) },
 			cost = 0.5,
 			handler = WaveShow.strike,
 		},
