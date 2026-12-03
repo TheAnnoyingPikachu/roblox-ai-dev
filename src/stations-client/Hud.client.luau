@@ -931,6 +931,7 @@ for _, part in
 		"HudIntro",
 		"HudMoments",
 		"HudBreach",
+		"HudNotices",
 		"HudPrompts",
 	}
 do

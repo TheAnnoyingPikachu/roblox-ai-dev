@@ -1,0 +1,43 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-234",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A letter in the corner of the HUD that is a small notice board; its first notice is the beta welcome (SHANNON, 2026-12-03: 'combine E and C, a little letter in the corner that acts as a mobile notice board and the first message is the intro', 'make it sit in the corner and make them open it but give it a little effect to make it eyecatching, use forge and build it now', 'make the actual letter look really cool and dont put it in a bubble').",
+  "inputs": [
+    "docs/decisions/0150-animal-stations-notice-board.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationNotices.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudNotices.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/Style.luau",
+    "assets/stations/icons/ui_letter.png",
+    "tools/blender/stations/uploaded.json",
+    "tests/StationNotices.spec.luau",
+    "tests/run.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0150-animal-stations-notice-board.md",
+    "studio/tasks/STATION-234.json"
+  ],
+  "tests": [
+    "StationNotices.spec.luau",
+    "StationProgress.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The letter shows in the top-right corner with no frame round it; with an unread notice it bobs, flaps and rings out with the count on it",
+    "Tapping it opens the note in the corner on the welcome's first page; Next goes through the three pages and the last shows the Sahara Guardian",
+    "Finishing the last page marks the notice read on the server: the letter is still after a rejoin, and opens the list",
+    "The middle of the screen is never covered and nothing opens by itself"
+  ],
+  "verification": "Lint, stylua and the test suite (875 pass).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Adds a saved field (Profile.notices) and a request (notice): decision 0150. Checkpoint for SHANNON: the reward page's words run ahead of the game (the Guardian is still given free to every beta save until the launch plan's step 15), and only the welcome says 'Jungle Rumble!'."
+}

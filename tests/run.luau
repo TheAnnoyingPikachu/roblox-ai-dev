@@ -20,6 +20,9 @@ local SPECS = {
 	["StationGoals.spec.luau"] = function()
 		require("./StationGoals.spec")
 	end,
+	["StationNotices.spec.luau"] = function()
+		require("./StationNotices.spec")
+	end,
 	["StationIntro.spec.luau"] = function()
 		require("./StationIntro.spec")
 	end,
