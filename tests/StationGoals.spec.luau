@@ -99,7 +99,47 @@ describe("StationGoals", function()
 		local _, again = StationGoals.finish(p, "team", items, {}, 0)
 		expect(again).toBe(false)
 		expect(p.coins).toBe(coins + items.coins)
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("egg")
+	end)
+
+	it("teaches the first steps in order: buy and hatch an egg, train, upgrade a building, then wave 3", function()
+		local p = fresh()
+		for _ = 1, 3 do
+			StationProgress.give(p, "jackal", nil, 1)
+		end
+		table.insert(p.eggs, { egg = "meadow", since = 0, quick = true, animal = p.animals[1] }) -- a starter egg
+		expect(settle(p)).toBe(1) -- the team
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("egg")
+		p.coins = 1000
+		local animal = { s = "meerkat", stats = StationRules.versionStats("meerkat", nil) :: StationConfig.Stats }
+		local ok
+		p, ok = StationProgress.buy(p, "meadow", animal)
+		assert(ok, "buy")
+		expect(settle(p)).toBe(0) -- bought, waiting in the cellar
+		p, ok = StationProgress.start(p, #p.eggs, 0)
+		assert(ok, "start")
+		expect(settle(p)).toBe(1) -- hatching
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
+		p = StationProgress.train(p, p.animals[1].id, "track", 0)
+		expect(settle(p)).toBe(1)
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
+		p, ok = StationProgress.upgrade(p, "cellar", 0) -- any building
+		assert(ok, "upgrade")
+		expect(settle(p)).toBe(1)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("wave3")
+	end)
+
+	it("skips the first steps for a save that had cleared wave 3 before they came", function()
+		local p = fresh()
+		p.goals = { "team", "wave3" }
+		local by = {}
+		for _, goal in StationGoals.LIST do
+			by[goal.id] = goal
+		end
+		expect(StationGoals.done(p, by.egg)).toBe(true)
+		expect(StationGoals.done(p, by.build)).toBe(true)
+		expect(StationGoals.done(p, by.train)).toBe(false)
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
 	end)
 
 	it("does not finish a goal that is not reached", function()
@@ -110,12 +150,13 @@ describe("StationGoals", function()
 		expect(#p.goals).toBe(0)
 	end)
 
-	it("pays training with a Golden Egg, into the egg storage", function()
+	it("pays sending an animal to train with a Golden Egg, into the egg storage", function()
 		local p = fresh()
 		p.goals = { "team", "wave3" }
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
-		expect(StationGoals.due(p)).toBe(nil)
-		StationProgress.give(p, "jackal", nil, 2) -- one level up on every stat
+		StationProgress.give(p, "jackal", nil, 2)
+		expect(StationGoals.due(p)).toBe(nil) -- its levels are not training
+		p = StationProgress.train(p, p.animals[1].id, "track", 0)
 		local goal = StationGoals.due(p) :: StationGoals.Goal
 		local items = StationGoals.items(p, goal)
 		expect(items.eggs[1]).toBe("golden")
@@ -162,16 +203,17 @@ describe("StationGoals", function()
 
 	it("catches a returning save up, one goal after another", function()
 		local p = fresh()
-		for _ = 1, 3 do
+		for _ = 1, 4 do
 			StationProgress.give(p, "jackal", nil, 3)
 		end
 		p.best = 27
 		p.rewards.spinDay = 20000
-		expect(settle(p)).toBe(5) -- team, wave3, train, gift, boss10; then the Barn waits for an upgrade
-		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("barn")
+		p = StationProgress.train(p, p.animals[4].id, "track", 0)
+		expect(settle(p)).toBe(3) -- team, egg (four animals), train; then a building waits for an upgrade
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
 		expect(settle(p)).toBe(0)
 		p.upgrades.barn, p.upgrades.windmill = 1, 1
-		expect(settle(p)).toBe(4) -- barn, mill, boss20 (its Titan goes into the empty slot), titan
+		expect(settle(p)).toBe(8) -- build, wave3, gift, boss10, barn, mill, boss20 (its Titan in the empty slot), titan
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("boss30")
 	end)
 

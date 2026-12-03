@@ -6,7 +6,6 @@
 -- is worth the same at any point of the game), and the HUD draws the strip from the same functions.
 
 local LevelRules = require("./LevelRules")
-local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRewards = require("./StationRewards")
 local StationRules = require("./StationRules")
@@ -21,16 +20,18 @@ export type Goal = {
 	from: number?, -- a boss goal counts waves from here ("wave 27 of 30")
 	count: (p: Profile) -> number,
 	reward: StationRewards.Spec,
+	skip: ((p: Profile) -> boolean)?, -- a save this is true for never gets the goal (it was past it when it came)
 }
 
-local function trainedLevels(p: Profile): number
-	local n = 0
+-- an animal at a training ground (training is only written to the save when it changes, so a level gained
+-- would not be seen until then; and hatched animals start at rolled levels, the intro's starters at 0)
+local function training(p: Profile): number
 	for _, a in p.animals do
-		for _, stat in StationConfig.STATS do
-			n += math.max(0, StationRules.level(a :: any, stat) - 1)
+		if a.at then
+			return 1
 		end
 	end
-	return n
+	return 0
 end
 
 StationGoals.BOSS_EGG_EVERY = 5 -- every fifth stage's boss pays the best egg the player has unlocked
@@ -105,6 +106,12 @@ local TEACH: { [number]: { Goal } } = {
 		},
 	},
 }
+-- The first steps (SHANNON, 2026-12-03: "making players familiar with the game, buying and hatching their first
+-- egg, training their first animal and buying their first ranch upgrade"): the HUD's guide rings what to press
+-- for each (HudGuide). Saves that had cleared wave 3 when they came in never get the new ones.
+local function pastStart(p: Profile): boolean
+	return table.find(p.goals, "wave3") ~= nil
+end
 local list: { Goal } = {
 	{
 		id = "team",
@@ -116,6 +123,37 @@ local list: { Goal } = {
 		reward = { pays = 2 },
 	},
 	{
+		id = "egg",
+		text = "Buy an egg and hatch it",
+		of = 1,
+		count = function(p)
+			for _, e in p.eggs do
+				if e.since and not e.quick then -- the starter eggs are quick
+					return 1
+				end
+			end
+			return one(#p.animals > 3)
+		end,
+		reward = { pays = 2 },
+		skip = pastStart,
+	},
+	{ id = "train", text = "Send an animal to train", of = 1, count = training, reward = { egg = "golden" } }, -- decision 0135: was a Wild Egg
+	{
+		id = "build",
+		text = "Upgrade a ranch building",
+		of = 1,
+		count = function(p)
+			for _, level in p.upgrades do
+				if level >= 1 then
+					return 1
+				end
+			end
+			return 0
+		end,
+		reward = { pays = 3 },
+		skip = pastStart,
+	},
+	{
 		id = "wave3",
 		text = "Clear wave 3",
 		of = 3,
@@ -124,7 +162,6 @@ local list: { Goal } = {
 		end,
 		reward = { pays = 4 },
 	},
-	{ id = "train", text = "Train a stat up a level", of = 1, count = trainedLevels, reward = { egg = "golden" } }, -- decision 0135: was a Wild Egg
 	{
 		id = "gift",
 		text = "Open one of today's gifts",
@@ -185,10 +222,15 @@ function StationGoals.levelDue(p: Profile): Goal?
 	return nil
 end
 
--- The goal `p` is on: the first it has not finished (nil once every goal is done).
+-- Whether `p` is through `goal`: done, or skipped.
+function StationGoals.done(p: Profile, goal: Goal): boolean
+	return table.find(p.goals, goal.id) ~= nil or (goal.skip ~= nil and goal.skip(p))
+end
+
+-- The goal `p` is on: the first it is not through (nil once every goal is done).
 function StationGoals.next(p: Profile): Goal?
 	for _, goal in list do
-		if table.find(p.goals, goal.id) == nil then
+		if not StationGoals.done(p, goal) then
 			return goal
 		end
 	end
