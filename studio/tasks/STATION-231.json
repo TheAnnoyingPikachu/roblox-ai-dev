@@ -1,0 +1,29 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-231",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Breach's countdown and the boss's health leave the middle of the screen for a note in the top-right column, built like the egg-ready note (SHANNON, 2026-12-03: 'get the breach timer out of the middle of the screen and give it a custom UI matching the rest').",
+  "inputs": [
+    "src/stations-client/HudBreach.luau"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations-client/HudBreach.luau",
+    "studio/tasks/STATION-231.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The countdown shows as a paper note under 'Play together' in the top-right column, not over the middle of the screen",
+    "A ring on the note runs down over the last five minutes, then shows the boss's health beside a health bar",
+    "Messages and the egg-ready note stack with it instead of under it"
+  ],
+  "verification": "Lint, stylua and 873/873 tests pass; the new HudBreach synced into Studio and Play started with BreachAt 200 seconds ahead, but Studio's MCP link timed out after the intro was skipped, so the note is not yet seen on screen. To check: in the hub, Admin > Tests > Bring the Breach now, or set ReplicatedStorage's BreachAt a few minutes ahead.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The note lives in the HUD's side column, so like the egg-ready note it hides while a menu is open or a wave is being fought. The STRIKE button and the result card stay where they were."
+}

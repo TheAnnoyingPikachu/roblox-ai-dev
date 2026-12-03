@@ -24,14 +24,20 @@ local N = Style.N
 
 local SEND = 0.25 -- seconds between batches of strikes, as a wave's clicks
 
--- The pill at the top: the countdown, then the boss's name and its health.
-local pill = Style.glass(root, UDim2.fromOffset(460, 66), 18)
-pill.Name, pill.AnchorPoint, pill.Position = "Breach", Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 150)
-pill.Visible, pill.ZIndex = false, 25
-local title = Style.text(pill, "", 20, N.text, UDim2.new(1, -24, 0, 26))
-title.Position, title.TextXAlignment = UDim2.fromOffset(12, 6), Enum.TextXAlignment.Center
-local track, setHp = Style.track(pill, UDim2.new(1, -24, 0, 18), N.bad)
-track.Position = UDim2.fromOffset(12, 38)
+-- A note in the top-right column, the same build as the egg-ready note: a ring that runs down the last five
+-- minutes, then the boss's name and its health.
+local C = Style.C
+local pill = Style.pill(App.nav:WaitForChild("Side"), UDim2.fromOffset(300, 62), 16)
+pill.Name, pill.Visible, pill.LayoutOrder = "Breach", false, 1
+local ring, setRing = Style.pie(pill, 44, C.bad, C.cardHi)
+ring.Position = UDim2.fromOffset(9, 9)
+Style.stroke(ring, C.ink, 2)
+local title = Style.text(pill, "The Breach", 16, C.text, UDim2.new(1, -70, 0, 20))
+title.Position, title.TextTruncate = UDim2.fromOffset(60, 8), Enum.TextTruncate.AtEnd
+local sub = Style.small(pill, "", 13, C.muted, UDim2.new(1, -70, 0, 16))
+sub.Position = UDim2.fromOffset(60, 31)
+local track, setHp = Style.bar(pill, UDim2.new(1, -74, 0, 12), C.bad)
+track.Position = UDim2.fromOffset(60, 34)
 local joined, taps = false, 0
 local strike = Style.button(root, "STRIKE!", function()
 	taps += 1
@@ -47,13 +53,17 @@ task.spawn(function()
 		if type(boss) == "string" then
 			local hp = (ReplicatedStorage:GetAttribute("BreachHp") :: number?) or 0
 			local full = (ReplicatedStorage:GetAttribute("BreachMaxHp") :: number?) or 1
-			title.Text = `{string.upper(boss)}  {Format.commas(math.ceil(hp))}`
+			title.Text = `{boss}  {Format.commas(math.ceil(hp))}`
 			setHp(hp / math.max(1, full))
+			setRing(hp / math.max(1, full))
 		elseif left > 0 and left <= BreachRules.WARN then
 			title.Text = `The Breach opens in {Format.clock(left)}`
+			sub.Text = "At the Wave Portal, in the hub"
+			setRing(left / BreachRules.WARN)
 		end
 		local counting = boss == nil and left > 0 and left <= BreachRules.WARN
-		pill.Visible, track.Visible = boss ~= nil or counting, boss ~= nil
+		pill.Visible, track.Visible, sub.Visible = boss ~= nil or counting, boss ~= nil, boss == nil
+		pill.Size = UDim2.fromOffset(if Style.compact(root.Size.Y.Offset) then 250 else 300, 62)
 		strike.Visible = boss ~= nil and joined
 		if taps > 0 and os.clock() - sent >= SEND then
 			sent = os.clock()
