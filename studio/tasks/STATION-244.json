@@ -38,5 +38,5 @@
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
-  "notes": "Economy change (rule 8): decision 0155. For SHANNON at the checkpoint: create the Guardian's developer product and set its price (decision 0117 recommended 799 Robux), then put its id in PRODUCTS."
+  "notes": "Economy change (rule 8): decision 0155. For SHANNON at the checkpoint: create the Guardian's developer product at 499 Robux (SHANNON's price, Workboard 2026-12-03) and send its id for PRODUCTS. The bundles and 'never sell an animal the player owns' are the shop step (launch plan step 14)."
 }

@@ -34,4 +34,5 @@ beta lion exclusive to those 2 conditions".
 
 ## Not yet
 
-The developer product and its price (SHANNON, on the Creator Dashboard), a beta end date.
+The developer product (SHANNON, on the Creator Dashboard, at 499 Robux: SHANNON's price), the bundles and never
+selling an animal the player owns (the shop step), a beta end date.
