@@ -205,6 +205,7 @@ local Rng = require(Shared:WaitForChild("Rng"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationGoals = require(Shared:WaitForChild("StationGoals"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
+local StationNotices = require(Shared:WaitForChild("StationNotices"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -1363,6 +1364,15 @@ local router = Router.new({
 			handler = function(player, music: number, effects: number, mute: boolean)
 				return apply(player, function(p)
 					return StationProgress.setSound(p, music, effects, mute)
+				end)
+			end,
+		},
+		-- a notice is read (decision 0150): the letter in the corner stops calling for it
+		notice = {
+			args = { Payload.enum(StationNotices.ids()) },
+			handler = function(player, id: string)
+				return apply(player, function(p)
+					return StationProgress.readNotice(p, id)
 				end)
 			end,
 		},
