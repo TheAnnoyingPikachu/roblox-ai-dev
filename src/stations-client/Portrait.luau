@@ -18,7 +18,8 @@ local FOV = 26
 local LOOK = Vector3.new(0.62, 0.22, -0.75).Unit -- from the front, a little to the right and above
 
 -- rainbow: in its rainbow coat (decision 0058), whose texture the server leaves on the copy as "Coat"
--- centre: aimed at the middle of the model's box instead of above its root, for a long neck or tail (the hatch cards)
+-- centre: framed on what the camera sees of it (its visible parts), not the size its asset lists, so a long neck,
+-- tail or tusks sit in the middle and it fills the picture (the hatch cards)
 export type Options = {
 	size: UDim2?,
 	background: Color3?,
@@ -28,6 +29,29 @@ export type Options = {
 	rainbow: boolean?,
 	centre: boolean?,
 }
+
+local CORNERS = {}
+for i = 0, 7 do
+	table.insert(CORNERS, Vector3.new(i % 2 * 2 - 1, (i // 2) % 2 * 2 - 1, (i // 4) * 2 - 1))
+end
+
+-- The middle of `model`'s visible parts as seen from direction `look`, and how far back along it a camera must
+-- stand for them to fill a square picture.
+local function frameOn(model: Model, look: Vector3): (Vector3, number)
+	local eye = CFrame.lookAt(Vector3.zero, -look) -- the camera's axes: X right, Y up, Z towards it
+	local lo, hi = Vector3.one * math.huge, -Vector3.one * math.huge
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			for _, corner in CORNERS do
+				local at = eye:PointToObjectSpace(d.CFrame * (d.Size / 2 * corner))
+				lo, hi = lo:Min(at), hi:Max(at)
+			end
+		end
+	end
+	local half = math.max(hi.X - lo.X, hi.Y - lo.Y) / 2 * 1.04 -- a little room round it
+	-- back by a quarter of its depth for the parts nearer the camera, which look bigger (fitted by eye in Studio)
+	return eye:PointToWorldSpace((lo + hi) / 2), half / math.tan(math.rad(FOV / 2)) + (hi.Z - lo.Z) / 4
+end
 
 local function fill(view: ViewportFrame, source: Model, asset: string, options: Options)
 	local entry = StationAssets[asset]
@@ -65,13 +89,15 @@ local function fill(view: ViewportFrame, source: Model, asset: string, options: 
 	end
 	model.Parent = view
 	local root = (model.PrimaryPart :: BasePart).CFrame -- faces the way the creature does (-Z)
-	local middle = if options.centre
-		then (model:GetBoundingBox()).Position
-		else root * Vector3.new(0, entry.size[2] * 0.5, 0)
-	local away = UiLayout.frameDistance(entry.size, FOV) * (options.zoom or 1)
+	local look = root:VectorToWorldSpace(LOOK)
+	local middle, away = root * Vector3.new(0, entry.size[2] * 0.5, 0), UiLayout.frameDistance(entry.size, FOV)
+	if options.centre then
+		middle, away = frameOn(model, look)
+	end
+	away *= options.zoom or 1
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV
-	camera.CFrame = CFrame.lookAt(middle + root:VectorToWorldSpace(LOOK) * away, middle)
+	camera.CFrame = CFrame.lookAt(middle + look * away, middle)
 	camera.Parent = view
 	view.CurrentCamera = camera
 	for _, d in view:GetChildren() do
