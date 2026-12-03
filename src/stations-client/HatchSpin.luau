@@ -4,8 +4,11 @@
 -- rest of the UI", "the animal spin section should extend downwards to reveal the stat rollers"). A sand panel
 -- like the menus: a strip of animal cards from that egg spins and lands on the hatched animal, then a drawer
 -- slides down under it with six slot reels that roll its stat levels (1 to BASE_MAX) and stop one after another;
--- a jackpot stat (STAR_FROM) spins on alone and bursts into the crown. Nothing comes out of the egg in the world.
--- Every frame is drawn from the scene's clock, so Skip only moves the clock on.
+-- a jackpot stat (STAR_FROM) spins on alone and bursts into the crown. A hatch in a coat drops one more drawer
+-- with a strip of every coat, the animal wearing each, that lands on its coat (SHANNON, 2026-12-03: "make it drop
+-- down again when you get a coat and make it spin through all the coats names and their like textures").
+-- Nothing comes out of the egg in the world. Every frame is drawn from the scene's clock, so Skip only moves the
+-- clock on.
 -- Display only: the server has hatched the animal before this starts.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -17,6 +20,7 @@ local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local App = require(script.Parent:WaitForChild("HudApp"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 
@@ -31,6 +35,8 @@ local FIRST_STOP, NEXT_STOP = 1.0, 0.45 -- the first slot stops, then one more e
 local JACKPOT_AFTER = 2.4 -- a jackpot reel spins on alone this long after the last of the others
 local JACKPOT_SHOW = 4.6
 local CLOSE_AFTER = 14 -- the scene closes by itself this long after its buttons show
+local COAT_FROM, COAT_SPIN = 0.3, 4 -- the coat strip spins this long after its drawer is open, for this long
+local COAT_READ = 1.2 -- the buttons come this long after the coat lands
 
 -- The panel, in design units, scaled to fit the screen.
 local W = 860
@@ -46,8 +52,10 @@ local DRAWER = 184
 local SLOT = Vector2.new(96, 120)
 local SLOT_PITCH = 124
 local STEP = 42 -- a slot's number to number
+local COAT_DRAWER = 16 + STRIP_H + 44 -- the coat strip and its line
+local COAT_ROUNDS = 3 -- the coat strip shows every coat this many times before the one it lands on
 local ROW_GAP, ROW_H = 14, 48 -- the buttons under the panel
-local STAGE = Vector2.new(W + 20, SHORT + DRAWER + ROW_GAP + ROW_H + 16)
+local STAGE = Vector2.new(W + 20, SHORT + DRAWER + ROW_GAP + ROW_H + 16) -- and COAT_DRAWER for a coat
 local CREST_MEDAL = Vector2.new(0.5, 0.61) -- the plain disc of the jackpot crest, where the 70 goes
 
 local C = Style.C
@@ -154,22 +162,32 @@ type Card = {
 	scale: UIScale,
 	dim: Frame,
 	asset: string,
+	key: string, -- the look of its picture: cards with one key pass their pictures on to each other
 	colour: Color3,
 	rainbow: boolean?,
+	tint: Color3?,
 	view: ViewportFrame?,
 }
+-- `word` under the picture (a rarity or a coat) in `colour`, which tints the card; `rainbow` (Portrait's) and
+-- `tint` (over the whole picture) dress the animal; `colours` paints the card and its word (the rainbow coats).
+type Look = { word: string, colour: Color3, rainbow: boolean?, tint: Color3?, colours: ColorSequence? }
 
--- A white card like the menus' (tinted by its rarity): the animal's picture over its rarity.
-local function card(parent: Instance, a: { s: string, v: string? }, rainbow: boolean?): Card
-	local rarity = StationRules.rarity(a :: any)
-	local colour = Style.RARITY[rarity] or C.card
-	local f = Style.card(parent, UDim2.fromOffset(CARD.X, CARD.Y), colour)
+-- A white card like the menus': animal `asset`'s picture over its look's word.
+local function card(parent: Instance, asset: string, look: Look): Card
+	local f = Style.card(parent, UDim2.fromOffset(CARD.X, CARD.Y), look.colour)
 	f.AnchorPoint, f.Visible = Vector2.new(0.5, 0.5), false
 	local scale = Instance.new("UIScale")
 	scale.Parent = f
-	local word = label(f, string.upper(rarity), 15, colour, UDim2.new(1, 0, 0, 22))
+	local word = label(f, string.upper(look.word), 15, look.colour, UDim2.new(1, 0, 0, 22))
 	word.Position, word.ZIndex = UDim2.fromOffset(0, PICTURE + 14), 2
 	Style.outline(word)
+	if look.colours then
+		for _, on in { f:FindFirstChild("Face"), word } do
+			local g = Instance.new("UIGradient")
+			g.Color, g.Rotation = look.colours, 20
+			g.Parent = on
+		end
+	end
 	local dim = Instance.new("Frame") -- the cards that did not win fade into the strip
 	dim.BackgroundColor3, dim.BackgroundTransparency, dim.BorderSizePixel = C.cardHi, 1, 0
 	dim.Size, dim.ZIndex = UDim2.new(1, 0, 1, 4), 5
@@ -179,11 +197,134 @@ local function card(parent: Instance, a: { s: string, v: string? }, rainbow: boo
 		frame = f,
 		scale = scale,
 		dim = dim,
-		asset = StationRules.assetOf(a.s, a.v),
-		colour = colour,
-		rainbow = rainbow,
+		asset = asset,
+		key = asset .. (if look.rainbow then "*" else "") .. (if look.tint then look.tint:ToHex() else ""),
+		colour = look.colour,
+		rainbow = look.rainbow,
+		tint = look.tint,
 		view = nil,
 	}
+end
+
+-- A strip's band across `parent` at `y`, with the line its winner stops on and a notch above and below it.
+-- Returns its window, which the cards move in.
+local function band(parent: Frame, y: number): Frame
+	local b = Style.frame(parent, UDim2.fromOffset(W - 40, STRIP_H), C.cardHi)
+	b.Position = UDim2.fromOffset(20, y)
+	Style.round(b, 14)
+	Style.stroke(b, C.ink, 3)
+	local window = Instance.new("Frame") -- inset past the band's round corners, which clipping ignores
+	window.BackgroundTransparency, window.ClipsDescendants = 1, true
+	window.Position, window.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
+	window.Parent = b
+	for side = 0, 1 do -- the ends fade into the band
+		local edge = Style.frame(window, UDim2.new(0, 110, 1, 0), C.cardHi)
+		edge.Position, edge.ZIndex = UDim2.new(side, -110 * side, 0, 0), 10
+		local g = Instance.new("UIGradient")
+		g.Transparency = NumberSequence.new(if side == 0 then 0 else 1, if side == 0 then 1 else 0)
+		g.Parent = edge
+	end
+	local line = Style.frame(window, UDim2.new(0, 4, 1, 0), C.accent)
+	line.AnchorPoint, line.Position, line.ZIndex = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), 11
+	Style.stroke(line, C.ink, 2)
+	for side = 0, 1 do
+		local notch = Style.frame(parent, UDim2.fromOffset(18, 18), C.accent)
+		notch.AnchorPoint, notch.Rotation, notch.ZIndex = Vector2.new(0.5, 0.5), 45, 3
+		notch.Position = UDim2.fromOffset(W / 2, y + side * STRIP_H)
+		Style.round(notch, 3)
+		Style.stroke(notch, C.ink, 3)
+	end
+	return window
+end
+
+-- A spinning strip: it spins from `at` for `length`, from `from` to the card it lands on (`win`, at `to`), and
+-- stops `land` past that card's middle. `under` is the card under the line, for its tick.
+type Strip = {
+	cards: { Card },
+	win: number,
+	at: number,
+	length: number,
+	from: number,
+	to: number,
+	land: number,
+	under: number,
+}
+local WIDTH = W - 40 - 12 -- a strip's window
+
+-- Draw strip `sp` at time `t`. Only the cards in its window hold a picture, and one leaving gives its picture to
+-- one coming in (from `spare`), so a spin clones about a window's worth of models, not one per card (two Studio
+-- GPU hangs on 2026-12-03).
+local function roll(sp: Strip, t: number, jumped: boolean, spare: { [string]: { ViewportFrame } })
+	local landAt = sp.at + sp.length
+	local spun = clamp01((t - sp.at) / sp.length)
+	local offset = sp.from + (sp.to + sp.land - sp.from) * (1 - (1 - spun) ^ 4)
+	if t > landAt then
+		offset = sp.to + sp.land * (1 - math.sin(math.min((t - landAt) / SETTLE, 1) * math.pi / 2))
+	end
+	local under = math.floor((offset + PITCH / 2) / PITCH)
+	if under ~= sp.under and t < landAt and t > sp.at then
+		sp.under = under
+		if not jumped then
+			Style.sound("hatch_tick", 0.9 + 0.4 * spun)
+		end
+	end
+	local won = clamp01((t - landAt) / 0.4)
+	for k, c in sp.cards do
+		local x = WIDTH / 2 + (k - 1) * PITCH - offset
+		local seen = x > -CARD.X and x < WIDTH + CARD.X
+		c.frame.Visible = seen
+		if not seen and c.view then -- its picture goes back to the pool for a card coming in
+			spare[c.key] = spare[c.key] or {}
+			table.insert(spare[c.key], c.view)
+			c.view = nil
+		end
+		if seen then
+			c.frame.Position = UDim2.new(0, x, 0.5, -2)
+			if c.view == nil then
+				local view = spare[c.key] and table.remove(spare[c.key])
+				if view == nil then
+					view = Portrait.new(c.frame, c.asset, {
+						size = UDim2.fromOffset(PICTURE, PICTURE),
+						background = WHITE:Lerp(c.colour, 0.45),
+						rainbow = c.rainbow,
+						centre = true,
+					})
+					view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), 2
+					if c.tint then -- a coat's colour lights the animal (its parts' colours hide under the texture)
+						view.LightColor, view.Ambient = c.tint, c.tint:Lerp(Color3.new(), 0.3)
+					end
+					Style.stroke(view, C.ink, 2)
+				end
+				view.Parent = c.frame
+				c.view = view
+			end
+			if k == sp.win then
+				c.scale.Scale = 1 + 0.08 * backOut(won)
+			else
+				c.dim.BackgroundTransparency = 1 - 0.6 * won
+			end
+		end
+	end
+end
+
+-- What a coat does, and how rare it is from `egg`: 1 in this many of its hatches.
+local function coatLine(c: StationConfig.Coat, egg: StationConfig.Egg?): string
+	local does = if c.all
+		then `+{c.all}% every stat`
+		elseif c.spectral then "survives a knockout once a fight"
+		elseif c.xp then `+{c.xp}% XP from its waves`
+		else `+{c.pct}% {STAT_NAME[c.stat :: string] or c.stat}{if c.charged then ", starts charged" else ""}`
+	local weight, all = c.ppm, StationRules.PPM
+	if egg then
+		weight = StationRules.coatWeight(egg, c)
+		if egg.always then -- every hatch has a coat
+			all = 0
+			for _, o in StationConfig.COATS do
+				all += StationRules.coatWeight(egg, o)
+			end
+		end
+	end
+	return `{c.name} coat: {does}  ·  1 in {Format.commas(math.max(1, math.floor(all / weight + 0.5)))} hatches`
 end
 
 -- Play the scene for the hatched animal `a` (the "hatched" message: s, v, trained, coat, rainbow, egg) over
@@ -194,8 +335,10 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	local egg = StationConfig.egg(a.egg or "")
 	local big = rank(rarity)
 	local stats = a.trained ~= nil -- an intro starter has no rolled levels: no drawer
+	local worn = StationRules.coatOf(a) -- a coat: its own drawer under the stats
+	local size = STAGE + Vector2.new(0, if worn then COAT_DRAWER else 0)
 	local full = SHORT + (if stats then DRAWER else 0)
-	local top = (STAGE.Y - (full + ROW_GAP + ROW_H)) / 2 -- the panel and its buttons sit in the middle, opened
+	local top = (size.Y - (full + (if worn then COAT_DRAWER else 0) + ROW_GAP + ROW_H)) / 2 -- in the middle, opened
 	task.spawn(function() -- the sounds load while the panel comes up (the first spin of a session was silent)
 		local sounds = {} -- Sounds, not ids: a bare id is fetched as an image ("Asset type does not match")
 		for name, id in Style.SOUNDS :: any do
@@ -206,6 +349,12 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			end
 		end
 		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
+		local portraits = ReplicatedStorage:FindFirstChild("Portraits")
+		local source = worn and portraits and portraits:FindFirstChild(StationRules.assetOf(a.s, a.v))
+		local texture = source and source:GetAttribute("Coat") -- the rainbow coats' (a picture made before it loads stays grey)
+		if type(texture) == "string" then
+			pcall(ContentProvider.PreloadAsync, ContentProvider, { texture })
+		end
 		for _, s in sounds do
 			s:Destroy()
 		end
@@ -221,13 +370,13 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	shade.Parent = gui
 	local stage = Instance.new("Frame")
 	stage.BackgroundTransparency, stage.AnchorPoint = 1, Vector2.new(0.5, 0.5)
-	stage.Position, stage.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(STAGE.X, STAGE.Y)
+	stage.Position, stage.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(size.X, size.Y)
 	stage.Parent = gui
 	local fit = Instance.new("UIScale")
 	fit.Parent = stage
 	local function resize()
 		local s = gui.AbsoluteSize
-		fit.Scale = math.clamp(math.min(s.X / (STAGE.X + 20), s.Y / (STAGE.Y + 12)), 0.3, 1.4)
+		fit.Scale = math.clamp(math.min(s.X / (size.X + 20), s.Y / (size.Y + 12)), 0.3, 1.4)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -240,7 +389,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 
 	-- the panel and its header band, as on the menus
 	local panel = Style.panel(holder, UDim2.fromOffset(W, SHORT))
-	panel.Position = UDim2.fromOffset((STAGE.X - W) / 2, top)
+	panel.Position = UDim2.fromOffset((size.X - W) / 2, top)
 	local head = Style.frame(panel, UDim2.new(1, 0, 0, HEAD), Style.HEAD)
 	Style.round(head, 18)
 	local square = Style.frame(head, UDim2.new(1, 0, 0, 20), Style.HEAD) -- square under its bottom corners
@@ -251,42 +400,30 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	title.Position, title.TextYAlignment, title.ZIndex = UDim2.fromOffset(24, 0), Enum.TextYAlignment.Center, 2
 
 	-- the card strip
-	local band = Style.frame(panel, UDim2.fromOffset(W - 40, STRIP_H), C.cardHi)
-	band.Position = UDim2.fromOffset(20, STRIP_Y)
-	Style.round(band, 14)
-	Style.stroke(band, C.ink, 3)
-	local window = Instance.new("Frame") -- inset past the band's round corners, which clipping ignores
-	window.BackgroundTransparency, window.ClipsDescendants = 1, true
-	window.Position, window.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
-	window.Parent = band
-	local width = W - 40 - 12
-	for side = 0, 1 do -- the ends fade into the band
-		local edge = Style.frame(window, UDim2.new(0, 110, 1, 0), C.cardHi)
-		edge.Position, edge.ZIndex = UDim2.new(side, -110 * side, 0, 0), 10
-		local g = Instance.new("UIGradient")
-		g.Transparency = NumberSequence.new(if side == 0 then 0 else 1, if side == 0 then 1 else 0)
-		g.Parent = edge
-	end
-	local line = Style.frame(window, UDim2.new(0, 4, 1, 0), C.accent) -- the line the winner stops on
-	line.AnchorPoint, line.Position, line.ZIndex = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), 11
-	Style.stroke(line, C.ink, 2)
-	for side = 0, 1 do -- a notch above and below it
-		local notch = Style.frame(panel, UDim2.fromOffset(18, 18), C.accent)
-		notch.AnchorPoint, notch.Rotation, notch.ZIndex = Vector2.new(0.5, 0.5), 45, 3
-		notch.Position = UDim2.fromOffset(W / 2, STRIP_Y + side * STRIP_H)
-		Style.round(notch, 3)
-		Style.stroke(notch, C.ink, 3)
-	end
+	local window = band(panel, STRIP_Y)
 	local cards: { Card } = {}
 	for k, x in strip(a, egg) do
-		cards[k] = card(window, x, if k == WIN then a.rainbow else nil)
+		local r = StationRules.rarity(x :: any)
+		cards[k] = card(window, StationRules.assetOf(x.s, x.v), {
+			word = r,
+			colour = Style.RARITY[r] or C.card,
+			rainbow = if k == WIN then a.rainbow else nil,
+		})
 	end
 	cards[WIN].frame.ZIndex = 2 -- over its neighbours when it grows
-	local land = (math.random() * 0.8 - 0.4) * CARD.X -- where on the winning card the line stops
-	local from, to = 3 * PITCH, (WIN - 1) * PITCH
 	local landAt = SPIN_FROM + SPIN
+	local animals: Strip = { -- the line stops somewhere on the winning card
+		cards = cards,
+		win = WIN,
+		at = SPIN_FROM,
+		length = SPIN,
+		from = 3 * PITCH,
+		to = (WIN - 1) * PITCH,
+		land = (math.random() * 0.8 - 0.4) * CARD.X,
+		under = -1,
+	}
 
-	-- what it is: its rarity and name, then its odds and coat
+	-- what it is: its rarity and name, then its odds (its coat waits for its own drawer)
 	local result = Instance.new("Frame")
 	result.BackgroundTransparency, result.AnchorPoint = 1, Vector2.new(0.5, 0)
 	result.Position, result.Size = UDim2.fromOffset(W / 2, RESULT_Y), UDim2.fromOffset(W - 40, 60)
@@ -302,7 +439,8 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	named.Parent = result
 	local chip = Style.chip(named, string.upper(rarity), colour, WHITE)
 	chip.TextSize, chip.Size = 18, UDim2.fromOffset(0, 30)
-	local name = Style.text(named, StationTrade.nameOf(a), 26, C.text, UDim2.fromOffset(0, 34))
+	local plain = if worn then StationTrade.nameOf({ s = a.s, v = a.v } :: any) else StationTrade.nameOf(a)
+	local name = Style.text(named, plain, 26, C.text, UDim2.fromOffset(0, 34)) -- named in its coat once that lands
 	name.AutomaticSize, name.TextWrapped, name.LayoutOrder = Enum.AutomaticSize.X, false, 1
 	local lines = {}
 	if a.v and egg then
@@ -311,10 +449,6 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 				table.insert(lines, `only 1 in {Format.commas(StationRules.PPM // drop.ppm)} {egg.name}s`)
 			end
 		end
-	end
-	local coat = StationRules.coatOf(a)
-	if coat then
-		table.insert(lines, `{coat.name} coat`)
 	end
 	local sub = label(result, table.concat(lines, "  ·  "), 16, C.muted, UDim2.new(1, 0, 0, 22))
 	sub.Position = UDim2.fromOffset(0, 36)
@@ -394,8 +528,57 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	end
 	local doneAt = if jackpot then jackpotAt + JACKPOT_SHOW else lastStop + 0.7
 
+	-- a coat: one more drawer drops under the stats, with a strip of every coat (the animal wearing each, the
+	-- commonest first, so the card past the winner is a rarer one) that lands on its coat, then what it does
+	local coatOpenAt, coatLandAt = math.huge, math.huge
+	local coatDrawer = Instance.new("Frame")
+	coatDrawer.BackgroundTransparency, coatDrawer.ClipsDescendants = 1, true
+	coatDrawer.Position, coatDrawer.Size = UDim2.fromOffset(0, full), UDim2.fromOffset(W, 0)
+	coatDrawer.Parent = panel
+	local coatSays = label(coatDrawer, "", 18, C.text, UDim2.new(1, -40, 0, 26))
+	coatSays.Position, coatSays.TextTransparency = UDim2.fromOffset(20, 16 + STRIP_H + 8), 1
+	local coats: Strip? = nil
+	if worn then
+		coatOpenAt = doneAt
+		coatLandAt = coatOpenAt + OPENING + COAT_FROM + COAT_SPIN
+		doneAt = coatLandAt + SETTLE + COAT_READ
+		local coatSeam = Style.frame(coatDrawer, UDim2.new(1, -48, 0, 3), C.cardHi)
+		coatSeam.Position = UDim2.fromOffset(24, 0)
+		local coatWindow = band(coatDrawer, 16)
+		local rounds = {}
+		for k = #StationConfig.COATS, 1, -1 do
+			table.insert(rounds, StationConfig.COATS[k])
+		end
+		local win = COAT_ROUNDS * #rounds + (table.find(rounds, worn) or 1)
+		local asset = StationRules.assetOf(a.s, a.v)
+		local list: { Card } = {}
+		for k = 1, win + 3 do
+			local c = rounds[(k - 1) % #rounds + 1]
+			local hue = Style.COAT[c.id] -- nil for the rainbow coats: the rainbow texture and a rainbow card
+			list[k] = card(coatWindow, asset, {
+				word = c.name,
+				colour = hue or WHITE,
+				rainbow = hue == nil,
+				tint = hue,
+				colours = if hue then nil else App.RAINBOW,
+			})
+		end
+		list[win].frame.ZIndex = 2
+		coats = {
+			cards = list,
+			win = win,
+			at = coatOpenAt + OPENING + COAT_FROM,
+			length = COAT_SPIN,
+			from = 3 * PITCH,
+			to = (win - 1) * PITCH,
+			land = (math.random() * 0.8 - 0.4) * CARD.X,
+			under = -1,
+		}
+		coatSays.Text = coatLine(worn, egg)
+	end
+
 	-- the jackpot's moment, over the panel: the crest with its 70, gold rays and a shower of coins
-	local middle = Vector2.new(STAGE.X / 2, top + full / 2)
+	local middle = Vector2.new(size.X / 2, top + full / 2)
 	local crestLayer = Instance.new("Frame")
 	crestLayer.BackgroundTransparency, crestLayer.Size, crestLayer.Visible = 1, UDim2.fromScale(1, 1), false
 	crestLayer.ZIndex = 20
@@ -463,7 +646,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	rowList.HorizontalAlignment, rowList.VerticalAlignment =
 		Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
 
-	-- the clock: Skip moves it on to the jackpot (never past it), or to the end
+	-- the clock: Skip moves it on to the next moment (the jackpot, the coat landing; never past one), or to the end
 	local started = os.clock()
 	local skipped = 0
 	local closing: number? = nil
@@ -473,11 +656,13 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	end
 	local skip = Style.button(head, "Skip", function()
 		local t = now()
-		local target = if t < jackpotAt - 0.15 then math.min(jackpotAt - 0.15, doneAt) else doneAt
-		if target > t then
-			skipped += target - t
-			for _, s in playing do
-				s:Stop()
+		for _, target in { jackpotAt - 0.15, coatLandAt - 0.15, doneAt } do
+			if target > t and target < math.huge then
+				skipped += target - t
+				for _, s in playing do
+					s:Stop()
+				end
+				break
 			end
 		end
 	end, "ghost", UDim2.fromOffset(96, 40))
@@ -509,11 +694,15 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		table.insert(cues, { at = jackpotAt - 2.3, name = "hatch_riser", speed = 1.15 })
 		table.insert(cues, { at = jackpotAt, name = "hatch_jackpot" })
 	end
+	if coats then
+		table.insert(cues, { at = coatOpenAt, name = "tab" })
+		table.insert(cues, { at = coats.at - 0.05, name = "hatch_spin" })
+		table.insert(cues, { at = coatLandAt - 2.4, name = "hatch_riser" })
+		table.insert(cues, { at = coatLandAt, name = "hatch_land" })
+		table.insert(cues, { at = coatLandAt + 0.05, name = "hatch_epic" })
+	end
 	local before = -1
-	local lastCard = -1
-	-- the cards' pictures: only the cards in the window hold one, and one leaving gives its picture to one coming in,
-	-- so a spin clones about a window's worth of models, not one per card (two Studio GPU hangs on 2026-12-03)
-	local spare: { [string]: { ViewportFrame } } = {}
+	local spare: { [string]: { ViewportFrame } } = {} -- the strips' spare pictures, by look (`roll`)
 	local buttonsShown = false
 
 	while true do
@@ -540,62 +729,23 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			break
 		end
 
-		-- the card strip
-		local spun = clamp01((t - SPIN_FROM) / SPIN)
-		local offset = from + (to + land - from) * (1 - (1 - spun) ^ 4)
-		if t > landAt then
-			offset = to + land * (1 - math.sin(math.min((t - landAt) / SETTLE, 1) * math.pi / 2))
-		end
-		local under = math.floor((offset + PITCH / 2) / PITCH)
-		if under ~= lastCard and t < landAt and t > SPIN_FROM then
-			lastCard = under
-			if not jumped then
-				Style.sound("hatch_tick", 0.9 + 0.4 * spun)
-			end
-		end
-		local won = clamp01((t - landAt) / 0.4)
-		for k, c in cards do
-			local x = width / 2 + (k - 1) * PITCH - offset
-			local seen = x > -CARD.X and x < width + CARD.X
-			c.frame.Visible = seen
-			local key = c.asset .. (if c.rainbow then "*" else "")
-			if not seen and c.view then -- its picture goes back to the pool for a card coming in
-				spare[key] = spare[key] or {}
-				table.insert(spare[key], c.view)
-				c.view = nil
-			end
-			if seen then
-				c.frame.Position = UDim2.new(0, x, 0.5, -2)
-				if c.view == nil then
-					local view = spare[key] and table.remove(spare[key])
-					if view == nil then
-						view = Portrait.new(c.frame, c.asset, {
-							size = UDim2.fromOffset(PICTURE, PICTURE),
-							background = WHITE:Lerp(c.colour, 0.45),
-							rainbow = c.rainbow,
-							centre = true,
-						})
-						view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), 2
-						Style.stroke(view, C.ink, 2)
-					end
-					view.Parent = c.frame
-					c.view = view
-				end
-				if k == WIN then
-					c.scale.Scale = 1 + 0.08 * backOut(won)
-				else
-					c.dim.BackgroundTransparency = 1 - 0.6 * won
-				end
-			end
+		-- the card strips: the coat's once its drawer starts to drop
+		roll(animals, t, jumped, spare)
+		if coats and t >= coatOpenAt then
+			roll(coats, t, jumped, spare)
 		end
 		resultPop.Scale = backOut((t - landAt - 0.1) / 0.4)
+		name.Text = if t >= coatLandAt then StationTrade.nameOf(a) else plain
 
 		-- the drawer slides open, the panel growing downwards with it
 		local opened = if stats then 1 - (1 - clamp01((t - openAt) / OPENING)) ^ 3 else 0
-		local tall = SHORT + DRAWER * opened
+		local dropped = 1 - (1 - clamp01((t - coatOpenAt) / OPENING)) ^ 3 -- and the coat's drawer under it
+		local tall = SHORT + DRAWER * opened + COAT_DRAWER * dropped
 		panel.Size = UDim2.fromOffset(W, tall)
 		drawer.Size = UDim2.fromOffset(W, DRAWER * opened)
-		row.Position = UDim2.fromOffset(STAGE.X / 2, top + tall + ROW_GAP)
+		coatDrawer.Size = UDim2.fromOffset(W, COAT_DRAWER * dropped)
+		coatSays.TextTransparency = 1 - clamp01((t - coatLandAt - 0.1) / 0.3)
+		row.Position = UDim2.fromOffset(size.X / 2, top + tall + ROW_GAP)
 
 		-- the slot reels
 		for _, s in slots do
