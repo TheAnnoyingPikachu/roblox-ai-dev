@@ -82,6 +82,7 @@ export type Setup = {
 	clicks: boolean?,
 	immortal: boolean?, -- the intro's borrowed fight (decision 0116): nobody on the team can be knocked out
 	patient: boolean?, -- the intro (SHANNON, 2026-11-24): a full meter waits for its press and never fires itself
+	lessons: boolean?, -- the intro (SHANNON, 2026-12-03): its replay stands still for each lesson (WaveShow); no effect here
 	-- a run's boons (decision 0120), side 1 only:
 	taken: number?, -- x the damage it takes (Iron Coat)
 	gain: number?, -- x how fast its meters fill (Focus)
@@ -356,6 +357,10 @@ BattleRules.FRONT, BattleRules.RUSH_SECONDS, BattleRules.RUSH_WALK = 6, 8, 2
 --   animal), and the usual target once that team is down.
 -- * A click is its player's (the tap's `owner`): that player's next standing animal strikes the standing foe
 --   of the front line nearest that player's team. Each player's clicks keep their own STRIKE_GAP.
+-- * A click on a foe (the tap's `aim`, its slot; SHANNON, 2026-12-03: "whoever you click receives the damage")
+--   strikes that foe while it stands in the fight; else the click strikes as above.
+-- * A power tap's `since`, when given, is how long after its meter filled it was pressed as the player saw it:
+--   the intro's replay stands still for its lessons while the player's clock runs (WaveShow).
 -- * Everything else is one team's: the usual target for the animals' own attacks and power attacks, one
 --   combo, one shield, one setup.
 -- clicking is a bonus, slightly easier (SHANNON, 2026-11-24): was 2.4 times slower unclicked and 0.6 s a click
@@ -390,7 +395,7 @@ export type Hit = {
 	click: boolean?, -- a click's strike (decision 0106)
 	fail: boolean?, -- a power tap whose press was messed up: a plain hit, the meter spent
 }
-export type Tap = { slot: number, t: number, presses: number?, owner: number? }
+export type Tap = { slot: number, t: number, presses: number?, owner: number?, aim: number?, since: number? }
 
 -- Whether a power tap `since` seconds after its meter filled is a Perfect for an animal whose press is
 -- `press` (decisions 0097, 0106, 0109); `presses` is a mash's count or a ring's hold in tenths of a second.
@@ -618,11 +623,17 @@ function BattleRules.battle(
 		tapped: boolean?,
 		perfect: boolean?,
 		click: boolean?,
-		failed: boolean?
+		failed: boolean?,
+		aim: Fighter? -- the foe a click was on
 	)
 		local enemies = sides[3 - me.side]
-		local d = (if me.side == 2 then facing(me.spot) elseif click and players > 1 then nearest(me.owner) else nil)
-			or target(enemies, now) :: Fighter
+		local d = (
+			if me.side == 2
+				then facing(me.spot)
+				elseif aim then aim
+				elseif click and players > 1 then nearest(me.owner)
+				else nil
+		) or target(enemies, now) :: Fighter
 		local hit = me.dmg * power
 		if me.side == 1 and setup and setup.pack and setup.pack > 0 then -- Pack Bond: its player's animals standing
 			local standing = 0
@@ -833,14 +844,23 @@ function BattleRules.battle(
 						if me.energy >= BattleRules.POWER_COST and full[me] == nil then
 							full[me] = now
 						end
-						strike(me, me.click, nil, nil, true)
+						local aim = if tap.aim then foes[tap.aim] else nil
+						strike(
+							me,
+							me.click,
+							nil,
+							nil,
+							true,
+							nil,
+							if aim and aim.hp > 0 and aim.arrive <= now then aim else nil
+						)
 					end
 				end
 			elseif c and c.hp > 0 and full[c] and tap.t >= full[c] and target(foes, tap.t) then
 				if tap.t > BattleRules.MAX_SECONDS then
 					break
 				end
-				local since = tap.t - full[c]
+				local since = tap.since or (tap.t - full[c])
 				now = math.max(now, tap.t)
 				full[c] = nil
 				c.energy -= BattleRules.POWER_COST

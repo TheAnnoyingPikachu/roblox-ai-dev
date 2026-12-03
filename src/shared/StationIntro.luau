@@ -25,8 +25,10 @@ StationIntro.TEAM = {
 -- blessing (four times their health) none of them drops under two thirds, and `immortal` is the net under
 -- that: whatever the player does or does not press, the fight is won.
 StationIntro.WAVE = 40
--- `patient`: a press bubble stays until the player does it or the fight ends (SHANNON, 2026-11-24)
-StationIntro.SETUP = { clicks = true, maxHp = 4, immortal = true, patient = true } :: BattleRules.Setup
+-- `patient`: a press bubble stays until the player does it or the fight ends (SHANNON, 2026-11-24); `lessons`:
+-- the fight stands still for each lesson until the player has done it (SHANNON, 2026-12-03: "freezing the fight
+-- to let them learn")
+StationIntro.SETUP = { clicks = true, maxHp = 4, immortal = true, patient = true, lessons = true } :: BattleRules.Setup
 -- The starter eggs: Meadow Eggs that hold one animal of each class, already hatching when they are given.
 StationIntro.EGG = "meadow"
 StationIntro.COINS = 300 -- with the eggs, so the first Meadow Egg can be bought at once (decision 0116, amended)

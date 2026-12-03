@@ -71,6 +71,11 @@ type Show = {
 	engaged: { [number]: number }, -- when each foe joined the front line
 	places: { [number]: number }, -- and its place along it (decision 0108)
 	skipping: boolean?, -- its host skipped the rest of its replay (WaveShow.skip)
+	-- the intro's lessons (Setup.lessons; SHANNON, 2026-12-03: "freezing the fight to let them learn"):
+	held: number?, -- os.clock() when its replay began to stand still for a lesson; its fight time stands still too
+	lesson: string?, -- the lesson it stands still for: "tap", a press ("ring", "needle", "chain", "mash") or "shield"
+	taught: { [string]: boolean }, -- the lessons done
+	holds: { { at: number, secs: number } }, -- each hold so far: the fight time it stood at, and for how long
 }
 local shows: { [Player]: Show } = {}
 local TAP_AHEAD = FightFx.TAP_AHEAD -- seconds ahead of the show a tap lands
@@ -123,7 +128,9 @@ end
 -- The fight lets go of `player`'s view and HUD.
 local function release(player: Player)
 	hostOf[player] = nil
-	for _, name in { "CamFocus", "CamFrom", "CamScale", "ShieldAt", "ShieldReady", "FightWave", "FightFolder" } do
+	for _, name in
+		{ "CamFocus", "CamFrom", "CamScale", "ShieldAt", "ShieldReady", "FightWave", "FightFolder", "Lesson" }
+	do
 		player:SetAttribute(name, nil)
 	end
 end
@@ -137,6 +144,48 @@ local function present(show: Show): { Player }
 		end
 	end
 	return out
+end
+
+-- A show's fight time: seconds since its time 0, standing still while it is held for a lesson.
+local function clockOf(show: Show): number
+	return (show.held or os.clock()) - show.start
+end
+
+-- The real seconds `show` has stood still since its fight time `from` (the intro's lessons): the player's own
+-- clock (a press's needle, its hold) ran on meanwhile.
+local function heldSince(show: Show, from: number): number
+	local secs = if show.held then os.clock() - show.held else 0
+	for _, h in show.holds do
+		secs += if h.at >= from then h.secs else 0
+	end
+	return secs
+end
+
+-- The held show goes on (`taught`: its lesson is done; else it was tried and missed, and comes again): its clock
+-- moves on from where it stood, and the times the clients count down to move with it.
+local function resume(show: Show, taught: boolean)
+	local held = show.held
+	if held == nil then
+		return
+	end
+	local secs = os.clock() - held
+	table.insert(show.holds, { at = clockOf(show), secs = secs })
+	show.taught[show.lesson or ""] = taught or nil
+	show.start += secs
+	show.held, show.lesson = nil, nil
+	local since = Workspace:GetServerTimeNow() - secs -- the server time it stood still at
+	local folder = Workspace:FindFirstChild(`WaveShow{show.members[1].UserId}`)
+	for _, m in if folder then folder:GetChildren() else {} do
+		for _, name in { "TellAt", "LandAt" } do
+			local at = m:GetAttribute(name)
+			if type(at) == "number" and at > since then
+				m:SetAttribute(name, at + secs)
+			end
+		end
+	end
+	for _, m in present(show) do
+		m:SetAttribute("Lesson", nil)
+	end
 end
 
 -- Stop the player's show and remove what it made. A result not yet reported is reported now. A player in
@@ -320,6 +369,8 @@ function WaveShow.run(
 		seconds = seconds,
 		ends = ends,
 		start = math.huge,
+		taught = {},
+		holds = {},
 		ours = {},
 		members = members,
 		seats = seats,
@@ -588,6 +639,12 @@ function WaveShow.run(
 		slot.model:SetAttribute("Power", 0)
 		show.ours[i] = slot.model
 	end
+	-- waits until the fight's time `t`, however the show's clock moves meanwhile (a lesson holds it)
+	local function untilAt(t: number)
+		while live() and not show.skipping and clockOf(show) < t do
+			task.wait(t - clockOf(show))
+		end
+	end
 	local landed: { [string]: boolean } = {} -- the hits shown so far, by time, side, slot and click
 	local landHit: (e: BattleRules.Hit, quiet: boolean) -> ()
 	local function play(e: BattleRules.Hit)
@@ -603,7 +660,7 @@ function WaveShow.run(
 				then FightFx.flightTime((to.Position - from.Position).Magnitude)
 				else nil
 			local lead = FightFx.lead(e.power, flight)
-			task.wait(math.max(0, show.start + e.t - lead - os.clock()))
+			untilAt(e.t - lead)
 			if not live() or show.skipping or actor.hp <= 0 then
 				return
 			end
@@ -637,15 +694,15 @@ function WaveShow.run(
 				}):Play()
 			end
 			if flight and from and to then -- let go at the clip's release; it lands at e.t whatever the clock did
-				task.wait(math.max(0, show.start + e.t - flight - os.clock()))
+				untilAt(e.t - flight)
 				if not live() or show.skipping then
 					return
 				end
 				if not FightFx.BOLTS[kind] then
-					shoot(folder, kind, from.Position, to.Position, math.max(0.05, show.start + e.t - os.clock()))
+					shoot(folder, kind, from.Position, to.Position, math.max(0.05, e.t - clockOf(show)))
 				end
 			end
-			task.wait(math.max(0, show.start + e.t - os.clock()))
+			untilAt(e.t)
 			if live() and not show.skipping then
 				landHit(e, false)
 			end
@@ -867,6 +924,7 @@ function WaveShow.run(
 			foeLeft = if hpAll > 0 then hpLeft / hpAll else 0, -- 0 to 1: display only
 		})
 	end
+	local lessons = setup ~= nil and setup.lessons == true
 	task.spawn(function()
 		local nextHit, cheered = 1, false
 		local told: { [string]: boolean } = {}
@@ -885,26 +943,26 @@ function WaveShow.run(
 				end
 				nextHit, show.start = #show.log + 1, os.clock() - show.seconds -- its time is up: taps are refused
 			end
-			local start, now = show.start, os.clock()
-			while show.log[nextHit] and start + show.log[nextHit].t - TAP_AHEAD <= now do
+			local now = clockOf(show)
+			while show.log[nextHit] and show.log[nextHit].t - TAP_AHEAD <= now do
 				play(show.log[nextHit])
 				nextHit += 1
 			end
 			-- a rush is called: it runs in; a foe joins the front line: it steps up (decision 0101)
 			for i, slot in slots[2] do
 				local at = show.arrivals[i]
-				if not slot.shown and at and at < math.huge and start + at - BattleRules.RUSH_WALK <= now then
+				if not slot.shown and at and at < math.huge and at - BattleRules.RUSH_WALK <= now then
 					rushIn(slot)
 				end
 				local joined = show.engaged[i]
-				if not slot.stepped and joined and joined > 0 and start + joined <= now and slot.hp > 0 then
+				if not slot.stepped and joined and joined > 0 and joined <= now and slot.hp > 0 then
 					stepUp(i, slot)
 				end
 			end
 			-- an enemy power attack is coming: warn under the attacker (decision 0097)
 			for _, e in show.log do
 				local key = `{e.slot}:{e.t}`
-				local at = start + e.t
+				local at = e.t
 				if e.side == 2 and e.power and not told[key] and at - FightFx.TELL <= now and at > now then
 					told[key] = true
 					local foe = slots[2][e.slot]
@@ -913,8 +971,37 @@ function WaveShow.run(
 					end
 				end
 			end
+			-- the intro's lessons (Setup.lessons): the replay stands still until the player does each one, once:
+			-- the first click, each class's press when its meter first fills, the shield before an enemy power attack
+			if lessons and not show.held and not show.skipping and now < show.seconds then
+				local due: string? = if show.taught.tap or now < 0.5 then nil else "tap"
+				for i, m in show.ours do
+					local kind = BattleRules.pressOf(show.team[i] :: any)
+					if not due and not show.taught[kind] and (m:GetAttribute("Power") or 0) >= 1 then
+						due = kind
+					end
+				end
+				for _, e in if due or show.taught.shield then {} else show.log do
+					-- a shield raised now (it lands TAP_AHEAD on) is up half its time when this lands
+					if
+						e.side == 2
+						and e.power
+						and e.t > now
+						and e.t - TAP_AHEAD - BattleRules.SHIELD_SECONDS / 2 <= now
+					then
+						due = "shield"
+						break
+					end
+				end
+				if due then
+					show.held, show.lesson = os.clock(), due
+					for _, m in present(show) do
+						m:SetAttribute("Lesson", due)
+					end
+				end
+			end
 			-- the survivors of the winning side celebrate a beat after the last hit, until the show is cleared
-			if not cheered and now >= start + show.seconds + 1.0 then
+			if not cheered and now >= show.seconds + 1.0 then
 				cheered = true
 				for _, slot in slots[if show.won then 1 else 2] do
 					if slot.hp > 0 then
@@ -922,7 +1009,7 @@ function WaveShow.run(
 					end
 				end
 			end
-			if now >= start + show.seconds + 1.6 then
+			if now >= show.seconds + 1.6 then
 				for _, slot in slots[1] do -- the fight is over: nothing left to fire
 					slot.model:SetAttribute("Power", 0)
 				end
@@ -961,34 +1048,37 @@ function WaveShow.power(player: Player, seat: number, presses: number?): (boolea
 	if slot == nil then
 		return false, "power"
 	end
-	local seen = os.clock() - show.start
+	local seen = clockOf(show)
 	local t = seen + TAP_AHEAD
 	if t < 0 or t >= show.seconds then
 		return false, "power"
 	end
+	local filled: number? = nil -- when the meter last filled, as far as the show has played
+	for _, e in show.log do
+		if e.t > seen then
+			break
+		elseif e.side == 1 and e.slot == slot then
+			if e.power then
+				filled = nil
+			elseif e.energy >= 1 and filled == nil then
+				filled = e.t
+			end
+		end
+	end
+	-- the seconds the show stood still since then (the intro's lessons), which the player's own clock counted
+	local held = if filled then heldSince(show, filled) else 0
 	local count: number? = nil
 	if presses == BattleRules.FAILED then -- messed up (the client's word: it only costs the player)
 		count = BattleRules.FAILED
 	elseif presses and presses > 0 then
-		local filled: number? = nil -- when the meter last filled, as far as the show has played
-		for _, e in show.log do
-			if e.t > seen then
-				break
-			elseif e.side == 1 and e.slot == slot then
-				if e.power then
-					filled = nil
-				elseif e.energy >= 1 and filled == nil then
-					filled = e.t
-				end
-			end
-		end
 		-- believed only as far as the server's own clock allows since the meter filled: MASH_RATE presses a
 		-- second for a mash, ten tenths a second for a ring's hold (decision 0109)
 		local rate = if BattleRules.pressOf(show.team[slot] :: any) == "ring" then 10 else BattleRules.MASH_RATE
-		count = if filled then math.min(presses, math.floor(rate * (seen - filled)) + 1) else 0
+		count = if filled then math.min(presses, math.floor(rate * (seen - filled + held)) + 1) else 0
 	end
 	local taps = table.clone(show.taps)
-	table.insert(taps, { slot = slot, t = t, presses = count })
+	local since = if filled and held > 0 then t - filled + held else nil -- judged on what the player saw
+	table.insert(taps, { slot = slot, t = t, presses = count, since = since })
 	local log: { BattleRules.Hit } = {}
 	local arrivals, engaged, places = {}, {}, {}
 	local won, actions, seconds, ends =
@@ -1005,6 +1095,9 @@ function WaveShow.power(player: Player, seat: number, presses: number?): (boolea
 	if show.ours[slot] then -- the meter empties at once; the strike lands TAP_AHEAD from now
 		show.ours[slot]:SetAttribute("Power", 0)
 	end
+	if show.lesson == BattleRules.pressOf(show.team[slot] :: any) then -- that lesson's press: the show goes on
+		resume(show, count ~= BattleRules.FAILED)
+	end
 	return true, nil
 end
 
@@ -1014,14 +1107,14 @@ end
 -- ignores any closer than STRIKE_GAP). Refused when clicks do not strike in this fight, the fight is over,
 -- no strike lands (nobody in the front line yet) or they would lose a fight the team was winning.
 local STRIKE_SEND = 0.25
-function WaveShow.strike(player: Player, n: number): (boolean, string?)
+function WaveShow.strike(player: Player, n: number, aim: number?): (boolean, string?)
 	local host = hostOf[player]
 	local show = if host then shows[host] else nil
 	if host == nil or show == nil or runs[host] ~= show.token then
 		return false, "no_fight"
 	end
 	local who = table.find(show.members, player) :: number -- the clicks are this player's (decision 0108)
-	local t = os.clock() - show.start + TAP_AHEAD
+	local t = clockOf(show) + TAP_AHEAD
 	if t < 0 or t >= show.seconds or not (show.setup and show.setup.clicks) then
 		return false, "strike"
 	end
@@ -1034,7 +1127,7 @@ function WaveShow.strike(player: Player, n: number): (boolean, string?)
 	local gap = math.max(BattleRules.STRIKE_GAP, STRIKE_SEND / count)
 	local taps = table.clone(show.taps)
 	for k = 0, count - 1 do
-		table.insert(taps, { slot = BattleRules.STRIKE, t = from + k * gap, owner = who })
+		table.insert(taps, { slot = BattleRules.STRIKE, t = from + k * gap, owner = who, aim = aim })
 	end
 	local log: { BattleRules.Hit } = {}
 	local arrivals, engaged, places = {}, {}, {}
@@ -1050,6 +1143,9 @@ function WaveShow.strike(player: Player, n: number): (boolean, string?)
 	show.taps, show.log, show.won, show.actions, show.seconds, show.ends = taps, log, won, actions, seconds, ends
 	show.arrivals, show.engaged, show.places = arrivals, engaged, places
 	show.strikeTo[who] = from + (count - 1) * gap
+	if show.lesson == "tap" then
+		resume(show, true)
+	end
 	return true, nil
 end
 
@@ -1062,9 +1158,10 @@ function WaveShow.skip(player: Player): (boolean, string?)
 		return false, "no_fight"
 	elseif #present(show) > 1 then
 		return false, "skip_party"
-	elseif show.skipping or (show.start < math.huge and os.clock() - show.start >= show.seconds) then
+	elseif show.skipping or (show.start < math.huge and clockOf(show) >= show.seconds) then
 		return false, "skip"
 	end
+	resume(show, false)
 	show.skipping = true
 	return true, nil
 end
@@ -1077,7 +1174,7 @@ function WaveShow.shield(player: Player): (boolean, string?)
 	if host == nil or show == nil or runs[host] ~= show.token then
 		return false, "no_fight"
 	end
-	local t = os.clock() - show.start + TAP_AHEAD
+	local t = clockOf(show) + TAP_AHEAD
 	if t < 0 or t >= show.seconds then
 		return false, "shield"
 	end
@@ -1099,6 +1196,9 @@ function WaveShow.shield(player: Player): (boolean, string?)
 	for _, m in present(show) do -- one shield for everyone in the fight
 		m:SetAttribute("ShieldAt", now + TAP_AHEAD) -- when it rises in the show
 		m:SetAttribute("ShieldReady", now + BattleRules.SHIELD_COOLDOWN)
+	end
+	if show.lesson == "shield" then
+		resume(show, true)
 	end
 	return true, nil
 end
