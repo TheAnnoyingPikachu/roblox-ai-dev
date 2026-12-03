@@ -48,7 +48,7 @@
     "Rift Dive keeps the old climb to wave 300; Modes and Events show what is coming",
     "Every picture is ForgeGUI art registered in docs/assets/register.md"
   ],
-  "verification": "Lint, stylua and the test suite. Studio was not connected while this was built, so the menu was not yet seen in Play.",
+  "verification": "Lint, stylua and the test suite. Seen in Studio Play on 3 December with a test save at wave 23 and 54 stars: the Wave Portal opens on the world view (all ForgeGUI art showing once Roblox moderation cleared), Continue opens Region 3's War Map with stars under cleared battles, the banner on the next and the boss helmet, Next opens the launch panel with the War Map back button, and the Rift Dive tab holds the old climb. Not seen on a phone screen.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",

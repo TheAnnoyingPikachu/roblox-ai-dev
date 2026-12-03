@@ -454,7 +454,7 @@ local SPOTS = { -- the world view's ten regions on the painted land, the ranch v
 	{ 0.52, 0.47 },
 	{ 0.6, 0.36 },
 	{ 0.69, 0.57 },
-	{ 0.71, 0.27 },
+	{ 0.73, 0.23 },
 	{ 0.83, 0.42 },
 	{ 0.9, 0.13 },
 }
@@ -545,21 +545,21 @@ local function world()
 				view, S.wave = "region", math.clamp(S.profile.best + 1, st.first, st.last)
 				redraw.waves()
 			end
-		end, if n == here then "primary" elseif open then "ghost" else "off", UDim2.fromOffset(150, 62))
+		end, if n == here then "primary" elseif open then "ghost" else "off", UDim2.fromOffset(124, 54))
 		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(SPOTS[n][1], SPOTS[n][2]), 5
-		local top = Style.small(b, `REGION {n}`, 11, C.muted, UDim2.new(1, -16, 0, 14))
-		top.Position, top.ZIndex, top.TextXAlignment = UDim2.fromOffset(8, 6), 6, Enum.TextXAlignment.Center
-		local name = Style.text(b, LANDS[n][1], 15, C.text, UDim2.new(1, -16, 0, 18))
-		name.Position, name.ZIndex, name.TextXAlignment = UDim2.fromOffset(8, 20), 6, Enum.TextXAlignment.Center
+		local top = Style.small(b, `REGION {n}`, 12, C.muted, UDim2.new(1, -12, 0, 13))
+		top.Position, top.ZIndex, top.TextXAlignment = UDim2.fromOffset(6, 4), 6, Enum.TextXAlignment.Center
+		local name = Style.text(b, LANDS[n][1], 14, C.text, UDim2.new(1, -12, 0, 17))
+		name.Position, name.ZIndex, name.TextXAlignment = UDim2.fromOffset(6, 17), 6, Enum.TextXAlignment.Center
 		name.TextTruncate = Enum.TextTruncate.AtEnd
 		local sub = Style.small(
 			b,
 			if open then `★ {starsIn(st)} / {LevelRules.STAGE * 3}` else "Locked",
 			12,
 			C.muted,
-			UDim2.new(1, -16, 0, 14)
+			UDim2.new(1, -12, 0, 14)
 		)
-		sub.Position, sub.ZIndex, sub.TextXAlignment = UDim2.fromOffset(8, 40), 6, Enum.TextXAlignment.Center
+		sub.Position, sub.ZIndex, sub.TextXAlignment = UDim2.fromOffset(6, 35), 6, Enum.TextXAlignment.Center
 		if not open then
 			local lock = Style.icon(b, "ui_lock", 30)
 			lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -4, 0, 4), 7
@@ -656,7 +656,7 @@ local function region(team: { any })
 	-- the battle picked: who, how strong, what it pays, and Next to the launch panel
 	local bar = Style.card(page, UDim2.new(1, -8, 0, 88))
 	bar.AnchorPoint, bar.Position = Vector2.new(0, 1), UDim2.new(0, 4, 1, -6)
-	local boss = LevelRules.boss(S.wave)
+	local boss = if S.wave % LevelRules.BOSS_EVERY == 0 then LevelRules.boss(S.wave) else nil
 	local head = Style.text(
 		bar,
 		if boss then `Battle {S.wave}: {(boss :: StationConfig.Foe).name}` else `Battle {S.wave}`,
