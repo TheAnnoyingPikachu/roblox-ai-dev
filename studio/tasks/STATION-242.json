@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-242",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Generous starter eggs (SHANNON, 2026-12-03: 'keep them as meadow eggs but make them drop like a gold egg with every creature and make them kinda generous like every 100 or so players gets a legendary and give everyone a rare or epic at least'): the intro's three Meadow Eggs hatch animals rolled on the server from a starter table of every egg animal, at least one rare or better, a legendary or rarer for about one player in a hundred.",
+  "inputs": [
+    "docs/decisions/0116-animal-stations-intro.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationIntro.luau",
+    "src/shared/StationGoals.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudIntro.luau",
+    "tests/StationIntro.spec.luau",
+    "docs/decisions/0154-animal-stations-generous-starter-eggs.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-242.json"
+  ],
+  "tests": [
+    "StationIntro.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Winning or skipping the intro gives three Meadow Eggs, already hatching, as before",
+    "Their animals are rolled on the server from StationConfig.STARTER_EGG, which holds every species and every non-exclusive variant and is not sold",
+    "Every player's three hold at least one rare or better",
+    "About one player in a hundred gets a legendary or rarer (the spec: between 0.75% and 1.3% of 20,000)",
+    "lune run tests/run passes"
+  ],
+  "verification": "",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Economy change (rule 8): decision 0154. The hatch scene of PR 128 still fills its strip from the Meadow Egg for a starter; point it at STARTER_EGG once both are merged."
+}

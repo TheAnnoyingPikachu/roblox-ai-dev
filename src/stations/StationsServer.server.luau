@@ -1717,9 +1717,11 @@ local router = Router.new({
 				end
 				local function finish(): (boolean, string?)
 					local now = os.time()
+					local animals
+					animals, rng = StationIntro.starters(rng) -- three Golden Eggs, one at least rare (decision 0154)
 					Analytics.because(player, "intro")
 					return apply(player, function(q)
-						return StationIntro.finish(q, now)
+						return StationIntro.finish(q, now, animals)
 					end)
 				end
 				if what == "skip" then
