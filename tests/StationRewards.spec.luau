@@ -118,6 +118,33 @@ describe("StationRewards planners", function()
 		expect(p.animals[1].rainbow).toBe(true)
 	end)
 
+	it("gives the beta reward only once a month's gifts are all claimed, and once a save", function()
+		local p = fresh()
+		p.rewards.month, p.rewards.monthDays = 2026 * 12 + 10, 28
+		for _, d in StationRewards.MILESTONES do
+			expect(StationRewards.monthDone(p)).toBe(false)
+			local _, none, code = StationRewards.betaGift(p, nil)
+			expect(none).toBe(false)
+			expect(code).toBe("month")
+			local items = StationRewards.resolve(p, StationRewards.MONTH[d])
+			expect((select(2, StationRewards.claimMonth(p, d, items, animalsFor(items), MON)))).toBe(true)
+		end
+		expect(StationRewards.monthDone(p)).toBe(true)
+		local gift = StationConfig.BETA_GIFT :: { s: string, v: string }
+		local _, ok, _, a = StationRewards.betaGift(p, nil)
+		expect(ok).toBe(true)
+		expect((a :: StationProgress.Animal).v).toBe(gift.v)
+		local _, again, code = StationRewards.betaGift(p, nil)
+		expect(again).toBe(false)
+		expect(code).toBe("done")
+		local shop = 0
+		for _, item in StationConfig.PRODUCTS do
+			shop += if item.beta then 1 else 0
+			expect(item.beta == nil or item.v == gift.v).toBe(true) -- the Beta Shop sells the beta reward only
+		end
+		expect(shop).toBe(1)
+	end)
+
 	it("keeps won eggs waiting while the storage is full, and moves them in when there is room", function()
 		local p = fresh()
 		local cap = StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar")

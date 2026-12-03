@@ -226,9 +226,13 @@ function Hud.monthView()
 	card.LayoutOrder = 4
 	local title = Style.text(card, "This month", 20, C.text, UDim2.fromOffset(200, 26))
 	title.Position = UDim2.fromOffset(14, 10)
+	local gift = StationConfig.BETA_GIFT
+	local guardian = if gift and not S.profile.beta then StationConfig.variant(gift.s, gift.v) else nil
 	local sub = Style.small(
 		card,
-		`{r.monthDays} days played · a missed day never resets it`,
+		if guardian
+			then `{r.monthDays} days played · claim all {#StationRewards.MILESTONES} for the {guardian.name} (beta only)`
+			else `{r.monthDays} days played · a missed day never resets it`,
 		13,
 		C.muted,
 		UDim2.new(1, -230, 0, 26)

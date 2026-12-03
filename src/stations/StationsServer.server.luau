@@ -297,6 +297,37 @@ local function rewardWeek(player: Player): (boolean, string?)
 	return ok, why
 end
 
+-- A granted animal's coat, rolled like a hatch from no egg (no signature coat), from `seed`.
+local function shopCoat(seed: string): string?
+	local n = 0
+	for k = 1, #seed do
+		n = (n * 31 + string.byte(seed, k)) % 2147483647
+	end
+	return StationRules.pickCoat({} :: any, Random.new(n):NextInteger(1, StationRules.PPM))
+end
+
+-- Give `player` the beta reward once (StationConfig.BETA_GIFT) when a month's gifts are all claimed, and show
+-- it (decision 0155). Asked after each month claim and at load, which heals a claim whose gift was lost.
+local function betaGift(player: Player)
+	local p = saves.get(player)
+	if StationConfig.BETA_GIFT == nil or p == nil or p.beta or not saves.isOnline(player) then
+		return
+	end
+	if not StationRewards.monthDone(p) then
+		return
+	end
+	local coat = shopCoat(`beta{player.UserId}`)
+	local given: any = nil
+	saves.apply(player, function(q)
+		local r, _, _, animal = StationRewards.betaGift(q, coat)
+		given = given or animal
+		return r
+	end)
+	if given then
+		remotes.fx(player, "granted", { animal = given, why = "beta" })
+	end
+end
+
 local function rewardMonth(player: Player, d: number): (boolean, string?)
 	local p = today(player)
 	if p == nil then
@@ -314,6 +345,7 @@ local function rewardMonth(player: Player, d: number): (boolean, string?)
 	end)
 	if ok then
 		remotes.fx(player, "reward", { items = items })
+		betaGift(player)
 	end
 	return ok, why
 end
@@ -1997,33 +2029,6 @@ saves = Saves.start({
 })
 
 -- Robux and the beta (decision 0117) ---------------------------------------------------------------------------
--- A granted animal's coat, rolled like a hatch from no egg (no signature coat), from `seed`.
-local function shopCoat(seed: string): string?
-	local n = 0
-	for k = 1, #seed do
-		n = (n * 31 + string.byte(seed, k)) % 2147483647
-	end
-	return StationRules.pickCoat({} :: any, Random.new(n):NextInteger(1, StationRules.PPM))
-end
-
--- Give `player` the beta reward once (StationConfig.BETA_GIFT), and show it.
-local function betaGift(player: Player)
-	local p = saves.get(player)
-	if StationConfig.BETA_GIFT == nil or p == nil or p.beta or not saves.isOnline(player) then
-		return
-	end
-	local coat = shopCoat(`beta{player.UserId}`)
-	local given: any = nil
-	saves.apply(player, function(q)
-		local r, _, _, animal = StationProgress.betaGift(q, coat)
-		given = given or animal
-		return r
-	end)
-	if given then
-		remotes.fx(player, "granted", { animal = given, why = "beta" })
-	end
-end
-
 -- A Robux purchase (developer products, StationConfig.PRODUCTS): granted once per receipt into the save, and
 -- reported granted to Roblox only once the save is written. Anything else is "not processed yet": Roblox sends
 -- the receipt again (when the player is next in a server), and the grant is idempotent by its PurchaseId.
