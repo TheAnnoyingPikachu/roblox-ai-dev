@@ -1,117 +1,189 @@
 --!strict
--- The shape of a ranch's land: the Dune Oasis (decision 0151, SHANNON's pick of the solo ranch concepts). Every ranch
--- has land of its own, far from every other: a round of sand closed by tall dunes, a lake with green round it in the
--- middle, the homestead at the south end with its teleporter beyond its gate, and the six training grounds round the
--- lake. Two grounds are reached from the homestead; the others from one of those, so a path never has to cross one.
+-- The shape of a ranch's land: the ranch as a whole map (decision 0157, SHANNON's pick of 3 December, after the solo
+-- Dune Oasis of decision 0151). Every ranch has land of its own, far from every other. The homestead stands in an oasis
+-- in the middle, with a pond beside it and a ring road round it; every training ground is a landmark in a valley of
+-- its own (a rock basin for strength, a crystal mountain for mana, ...), reached by a path out from the ring road
+-- through a gate in a ring of dunes, the valleys split by ridges and closed by mountains all round. The Windmill, the
+-- Trophy Lodge, the Titan's Den and the War Camp stand out on the map too, each where it suits: the Windmill up on a
+-- bluff, the Lodge on a crag, the Den in a cave at the foot of the north cliff, the War Camp on a mesa by the way in.
 -- Pure: no Roblox API (its noise is Luau's own), so the layout is tested by Lune. The world writes its terrain from
 -- `height` and `water` (src/stations/Valley.luau).
 --
 -- Everything is in a ranch's own plan: `x` to its right and `z` away from its teleporter (which is at (0, -OUT)), in
--- studs from the homestead's middle; heights are above the homestead's ground.
+-- studs from the homestead's middle; heights are above the homestead's ground. Angles are degrees in that plan: 0 is
+-- along +x, 90 along +z (away from the teleporter).
 
 local ValleyMap = {}
 
 ValleyMap.OUT = 200 -- the homestead's middle to its teleporter's
-ValleyMap.MID = { x = 0, z = 400 } -- the middle of the oasis: the dunes stand round it
-ValleyMap.DUNES = 680 -- the dunes rise from this far from the middle...
-local CREST = 940 -- ...to their tops this far out
-ValleyMap.WALL = 700 -- no one walks further from the middle than this
+ValleyMap.MID = { x = 0, z = 0 } -- the middle of the map: the mountains stand round it
+ValleyMap.DUNES = 700 -- the mountains all round rise from this far from the middle...
+local CREST = 880 -- ...to their tops this far out
+ValleyMap.WALL = 720 -- no one walks further from the middle than this
 ValleyMap.HALF = 1020 -- the land is written this far from the middle
 ValleyMap.HOME = 112 -- the radius levelled for the homestead
 ValleyMap.PAD = 92 -- and for each training ground (its models are up to 175 studs long)
-ValleyMap.RING = 45 -- the outside of the ring path round the homestead's meadow: every way out starts on it
+ValleyMap.RING = 45 -- the outside of the ring path round the homestead's meadow: the two ways out start on it
+ValleyMap.ROAD = 150 -- the ring road round the homestead: every path out to the map starts on it
+ValleyMap.GATES = 400 -- the ring of dunes round the oasis: each valley's path crosses it at its gate
 ValleyMap.GREEN = 44 -- the radius levelled round the teleporter
--- The Titan's Den is dug into a hill against the homestead's edge (decision 0075). `deg`: the line it
--- lies on, out from the homestead's middle; `face` to `back`: how far out along that line its hall
--- runs; `half`: half the hall's width; `tall`: the hall's height; `top`: the hill's height over it.
-ValleyMap.DEN = { deg = 150, face = 116, back = 148, half = 17.5, tall = 21.5, top = 28 }
-ValleyMap.LAKE = -12 -- the top of the lake's water
--- The lake: its middle, the radius its hollow begins at, and the radius it is deepest within (its water reaches about
--- 110 studs out).
-ValleyMap.POND = { x = 20, z = 560, rim = 140, deep = 70 }
-ValleyMap.OASIS = 200 -- the grass round the lake reaches about this far from its middle
+-- The Titan's Den is dug into a knoll at the foot of the north cliff (decisions 0075, 0157). `deg`: the line it lies on,
+-- out from the homestead's middle; `face` to `back`: how far out along that line its hall runs; `half`: half the
+-- hall's width; `tall`: the hall's height; `top`: the knoll's height over it.
+ValleyMap.DEN = { deg = 85, face = 650, back = 684, half = 17.5, tall = 21.5, top = 40 }
+ValleyMap.LAKE = -12 -- the top of the water: the pond's and the lagoon's
+-- The oasis pond beside the homestead: its middle, the radius its hollow begins at, and the radius it is deepest within.
+ValleyMap.POND = { x = -212, z = 212, rim = 86, deep = 40 }
+ValleyMap.OASIS = 130 -- the grass round the pond reaches about this far from its middle
+-- The lagoon the Swim Pool stands beside, under a cliff with a waterfall (its far side, `fall`: degrees).
+ValleyMap.LAGOON = { x = 596.9, z = -402.6, rim = 140, deep = 90, fall = 326 }
+-- Crystal Mountain, beyond the Magic Library: its summit, its height and the radius of its foot.
+ValleyMap.PEAK = { x = -763, z = 204.5, tall = 470, foot = 420 }
+ValleyMap.FLATS = 200 -- the Salt Flats' radius round the Speed Track
+ValleyMap.BASIN = 236 -- the Rock Basin's radius round the Strength Yard: benched down to the yard's floor
+ValleyMap.TERRACES = 230 -- the white terraces' radius round the Healing Spring
+ValleyMap.RIDGE = 112 -- Sentinel Ridge's top round the Guard Yard
+-- Ridges between the valleys (degrees), from the ring of dunes out to the mountains.
+ValleyMap.SPLITS = { 37.5, 134, 184, 244, 301, 347.5 }
 
--- `sx`, `sz`: where its path starts. `fx`, `fz`: the middle of what its path comes from (the homestead, or the
--- ground named by `from`).
+-- `deg`, `r`: where it is (its middle). `sx`, `sz`: where its path starts (on the ring road). `fx`, `fz`: the middle
+-- of what its path comes from (the homestead). `zone`: the valley's name, on its gate.
 export type Ground = {
 	id: string,
+	deg: number,
+	r: number,
 	x: number,
 	z: number,
 	h: number,
-	from: string?,
+	zone: string,
 	sx: number,
 	sz: number,
 	fx: number,
 	fz: number,
 }
--- The training grounds, in StationConfig.STATIONS' order. Heights are whole voxels (4 studs), so the terrain stands
--- exactly level there. The track and the pool are just behind the homestead, either side of the house: their paths
--- leave it at 62 and 110 degrees, the ways Ranch.luau keeps its buildings clear of (STATION-230).
+-- The training grounds, in StationConfig.STATIONS' order, each in its valley. Heights are whole voxels (4 studs), so
+-- the terrain stands exactly level there.
 ValleyMap.GROUNDS = {
-	{ id = "track", x = 150, z = 283, h = 0, sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the house, right
-	{ id = "gym", x = -400, z = 440, h = 0, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- the west shore
-	{ id = "pool", x = -109, z = 301, h = 0, sx = 0, sz = 0, fx = 0, fz = 0 }, -- behind the house, left
-	{ id = "library", x = 330, z = 800, h = 4, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- north-east, under the dunes
-	{ id = "spring", x = -290, z = 820, h = 4, from = "pool", sx = 0, sz = 0, fx = 0, fz = 0 }, -- north-west, under the dunes
-	{ id = "guard", x = 430, z = 420, h = 0, from = "track", sx = 0, sz = 0, fx = 0, fz = 0 }, -- the east shore
+	{ id = "track", deg = 13, r = 590, h = -4, zone = "Salt Flats" },
+	{ id = "gym", deg = 208, r = 540, h = -32, zone = "The Rock Basin" },
+	{ id = "pool", deg = 322, r = 520, h = -8, zone = "Lagoon Falls" },
+	{ id = "library", deg = 160, r = 540, h = 112, zone = "Crystal Mountain" },
+	{ id = "spring", deg = 108, r = 520, h = 32, zone = "Whitestep Springs" },
+	{ id = "guard", deg = 62, r = 520, h = 52, zone = "Sentinel Ridge" },
 } :: { Ground }
--- The ways out of the homestead (degrees: 0 is to its right, 90 away from the teleporter).
-ValleyMap.EXITS = {} :: { number }
 
-local function ground(id: string): Ground
-	for _, g in ValleyMap.GROUNDS do
-		if g.id == id then
-			return g
+-- The places out on the map that are not training grounds: a building's, or room for one. `top`: the radius
+-- levelled at height `h`; `rise` "steep" stands it on a bluff whose path climbs a spur, "mesa" on a low table.
+export type Landmark = {
+	id: string,
+	deg: number,
+	r: number,
+	h: number,
+	top: number,
+	rise: string?,
+	zone: string,
+	x: number,
+	z: number,
+}
+ValleyMap.LANDMARKS = {
+	{ id = "windmill", deg = 348, r = 400, h = 80, top = 34, rise = "steep", zone = "Windy Bluff" },
+	{ id = "lodge", deg = 182, r = 380, h = 60, top = 30, rise = "steep", zone = "Champion's Crag" },
+	{ id = "war", deg = 242, r = 380, h = 24, top = 56, rise = "mesa", zone = "Drum Mesa" },
+	{ id = "den", deg = 85, r = 600, h = 0, top = 46, zone = "Titan's Hollow" },
+	{ id = "spare", deg = 280, r = 520, h = 0, top = 56, zone = "Room to Grow" },
+} :: { Landmark }
+
+-- The two ways out of the homestead, from its ring path to the ring road (degrees): the ways Ranch.luau keeps its
+-- buildings clear of (STATION-230).
+ValleyMap.EXITS = { 62, 110 } :: { number }
+
+local function polar(r: number, deg: number): (number, number)
+	return math.cos(math.rad(deg)) * r, math.sin(math.rad(deg)) * r
+end
+
+function ValleyMap.landmark(id: string): Landmark
+	for _, l in ValleyMap.LANDMARKS do
+		if l.id == id then
+			return l
 		end
 	end
-	error(`no ground {id}`)
+	error(`no landmark {id}`)
 end
 
-export type Way = { sx: number, sz: number, ax: number, az: number, bx: number, bz: number, h0: number, h1: number }
--- The paths, one a ground in the grounds' order: straight from where it starts (s) to the ground's edge (b). One
--- from the homestead starts on its ring path and is level as far as the homestead's edge (a), then slopes to
--- the ground's height. One from another ground starts at that ground's edge (s and a are the same) and slopes
--- from its height.
+-- A path: from s to b, level with the homestead until a, sloping from h0 to h1 for `rise` of the way from a to b,
+-- then level to b.
+export type Way = {
+	sx: number,
+	sz: number,
+	ax: number,
+	az: number,
+	bx: number,
+	bz: number,
+	h0: number,
+	h1: number,
+	rise: number,
+}
+-- A path straight out from the ring road at `deg` to `edge` studs short of the middle of a place `r` out. It starts
+-- level past the ring road's levelled band and comes to the place's height 46 studs short of its end, where the land
+-- comes to the place's height too.
+local function spoke(deg: number, r: number, edge: number, h: number): Way
+	local ux, uz = polar(1, deg)
+	local s, a, b = ValleyMap.ROAD + 6, ValleyMap.ROAD + 26, r - edge
+	return {
+		sx = ux * s,
+		sz = uz * s,
+		ax = ux * a,
+		az = uz * a,
+		bx = ux * b,
+		bz = uz * b,
+		h0 = 0,
+		h1 = h,
+		rise = (b - 46 - a) / (b - a),
+	}
+end
+
+-- The paths, one a ground in the grounds' order (WAYS), then one a landmark in theirs (LINKS).
 local ways: { Way } = {}
 for _, g in ValleyMap.GROUNDS do
-	local parent = if g.from then ground(g.from) else nil
-	g.fx, g.fz = if parent then parent.x else 0, if parent then parent.z else 0
-	local dx, dz = g.x - g.fx, g.z - g.fz
-	local d = math.sqrt(dx * dx + dz * dz)
-	local ux, uz = dx / d, dz / d
-	local b = d - (ValleyMap.PAD - 6)
-	if parent then
-		local a = ValleyMap.PAD - 6
-		g.sx, g.sz = g.fx + ux * a, g.fz + uz * a
-		table.insert(ways, {
-			sx = g.sx,
-			sz = g.sz,
-			ax = g.sx,
-			az = g.sz,
-			bx = g.fx + ux * b,
-			bz = g.fz + uz * b,
-			h0 = parent.h,
-			h1 = g.h,
-		})
+	g.x, g.z = polar(g.r, g.deg)
+	g.fx, g.fz = 0, 0
+	local w = spoke(g.deg, g.r, ValleyMap.PAD - 6, g.h)
+	g.sx, g.sz = w.sx, w.sz
+	table.insert(ways, w)
+end
+ValleyMap.WAYS = table.clone(ways)
+local links: { Way } = {}
+for _, l in ValleyMap.LANDMARKS do
+	l.x, l.z = polar(l.r, l.deg)
+	if l.id == "den" then -- right up to the den's gate
+		table.insert(links, spoke(l.deg, ValleyMap.DEN.face, 6, 0))
 	else
-		g.sx, g.sz = ux * ValleyMap.RING, uz * ValleyMap.RING
-		table.insert(ValleyMap.EXITS, (math.deg(math.atan2(uz, ux)) + 360) % 360)
-		table.insert(ways, {
-			sx = g.sx,
-			sz = g.sz,
-			ax = ux * (ValleyMap.HOME - 6),
-			az = uz * (ValleyMap.HOME - 6),
-			bx = ux * b,
-			bz = uz * b,
-			h0 = 0,
-			h1 = g.h,
-		})
+		table.insert(links, spoke(l.deg, l.r, l.top - 4, l.h))
 	end
 end
-ValleyMap.WAYS = ways
+ValleyMap.LINKS = links
+for _, w in links do
+	table.insert(ways, w)
+end
+-- and the two short ways from the homestead's ring path to the ring road (for their look: the land is level there)
+local exits: { { number } } = {} -- { from x, from z, to x, to z }
+for _, deg in ValleyMap.EXITS do
+	local ux, uz = polar(1, deg)
+	table.insert(exits, { ux * ValleyMap.RING, uz * ValleyMap.RING, ux * ValleyMap.ROAD, uz * ValleyMap.ROAD })
+end
+
+-- Every round that is levelled: the homestead, the grounds and the landmarks ({ x, z, radius, height }).
+local rounds: { { number } } = { { 0, 0, ValleyMap.HOME, 0 } }
+for _, g in ValleyMap.GROUNDS do
+	table.insert(rounds, { g.x, g.z, ValleyMap.PAD, g.h })
+end
+for _, l in ValleyMap.LANDMARKS do
+	table.insert(rounds, { l.x, l.z, l.top, l.h })
+end
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
-local MX, MZ, POND = ValleyMap.MID.x, ValleyMap.MID.z, ValleyMap.POND
+local POND, LAGOON, PEAK = ValleyMap.POND, ValleyMap.LAGOON, ValleyMap.PEAK
+local FALL_X, FALL_Z = polar(1, LAGOON.fall)
 
 local function smooth(a: number, b: number, v: number): number
 	local t = math.clamp((v - a) / (b - a), 0, 1)
@@ -125,28 +197,109 @@ local function near(x: number, z: number, ax: number, az: number, bx: number, bz
 	return math.sqrt((x - ax - dx * t) ^ 2 + (z - az - dz * t) ^ 2), t
 end
 
--- How far (x, z) is from the middle of the oasis, and from the middle of its lake.
-local function far(x: number, z: number): (number, number)
-	return math.sqrt((x - MX) ^ 2 + (z - MZ) ^ 2), math.sqrt((x - POND.x) ^ 2 + (z - POND.z) ^ 2)
+local function ground(id: string): Ground
+	for _, g in ValleyMap.GROUNDS do
+		if g.id == id then
+			return g
+		end
+	end
+	error(`no ground {id}`)
+end
+local TRACK, GYM, SPRING, GUARD = ground("track"), ground("gym"), ground("spring"), ground("guard")
+
+local function dist(x: number, z: number, px: number, pz: number): number
+	return math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
 end
 
 -- Whether (x, z) is inside the wall no one walks past.
 function ValleyMap.inside(x: number, z: number): boolean
-	return (far(x, z)) < ValleyMap.WALL
+	return dist(x, z, ValleyMap.MID.x, ValleyMap.MID.z) < ValleyMap.WALL
 end
 
 -- The land's height at (x, z).
 function ValleyMap.height(x: number, z: number): number
-	local r, lake = far(x, z)
-	-- the oasis's floor: long swells of sand that grow away from the lake, then the dunes all round, then down to the
-	-- level of the land outside
+	local r = math.sqrt(x * x + z * z)
+	-- the oasis's floor: long low swells of sand that grow away from the homestead, then the savanna's
 	local swell = math.abs(math.sin(x * 0.009 + 0.8 * math.sin(z * 0.005))) ^ 0.8
-	local road = math.sqrt(x * x + math.max(0, -ValleyMap.OUT - z, z) ^ 2) -- from the line homestead to teleporter
-	local h = (30 * swell + 6 * math.noise(x * 0.011, z * 0.011, 9.1)) * smooth(200, 600, r) * smooth(60, 240, road)
-	h += (300 + 120 * math.noise(x * 0.002, z * 0.002, 5.5)) * smooth(ValleyMap.DUNES, CREST, r)
+	local h = (12 * swell + 5 * math.noise(x * 0.011, z * 0.011, 9.1)) * smooth(160, 360, r)
+	h += (8 * math.noise(x * 0.004, z * 0.004, 3.3) + 6) * smooth(380, 520, r)
+	-- the ring of dunes round the oasis, and the ridges between the valleys out to the mountains
+	h += (40 + 14 * math.noise(x * 0.01, z * 0.01, 5.2)) * math.exp(-((r - ValleyMap.GATES) / 40) ^ 2)
+	if r > 440 then
+		local a = math.deg(math.atan2(z, x))
+		for _, split in ValleyMap.SPLITS do
+			local side = r * math.sin(math.rad(math.min(math.abs((a - split + 180) % 360 - 180), 90)))
+			h += (110 + 40 * math.noise(x * 0.008, z * 0.008, 7.7)) * smooth(56, 10, side) * smooth(440, 560, r)
+		end
+	end
+	-- the valleys' shapes. The Salt Flats: one white pan
+	h += (TRACK.h - h) * smooth(ValleyMap.FLATS + 50, ValleyMap.FLATS, dist(x, z, TRACK.x, TRACK.z))
+	-- the Rock Basin: a bowl cut down in benches like a quarry, the yard on its floor
+	local d = dist(x, z, GYM.x, GYM.z)
+	if d < ValleyMap.BASIN + 30 then
+		local bench = GYM.h + math.floor(math.max(0, d - ValleyMap.PAD) / 24) * 12
+		h += (math.min(bench, 44) - h) * smooth(ValleyMap.BASIN + 30, ValleyMap.BASIN, d)
+	end
+	-- Sentinel Ridge: a table of land with steep sides
+	d = dist(x, z, GUARD.x, GUARD.z)
+	h = math.max(h, (GUARD.h + 6) * smooth(ValleyMap.RIDGE + 50, ValleyMap.RIDGE, d))
+	-- the bluff and the crag (steep), the mesa (low)
+	for _, l in ValleyMap.LANDMARKS do
+		if l.rise then
+			d = dist(x, z, l.x, l.z)
+			local side = if l.rise == "steep" then 36 else 26
+			if d < l.top + side then
+				h = math.max(h, l.h * smooth(l.top + side, l.top + 2, d))
+			end
+		end
+	end
+	-- the mountains all round
+	h += (300 + 100 * math.noise(x * 0.002, z * 0.002, 5.5)) * smooth(ValleyMap.DUNES, CREST, r)
+	-- Crystal Mountain
+	d = dist(x, z, PEAK.x, PEAK.z)
+	if d < PEAK.foot then
+		h = math.max(h, PEAK.tall * (1 - d / PEAK.foot) ^ 1.2 + 10 * math.noise(x * 0.02, z * 0.02, 6.6))
+	end
+	-- the white terraces of the springs: the land round them steps down like stairs
+	d = dist(x, z, SPRING.x, SPRING.z)
+	if d < ValleyMap.TERRACES + 40 then
+		h += (math.floor(h / 8) * 8 - h) * smooth(ValleyMap.TERRACES + 40, ValleyMap.TERRACES, d)
+	end
+	-- the lagoon: a cliff on its far side (the waterfall's), then its hollow
+	d = dist(x, z, LAGOON.x, LAGOON.z)
+	if d < LAGOON.rim + 130 then
+		local beyond = (x - LAGOON.x) * FALL_X + (z - LAGOON.z) * FALL_Z
+		h = math.max(h, 170 * smooth(30, 100, beyond) * smooth(LAGOON.rim + 130, LAGOON.rim, d))
+		h += (ValleyMap.LAKE - 16 - h) * smooth(LAGOON.rim, LAGOON.deep, d)
+	end
+	-- down to the level of the land outside, at the edge
 	h += (-22 - h) * smooth(ValleyMap.HALF - 80, ValleyMap.HALF - 6, r)
-	-- the lake's hollow
-	h += (-30 - h) * smooth(POND.rim, POND.deep, lake)
+	-- the pond's hollow
+	h += (-30 - h) * smooth(POND.rim, POND.deep, dist(x, z, POND.x, POND.z))
+	-- the paths, and the ring road round the homestead
+	for _, w in ways do
+		local wd, wt = near(x, z, w.ax, w.az, w.bx, w.bz)
+		if wd < 44 then
+			h += (w.h0 + (w.h1 - w.h0) * math.min(1, wt / w.rise) - h) * smooth(44, 11, wd)
+		end
+	end
+	h -= h * smooth(26, 10, math.abs(r - ValleyMap.ROAD))
+	-- what is levelled: the homestead, each ground and each landmark. Near one the land comes to its height; between
+	-- two that stand close it steps from one's height to the other's, so each stays level to its edge
+	local nearest, sum, weight = math.huge, 0, 0
+	for _, round in rounds do
+		local out = dist(x, z, round[1], round[2]) - round[3] -- how far outside its levelled round
+		if out <= 0 then
+			nearest, sum, weight = 0, round[4], 1 -- on it: exactly its height
+			break
+		elseif out < 46 then
+			local w = 1 / out - 1 / 46 -- fades to nothing as it comes into reach, so nothing jumps
+			nearest, sum, weight = math.min(nearest, out), sum + w * round[4], weight + w
+		end
+	end
+	if weight > 0 then
+		h += (sum / weight - h) * smooth(46, 0, nearest)
+	end
 	-- the green round the teleporter, and the road to it, straight along -z
 	local tx, tz = x, z + ValleyMap.OUT
 	h *= smooth(ValleyMap.GREEN, ValleyMap.GREEN + 50, math.sqrt(tx * tx + tz * tz))
@@ -154,31 +307,7 @@ function ValleyMap.height(x: number, z: number): number
 		local edge = -(ValleyMap.OUT + ValleyMap.GREEN)
 		h *= 1 - smooth(80, 42, math.abs(x)) * smooth(edge - 40, edge, z)
 	end
-	for _, w in ways do
-		local wd, wt = near(x, z, w.ax, w.az, w.bx, w.bz)
-		if wd < 44 then
-			h += (w.h0 + (w.h1 - w.h0) * wt - h) * smooth(44, 11, wd)
-		end
-	end
-	-- what is levelled: the homestead and each ground. Near one the land comes to its height; between
-	-- two that stand close it steps from one's height to the other's, so each stays level to its edge
-	local home = math.sqrt(x * x + z * z)
-	local nearest, sum, weight = math.huge, 0, 0
-	for k = 0, #ValleyMap.GROUNDS do
-		local g = ValleyMap.GROUNDS[k]
-		local out = if g then math.sqrt((x - g.x) ^ 2 + (z - g.z) ^ 2) - ValleyMap.PAD else home - ValleyMap.HOME -- how far outside its levelled round
-		if out <= 0 then
-			nearest, sum, weight = 0, if g then g.h else 0, 1 -- on it: exactly its height
-			break
-		elseif out < 46 then
-			local w = 1 / out - 1 / 46 -- fades to nothing as it comes into reach, so nothing jumps
-			nearest, sum, weight = math.min(nearest, out), sum + w * (if g then g.h else 0), weight + w
-		end
-	end
-	if weight > 0 then
-		h += (sum / weight - h) * smooth(46, 0, nearest)
-	end
-	-- the den's hill: level ground before its gate, then a steep face up to a top that covers the hall
+	-- the den's knoll: level ground before its gate, then a steep face up to a top that covers the hall
 	local along, across = x * DEN_X + z * DEN_Z, math.abs(z * DEN_X - x * DEN_Z)
 	local den = ValleyMap.DEN
 	if along > den.face - 4 and along < den.back + 30 and across < den.half + 24 then
@@ -195,45 +324,79 @@ function ValleyMap.height(x: number, z: number): number
 	return h
 end
 
--- The top of the water over (x, z): the lake's, or nil where there is none.
+-- The top of the water over (x, z): the pond's or the lagoon's, or nil where there is none.
 function ValleyMap.water(x: number, z: number, h: number): number?
-	if h < ValleyMap.LAKE and (x - POND.x) ^ 2 + (z - POND.z) ^ 2 < POND.rim ^ 2 then
+	if h >= ValleyMap.LAKE then
+		return nil
+	end
+	if dist(x, z, POND.x, POND.z) < POND.rim or dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim then
 		return ValleyMap.LAKE
 	end
 	return nil
 end
 
 -- What the land is at (x, z), given its height and how steep it is there (0 level to 1 sheer): the id of a training
--- ground (its floor), or "path", "grass" (green: the homestead and round the lake), "dune" (a steep face of sand) or
--- "sand" (everywhere else).
+-- ground (its floor), or "path", "grass", "sand", "dune" (a steep face of sand), "savanna" (the golden grass beyond
+-- the dunes), "rock", "snow", or a valley's own: "salt" (the Salt Flats), "redrock" (the Rock Basin), "terrace" (the
+-- springs' white steps), "crystal" (Crystal Mountain's rock).
 function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	for _, g in ValleyMap.GROUNDS do
-		local d = math.sqrt((x - g.x) ^ 2 + (z - g.z) ^ 2)
+		local d = dist(x, z, g.x, g.z)
 		-- a floor frays into the land round it (decision 0086), all but the pool's, which is a beach
 		local edge = if g.id == "pool" then 80 else 76 + 8 * math.noise(x * 0.05, z * 0.05, 5.1)
 		if d < edge then
 			return g.id
 		end
 	end
+	local r = math.sqrt(x * x + z * z)
 	for _, w in ways do
 		if near(x, z, w.sx, w.sz, w.bx, w.bz) < 7 then
 			return "path"
 		end
 	end
-	if z < -ValleyMap.RING and z > -ValleyMap.OUT and math.abs(x) < 9 then
+	for _, e in exits do
+		if near(x, z, e[1], e[2], e[3], e[4]) < 5 then
+			return "path"
+		end
+	end
+	if math.abs(r - ValleyMap.ROAD) < 6 or (z < -ValleyMap.RING and z > -ValleyMap.OUT and math.abs(x) < 9) then
 		return "path"
 	end
-	local _, lake = far(x, z)
-	if h < ValleyMap.LAKE + 4 and lake < POND.rim + 10 then
-		return "sand" -- the lake's shore
-	elseif steep > 0.6 then
-		return "dune"
+	for _, l in ValleyMap.LANDMARKS do
+		if dist(x, z, l.x, l.z) < l.top + 4 then
+			return "grass" -- the top of a bluff, a crag or the mesa, the den's yard, the spare valley's plot
+		end
 	end
-	local home = math.sqrt(x * x + z * z) - (ValleyMap.HOME + 16 + 8 * math.noise(x * 0.04, z * 0.04, 6.2))
-	if home < 0 or lake < ValleyMap.OASIS + 16 * math.noise(x * 0.03, z * 0.03, 4.4) then
+	if
+		h < ValleyMap.LAKE + 4
+		and (dist(x, z, POND.x, POND.z) < POND.rim + 10 or dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim + 10)
+	then
+		return "sand" -- a shore
+	end
+	if h > 300 and steep < 0.5 then
+		return "snow"
+	end
+	if dist(x, z, PEAK.x, PEAK.z) < PEAK.foot and h > 60 then
+		return "crystal"
+	elseif h > 140 then
+		return "rock" -- the mountains, steep or not
+	elseif dist(x, z, TRACK.x, TRACK.z) < ValleyMap.FLATS + 20 * math.noise(x * 0.03, z * 0.03, 2.2) and h < 4 then
+		return "salt"
+	elseif dist(x, z, GYM.x, GYM.z) < ValleyMap.BASIN + 24 then
+		return "redrock"
+	elseif dist(x, z, SPRING.x, SPRING.z) < ValleyMap.TERRACES and h < SPRING.h + 70 then -- (their risers too)
+		return "terrace"
+	elseif dist(x, z, GUARD.x, GUARD.z) < ValleyMap.RIDGE + 60 or dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim + 120 then
+		return if steep > 0.55 then "rock" else "grass" -- the ridge's green top, the jungle round the lagoon
+	end
+	if steep > 0.6 or r > ValleyMap.DUNES + 20 then -- (and the mountains' feet)
+		return if r < ValleyMap.GATES + 50 then "dune" else "rock"
+	end
+	local home = r - (ValleyMap.HOME + 16 + 8 * math.noise(x * 0.04, z * 0.04, 6.2))
+	if home < 0 or dist(x, z, POND.x, POND.z) < ValleyMap.OASIS + 16 * math.noise(x * 0.03, z * 0.03, 4.4) then
 		return "grass"
 	end
-	return "sand"
+	return if r < ValleyMap.GATES + 30 * math.noise(x * 0.01, z * 0.01, 8.8) then "sand" else "savanna"
 end
 
 return ValleyMap
