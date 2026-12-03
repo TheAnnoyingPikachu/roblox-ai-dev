@@ -1,11 +1,12 @@
 --!strict
 -- The intro (decision 0116, the Intro boards): a new player's first fight is with four legends on loan
--- from the Ranger, on the real field, and cannot be lost. Then the legends go home and three starter eggs
--- hatch in seconds: one animal of each class. Pure rules, no Roblox APIs: who is lent, which wave, what the
--- fight's setup is, and what finishing (or skipping) gives. The save only records that it is done.
+-- from the Ranger, on the real field, and cannot be lost. Then the legends go home and three starter eggs hatch
+-- in seconds, any animal at all (decision 0154). Pure rules, no Roblox APIs: who is lent, which wave, what the fight's setup is,
+-- and what finishing (or skipping) gives. The save only records that it is done.
 
 local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
+local Rng = require("./Rng")
 local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRules = require("./StationRules")
@@ -29,10 +30,12 @@ StationIntro.WAVE = 40
 -- the fight stands still for each lesson until the player has done it (SHANNON, 2026-12-03: "freezing the fight
 -- to let them learn")
 StationIntro.SETUP = { clicks = true, maxHp = 4, immortal = true, patient = true, lessons = true } :: BattleRules.Setup
--- The starter eggs: Meadow Eggs that hold one animal of each class, already hatching when they are given.
+-- The starter eggs (decision 0154): Meadow Eggs, already hatching when they are given, whose animals are rolled
+-- from StationConfig.STARTER_EGG (every animal); at least one of the three is AT_LEAST or rarer.
 StationIntro.EGG = "meadow"
+StationIntro.EGGS = 3
+StationIntro.AT_LEAST = "rare"
 StationIntro.COINS = 300 -- with the eggs, so the first Meadow Egg can be bought at once (decision 0116, amended)
-StationIntro.STARTERS = { "jackal", "tortoise", "meerkat" }
 
 -- The loan team as fighters, each at level 1.
 function StationIntro.team(): { StationRules.Owned }
@@ -120,18 +123,38 @@ function StationIntro.useLoan(
 	return StationProgress.meet(p, a.s, a.v), true, nil
 end
 
--- The animals inside the starter eggs.
-function StationIntro.starters(): { StationRules.Owned }
-	local out = {}
-	for _, s in StationIntro.STARTERS do
-		table.insert(out, { s = s, stats = StationRules.versionStats(s, nil) :: StationConfig.Stats })
-	end
-	return out
+local function rank(a: StationRules.Owned): number
+	return table.find(StationConfig.RARITIES, StationRules.rarity(a)) or 0
 end
 
--- The intro ends for `p` at `now` (won, or skipped): it is marked done and the starter eggs go into the
--- nests, hatching (into the storage when the nests are taken; dropped only when that is full too).
-function StationIntro.finish(p: Profile, now: number): (Profile, boolean, string?)
+-- The animals inside the starter eggs, rolled with `rng` (the server's). When none of the three is AT_LEAST or
+-- rarer, the last is rolled again until it is (about one roll in four is).
+function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
+	local out: { StationRules.Owned } = {}
+	local best = 0
+	for k = 1, StationIntro.EGGS do
+		local a
+		a, rng = StationRules.hatchFrom(StationConfig.STARTER_EGG, rng)
+		out[k] = a :: StationRules.Owned
+		best = math.max(best, rank(out[k]))
+	end
+	local need = table.find(StationConfig.RARITIES, StationIntro.AT_LEAST) :: number
+	for _ = 1, 1000 do -- (a cap only so a changed table can never hang the server; the spec checks it)
+		if best >= need then
+			break
+		end
+		local a
+		a, rng = StationRules.hatchFrom(StationConfig.STARTER_EGG, rng)
+		out[StationIntro.EGGS] = a :: StationRules.Owned
+		best = rank(out[StationIntro.EGGS])
+	end
+	return out, rng
+end
+
+-- The intro ends for `p` at `now` (won, or skipped): it is marked done and the starter eggs, holding `animals`
+-- (StationIntro.starters), go into the nests, hatching (into the storage when the nests are taken; dropped only
+-- when that is full too).
+function StationIntro.finish(p: Profile, now: number, animals: { StationRules.Owned }): (Profile, boolean, string?)
 	if p.intro then
 		return p, false, "intro_done"
 	end
@@ -140,7 +163,7 @@ function StationIntro.finish(p: Profile, now: number): (Profile, boolean, string
 	p.eggs = table.clone(p.eggs)
 	local nests = StationProgress.value(p, "hatchery") - StationProgress.hatching(p)
 	local room = StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar") - #p.eggs
-	for _, animal in StationIntro.starters() do
+	for _, animal in animals do
 		if room > 0 then
 			table.insert(p.eggs, {
 				egg = StationIntro.EGG,

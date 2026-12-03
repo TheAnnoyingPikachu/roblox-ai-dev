@@ -107,7 +107,10 @@ end
 -- Draws: a basic species, the egg's rare drops (a hit replaces the species), a base level per stat,
 -- the jackpot (and its stat when it hits), the coat (`coatOf`).
 function StationRules.hatch(eggId: string, rng: Rng.State): (Owned?, Rng.State)
-	local egg = StationConfig.egg(eggId)
+	return StationRules.hatchFrom(StationConfig.egg(eggId), rng)
+end
+-- The same from an egg's table (the intro's StationConfig.STARTER_EGG is in no shop, so has no id to look up).
+function StationRules.hatchFrom(egg: StationConfig.Egg?, rng: Rng.State): (Owned?, Rng.State)
 	if egg == nil or (#egg.odds == 0 and #egg.rare == 0) then -- (an egg kept empty for later holds nothing)
 		return nil, rng
 	end

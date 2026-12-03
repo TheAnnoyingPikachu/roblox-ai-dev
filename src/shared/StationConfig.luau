@@ -859,6 +859,62 @@ StationConfig.EGGS = {
 	}),
 } :: { Egg }
 
+-- The intro's three starter eggs (decision 0154; SHANNON, 2026-12-03: "keep them as meadow eggs but make them drop
+-- like a gold egg with every creature and make them kinda generous like every 100 or so players gets a legendary
+-- and give everyone a rare or epic at least"). Held as Meadow Eggs; what hatches is rolled from this, never sold
+-- (so not in EGGS): every animal and every egg variant. About a quarter of hatches are rare or better, and with
+-- StationIntro's guarantee about one player in a hundred gets a legendary or rarer (the StationIntro spec).
+StationConfig.STARTER_EGG = egg({
+	id = "starter",
+	name = "Meadow Egg",
+	price = 0,
+	xp = 0,
+	hatch = 60,
+	odds = {
+		{ id = "flamingo", bp = 1800 },
+		{ id = "jackal", bp = 1800 },
+		{ id = "meerkat", bp = 1800 },
+		{ id = "cheetah", bp = 1235 },
+		{ id = "tortoise", bp = 1235 },
+		{ id = "giraffe", bp = 700 },
+		{ id = "lion", bp = 700 },
+		{ id = "rhino", bp = 700 },
+		{ id = "elephant", bp = 30 },
+	},
+	rare = {
+		w("giraffe", "amber_giraffe", 3000), -- epic
+		w("rhino", "earth_rhino", 3000),
+		w("cheetah", "lightning_cheetah", 3000),
+		w("tortoise", "mesa_tortoise", 3000),
+		w("tortoise", "gemshell_tortoise", 3000),
+		w("flamingo", "peacock_flamingo", 3000),
+		w("meerkat", "storm_meerkat", 3000),
+		w("giraffe", "acacia_giraffe", 150), -- legendary
+		w("flamingo", "frost_flamingo", 150),
+		w("cheetah", "hurricane_cheetah", 150),
+		w("rhino", "lava_rhino", 150),
+		w("flamingo", "phoenix_flamingo", 150),
+		w("meerkat", "star_meerkat", 150),
+		w("flamingo", "thunderbird_flamingo", 150),
+		w("tortoise", "woodland_tortoise", 150),
+		w("jackal", "zeus_jackal", 150),
+		w("jackal", "sphinx_jackal", 150),
+		w("meerkat", "blackhole_meerkat", 50), -- mythic
+		w("giraffe", "diamond_giraffe", 50),
+		w("cheetah", "fire_cheetah", 50),
+		w("tortoise", "island_tortoise", 50),
+		w("jackal", "pharaoh_jackal", 50),
+		w("lion", "shadow_lion", 50),
+		w("elephant", "war_elephant", 50),
+		w("rhino", "crystal_rhino", 40), -- divine
+		w("elephant", "frost_elephant", 40),
+		w("lion", "moon_lion", 40),
+		w("jackal", "odin_jackal", 40),
+		w("lion", "sun_lion", 40),
+		w("elephant", "dino_elephant", 20), -- celestial
+	},
+})
+
 -- Training stations (decision 0023): an animal left on a station slowly levels that station's stat.
 StationConfig.STATIONS = {
 	{ id = "track", name = "Speed Track", stat = "speed" },
