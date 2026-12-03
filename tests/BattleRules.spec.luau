@@ -623,6 +623,18 @@ describe("BattleRules fight feel (decision 0097) and run setups (decision 0098)"
 		expect(tapped(tap).perfect).toBeNil()
 	end)
 
+	it("judges a power tap by its `since` when one is given (the intro's held replay)", function()
+		local solo, foe = { owned("rhino") }, { owned("rhino") } -- a needle
+		local base = {}
+		BattleRules.battle(solo, foe, base, {}, ready)
+		local at = filled(base, 1)
+		local soon, seen = {}, {}
+		BattleRules.battle(solo, foe, soon, { { slot = 1, t = at + 0.3 } }, ready)
+		BattleRules.battle(solo, foe, seen, { { slot = 1, t = at + 0.3, since = BattleRules.PERFECT_AT } }, ready)
+		expect(tapped(soon).perfect).toBeNil()
+		expect(tapped(seen).perfect).toBe(true)
+	end)
+
 	it("spends a messed-up press (FAILED) on a plain hit marked fail, the meter emptied", function()
 		local solo, foe = { owned("lion") }, { owned("rhino") }
 		local base = {}
@@ -773,6 +785,25 @@ describe("BattleRules pit fight: clicks and quick presses (decision 0106)", func
 		expect(who[1]).toBe(1)
 		expect(who[2]).toBe(2)
 		expect(who[3]).toBe(3)
+	end)
+
+	it("strikes the foe a click was on while it stands, else the usual target", function()
+		local log = {}
+		BattleRules.battle(one, two, log, {
+			{ slot = STRIKE, t = 0.5, aim = 3 },
+			{ slot = STRIKE, t = 0.7 },
+			{ slot = STRIKE, t = 0.9, aim = 99 }, -- no such foe: the usual target
+		}, clicks)
+		local hit = {}
+		for _, e in log do
+			if e.click then
+				table.insert(hit, e.tslot)
+			end
+		end
+		expect(#hit).toBe(3)
+		expect(hit[1]).toBe(3)
+		expect(hit[2]).toBe(1)
+		expect(hit[3]).toBe(1)
 	end)
 
 	it("strikes only when clicks are on, and changes nothing before a click's time", function()

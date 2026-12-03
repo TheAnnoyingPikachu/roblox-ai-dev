@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-240",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The first steps (SHANNON, 2026-12-03: 'we're gonna focus on making players familiar with the game, buying and hatching their first egg, training their first animal and buying their first ranch upgrade and such'): the early goals teach each of those before wave 3, and a gold ring shows the next button to press.",
+  "inputs": [
+    "docs/decisions/0115-animal-stations-goals.md",
+    "docs/decisions/0135-animal-stations-train-goal-golden-egg.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationGoals.luau",
+    "src/stations-client/HudGuide.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudMoments.luau",
+    "tests/StationGoals.spec.luau",
+    "docs/decisions/0152-animal-stations-first-steps-guide.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-240.json"
+  ],
+  "tests": [
+    "StationGoals.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new save's goals run: hatch a team of three, buy an egg and hatch it, send an animal to train, upgrade a ranch building, clear wave 3",
+    "Each first step is paid the moment its action is done",
+    "A save that had finished wave 3 never gets the two new goals and is not paid for them",
+    "While the goal is a first step or wave 3, a gold ring pulses round the next button to press for it, inside the menus and on the way in",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (875 passed; the goal specs walk a new save through the first steps and check that a save past wave 3 skips them). Studio Play from a new save: after the starter eggs the ring stood on Eggs, then Buy 1, then Hatch one; on hatching, 'Goal done: Buy an egg and hatch it' (80 coins) and the ring went to Animals, then Train; on training, 'Goal done: Send an animal to train' (a Golden Egg) and the ring went to Ranch, then the Barn's Upgrade; on upgrading, 'Goal done: Upgrade a ranch building' (120 coins), and the strip showed Clear wave 3 with the ring on To battle. No errors in the output.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Not played on a phone: there the Ranch is under More and Buy 1 shows once an egg is picked, and the ring was not seen on that path. The analytics funnel is unchanged. A save from before goals existed, without wave3 in its list, gets the new goals."
+}

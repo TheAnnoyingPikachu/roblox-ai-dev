@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-238",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The intro teaches by stopping the fight (SHANNON, 2026-12-03: 'can we first make it so whoever you click recieves the damage and also do a mock fight where the game tells you to click and shows you how to do QTEs? freezing the fight to let them learn'): a click strikes the foe it was on, and the intro's borrowed fight stands still for each lesson until the player does it.",
+  "inputs": [
+    "docs/decisions/0106-animal-stations-pit-fight.md",
+    "docs/decisions/0116-animal-stations-intro.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": ["STATION-237"],
+  "files": [
+    "src/shared/BattleRules.luau",
+    "src/shared/StationIntro.luau",
+    "src/stations/WaveShow.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudFight.luau",
+    "src/stations-client/HudIntro.luau",
+    "tests/BattleRules.spec.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-238.json"
+  ],
+  "tests": [
+    "BattleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "In any fight, a click on a standing foe strikes that foe; a click elsewhere strikes the usual target",
+    "In the intro, the fight stands still with a note for: the click, each of the four presses the first time its meter is full, and the shield as an enemy power attack comes",
+    "Each hold ends on the matching click, press or shield; a failed press ends it without ticking the lesson, so it comes again",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (875 passed; new specs: a tap's aim, and a power tap judged by its since). Studio Play of the intro: the fight held for the click (a gold ring on the nearest foe), then chain, Titan mash, hold, needle and shield in turn, each released by its key or F, and Hold, Chain, Shield and Titan ticked; three clicks on a back foe (slot 12) landed on it as click hits while the usual target was slot 13; a needle press outside the green released the hold untaught and the lesson came again; the fight ended into the ranch as before, no errors in the output.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Stacked on STATION-237 (PR #124). Not run with two players: a party's click batch carries one aim, the last foe clicked. While the fight stands still the animals' idle clips keep playing, and a bolt already in the air may land a moment early. A player who walks away mid-lesson keeps the arena until the show's time runs out (about 5 minutes). A good needle press in the intro was not landed through the tool (its timing was off by 0.1 s); it takes the same path as the other presses."
+}
