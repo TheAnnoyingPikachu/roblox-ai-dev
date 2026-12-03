@@ -924,7 +924,7 @@ function WaveShow.run(
 			foeLeft = if hpAll > 0 then hpLeft / hpAll else 0, -- 0 to 1: display only
 		})
 	end
-	local lessons = setup ~= nil and setup.lessons == true
+	local lessons = if setup and setup.lessons then setup.lessons else {} -- this fight's lessons (the intro's)
 	task.spawn(function()
 		local nextHit, cheered = 1, false
 		local told: { [string]: boolean } = {}
@@ -971,17 +971,18 @@ function WaveShow.run(
 					end
 				end
 			end
-			-- the intro's lessons (Setup.lessons): the replay stands still until the player does each one, once:
-			-- the first click, each class's press when its meter first fills, the shield before an enemy power attack
-			if lessons and not show.held and not show.skipping and now < show.seconds then
-				local due: string? = if show.taught.tap or now < 0.5 then nil else "tap"
+			-- the intro's lessons (Setup.lessons, each battle its own): the replay stands still until the player does
+			-- each, once: the first click, each class's press when its meter first fills, the shield before an enemy
+			-- power attack
+			if next(lessons) and not show.held and not show.skipping and now < show.seconds then
+				local due: string? = if not lessons.tap or show.taught.tap or now < 0.5 then nil else "tap"
 				for i, m in show.ours do
 					local kind = BattleRules.pressOf(show.team[i] :: any)
-					if not due and not show.taught[kind] and (m:GetAttribute("Power") or 0) >= 1 then
+					if not due and lessons[kind] and not show.taught[kind] and (m:GetAttribute("Power") or 0) >= 1 then
 						due = kind
 					end
 				end
-				for _, e in if due or show.taught.shield then {} else show.log do
+				for _, e in if due or not lessons.shield or show.taught.shield then {} else show.log do
 					-- a shield raised now (it lands TAP_AHEAD on) is up half its time when this lands
 					if
 						e.side == 2
@@ -1076,16 +1077,29 @@ function WaveShow.power(player: Player, seat: number, presses: number?): (boolea
 		local rate = if BattleRules.pressOf(show.team[slot] :: any) == "ring" then 10 else BattleRules.MASH_RATE
 		count = if filled then math.min(presses, math.floor(rate * (seen - filled + held)) + 1) else 0
 	end
-	local taps = table.clone(show.taps)
 	local since = if filled and held > 0 then t - filled + held else nil -- judged on what the player saw
-	table.insert(taps, { slot = slot, t = t, presses = count, since = since })
-	local log: { BattleRules.Hit } = {}
-	local arrivals, engaged, places = {}, {}, {}
-	local won, actions, seconds, ends =
-		BattleRules.battle(show.team, show.foes, log, taps, show.setup, arrivals, engaged, places)
-	local fired = false
-	for _, e in log do
-		fired = fired or (e.tap == true and e.side == 1 and e.slot == slot and e.t == t)
+	local lesson = show.lesson == BattleRules.pressOf(show.team[slot] :: any)
+	local taps, log, arrivals, engaged, places, won, actions, seconds, ends, fired
+	for _ = 1, if lesson then 2 else 1 do
+		taps = table.clone(show.taps)
+		table.insert(taps, { slot = slot, t = t, presses = count, since = since })
+		log, arrivals, engaged, places = {}, {}, {}, {}
+		won, actions, seconds, ends =
+			BattleRules.battle(show.team, show.foes, log, taps, show.setup, arrivals, engaged, places)
+		fired = false
+		for _, e in log do
+			fired = fired or (e.tap == true and e.side == 1 and e.slot == slot and e.t == t)
+		end
+		-- the intro holds the fight for this press, so a re-send asks the same moment: with no foe in reach then
+		-- (between rushes) it lands as the next one comes in, or the held fight would wait for it for ever
+		local after: number? = nil
+		for _, at in if fired then {} else arrivals do
+			after = if at > t and (after == nil or at < after) then at else after
+		end
+		if after == nil then
+			break
+		end
+		t = after :: number
 	end
 	if not fired or (show.won and not won) then
 		return false, "power"

@@ -20,21 +20,57 @@ describe("StationIntro", function()
 		expect(roles.attack and roles.defense and roles.utility and roles.titan).toBe(true)
 	end)
 
-	it("cannot be lost, whatever the player does not press, and no legend falls", function()
-		local won, _, seconds, ends = LevelRules.fight(StationIntro.team(), StationIntro.WAVE, {}, StationIntro.SETUP)
-		expect(won).toBe(true)
-		expect(seconds < BattleRules.MAX_SECONDS / 2).toBe(true)
-		expect(seconds > 30).toBe(true) -- long enough for every press to come up
-		for _, share in ends do
-			expect(share > 0.5).toBe(true)
+	it("lends the team for three battles, each teaching its own lessons, every lesson once", function()
+		expect(#StationIntro.FIGHTS).toBe(3)
+		local taught = {}
+		for _, f in StationIntro.FIGHTS do
+			for id in f.setup.lessons :: { [string]: boolean } do
+				expect(taught[id]).toBeNil()
+				taught[id] = true
+			end
+		end
+		for _, id in { "tap", "ring", "needle", "chain", "mash", "shield" } do
+			expect(`{id} {taught[id]}`).toBe(`{id} true`)
+		end
+		-- the team has a press for every press lesson
+		for _, a in StationIntro.team() do
+			taught[BattleRules.pressOf(a :: any)] = nil
+		end
+		expect(taught.ring or taught.needle or taught.chain or taught.mash).toBeNil()
+	end)
+
+	it("cannot be lost, whatever the player does not press, no legend falls, and each lesson comes up", function()
+		for k, f in StationIntro.FIGHTS do
+			local team, log = StationIntro.team(), {}
+			local foes = LevelRules.enemies(f.wave, BattleRules.players(team))
+			local won, _, seconds, ends = BattleRules.battle(team, foes, log, {}, f.setup)
+			expect(`{k} {won}`).toBe(`{k} true`)
+			expect(seconds < BattleRules.MAX_SECONDS / 2).toBe(true)
+			for _, share in ends do
+				expect(share > 0.5).toBe(true)
+			end
+			local lessons = f.setup.lessons :: { [string]: boolean }
+			local full, foePower = {}, false
+			for _, h in log do
+				full[h.slot] = full[h.slot] or (h.side == 1 and (h.energy or 0) >= 1)
+				foePower = foePower or (h.side == 2 and h.power == true)
+			end
+			for i, a in team do
+				local press = BattleRules.pressOf(a :: any)
+				-- a press fills in the battle that teaches it, and never before it is taught
+				expect(`{k} {press} {full[i] == true}`).toBe(`{k} {press} {lessons[press] == true or k > 2}`)
+			end
+			if lessons.shield then
+				expect(foePower).toBe(true) -- an enemy power attack to raise the shield against
+			end
 		end
 	end)
 
 	it("keeps the team standing even where it would lose (the net under the blessing)", function()
 		local hard = { clicks = true, immortal = true }
 		local plain = { clicks = true }
-		-- since the smooth curve (decision 0123) the intro's wave is winnable alone: the net is checked 20 waves on
-		local wave = StationIntro.WAVE + 20
+		-- since the smooth curve (decision 0123) the intro's waves are winnable alone: the net is checked 20 waves on
+		local wave = StationIntro.FIGHTS[#StationIntro.FIGHTS].wave + 20
 		local won = LevelRules.fight(StationIntro.team(), wave, {}, plain)
 		expect(won).toBe(false) -- without help the legends lose this wave
 		local saved, _, _, ends = LevelRules.fight(StationIntro.team(), wave, {}, hard)
@@ -93,7 +129,8 @@ describe("StationIntro", function()
 			expect(`{sp.id} {inside[sp.id] == true}`).toBe(`{sp.id} true`)
 			for _, va in sp.variants or {} do
 				local key = `{sp.id}/{va.id}`
-				expect(`{key} {inside[key] == true}`).toBe(`{key} {not va.exclusive}`)
+				local drops = not va.exclusive and not StationConfig.RETIRED[key]
+				expect(`{key} {inside[key] == true}`).toBe(`{key} {drops}`)
 			end
 		end
 	end)
@@ -132,7 +169,7 @@ describe("StationIntro", function()
 	end)
 end)
 
-describe("StationIntro the Ranger's loan (decision 0119)", function()
+describe("StationIntro the Professor's loan (decision 0119)", function()
 	it("offers the first boss's loan, then one a day, and lends a legend at level 70", function()
 		local p = StationProgress.defaults(0)
 		local day = 86400 * 20000

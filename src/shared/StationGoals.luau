@@ -137,7 +137,6 @@ local list: { Goal } = {
 		reward = { pays = 2 },
 		skip = pastStart,
 	},
-	{ id = "train", text = "Send an animal to train", of = 1, count = training, reward = { egg = "golden" } }, -- decision 0135: was a Wild Egg
 	{
 		id = "build",
 		text = "Upgrade a ranch building",
@@ -162,6 +161,9 @@ local list: { Goal } = {
 		end,
 		reward = { pays = 4 },
 	},
+	-- after wave 3 (decision 0158): sending one of three to train left two for the first waves, and the sweep of the
+	-- first 15 minutes lost wave 2 so
+	{ id = "train", text = "Send an animal to train", of = 1, count = training, reward = { egg = "golden" } }, -- decision 0135: was a Wild Egg
 	{
 		id = "gift",
 		text = "Open one of today's gifts",
