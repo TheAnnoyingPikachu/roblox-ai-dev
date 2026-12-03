@@ -1,6 +1,6 @@
 --!strict
 -- Animal Stations world (framework, decision 0029): the hub, a central plaza with the hatchery
--- gathering place (made of Blender models, decisions 0064 and 0141), and twelve home ranches (one per player), each a
+-- gathering place (made of Blender models, decisions 0064 and 0141), and nine home ranches (one per player, decision 0156), each a
 -- Dune Oasis of its own far from the hub and from every other (decision 0151): a round of sand closed by dunes (laid
 -- out in src/shared/ValleyMap.luau and written into the terrain by Valley.luau) with a lake in its middle, the
 -- homestead at its south end, a teleporter beyond its gate and its six training grounds round the lake. A ranch is the
@@ -47,13 +47,13 @@ World.PORTAL_RADIUS = 30 -- a player this near its middle is in it: the glowing 
 World.SPAWN = Vector3.new(0, 0.6, 76)
 World.RANCHES = LobbyRules.PLAYERS -- one home ranch per player (decision 0151)
 -- Where each ranch's homestead stands (decision 0151). Its land reaches ValleyMap.HALF (1,020 studs) round the oasis's
--- middle, 400 studs behind the homestead: four a row, three rows south of the hub, 2,200 studs apart, so each is clear
+-- middle, 400 studs behind the homestead: three a row, three rows south of the hub (decision 0156), 2,200 studs apart, so each is clear
 -- of the hub, the battlefield and the others, and a client at one homestead is further than the streaming radius
 -- (1,024) from any other. Multiples of 4: terrain is voxels.
 local SITE: { Vector3 } = {}
 for row = 0, 2 do
-	for col = 0, 3 do
-		table.insert(SITE, Vector3.new(-3300 + col * 2200, 0, 1800 + row * 2200))
+	for col = 0, 2 do
+		table.insert(SITE, Vector3.new(-2200 + col * 2200, 0, 1800 + row * 2200))
 	end
 end
 assert(#SITE == LobbyRules.PLAYERS, "a place for every ranch")
@@ -1175,7 +1175,7 @@ function World.ranchFrame(i: number): CFrame
 end
 
 -- Writes ranch `i`'s oasis into the terrain, once (decision 0151): when its first owner arrives, as only a ranch with
--- an owner is ever visited, so the server starts without writing twelve (about a second each). Yields until it is
+-- an owner is ever visited, so the server starts without writing nine (about a second each). Yields until it is
 -- written, also when another call is writing it.
 local landOf: { [number]: string } = {} -- "writing", then "done"
 function World.land(i: number)

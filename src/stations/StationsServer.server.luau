@@ -141,7 +141,7 @@ local function join(player: Player)
 		World.setRanchOwner(slot, player)
 		task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	end
-	-- no free ranch (only when Max Players is above 12): the player stays at the hub spawn
+	-- no free ranch (only when Max Players is above World.RANCHES): the player stays at the hub spawn
 	local function spawned(character: Model)
 		character:WaitForChild("HumanoidRootPart")
 		task.wait() -- the SpawnLocation places the character after CharacterAdded; move it after that
