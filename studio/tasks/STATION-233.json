@@ -1,0 +1,25 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-233",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "asset",
+  "objective": "Register the game page art SHANNON picked on the workboard (2026-12-03: 'loved the ones you should use, go ahead with these ones'): three ForgeGUI thumbnails and one ForgeGUI icon for the Animal Stations experience page.",
+  "inputs": [
+    "docs/assets/register.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/assets/register.md",
+    "studio/tasks/STATION-233.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "Each of the four images has a register row with its ForgeGUI job, its licence and where it is used"
+  ],
+  "verification": "Docs only. The images are not in the repo or the game; they go on the experience page in Creator Hub.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Full-size files kept on SHANNON's machine in Pictures/Roblox Thumbnails/stations-dec. The three thumbnails and two icons SHANNON did not pick are not used and not registered."
+}
