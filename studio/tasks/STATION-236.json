@@ -19,7 +19,7 @@
     "No pine, brazier, watchtower, rock or ruin of the approach stands on the Moon Gate's dais or in either lion statue",
     "A player standing anywhere on the dais rests on its drawn surface: 8.8 studs inside the ring of posts, then the two steps"
   ],
-  "verification": "Studio Play: before, about 20 pines, a watchtower, two braziers, a rock and a ruin stood within the gate's footprint (the battlefield came 110 studs south under the gate after its approach was laid out), and a player on the dais between radius 30 and 88 stood at 5.8, about 3 studs sunk into the drawn floor at 8.8. After: no approach part on the dais or in a lion; feet at 8.8 at radius 35 to 75, 5.8 at 92 and 3.1 at 105, matching the dais's steps (dais() in scenes/hub_landmarks.py).",
+  "verification": "Studio Play: before, about 20 pines, a watchtower, two braziers, a rock and a ruin stood within the gate's footprint (the battlefield came 110 studs south under the gate after its approach was laid out), and between radius 30 and 88 the only solid under the dais topped at 5.8 (read off the parts), about 3 studs under the drawn floor at 8.8. After: no approach part on the dais or in a lion; feet at 8.8 at radius 35 to 75, 5.8 at 92 and 3.1 at 105, matching the dais's steps (dais() in scenes/hub_landmarks.py).",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review",
