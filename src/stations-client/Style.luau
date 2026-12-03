@@ -1011,7 +1011,7 @@ Style.ICONS = {
 	ui_region_8 = "rbxthumb://type=Asset&id=140308108193005&w=768&h=432",
 	ui_region_9 = "rbxthumb://type=Asset&id=122821551124024&w=768&h=432",
 	ui_region_10 = "rbxthumb://type=Asset&id=101728424408620&w=768&h=432",
-	ui_letter = "", -- the notice board's letter (STATION-234, ForgeGUI)
+	ui_letter = "rbxthumb://type=Asset&id=105281230363814&w=150&h=150", -- the notice board's letter (STATION-234, ForgeGUI)
 } :: { [string]: string }
 function Style.image(name: string): string
 	return Style.ICONS[name] or ""

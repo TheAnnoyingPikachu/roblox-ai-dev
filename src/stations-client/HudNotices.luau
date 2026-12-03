@@ -7,17 +7,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationNotices = require(Shared:WaitForChild("StationNotices"))
-local StationRules = require(Shared:WaitForChild("StationRules"))
-local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local App: any = require(script.Parent:WaitForChild("HudApp"))
 local S = App.S
 local nav = App.nav
 local C = Style.C
 
-local LETTER = 72
+local LETTER = 88
 
 -- The letter: its own picture and nothing round it, first in the top-right column.
 local holder = Instance.new("Frame")
@@ -82,19 +79,20 @@ local function drawPage(n: StationNotices.Notice)
 	local p = n.pages[page]
 	head.Text = if #n.pages > 1 then `Notices · {page} of {#n.pages}` else "Notices"
 	local y = 0
-	local title = Style.text(body, p.title, 24, C.text, UDim2.new(1, 0, 0, 56))
+	local tall = if #p.title > 24 then 60 else 32 -- one line or two
+	local title = Style.text(body, p.title, 24, C.text, UDim2.new(1, 0, 0, tall))
 	title.TextWrapped, title.TextYAlignment = true, Enum.TextYAlignment.Top
-	y += 60
-	if p.art == "guardian" and StationConfig.BETA_GIFT then
-		local gift = StationConfig.BETA_GIFT
-		local view = Portrait.new(body, StationRules.assetOf(gift.s, gift.v), {
-			size = UDim2.new(1, 0, 0, 130),
-			background = C.gold,
-		})
-		view.Position = UDim2.fromOffset(0, y)
-		Style.round(view, 12)
-		Style.stroke(view, C.ink, 3)
-		y += 140
+	y += tall + 8
+	if p.art == "guardian" then -- the beta reward's own picture (ForgeGUI, from the Sahara Guardian's model)
+		local art = Instance.new("ImageLabel")
+		art.Name, art.Image, art.ScaleType = "Guardian", Style.image("ui_guardian"), Enum.ScaleType.Crop
+		art.BackgroundColor3, art.Position, art.Size = C.gold, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 172)
+		Style.round(art, 12)
+		Style.stroke(art, C.ink, 3)
+		art.Parent = body
+		local only = Style.chip(art, "BETA ONLY", C.bad, Color3.new(1, 1, 1))
+		only.Position = UDim2.fromOffset(8, 8)
+		y += 182
 	elseif p.art == "letter" then
 		local art = Style.icon(body, "ui_letter", 120)
 		art.AnchorPoint, art.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, y)

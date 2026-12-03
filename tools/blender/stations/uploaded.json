@@ -1823,5 +1823,10 @@
     "model": null,
     "decal": 106418012800177,
     "texture": null
+  },
+  "ui_letter": {
+    "model": null,
+    "decal": 105281230363814,
+    "texture": null
   }
 }

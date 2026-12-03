@@ -17,6 +17,7 @@
     "src/stations-client/Hud.client.luau",
     "src/stations-client/Style.luau",
     "assets/stations/icons/ui_letter.png",
+    "assets/stations/icons/ui_guardian.png",
     "tools/blender/stations/uploaded.json",
     "tests/StationNotices.spec.luau",
     "tests/run.luau",
