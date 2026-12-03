@@ -701,39 +701,71 @@ do
 	end
 end
 
--- What is hatching and training, beside the dock, with the time left: the soonest three.
+-- What is hatching and what is training, beside the dock: two small pills side by side (SHANNON, 2026-12-03:
+-- "make the egg hatching ui a bit smaller ... and put a similar training UI next to it"), the soonest three of each.
 do
-	local waiting = Style.pill(nav, UDim2.fromOffset(256, 46), 16)
-	waiting.Name = "Waiting"
-	waiting.AnchorPoint, waiting.Position, waiting.Visible = Vector2.new(0, 1), UDim2.new(0, 114, 1, -22), false
-	local waitRows: { { row: Frame, art: ImageLabel, name: TextLabel, left: TextLabel, fill: Frame } } = {}
-	for k = 1, 3 do
-		local row = Instance.new("Frame")
-		row.BackgroundTransparency = 1
-		row.Position, row.Size = UDim2.fromOffset(10, 8 + (k - 1) * 38), UDim2.new(1, -20, 0, 30)
-		row.Parent = waiting
-		local art = Style.icon(row, "egg", 30)
-		local name = Style.text(row, "", 14, C.text, UDim2.new(1, -100, 0, 16))
-		name.Position, name.TextWrapped, name.TextTruncate = UDim2.fromOffset(38, 0), false, Enum.TextTruncate.AtEnd
-		local left = Style.small(row, "", 13, C.text, UDim2.fromOffset(62, 16))
-		left.AnchorPoint, left.Position, left.TextXAlignment =
-			Vector2.new(1, 0), UDim2.fromScale(1, 0), Enum.TextXAlignment.Right
-		local bar = Style.frame(row, UDim2.new(1, -38, 0, 8), C.cardHi)
-		bar.Position = UDim2.fromOffset(38, 21)
-		Style.round(bar, 4)
-		local fill = Style.frame(bar, UDim2.fromScale(0, 1), C.accent)
-		Style.round(fill, 4)
-		waitRows[k] = { row = row, art = art, name = name, left = left, fill = fill }
+	local WIDE, ROW = 200, 30
+	local waiting = Instance.new("Frame")
+	waiting.Name, waiting.BackgroundTransparency, waiting.Visible = "Waiting", 1, false
+	waiting.Size = UDim2.fromOffset(2 * WIDE + 8, 3 * ROW + 12)
+	waiting.Parent = nav
+	local waitList = Style.list(waiting, 8, true)
+	type Row = { row: Frame, art: ImageLabel, name: TextLabel, left: TextLabel, fill: Frame }
+	local function tray(name: string, order: number): (Frame, { Row })
+		local pill = Style.pill(waiting, UDim2.fromOffset(WIDE, 40), 14)
+		pill.Name, pill.LayoutOrder = name, order
+		local rows: { Row } = {}
+		for k = 1, 3 do
+			local row = Instance.new("Frame")
+			row.BackgroundTransparency = 1
+			row.Position, row.Size = UDim2.fromOffset(8, 6 + (k - 1) * ROW), UDim2.new(1, -16, 0, ROW - 2)
+			row.Parent = pill
+			local art = Style.icon(row, "egg", 24)
+			art.Position = UDim2.fromOffset(0, 2)
+			local label = Style.text(row, "", 13, C.text, UDim2.new(1, -30, 0, 15))
+			label.Position, label.TextWrapped, label.TextTruncate =
+				UDim2.fromOffset(30, 0), false, Enum.TextTruncate.AtEnd
+			local bar = Style.frame(row, UDim2.new(1, -86, 0, 6), C.cardHi)
+			bar.Position = UDim2.fromOffset(30, 19)
+			Style.round(bar, 3)
+			local fill = Style.frame(bar, UDim2.fromScale(0, 1), C.accent)
+			Style.round(fill, 3)
+			local left = Style.small(row, "", 12, C.text, UDim2.fromOffset(52, 14))
+			left.AnchorPoint, left.Position, left.TextXAlignment =
+				Vector2.new(1, 0), UDim2.new(1, 0, 0, 13), Enum.TextXAlignment.Right
+			rows[k] = { row = row, art = art, name = label, left = left, fill = fill }
+		end
+		return pill, rows
+	end
+	local hatching, eggRows = tray("Hatching", 1)
+	local training, trainRows = tray("Training", 2)
+	type Item = { icon: string, name: string, left: number, f: number, colour: Color3 }
+	-- fills a pill with the soonest of `items`; `most` rows at most; hidden when there are none
+	local function fill(pill: Frame, rows: { Row }, items: { Item }, most: number)
+		table.sort(items, function(x, y)
+			return x.left < y.left
+		end)
+		for k, w in rows do
+			local r = if k <= most then items[k] else nil
+			w.row.Visible = r ~= nil
+			if r then
+				w.art.Image = Style.image(r.icon)
+				w.name.Text, w.left.Text = r.name, if r.left <= 0 then "Ready!" else Format.ago(r.left)
+				w.fill.Size, w.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(r.f, 0, 1), 1), r.colour
+			end
+		end
+		pill.Visible = #items > 0
+		pill.Size = UDim2.fromOffset(pill.Size.X.Offset, 10 + math.min(#items, most) * ROW)
 	end
 	-- Called once a second and whenever the save changes.
 	function Hud.waiting()
 		local p, now = S.profile, Workspace:GetServerTimeNow()
-		local rows: { { icon: string, name: string, left: number, f: number, colour: Color3 } } = {}
+		local hatches: { Item }, trains: { Item } = {}, {}
 		for _, e in p.eggs do
 			local def = e.since and StationConfig.egg(e.egg)
 			if def then
 				local due = StationProgress.dueAt(p, e) :: number
-				table.insert(rows, {
+				table.insert(hatches, {
 					icon = "egg",
 					name = def.name,
 					left = math.max(0, due - now),
@@ -748,7 +780,7 @@ do
 			local level = if station then StationRules.level(cur, station.stat) else StationConfig.MAX_LEVEL
 			if station and level < StationConfig.MAX_LEVEL then
 				local f = if cur.trained then cur.trained[station.stat] - level else 0
-				table.insert(rows, {
+				table.insert(trains, {
 					icon = "paw",
 					name = `{nameOf(a)} · {STAT_SHORT[station.stat]} {level + 1}`,
 					left = (1 - f) * StationRules.levelSeconds(level + 1) * 100 / StationProgress.value(p, "grounds"),
@@ -757,24 +789,12 @@ do
 				})
 			end
 		end
-		table.sort(rows, function(x, y)
-			return x.left < y.left
-		end)
-		for k, w in waitRows do
-			local r = rows[k]
-			w.row.Visible = r ~= nil
-			if r then
-				w.art.Image = Style.image(r.icon)
-				w.name.Text, w.left.Text = r.name, if r.left <= 0 then "Ready!" else Format.ago(r.left)
-				w.fill.Size, w.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(r.f, 0, 1), 1), r.colour
-			end
-		end
-		local small = Style.compact(root.Size.Y.Offset) -- a phone: the soonest one only, under the purses
-		for k, w in waitRows do
-			w.row.Visible = w.row.Visible and (k == 1 or not small)
-		end
-		waiting.Visible = #rows > 0
-		waiting.Size = UDim2.fromOffset(if small then 230 else 256, 12 + math.min(#rows, if small then 1 else 3) * 38)
+		local small = Style.compact(root.Size.Y.Offset) -- a phone: the soonest of each only, under the purses
+		local most = if small then 1 else 3
+		fill(hatching, eggRows, hatches, most)
+		fill(training, trainRows, trains, most)
+		waiting.Visible = #hatches + #trains > 0
+		waitList.VerticalAlignment = if small then Enum.VerticalAlignment.Top else Enum.VerticalAlignment.Bottom
 		waiting.AnchorPoint = if small then Vector2.zero else Vector2.new(0, 1)
 		waiting.Position = if small then UDim2.fromOffset(14, 80) else UDim2.new(0, 114, 1, -22)
 	end
