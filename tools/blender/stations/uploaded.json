@@ -1828,5 +1828,10 @@
     "model": null,
     "decal": 105281230363814,
     "texture": null
+  },
+  "ui_guardian": {
+    "model": null,
+    "decal": 88344755181629,
+    "texture": null
   }
 }

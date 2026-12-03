@@ -13,14 +13,14 @@ cool and dont put it in a bubble".
 ## Decision
 
 - A **letter** sits first in the HUD's top-right column: ForgeGUI art (a winged envelope with a paw seal), shown
-  bare, no button round it. While a notice is unread it bobs, flaps, rings out in gold and carries the count.
+  bare, no button or bubble round it. While a notice is unread it bobs, flaps, rings out in gold and carries the count.
   Nothing opens by itself: the player taps it.
 - It opens a **note** under it in the corner (340 by 440), never over the middle of the screen. An unread notice
   opens straight away; with none unread it lists the notices to read again.
 - A **notice** is data in `src/shared/StationNotices.luau`: an id, a title, a line for the list and a few pages
   (title, text, an optional picture). Only the game's makers write them; adding one is adding an entry at the top.
-- The first notice is the **welcome**, three pages: hello, what the beta means, the beta reward (the Sahara
-  Guardian's portrait). It is seen after the intro, as the HUD is hidden until then.
+- The first notice is the **welcome**, three pages: hello, what the beta means, the beta reward (a ForgeGUI picture of the
+  Sahara Guardian, made from its model's preview, with a BETA ONLY tag). It is seen after the intro, as the HUD is hidden until then.
 - **Save**: `Profile.notices`, the ids read, at most `MAX_NOTICES`. **Remote**: the request `notice(id)`, the id one
   of `StationNotices.ids()`. `VERSION` stays: an older server would only drop the list and the letter would call
   again.
