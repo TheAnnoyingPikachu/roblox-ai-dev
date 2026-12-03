@@ -24,7 +24,7 @@ export type Goal = {
 }
 
 -- an animal at a training ground (training is only written to the save when it changes, so a level gained
--- would not be seen until then; and hatched animals start at rolled levels, the intro's starters at 0)
+-- would not be seen until then; and hatched animals, the intro's starters too, start at rolled levels)
 local function training(p: Profile): number
 	for _, a in p.animals do
 		if a.at then

@@ -2,6 +2,7 @@
 local T = require("./framework")
 local BattleRules = require("../src/shared/BattleRules")
 local LevelRules = require("../src/shared/LevelRules")
+local Rng = require("../src/shared/Rng")
 local StationConfig = require("../src/shared/StationConfig")
 local StationIntro = require("../src/shared/StationIntro")
 local StationProgress = require("../src/shared/StationProgress")
@@ -43,23 +44,23 @@ describe("StationIntro", function()
 		end
 	end)
 
-	it("gives a new save one starter of each class, hatching in seconds, once", function()
+	it("gives a new save three starter Meadow Eggs holding the rolled animals, hatching in seconds, once", function()
 		local p = StationProgress.defaults(0)
 		expect(p.intro).toBe(false)
 		local before = p.coins
-		local _, ok = StationIntro.finish(p, 1000)
+		local animals = StationIntro.starters(Rng.seed(7, 1, 3))
+		local _, ok = StationIntro.finish(p, 1000, animals)
 		expect(ok).toBe(true)
 		expect(p.intro).toBe(true)
 		expect(p.coins).toBe(before + StationIntro.COINS)
 		expect(#p.eggs).toBe(3)
-		local roles = {}
-		for _, e in p.eggs do
+		for k, e in p.eggs do
+			expect(e.egg).toBe("meadow")
+			expect(e.animal).toBe(animals[k])
 			expect(e.since).toBe(1000)
 			expect(StationProgress.dueAt(p, e)).toBe(1000 + StationProgress.QUICK_SECONDS)
-			roles[StationRules.role(e.animal)] = true
 		end
-		expect(roles.attack and roles.defense and roles.utility).toBe(true)
-		local _, again, code = StationIntro.finish(p, 2000)
+		local _, again, code = StationIntro.finish(p, 2000, animals)
 		expect(again).toBe(false)
 		expect(code).toBe("intro_done")
 		expect(#p.eggs).toBe(3)
@@ -68,13 +69,53 @@ describe("StationIntro", function()
 
 	it("opens a starter egg after its five seconds, and it survives a save", function()
 		local p = StationProgress.defaults(0)
-		StationIntro.finish(p, 1000)
+		StationIntro.finish(p, 1000, StationIntro.starters(Rng.seed(7, 1, 3)))
 		local q = StationProgress.sanitize(p, 1001)
 		expect(q.intro).toBe(true)
 		expect(q.eggs[1].quick).toBe(true)
 		expect(StationProgress.due(q, q.eggs[1], 1004)).toBe(false)
 		expect(StationProgress.due(q, q.eggs[1], 1005)).toBe(true)
 		expect(StationProgress.public(q).eggs[1].quick).toBe(true)
+	end)
+
+	it("rolls the starters from every animal an egg can drop, sums its odds to 10000", function()
+		local starter = StationConfig.STARTER_EGG
+		local odds, inside = 0, {}
+		for _, o in starter.odds do
+			odds += o.bp
+			inside[o.id] = true
+		end
+		expect(odds).toBe(10000)
+		for _, r in starter.rare do
+			inside[`{r.s}/{r.v}`] = true
+		end
+		for _, sp in StationConfig.SPECIES do
+			expect(`{sp.id} {inside[sp.id] == true}`).toBe(`{sp.id} true`)
+			for _, va in sp.variants or {} do
+				local key = `{sp.id}/{va.id}`
+				expect(`{key} {inside[key] == true}`).toBe(`{key} {not va.exclusive}`)
+			end
+		end
+	end)
+
+	it("gives every player a rare or better, and about one in a hundred a legendary or better", function()
+		local rare = table.find(StationConfig.RARITIES, "rare") :: number
+		local legendary = table.find(StationConfig.RARITIES, "legendary") :: number
+		local rng = Rng.seed(11, 5, 9)
+		local players, legends = 20000, 0
+		for _ = 1, players do
+			local animals
+			animals, rng = StationIntro.starters(rng)
+			expect(#animals).toBe(3)
+			local best = 0
+			for _, a in animals do
+				best = math.max(best, table.find(StationConfig.RARITIES, StationRules.rarity(a)) :: number)
+			end
+			expect(best >= rare).toBe(true)
+			legends += if best >= legendary then 1 else 0
+		end
+		local share = legends / players -- 1.03% by the odds
+		expect(share > 0.0075 and share < 0.013).toBe(true)
 	end)
 
 	it("never shows to a save from before it that has already played", function()

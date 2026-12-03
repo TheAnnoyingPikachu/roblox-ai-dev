@@ -175,7 +175,7 @@ do
 	what.Position = UDim2.fromOffset(72, 12)
 	Style.small(
 		gift,
-		"One animal of each class. They open at your hatchery in seconds.",
+		"Any animal can hatch, and one is rare or better. They open in seconds.",
 		13,
 		C.muted,
 		UDim2.new(1, -84, 0, 18)
