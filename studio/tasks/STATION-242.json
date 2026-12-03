@@ -32,7 +32,7 @@
     "About one player in a hundred gets a legendary or rarer (the spec: between 0.75% and 1.3% of 20,000)",
     "lune run tests/run passes"
   ],
-  "verification": "",
+  "verification": "lune run tests/run (874 passed; the StationIntro spec rolls 20,000 players: every one got a rare or better, and the legendary-or-rarer share is checked between 0.75% and 1.3%; a 200,000-player run gave 1.03%). Studio Play, build 'build dev' (local, offline saves), from a new save: skipping the intro gave three Meadow Eggs hatching in five seconds; opened, they were a Giraffe (rare) and two Tortoises, each sent as egg=meadow; no new errors in the output.",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
