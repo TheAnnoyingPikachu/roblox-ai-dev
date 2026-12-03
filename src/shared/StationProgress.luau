@@ -660,8 +660,9 @@ function StationProgress.due(p: Profile, e: { egg: string, since: number? }, now
 end
 
 -- Open the `k`th egg: it must have finished hatching and the Barn must have room. Its animal
--- joins the collection with a new id, and the team while that has room (a Titan takes the Titan
--- slot if it is empty). Returns the animal.
+-- joins the collection with a new id and goes to the barn (decision 0153); only the intro's starter
+-- eggs (`quick`) join the team while it has room (a Titan takes the Titan slot if it is empty).
+-- Returns the animal.
 function StationProgress.crack(p: Profile, k: number, now: number): (Profile, boolean, string?, Animal?)
 	local e = p.eggs[k]
 	if e == nil then
@@ -683,10 +684,12 @@ function StationProgress.crack(p: Profile, k: number, now: number): (Profile, bo
 	p.nextId += 1
 	table.insert(p.animals, animal)
 	StationProgress.meet(p, animal.s, animal.v)
-	if StationProgress.isTitan(animal) then
-		p.titan = p.titan or animal.id
-	elseif #p.team < StationProgress.TEAM_SIZE then
-		table.insert(p.team, animal.id)
+	if e.quick then -- every other hatch goes straight to the barn (SHANNON, 2026-12-03)
+		if StationProgress.isTitan(animal) then
+			p.titan = p.titan or animal.id
+		elseif #p.team < StationProgress.TEAM_SIZE then
+			table.insert(p.team, animal.id)
+		end
 	end
 	p.eggs = table.clone(p.eggs)
 	table.remove(p.eggs, k)
@@ -744,8 +747,7 @@ function StationProgress.skipHatching(p: Profile, now: number): (Profile, boolea
 		local egg = StationConfig.egg(e.egg)
 		if e.since and egg then
 			local copy = table.clone(e)
-			copy.since = math.min(e.since, now - StationProgress.hatchSeconds(p, egg) - 1)
-			copy.quick = nil
+			copy.since = math.min(e.since, now - StationProgress.hatchSeconds(p, egg) - 1) -- a starter keeps `quick`
 			p.eggs[k] = copy
 		end
 	end

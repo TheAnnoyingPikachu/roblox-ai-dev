@@ -87,8 +87,35 @@ Style.SOUNDS = {
 	close = "rbxassetid://97509016133658",
 	claim = "rbxassetid://112913492194575",
 	buy = "rbxassetid://122912592356212", -- a ka-ching for anything bought
+	-- the hatch scene (HatchSpin, decision 0153)
+	hatch_spin = "rbxassetid://75503091705620",
+	hatch_tick = "rbxassetid://128273980299772",
+	hatch_riser = "rbxassetid://95686957557666",
+	hatch_land = "rbxassetid://107807726907352",
+	hatch_epic = "rbxassetid://129113136943905",
+	hatch_stat = "rbxassetid://95232497173451",
+	hatch_high = "rbxassetid://94928268097251",
+	hatch_jackpot = "rbxassetid://77777221998231",
 }
-local VOLUME = { buy = 0.55, hover = 0.15, press = 0.5, tab = 0.45, denied = 0.5, close = 0.35, claim = 0.6 }
+local VOLUME = {
+	buy = 0.55,
+	hover = 0.15,
+	press = 0.5,
+	tab = 0.45,
+	denied = 0.5,
+	close = 0.35,
+	claim = 0.6,
+	-- the hatch sounds, matched by their loudness in a Studio recording (2026-12-03): at 0.5 the land and a plain
+	-- stat stop were a seventh of the riser and the high stop, and the tick was not heard at 0.35
+	hatch_spin = 1,
+	hatch_tick = 1.2,
+	hatch_riser = 0.3,
+	hatch_land = 2.5,
+	hatch_epic = 0.35,
+	hatch_stat = 3,
+	hatch_high = 0.3,
+	hatch_jackpot = 0.5,
+}
 local sounds: { [string]: Sound } = {}
 
 -- The two sound groups the player's volumes set (decision 0122): "Music" (the fight tracks) and "Effects"
@@ -110,12 +137,13 @@ function Style.volumes(music: number, effects: number, mute: boolean, steps: num
 	Style.group("Music").Volume = if mute then 0 else music / steps
 	Style.group("Effects").Volume = if mute then 0 else effects / steps
 end
-function Style.sound(name: string)
+-- Play UI sound `name` at `speed` (its pitch; 1 by default). Returns it, to stop it early.
+function Style.sound(name: string, speed: number?): Sound?
 	local s = sounds[name]
 	if s == nil then
 		local id = (Style.SOUNDS :: any)[name]
 		if id == nil then
-			return
+			return nil
 		end
 		s = Instance.new("Sound")
 		s.Name = `Ui_{name}`
@@ -125,7 +153,10 @@ function Style.sound(name: string)
 		s.Parent = SoundService
 		sounds[name] = s
 	end
-	SoundService:PlayLocalSound(s :: Sound)
+	local sound = s :: Sound
+	sound.PlaybackSpeed = speed or 1
+	SoundService:PlayLocalSound(sound)
+	return sound
 end
 
 function Style.round(inst: Instance, radius: number?): UICorner
@@ -1013,6 +1044,10 @@ Style.ICONS = {
 	ui_region_10 = "rbxthumb://type=Asset&id=101728424408620&w=768&h=432",
 	ui_letter = "rbxthumb://type=Asset&id=105281230363814&w=150&h=150", -- the notice board's letter (STATION-234, ForgeGUI)
 	ui_guardian = "rbxthumb://type=Asset&id=88344755181629&w=768&h=432", -- the beta reward's picture on the welcome (STATION-234, ForgeGUI)
+	-- the hatch scene (HatchSpin, decision 0153; ForgeGUI): the reel's frame in two halves, a slot reel's frame,
+	-- a card's frame and the burst (both white, tinted), the pointer, the jackpot's crest
+	hatch_burst = "rbxassetid://80940059725191",
+	hatch_jackpot = "rbxassetid://75811834198648",
 } :: { [string]: string }
 function Style.image(name: string): string
 	return Style.ICONS[name] or ""
