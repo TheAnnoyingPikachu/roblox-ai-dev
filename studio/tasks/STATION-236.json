@@ -1,0 +1,27 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-236",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Fix the Wave Portal (SHANNON, 2026-12-03: 'theres a few trees inside the statues by the wave portal and much of the stone portal floor you can phase through'): nothing of the battlefield's approach stands on the Moon Gate's dais or in its lions, and the dais's raised inner floor is solid at the height it is drawn.",
+  "inputs": [
+    "tools/blender/stations/scenes/hub_landmarks.py"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/Battlefield.luau",
+    "src/stations/World.luau",
+    "studio/tasks/STATION-236.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "No pine, brazier, watchtower, rock or ruin of the approach stands on the Moon Gate's dais or in either lion statue",
+    "A player standing anywhere on the dais rests on its drawn surface: 8.8 studs inside the ring of posts, then the two steps"
+  ],
+  "verification": "Studio Play: before, about 20 pines, a watchtower, two braziers, a rock and a ruin stood within the gate's footprint (the battlefield came 110 studs south under the gate after its approach was laid out), and a player on the dais between radius 30 and 88 stood at 5.8, about 3 studs sunk into the drawn floor at 8.8. After: no approach part on the dais or in a lion; feet at 8.8 at radius 35 to 75, 5.8 at 92 and 3.1 at 105, matching the dais's steps (dais() in scenes/hub_landmarks.py).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The approach's second watchtower stood inside the dais and is gone. The pines elsewhere still fill the slopes, though their places shift (fewer random draws come before them). Arena 1 only: the other arenas have no approach."
+}

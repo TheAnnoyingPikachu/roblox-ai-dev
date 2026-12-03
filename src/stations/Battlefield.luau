@@ -1250,6 +1250,13 @@ end
 local function approach(parent: Instance)
 	local f = folder(parent, "Approach")
 	local far = Battlefield.REACH - 14
+	-- the Moon Gate (World.PORTAL, 40 studs inside the approach's end) stands over its last stretch: nothing of the
+	-- approach may stand on its dais (111 studs round its middle) or in its lions (111 either side, 66 behind it)
+	local gate = Battlefield.REACH - 40
+	local function clear(x: number, z: number): boolean
+		local lion = math.min((x - 111) ^ 2, (x + 111) ^ 2) + (z - gate + 66) ^ 2
+		return x * x + (z - gate) ^ 2 > 123 * 123 and lion > 45 * 45
+	end
 	for z = 96, far, 8 do -- the trodden road
 		local k = rng:NextNumber(-5, 5)
 		local d = rng:NextNumber(20, 25)
@@ -1259,20 +1266,28 @@ local function approach(parent: Instance)
 	for _, sx in { -1, 1 } do
 		banner(f, at(sx * 19, 330), 16, 5.4, C.purple, C.violet, true)
 		for z = 180, far - 40, 90 do
-			brazier(f, at(sx * 17, z), 1, 0)
+			if clear(sx * 17, z) then
+				brazier(f, at(sx * 17, z), 1, 0)
+			end
 		end
 	end
 	watchtower(f, at(-44, 500, 12), true)
-	watchtower(f, at(46, far - 60, -10), false)
+	if clear(46, far - 60) then
+		watchtower(f, at(46, far - 60, -10), false)
+	end
 	ruin(f, at(50, 420, 80), 5, 3, true)
-	ruin(f, at(-52, 610, -70), 4, 2, false)
+	if clear(-52, 610) then
+		ruin(f, at(-52, 610, -70), 4, 2, false)
+	end
 	rock(f, at(-40, 380), 2.2, true)
 	rock(f, at(42, 560), 2.6, true)
-	rock(f, at(-38, far - 100), 1.8, false)
+	if clear(-38, far - 100) then
+		rock(f, at(-38, far - 100), 1.8, false)
+	end
 	for _ = 1, 90 do -- pines up the slopes either side, clear of the towers
 		local side = if rng:NextNumber() < 0.5 then -1 else 1
 		local x, z = side * rng:NextNumber(34, 150), rng:NextNumber(300, far)
-		if not (math.abs(x) < 70 and (math.abs(z - 500) < 22 or math.abs(z - far + 60) < 22)) then
+		if clear(x, z) and not (math.abs(x) < 70 and (math.abs(z - 500) < 22 or math.abs(z - far + 60) < 22)) then
 			pine(f, at(x, z, rng:NextNumber(0, 90)), rng:NextNumber(1.4, 2.4))
 		end
 	end
