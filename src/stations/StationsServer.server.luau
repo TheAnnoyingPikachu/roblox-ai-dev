@@ -802,6 +802,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 				if result.won then mine.xp else 0,
 				if result.won then mine.samples else 0
 			out.first = mine.first
+			out.readyIn = math.max(0, party.readyAt - os.clock()) -- a skipped fight's next wave waits (decision 0048)
 			out.boons, out.wins, out.twice = party.run.boons, party.wins[m], WaveRuns.twice(party.run) -- for the boon cards' stacks and the run's end
 			if after then
 				local coins, samples = WaveRuns.bonus(run, mine.coins, mine.samples)
@@ -922,15 +923,23 @@ local function pickBoon(player: Player, id: string): (boolean, string?)
 	local offer = if party then party.run.offer else nil
 	if party == nil or offer == nil or not table.find(offer, id) then
 		return false, "boon"
-	elseif os.clock() < party.readyAt then
-		return false, "busy"
 	elseif saves.get(player) == nil then
 		return false, "loading"
 	end
 	party.votes[player] = id
 	party.holdTo = math.max(party.holdTo, os.clock() + VOTE_SECONDS + 2)
 	if allVoted(party) then
-		settle(party)
+		local wait = party.readyAt - os.clock()
+		if wait > 0 then -- a skipped fight (decision 0048): the next wave waits for that fight's own time
+			local round = party.round
+			task.delay(wait, function()
+				if party.round == round then
+					settle(party)
+				end
+			end)
+		else
+			settle(party)
+		end
 		return true, nil
 	end
 	local voted, picks = 0, {}
@@ -1654,6 +1663,8 @@ local router = Router.new({
 			handler = pickBoon,
 		},
 		claim_chest = { args = {}, handler = openChest },
+		-- skip the rest of the fight's replay (decision 0048): the result shows at once and the run goes on
+		wave_skip = { args = {}, handler = WaveShow.skip },
 		wave_done = {
 			args = {},
 			handler = function(player)

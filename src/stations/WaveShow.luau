@@ -70,6 +70,7 @@ type Show = {
 	arrivals: { [number]: number }, -- when each foe is in the fight (BattleRules.battle, decision 0101)
 	engaged: { [number]: number }, -- when each foe joined the front line
 	places: { [number]: number }, -- and its place along it (decision 0108)
+	skipping: boolean?, -- its host skipped the rest of its replay (WaveShow.skip)
 }
 local shows: { [Player]: Show } = {}
 local TAP_AHEAD = FightFx.TAP_AHEAD -- seconds ahead of the show a tap lands
@@ -579,8 +580,7 @@ function WaveShow.run(
 
 	-- replay the log: each attack starts its animation `lead` seconds before it lands. A tap
 	-- (WaveShow.power) can swap in a new log at any time; it is the same up to TAP_AHEAD from now.
-	local start = os.clock() + 0.4
-	show.start = start
+	show.start = os.clock() + 0.4
 	for _, m in show.members do
 		m:SetAttribute("FightFrom", Workspace:GetServerTimeNow() + 0.4)
 	end
@@ -588,6 +588,8 @@ function WaveShow.run(
 		slot.model:SetAttribute("Power", 0)
 		show.ours[i] = slot.model
 	end
+	local landed: { [string]: boolean } = {} -- the hits shown so far, by time, side, slot and click
+	local landHit: (e: BattleRules.Hit, quiet: boolean) -> ()
 	local function play(e: BattleRules.Hit)
 		task.spawn(function()
 			local actor, target = slots[e.side][e.slot], slots[e.tside][e.tslot]
@@ -601,8 +603,8 @@ function WaveShow.run(
 				then FightFx.flightTime((to.Position - from.Position).Magnitude)
 				else nil
 			local lead = FightFx.lead(e.power, flight)
-			task.wait(math.max(0, start + e.t - lead - os.clock()))
-			if not live() or actor.hp <= 0 then
+			task.wait(math.max(0, show.start + e.t - lead - os.clock()))
+			if not live() or show.skipping or actor.hp <= 0 then
 				return
 			end
 			if flight and to and FightFx.BOLTS[kind] then -- the client casts its bolt from its hand to here
@@ -635,18 +637,28 @@ function WaveShow.run(
 				}):Play()
 			end
 			if flight and from and to then -- let go at the clip's release; it lands at e.t whatever the clock did
-				task.wait(math.max(0, start + e.t - flight - os.clock()))
-				if not live() then
+				task.wait(math.max(0, show.start + e.t - flight - os.clock()))
+				if not live() or show.skipping then
 					return
 				end
 				if not FightFx.BOLTS[kind] then
-					shoot(folder, kind, from.Position, to.Position, math.max(0.05, start + e.t - os.clock()))
+					shoot(folder, kind, from.Position, to.Position, math.max(0.05, show.start + e.t - os.clock()))
 				end
 			end
-			task.wait(math.max(0, start + e.t - os.clock()))
-			if not live() then
-				return
+			task.wait(math.max(0, show.start + e.t - os.clock()))
+			if live() and not show.skipping then
+				landHit(e, false)
 			end
+		end)
+	end
+	-- hit `e` lands: everything it does to the field; `quiet` (a skip) shows no pop-ups and does not wait
+	function landHit(e: BattleRules.Hit, quiet: boolean)
+		landed[`{e.t}:{e.side}:{e.slot}:{e.click}`] = true
+		local actor, target = slots[e.side][e.slot], slots[e.tside][e.tslot]
+		local kind = actor.model:GetAttribute("Asset") :: string
+		local root = actor.model.PrimaryPart :: BasePart
+		local lunges = not e.power and not e.click and not ranged(kind)
+		do
 			-- what the client needs to dress the hit: set before Hp and HitAt, they arrive in any order
 			local now = Workspace:GetServerTimeNow()
 			local last = show.log[#show.log]
@@ -671,26 +683,28 @@ function WaveShow.run(
 			target.model:SetAttribute("HitKo", if ko then 1 else 0)
 			target.model:SetAttribute("HitClick", if e.click then 1 else 0) -- the client draws a click's hit lighter
 			target.model:SetAttribute("HitAt", now)
-			if e.side == 1 and crit then
-				local words = {}
-				if e.perfect then
-					table.insert(words, "PERFECT!")
-				end
-				if (e.combo or 1) > 1 then
-					table.insert(words, `COMBO x{e.combo}`)
-				end
-				local whose = members[(show.team[e.slot] :: any).owner or 1]
-				if whose and hostOf[whose] == player then
-					pop(whose, table.concat(words, "  "), if (e.combo or 1) >= 3 then "big" else "perfect")
-				end
-			elseif e.shielded then
-				for _, m in present(show) do
-					pop(m, "BLOCKED!", "shield")
-				end
-			elseif e.fail and e.side == 1 then
-				local whose = members[(show.team[e.slot] :: any).owner or 1]
-				if whose and hostOf[whose] == player then
-					pop(whose, "MISSED!", "shield")
+			if not quiet then -- a skip lands many hits at once: no pop-ups
+				if e.side == 1 and crit then
+					local words = {}
+					if e.perfect then
+						table.insert(words, "PERFECT!")
+					end
+					if (e.combo or 1) > 1 then
+						table.insert(words, `COMBO x{e.combo}`)
+					end
+					local whose = members[(show.team[e.slot] :: any).owner or 1]
+					if whose and hostOf[whose] == player then
+						pop(whose, table.concat(words, "  "), if (e.combo or 1) >= 3 then "big" else "perfect")
+					end
+				elseif e.shielded then
+					for _, m in present(show) do
+						pop(m, "BLOCKED!", "shield")
+					end
+				elseif e.fail and e.side == 1 then
+					local whose = members[(show.team[e.slot] :: any).owner or 1]
+					if whose and hostOf[whose] == player then
+						pop(whose, "MISSED!", "shield")
+					end
 				end
 			end
 			target.hp, target.version = e.hp, target.version + 1
@@ -764,13 +778,15 @@ function WaveShow.run(
 			if e.heal then -- shown a beat later, unless something has already moved that HP on
 				local healed = slots[e.side][e.heal.slot]
 				local seen = healed.version
-				task.wait(0.15)
+				if not quiet then
+					task.wait(0.15)
+				end
 				if live() and healed.version == seen and healed.hp > 0 then
 					healed.hp, healed.version = e.heal.hp, healed.version + 1
 					healed.model:SetAttribute("Hp", e.heal.hp)
 				end
 			end
-		end)
+		end
 	end
 
 	local names = {}
@@ -855,7 +871,21 @@ function WaveShow.run(
 		local nextHit, cheered = 1, false
 		local told: { [string]: boolean } = {}
 		while live() do
-			local now = os.clock()
+			if show.skipping and nextHit <= #show.log then -- skipped: the rest of the fight at once, in order
+				for i, slot in slots[2] do -- whoever was still to come is in
+					if not slot.shown and (show.arrivals[i] or math.huge) < math.huge then
+						slot.shown = true
+						(slot.model.PrimaryPart :: BasePart).CFrame = slot.home
+					end
+				end
+				for _, e in show.log do
+					if not landed[`{e.t}:{e.side}:{e.slot}:{e.click}`] then
+						landHit(e, true)
+					end
+				end
+				nextHit, show.start = #show.log + 1, os.clock() - show.seconds -- its time is up: taps are refused
+			end
+			local start, now = show.start, os.clock()
 			while show.log[nextHit] and start + show.log[nextHit].t - TAP_AHEAD <= now do
 				play(show.log[nextHit])
 				nextHit += 1
@@ -1020,6 +1050,22 @@ function WaveShow.strike(player: Player, n: number): (boolean, string?)
 	show.taps, show.log, show.won, show.actions, show.seconds, show.ends = taps, log, won, actions, seconds, ends
 	show.arrivals, show.engaged, show.places = arrivals, engaged, places
 	show.strikeTo[who] = from + (count - 1) * gap
+	return true, nil
+end
+
+-- The host skips the rest of its fight's replay (decision 0048; the fight is decided already): every hit not
+-- shown yet lands at once, and the result follows as at the fight's end. Refused in a fight with another player
+-- still in it, whose replay it would end too, and once the fight is over.
+function WaveShow.skip(player: Player): (boolean, string?)
+	local show = shows[player]
+	if show == nil or hostOf[player] ~= player or runs[player] ~= show.token then
+		return false, "no_fight"
+	elseif #present(show) > 1 then
+		return false, "skip_party"
+	elseif show.skipping or (show.start < math.huge and os.clock() - show.start >= show.seconds) then
+		return false, "skip"
+	end
+	show.skipping = true
 	return true, nil
 end
 
