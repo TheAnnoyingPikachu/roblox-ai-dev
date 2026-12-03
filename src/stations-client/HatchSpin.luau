@@ -445,7 +445,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	local lines = {}
 	if a.v and egg then
 		for _, drop in egg.rare do
-			if drop.v == a.v then
+			if drop.v == a.v and drop.ppm < StationRules.PPM then -- not "1 in 1" from an egg that always drops it
 				table.insert(lines, `only 1 in {Format.commas(StationRules.PPM // drop.ppm)} {egg.name}s`)
 			end
 		end
@@ -767,7 +767,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			for i, n in s.numbers do
 				local at = mid + i - 2
 				local shown = if landed and i == 2 then s.value else (at - 1) % 15 + 1 -- the level itself (a 0 too)
-				n.Text = if s == jackpot and landed and i ~= 2 then "" else tostring(shown)
+				n.Text = if s.value > StationConfig.BASE_MAX and landed and i ~= 2 then "" else tostring(shown) -- a 70 stands alone
 				local tint = numberColour(shown)
 				n.TextColor3, n.TextStrokeTransparency = tint, if tint == C.ink then 1 else 0.2
 				n.TextTransparency = 0.6 * clamp01(math.abs(at - p))
