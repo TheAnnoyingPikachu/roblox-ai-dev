@@ -1,6 +1,7 @@
 --!strict
--- The intro (decision 0116, the Intro boards): the Ranger's offer, the lessons during the borrowed fight
--- and the goodbye. Shown to a save that has not done it; the server ends it (won or skipped).
+-- The intro (decisions 0116 and 0158, the Intro boards): the Professor's offer, his three battles on loan with the
+-- lessons in each, the card between them, and the goodbye, where the starter eggs hatch the player's own team.
+-- Shown to a save that has not done it; the server ends it (the last battle won, or skipped).
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local Players = game:GetService("Players")
@@ -30,16 +31,24 @@ local N = Style.N
 local player = Players.LocalPlayer
 
 local TAPS = 10 -- strikes the first lesson asks for
+local BATTLES = #StationIntro.FIGHTS
+local battle = 1 -- the Professor's battle being fought, or next
+local teaching: { [string]: boolean } = {} -- the lessons of the battle being fought
 
 -- The offer: one card and one button. Nothing else is on screen until the intro is over.
 local offer = Style.panel(root, UDim2.fromOffset(640, 356))
 offer.Name, offer.Visible, offer.ZIndex = "IntroOffer", false, 9
 offer.AnchorPoint, offer.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52)
 do
-	Style.small(offer, "THE RANGER", 13, C.muted, UDim2.fromOffset(200, 16)).Position = UDim2.fromOffset(24, 18)
-	local loan = Style.chip(offer, "ON LOAN · ONE BATTLE", C.accent)
+	Style.small(offer, "THE PROFESSOR", 13, C.muted, UDim2.fromOffset(200, 16)).Position = UDim2.fromOffset(24, 18)
+	local loan = Style.chip(offer, `ON LOAN · {BATTLES} BATTLES`, C.accent)
 	loan.AnchorPoint, loan.Position = Vector2.new(1, 0), UDim2.new(1, -22, 0, 14)
-	local says = Style.text(offer, "The Legion is at the castle. Take my team and show them.", 23, C.text)
+	local says = Style.text(
+		offer,
+		`The Legion is at the castle. Take my team for {BATTLES} battles, then I'll give you eggs for your own.`,
+		21,
+		C.text
+	)
 	says.Position, says.Size, says.AutomaticSize =
 		UDim2.fromOffset(24, 40), UDim2.new(1, -48, 0, 62), Enum.AutomaticSize.None
 	local team = Instance.new("Frame")
@@ -117,16 +126,16 @@ local LESSONS = { -- `id`: the server's Lesson (a press is its kind, BattleRules
 		phone = "Tap the arrows in the order shown",
 	},
 	{
-		id = "shield",
-		name = "Shield",
-		says = "A big attack is coming: press F to raise the shield",
-		phone = "A big attack is coming: tap the shield",
-	},
-	{
 		id = "mash",
 		name = "Titan",
 		says = "The Titan's finisher: mash its key until the bar is full",
 		phone = "The Titan's finisher: mash its card until the bar is full",
+	},
+	{
+		id = "shield",
+		name = "Shield",
+		says = "A big attack is coming: press F to raise the shield",
+		phone = "A big attack is coming: tap the shield",
 	},
 }
 local lessonOf: { [string]: any } = {}
@@ -134,6 +143,8 @@ for _, lesson in LESSONS do
 	lessonOf[lesson.id] = lesson
 end
 local chips: { [string]: TextLabel } = {}
+local which = Style.chip(steps, "", N.gold, Color3.fromRGB(42, 22, 64)) -- "Battle 1 of 3", before its lessons
+which.LayoutOrder = 0
 for k, lesson in LESSONS do
 	local chip = Style.chip(steps, `{k}  {lesson.name}`, N.glass, N.text)
 	chip.LayoutOrder, chip.BackgroundTransparency = k, 0.1
@@ -147,7 +158,21 @@ note.AnchorPoint, note.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 168)
 local noteText = Style.text(note, "", 17, C.text, UDim2.new(1, -28, 1, 0))
 noteText.Position, noteText.TextXAlignment = UDim2.fromOffset(14, 0), Enum.TextXAlignment.Center
 
--- The goodbye: the win is loud, the goodbye is short, and the eggs are already hatching.
+-- Between the battles: one card, the next battle's lesson and one button.
+local between = Style.panel(root, UDim2.fromOffset(480, 200))
+between.Name, between.Visible, between.ZIndex = "IntroNext", false, 9
+between.AnchorPoint, between.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+local wonText = Style.text(between, "", 30, C.text, UDim2.new(1, -48, 0, 38))
+wonText.Position, wonText.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
+local nextText = Style.text(between, "", 17, C.muted, UDim2.new(1, -48, 0, 24))
+nextText.Position, nextText.TextXAlignment = UDim2.fromOffset(24, 62), Enum.TextXAlignment.Center
+local nextBattle = Style.button(between, "Next battle", function() end, "good", UDim2.fromOffset(260, 56))
+nextBattle.AnchorPoint, nextBattle.Position, nextBattle.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 24
+Style.radius(nextBattle, 18)
+local nextKey = Style.key(nextBattle, "Space")
+nextKey.AnchorPoint, nextKey.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
+
+-- The goodbye: the win is loud, the goodbye is short, and the Professor's eggs hatch the player's own team.
 local bye = Style.panel(root, UDim2.fromOffset(560, 262))
 bye.Name, bye.Visible, bye.ZIndex = "IntroBye", false, 9
 bye.AnchorPoint, bye.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
@@ -156,7 +181,7 @@ do
 	title.Position, title.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
 	local says = Style.text(
 		bye,
-		"The Ranger's team heads home. You will meet them again.",
+		"The Professor's team heads home. These eggs are for a team of your own.",
 		17,
 		C.muted,
 		UDim2.new(1, -48, 0, 24)
@@ -167,7 +192,7 @@ do
 	Style.icon(gift, "egg", 50).Position = UDim2.fromOffset(12, 10)
 	local what = Style.text(
 		gift,
-		`3 Starter Eggs, already hatching, and {StationIntro.COINS} coins`,
+		`{StationIntro.EGGS} Starter Eggs and {StationIntro.COINS} coins`,
 		19,
 		C.text,
 		UDim2.new(1, -84, 0, 24)
@@ -175,14 +200,14 @@ do
 	what.Position = UDim2.fromOffset(72, 12)
 	Style.small(
 		gift,
-		"Any animal can hatch, and one is rare or better. They open in seconds.",
+		"Any animal can hatch, and one is rare or better. They hatch right now.",
 		13,
 		C.muted,
 		UDim2.new(1, -84, 0, 18)
 	).Position =
 		UDim2.fromOffset(72, 38)
 end
-local home = Style.button(bye, "To my ranch", function() end, "primary", UDim2.fromOffset(260, 52))
+local home = Style.button(bye, "Hatch my team", function() end, "primary", UDim2.fromOffset(260, 52))
 home.AnchorPoint, home.Position, home.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), 22
 
 -- The spotlight (SHANNON's pick for the lessons): when a lesson's thing to press is up, the field goes dark under
@@ -282,47 +307,91 @@ local function layout()
 	Hud.navShown()
 end
 
+-- The Professor's battle `battle` starts, from the offer or the card between battles.
 local function begin()
-	if not offer.Visible then
+	local card = if offer.Visible then offer elseif between.Visible then between else nil
+	if card == nil then
 		return
 	end
-	offer.Visible, skip.Visible = false, false
-	local ok, code = request:InvokeServer("intro", "fight")
+	card.Visible, skip.Visible = false, false
+	local ok, code = request:InvokeServer("intro", "fight", battle)
 	if not ok then
-		offer.Visible = true
+		card.Visible = true
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
-	table.clear(done)
 	S.strikes, S.fired, S.lesson = 0, {}, true
 	shieldsAt = player:GetAttribute("ShieldAt")
+	which.Text = `Battle {battle} of {BATTLES}`
+	teaching = StationIntro.FIGHTS[battle].setup.lessons or {}
+	for id, chip in chips do
+		chip.Visible = teaching[id] == true
+	end
 	steps.Visible, note.Visible = true, true
 	S.music("boss")
 	layout()
 end
 toBattle.Activated:Connect(begin)
-UserInputService.InputBegan:Connect(function(input, typing)
-	if input.KeyCode == Enum.KeyCode.Space and not typing and offer.Visible then
+nextBattle.Activated:Connect(begin)
+-- (not the event's own "used": after a battle the fight still holds Space for its presses, PressPops.listen)
+UserInputService.InputBegan:Connect(function(input)
+	local typing = UserInputService:GetFocusedTextBox() ~= nil
+	if input.KeyCode == Enum.KeyCode.Space and not typing and (offer.Visible or between.Visible) then
 		begin()
 	end
 end)
+-- The Professor's eggs hatch here and now, one scene after another (the server only opens one that is due; the
+-- save with them may come in a moment after the intro ends).
+local function hatchStarters()
+	task.spawn(function()
+		for _ = 1, StationIntro.EGGS do
+			local opened = false
+			for _ = 1, 40 do -- (an egg is due five seconds after the intro ends: a few tries at most)
+				while os.clock() < S.hatchFree do
+					task.wait(0.1)
+				end
+				local k = nil
+				for j, e in if S.profile then S.profile.eggs else {} do
+					if e.quick and e.since then
+						k = j
+						break
+					end
+				end
+				if k then
+					S.hatchFree = os.clock() + 2 -- until "hatched" says how long its scene shows
+					opened = request:InvokeServer("open", k)
+					if opened then
+						break
+					end
+					S.hatchFree = 0
+				end
+				task.wait(0.5)
+			end
+			if not opened then
+				return
+			end
+			task.wait(1) -- the save's change, with the egg gone, comes in meanwhile
+		end
+	end)
+end
 skip.Activated:Connect(function()
 	local fighting = S.lesson == true
 	S.lesson = false -- before the server answers: the cleared fight's "intro" message then shows no goodbye
-	local ok, code = request:InvokeServer("intro", "skip")
+	local ok, code = request:InvokeServer("intro", "skip", 1)
 	if not ok then
 		S.lesson = fighting
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
-	if fighting then -- out of the borrowed fight: the lessons go and the field is cleared
-		steps.Visible, note.Visible = false, false
+	if fighting or between.Visible then -- out of the borrowed battles: the lessons go and the field is cleared
+		steps.Visible, note.Visible, between.Visible = false, false, false
 		lit(nil, 0)
 		S.intro = false
 		S.music(nil)
 		request:InvokeServer("home")
 		layout()
 	end
+	hatchStarters() -- a skip gives the eggs too
 end)
 home.Activated:Connect(function()
 	bye.Visible = false
@@ -330,6 +399,7 @@ home.Activated:Connect(function()
 	S.music(nil)
 	request:InvokeServer("home") -- clears the field and walks nobody anywhere: they never left the ranch
 	layout()
+	hatchStarters()
 end)
 
 -- The save arrived or changed: show the offer to a save that has not done the intro.
@@ -341,13 +411,14 @@ function Hud.intro()
 		show(nil)
 	elseif not due and S.intro and not bye.Visible and not S.lesson then -- skipped, or done elsewhere
 		S.intro = false
-		offer.Visible, skip.Visible = false, false
+		offer.Visible, skip.Visible, between.Visible = false, false, false
 	end
 	layout()
 end
 
--- The borrowed fight is won: the lessons go, the goodbye comes.
-function Hud.introWon()
+-- The Professor's battle `k` is won: the lessons go; the card for the next battle comes, or after the last the
+-- goodbye.
+function Hud.introWon(k: number?)
 	if not S.lesson then -- skipped during the fight: no goodbye
 		return
 	end
@@ -355,6 +426,15 @@ function Hud.introWon()
 	steps.Visible, note.Visible = false, false
 	lit(nil, 0)
 	dim.BackgroundTransparency, ring.Visible = 1, false
+	if (k or BATTLES) < BATTLES then
+		battle = (k :: number) + 1
+		wonText.Text = `Battle {k} of {BATTLES} won!`
+		nextText.Text = `Next: {StationIntro.FIGHTS[battle].teaches}`
+		Style.sound("claim")
+		between.Visible = true
+		layout()
+		return
+	end
 	task.spawn(function() -- the legends go home: they fade one by one (the IntroOwn board)
 		task.wait(1.2)
 		local folder = workspace:FindFirstChild(player:GetAttribute("FightFolder") or `WaveShow{player.UserId}`)
@@ -376,7 +456,7 @@ function Hud.introWon()
 end
 
 RunService.Heartbeat:Connect(function()
-	skip.Visible = offer.Visible or S.lesson == true
+	skip.Visible = offer.Visible or between.Visible or S.lesson == true
 	if not S.lesson then
 		if dim.BackgroundTransparency < 1 then
 			lit(nil, 0)
@@ -395,7 +475,10 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- the lesson the fight stands still for; once it goes on, the clicks are counted up to TAPS
 	local held = player:GetAttribute("Lesson")
-	local now = if type(held) == "string" then lessonOf[held] elseif not done.tap then lessonOf.tap else nil
+	local now = if type(held) == "string"
+		then lessonOf[held]
+		elseif teaching.tap and not done.tap then lessonOf.tap
+		else nil
 	note.Visible = now ~= nil
 	lit(if type(held) == "string" then spotOf(held) else nil, if held == "tap" then 0.25 else 0.45)
 	if now then

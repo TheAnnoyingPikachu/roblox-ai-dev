@@ -5,7 +5,7 @@
 -- joined (`health`), so a full lobby and a pair both win in about TARGET seconds; it leaves unbeaten after
 -- LEAVES. Then `results` gives each player's damage, who helped and the top three, and `prize` what each gets.
 -- Not BattleRules.battle: that fights a wave's crowd from StationConfig.FOES and ends when side 1 is all down,
--- where this is one boss many times a foe's size against up to twelve Titans that get back up. A Titan's own
+-- where this is one boss many times a foe's size against up to nine Titans that get back up. A Titan's own
 -- numbers still come from BattleRules.fighter, so its stats do the same jobs as in a wave.
 -- Deterministic: the same Titans and taps give the same fight. No Roblox APIs: the server passes the clock.
 

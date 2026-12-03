@@ -332,7 +332,9 @@ end
 function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> ())
 	local rarity = StationRules.rarity(a)
 	local colour = Style.RARITY[rarity] or C.card
-	local egg = StationConfig.egg(a.egg or "")
+	local egg = if a.egg == StationConfig.STARTER_EGG.id
+		then StationConfig.STARTER_EGG
+		else StationConfig.egg(a.egg or "")
 	local big = rank(rarity)
 	local stats = a.trained ~= nil -- an intro starter has no rolled levels: no drawer
 	local worn = StationRules.coatOf(a) -- a coat: its own drawer under the stats

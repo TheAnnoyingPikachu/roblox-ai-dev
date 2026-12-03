@@ -141,7 +141,7 @@ local function join(player: Player)
 		World.setRanchOwner(slot, player)
 		task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	end
-	-- no free ranch (only when Max Players is above 12): the player stays at the hub spawn
+	-- no free ranch (only when Max Players is above World.RANCHES): the player stays at the hub spawn
 	local function spawned(character: Model)
 		character:WaitForChild("HumanoidRootPart")
 		task.wait() -- the SpawnLocation places the character after CharacterAdded; move it after that
@@ -515,7 +515,7 @@ type Party = {
 	arena: number, -- the arena its run fights in (decision 0147), every wave after its first too
 }
 local partyOf: { [Player]: Party } = {}
--- The Ranger's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
+-- The Professor's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
 -- in place of their animal `replaces`. Kept here, not in the save: the save only records a loan once it is used.
 local loans: { [Player]: { k: number, replaces: number } } = {}
 local VOTE_SECONDS = 7 -- a party's boon vote is this long from the offer (SHANNON, 2026-11-24); alone, no limit
@@ -560,7 +560,13 @@ end
 
 -- An intro or a test fight (no party, no pay) for `player` alone, in the first free arena.
 local function soloShow(player: Player, wave: number, team: any, report: (any) -> (), setup: any?): (boolean, string?)
-	local a = freeArena(nil)
+	local own: number? = nil
+	for k = 1, ArenaRules.COUNT do -- the player's own earlier show (the intro's battle before) makes way, in place
+		if WaveShow.active(k) == player and heldBy[k] == nil then
+			showTo[k], own = nil, k
+		end
+	end
+	local a = freeArena(nil, own)
 	if a == nil then
 		return false, "busy"
 	end
@@ -718,7 +724,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		for j, a in StationProgress.fighters(copy) do
 			local mine = table.clone(a) :: any
 			local fresh = false
-			if loan and a.id == loan.replaces then -- the Ranger's legend stands in for this wave (decision 0119)
+			if loan and a.id == loan.replaces then -- the Professor's legend stands in for this wave (decision 0119)
 				mine, fresh = StationIntro.lent(loan.k) :: any, true
 				lent[m] = loan
 			end
@@ -1487,7 +1493,8 @@ local router = Router.new({
 					hatching += if e.since then 1 else 0
 					nth += if j <= k and e.since then 1 else 0
 				end
-				local eggId = p.eggs[k].egg -- read now: the profile is changed in place below
+				-- read now (the profile is changed in place below); a starter egg's scene spins the starter table
+				local eggId = if p.eggs[k].quick then StationConfig.STARTER_EGG.id else p.eggs[k].egg
 				local i = ranchOf(player)
 				if i then -- its own nest is free from now on (the others keep theirs)
 					table.remove(nestList(i, hatching), nth)
@@ -1728,11 +1735,12 @@ local router = Router.new({
 				return true, nil
 			end,
 		},
-		-- the intro (decision 0116): "fight" starts the borrowed fight, which cannot be lost and ends the intro;
-		-- "skip" ends it at once. Either way the starter eggs are given, once.
+		-- the intro (decisions 0116 and 0158): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS), which
+		-- cannot be lost and pays nothing; winning the last ends the intro. "skip" ends it at once. Either way the
+		-- starter eggs are given, once.
 		intro = {
-			args = { Payload.enum({ "fight", "skip" }) },
-			handler = function(player, what: string)
+			args = { Payload.enum({ "fight", "skip" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
+			handler = function(player, what: string, k: number)
 				local p = saves.get(player)
 				if p == nil then
 					return false, "loading"
@@ -1742,7 +1750,7 @@ local router = Router.new({
 				local function finish(): (boolean, string?)
 					local now = os.time()
 					local animals
-					animals, rng = StationIntro.starters(rng) -- three Golden Eggs, one at least rare (decision 0154)
+					animals, rng = StationIntro.starters(rng) -- three starter eggs, one at least rare (decision 0154)
 					Analytics.because(player, "intro")
 					return apply(player, function(q)
 						return StationIntro.finish(q, now, animals)
@@ -1752,19 +1760,22 @@ local router = Router.new({
 					Analytics.event(player, "IntroSkipped", 1)
 					return finish()
 				end
-				return soloShow(player, StationIntro.WAVE, StationIntro.team() :: any, function(result)
-					finish()
-					saves.apply(player, function(q) -- the borrowed legends are met (decision 0118)
-						for _, a in StationIntro.team() do
-							q = StationProgress.meet(q, a.s, a.v)
-						end
-						return q
-					end)
-					remotes.fx(player, "intro", { seconds = result.seconds })
-				end, StationIntro.SETUP)
+				local battle = StationIntro.FIGHTS[k]
+				return soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
+					if k == #StationIntro.FIGHTS then
+						finish()
+						saves.apply(player, function(q) -- the borrowed legends are met (decision 0118)
+							for _, a in StationIntro.team() do
+								q = StationProgress.meet(q, a.s, a.v)
+							end
+							return q
+						end)
+					end
+					remotes.fx(player, "intro", { seconds = result.seconds, k = k })
+				end, battle.setup)
 			end,
 		},
-		-- the Ranger's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal
+		-- the Professor's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal
 		-- `replaces` in their next wave it may be taken for; k = 0 takes it back. Used (and saved) when that wave starts.
 		loan = {
 			args = { Payload.int({ min = 0, max = #StationIntro.TEAM }), Payload.int({ min = 0, max = 1e12 }) },

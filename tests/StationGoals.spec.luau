@@ -102,7 +102,7 @@ describe("StationGoals", function()
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("egg")
 	end)
 
-	it("teaches the first steps in order: buy and hatch an egg, train, upgrade a building, then wave 3", function()
+	it("teaches the first steps in order: buy and hatch an egg, upgrade a building, wave 3, then train", function()
 		local p = fresh()
 		for _ = 1, 3 do
 			StationProgress.give(p, "jackal", nil, 1)
@@ -119,14 +119,18 @@ describe("StationGoals", function()
 		p, ok = StationProgress.start(p, #p.eggs, 0)
 		assert(ok, "start")
 		expect(settle(p)).toBe(1) -- hatching
-		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
-		p = StationProgress.train(p, p.animals[1].id, "track", 0)
-		expect(settle(p)).toBe(1)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
 		p, ok = StationProgress.upgrade(p, "cellar", 0) -- any building
 		assert(ok, "upgrade")
 		expect(settle(p)).toBe(1)
+		-- the first waves with the whole team: training comes after them (decision 0158)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("wave3")
+		p.best = 3
+		expect(settle(p)).toBe(1)
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
+		p = StationProgress.train(p, p.animals[1].id, "track", 0)
+		expect(settle(p)).toBe(1)
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("gift")
 	end)
 
 	it("skips the first steps for a save that had cleared wave 3 before they came", function()
@@ -209,11 +213,12 @@ describe("StationGoals", function()
 		p.best = 27
 		p.rewards.spinDay = 20000
 		p = StationProgress.train(p, p.animals[4].id, "track", 0)
-		expect(settle(p)).toBe(3) -- team, egg (four animals), train; then a building waits for an upgrade
+		expect(settle(p)).toBe(2) -- team, egg (four animals); then a building waits for an upgrade
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
 		expect(settle(p)).toBe(0)
 		p.upgrades.barn, p.upgrades.windmill = 1, 1
-		expect(settle(p)).toBe(8) -- build, wave3, gift, boss10, barn, mill, boss20 (its Titan in the empty slot), titan
+		-- build, wave3, train, gift, boss10, barn, mill, boss20 (its Titan in the empty slot), titan
+		expect(settle(p)).toBe(9)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("boss30")
 	end)
 

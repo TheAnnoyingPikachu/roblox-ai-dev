@@ -69,7 +69,7 @@ describe("BreachRules: its health", function()
 	end)
 
 	it("falls to a pair and to a full lobby in about two minutes when they tap", function()
-		for _, n in { 2, 12 } do
+		for _, n in { 2, 9 } do -- a full lobby is LobbyRules.PLAYERS (decision 0156)
 			local fight = play(BreachRules.start(titans(n)), BreachRules.EXPECT_CLICKS)
 			expect(fight.over).toBe("won")
 			expect(math.abs(fight.t - BreachRules.TARGET) < 10).toBe(true)

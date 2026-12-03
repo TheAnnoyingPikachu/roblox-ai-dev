@@ -82,7 +82,9 @@ export type Setup = {
 	clicks: boolean?,
 	immortal: boolean?, -- the intro's borrowed fight (decision 0116): nobody on the team can be knocked out
 	patient: boolean?, -- the intro (SHANNON, 2026-11-24): a full meter waits for its press and never fires itself
-	lessons: boolean?, -- the intro (SHANNON, 2026-12-03): its replay stands still for each lesson (WaveShow); no effect here
+	-- the intro (SHANNON, 2026-12-03): its replay stands still for each of these lessons ("tap", a press kind or
+	-- "shield"; WaveShow); no effect here
+	lessons: { [string]: boolean }?,
 	-- a run's boons (decision 0120), side 1 only:
 	taken: number?, -- x the damage it takes (Iron Coat)
 	gain: number?, -- x how fast its meters fill (Focus)

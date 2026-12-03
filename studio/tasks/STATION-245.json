@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-245",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Nine ranches a server (SHANNON, 2026-12-03: 'servers will be 9 individual ranches'): LobbyRules.PLAYERS and World.RANCHES are 9, standing three a row, three rows south of the hub.",
+  "inputs": [
+    "docs/decisions/0151-animal-stations-solo-dune-oasis.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/LobbyRules.luau",
+    "src/shared/BreachRules.luau",
+    "src/stations/World.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/LobbyRules.spec.luau",
+    "tests/BreachRules.spec.luau",
+    "docs/decisions/0156-animal-stations-nine-ranches.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-245.json"
+  ],
+  "tests": [
+    "LobbyRules.spec.luau",
+    "BreachRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "LobbyRules.PLAYERS is 9: nine joiners each get a ranch of their own, the tenth none",
+    "World.luau stands 9 ranches, three a row and three rows south of the hub, 2,200 studs apart",
+    "No ranch's land meets the hub's ground or another ranch's land",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (874 passed; LobbyRules places 9 then none, the Breach falls to a full lobby of 9 in about TARGET seconds). Studio Play, build 'build dev' (local, offline saves): Workspace.Hub.Ranches held Ranch1 to Ranch9, their parts centred about (-2190, 2126), (11, 2124), (2216, 2126), (-2180, 4333), (3, 4332), (2218, 4339), (-2195, 6545), (3, 6540) and (2225, 6541), which are the homesteads at x -2200/0/2200 and z 1800/4000/6200 with their oases behind; the player got ranch 1 and stood at (-2200, 25, 1706) by its gate. World.land(2) wrote ranch 2 in 1.8 s; rays down along x = 0 hit the hub's ground to z = 700, nothing from 800 to 1100, and ranch 2's sand from z = 1200. No new errors in the output.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Decision 0156. For SHANNON at publish: set Max Players to 9 in Game Settings."
+}
