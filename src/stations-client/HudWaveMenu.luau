@@ -15,6 +15,7 @@ local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
+local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -414,12 +415,354 @@ local function partyColumn(col: Instance, team: { any })
 	box.Parent = chest
 end
 
+-- The Wave Portal (STATION-232, SHANNON's pick of the portal concepts, "portal home C"): tabs down the side.
+-- Campaign opens on the world view of its regions, a region on its War Map, a battle on the launch panel.
+-- The campaign's regions are the first CAMPAIGN stages, so its battles are waves 1 to 100 with their own
+-- fights, stars and pay. Rift Dive holds the old climb to wave 300 until the spire is built; Modes and Events
+-- show what is coming. Display only.
+local CAMPAIGN = 10
+local LANDS = { -- each region's land, and its colour while its picture loads (ForgeGUI art: ui_region_<n>)
+	{ "Sunny Meadow", Color3.fromRGB(150, 205, 110) },
+	{ "Acacia Plains", Color3.fromRGB(214, 190, 110) },
+	{ "Kopje Ridge", Color3.fromRGB(196, 140, 100) },
+	{ "Dusk Marsh", Color3.fromRGB(120, 110, 150) },
+	{ "Banner Badlands", Color3.fromRGB(200, 110, 80) },
+	{ "Dragon Scorch", Color3.fromRGB(110, 90, 90) },
+	{ "Iron Cliffs", Color3.fromRGB(120, 140, 150) },
+	{ "Ogre Highlands", Color3.fromRGB(120, 150, 120) },
+	{ "Golem Canyon", Color3.fromRGB(200, 160, 110) },
+	{ "Burning Fields", Color3.fromRGB(150, 70, 90) },
+}
+-- Where things stand on a 16:9 map, as fractions of its width and height.
+local ROAD = { -- a region's ten battles, bottom left to the boss's fort at top right
+	{ 0.08, 0.84 },
+	{ 0.2, 0.7 },
+	{ 0.33, 0.8 },
+	{ 0.45, 0.64 },
+	{ 0.37, 0.45 },
+	{ 0.5, 0.33 },
+	{ 0.64, 0.46 },
+	{ 0.77, 0.6 },
+	{ 0.86, 0.4 },
+	{ 0.86, 0.17 },
+}
+local SPOTS = { -- the world view's ten regions on the painted land, the ranch valley to the citadel
+	{ 0.11, 0.76 },
+	{ 0.28, 0.7 },
+	{ 0.33, 0.5 },
+	{ 0.43, 0.62 },
+	{ 0.52, 0.47 },
+	{ 0.6, 0.36 },
+	{ 0.69, 0.57 },
+	{ 0.71, 0.27 },
+	{ 0.83, 0.42 },
+	{ 0.9, 0.13 },
+}
+local MODES = { -- the Modes tab: SHANNON's picks from the waves overhaul board, each a later update
+	{ "Boss Rush", "SOLO", "Eight bosses back to back, against the clock" },
+	{ "Last Stand", "SOLO", "An endless horde and no boons: how long can you hold?" },
+	{ "Titan Duel", "SOLO", "Your Titan against a champion, won on timing" },
+	{ "Daily Hunt", "SOLO", "One fight a day, the same for everyone" },
+	{ "War Path", "SOLO · SQUAD", "A branching run of fights and shrines to a boss" },
+	{ "Weekly Warlord", "SQUAD", "Squads race for the most damage on the Warlord" },
+	{ "Expeditions", "IDLE", "Send a spare team away for hours and bring back a haul" },
+}
+local tab, view = "campaign", "world"
+
+local function starsIn(st: LevelRules.Stage): number
+	local n = 0
+	for w = st.first, st.last do
+		n += StationProgress.starsOf(S.profile, w)
+	end
+	return n
+end
+
+-- A painted map filling its holder at 16:9, the colour showing until (or unless) its picture loads.
+local function map(holder: Instance, image: string, colour: Color3): ImageLabel
+	local m = Instance.new("ImageLabel")
+	m.Image, m.ScaleType, m.BackgroundColor3 = Style.image(image), Enum.ScaleType.Crop, colour
+	m.AnchorPoint, m.Position, m.Size = Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), UDim2.fromScale(1, 1)
+	local fit = Instance.new("UIAspectRatioConstraint")
+	fit.AspectRatio = 16 / 9
+	fit.Parent = m
+	Style.round(m, 14)
+	Style.stroke(m, C.ink, 3)
+	m.Parent = holder
+	return m
+end
+
+-- A road between points of a map (fractions of it): ink under a fill, laid again whenever the map resizes.
+local function roads(m: GuiObject, points: { { number } }, done: number)
+	local strips: { { Frame } } = {}
+	for k = 1, #points - 1 do
+		local under = Style.frame(m, UDim2.new(), C.ink)
+		local fill = Style.frame(m, UDim2.new(), if k < done then C.accent else Color3.fromRGB(250, 236, 205))
+		Style.round(under, 7)
+		Style.round(fill, 4)
+		strips[k] = { under, fill }
+	end
+	local function lay()
+		local size = m.AbsoluteSize
+		for k, pair in strips do
+			local a = Vector2.new(points[k][1] * size.X, points[k][2] * size.Y)
+			local b = Vector2.new(points[k + 1][1] * size.X, points[k + 1][2] * size.Y)
+			local mid, d = (a + b) / 2, b - a
+			for i, f in pair do
+				f.AnchorPoint, f.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(mid.X, mid.Y)
+				f.Size, f.Rotation =
+					UDim2.fromOffset(d.Magnitude, if i == 1 then 14 else 8), math.deg(math.atan2(d.Y, d.X))
+			end
+		end
+	end
+	m:GetPropertyChangedSignal("AbsoluteSize"):Connect(lay)
+	task.defer(lay)
+end
+
+-- A paper pill laid over a map.
+local function tag(parent: Instance, text: string, at: UDim2, anchor: Vector2): Frame
+	local p = Style.pill(parent, UDim2.fromOffset(0, 36), 18)
+	p.AutomaticSize, p.AnchorPoint, p.Position, p.ZIndex = Enum.AutomaticSize.X, anchor, at, 6
+	local t = Style.text(p, text, 16, C.text, UDim2.fromOffset(0, 36))
+	t.AutomaticSize, t.TextXAlignment, t.ZIndex = Enum.AutomaticSize.X, Enum.TextXAlignment.Center, 7
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	pad.Parent = t
+	return p
+end
+
+-- The world view: the campaign's regions across one land, each with its stars, the locked ones shut.
+local function world()
+	local holder = Style.frame(page, UDim2.fromScale(1, 1))
+	holder.BackgroundTransparency = 1
+	local m = map(holder, "ui_world", Color3.fromRGB(200, 180, 130))
+	local here = LevelRules.stage(math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)).n
+	roads(m, SPOTS, here)
+	for n = 1, CAMPAIGN do
+		local st = LevelRules.stage((n - 1) * LevelRules.STAGE + 1)
+		local open = st.first <= S.profile.best + 1
+		local b = Style.button(m, "", function()
+			if open then
+				view, S.wave = "region", math.clamp(S.profile.best + 1, st.first, st.last)
+				redraw.waves()
+			end
+		end, if n == here then "primary" elseif open then "ghost" else "off", UDim2.fromOffset(150, 62))
+		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(SPOTS[n][1], SPOTS[n][2]), 5
+		local top = Style.small(b, `REGION {n}`, 11, C.muted, UDim2.new(1, -16, 0, 14))
+		top.Position, top.ZIndex, top.TextXAlignment = UDim2.fromOffset(8, 6), 6, Enum.TextXAlignment.Center
+		local name = Style.text(b, LANDS[n][1], 15, C.text, UDim2.new(1, -16, 0, 18))
+		name.Position, name.ZIndex, name.TextXAlignment = UDim2.fromOffset(8, 20), 6, Enum.TextXAlignment.Center
+		name.TextTruncate = Enum.TextTruncate.AtEnd
+		local sub = Style.small(
+			b,
+			if open then `★ {starsIn(st)} / {LevelRules.STAGE * 3}` else "Locked",
+			12,
+			C.muted,
+			UDim2.new(1, -16, 0, 14)
+		)
+		sub.Position, sub.ZIndex, sub.TextXAlignment = UDim2.fromOffset(8, 40), 6, Enum.TextXAlignment.Center
+		if not open then
+			local lock = Style.icon(b, "ui_lock", 30)
+			lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -4, 0, 4), 7
+		end
+	end
+	tag(m, "Your ranch valley", UDim2.fromOffset(12, 12), Vector2.zero)
+	local go = Style.button(m, `Continue: Region {here}`, function()
+		view = "region"
+		S.wave = math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)
+		redraw.waves()
+	end, "good", UDim2.fromOffset(240, 52))
+	go.AnchorPoint, go.Position, go.ZIndex, go.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -12), 8, 19
+end
+
+-- A region's War Map: its ten battles on a road to the boss's fort, the picked one under the map with Next.
+local function region(team: { any })
+	local st = LevelRules.stage(S.wave)
+	local holder = Style.frame(page, UDim2.new(1, 0, 1, -104))
+	holder.BackgroundTransparency = 1
+	local m = map(holder, `ui_region_{st.n}`, LANDS[st.n][2])
+	roads(m, ROAD, S.profile.best - st.first + 2)
+	for k, at in ROAD do
+		local w = st.first + k - 1
+		local boss = w % LevelRules.BOSS_EVERY == 0
+		local cleared, open = w <= S.profile.best, w <= S.profile.best + 1
+		local side = if boss then 70 else 52
+		local b = Style.button(
+			m,
+			if boss then "" else tostring(w),
+			function()
+				if open then
+					S.wave = w
+					redraw.waves()
+				end
+			end,
+			if w == S.wave
+				then "primary"
+				elseif cleared then "good"
+				elseif boss then "danger"
+				elseif open then "ghost"
+				else "off",
+			UDim2.fromOffset(side, side)
+		)
+		b.AnchorPoint, b.Position, b.ZIndex, b.TextSize = Vector2.new(0.5, 0.5), UDim2.fromScale(at[1], at[2]), 5, 20
+		Style.radius(b, side / 2)
+		if boss then
+			local helm = Style.icon(b, "ui_boss", 54)
+			helm.AnchorPoint, helm.Position, helm.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), 7
+		end
+		if w == S.profile.best + 1 then -- the next battle flies the banner
+			local flag = Style.icon(b, "ui_flag", 40)
+			flag.AnchorPoint, flag.Position, flag.ZIndex = Vector2.new(0, 1), UDim2.new(0.6, 0, 0, 6), 8
+		end
+		local got = StationProgress.starsOf(S.profile, w)
+		if cleared then
+			local stars = Style.text(
+				m,
+				string.rep("★", got) .. string.rep("☆", 3 - got),
+				16,
+				C.accent,
+				UDim2.fromOffset(70, 18)
+			)
+			stars.AnchorPoint, stars.Position = Vector2.new(0.5, 0), UDim2.new(at[1], 0, at[2], side / 2 + 2)
+			stars.TextXAlignment, stars.ZIndex = Enum.TextXAlignment.Center, 6
+			Style.outline(stars)
+		end
+	end
+	tag(
+		m,
+		`Region {st.n} of {CAMPAIGN}: {LANDS[st.n][1]} · ★ {starsIn(st)} / {LevelRules.STAGE * 3}`,
+		UDim2.new(0.5, 0, 0, 12),
+		Vector2.new(0.5, 0)
+	)
+	local back = Style.button(m, "‹ World", function()
+		view = "world"
+		redraw.waves()
+	end, "ghost", UDim2.fromOffset(110, 44))
+	back.Position, back.ZIndex, back.TextSize = UDim2.fromOffset(12, 12), 8, 17
+	back:SetAttribute("Sound", "close")
+	for _, step in { -1, 1 } do -- the regions either side
+		local n = st.n + step
+		local open = n >= 1 and n <= CAMPAIGN and (n - 1) * LevelRules.STAGE + 1 <= S.profile.best + 1
+		local arrow = Style.button(m, if step < 0 then "‹" else "›", function()
+			if open then
+				local to = LevelRules.stage((n - 1) * LevelRules.STAGE + 1)
+				S.wave = math.clamp(S.profile.best + 1, to.first, to.last)
+				redraw.waves()
+			end
+		end, if open then "ghost" else "off", UDim2.fromOffset(44, 44))
+		arrow.AnchorPoint, arrow.ZIndex, arrow.TextSize = Vector2.new(1, 0), 8, 26
+		arrow.Position = UDim2.new(1, if step < 0 then -62 else -12, 0, 12)
+	end
+
+	-- the battle picked: who, how strong, what it pays, and Next to the launch panel
+	local bar = Style.card(page, UDim2.new(1, -8, 0, 88))
+	bar.AnchorPoint, bar.Position = Vector2.new(0, 1), UDim2.new(0, 4, 1, -6)
+	local boss = LevelRules.boss(S.wave)
+	local head = Style.text(
+		bar,
+		if boss then `Battle {S.wave}: {(boss :: StationConfig.Foe).name}` else `Battle {S.wave}`,
+		22,
+		C.text,
+		UDim2.new(0.5, 0, 0, 28)
+	)
+	head.Position, head.ZIndex, head.TextTruncate = UDim2.fromOffset(16, 10), 3, Enum.TextTruncate.AtEnd
+	local ours, theirs = BattleRules.teamPower(team, 1), LevelRules.power(S.wave)
+	local odds = Style.small(
+		bar,
+		`{#LevelRules.enemies(S.wave)} of the Legion · {if ours >= theirs
+			then "you are stronger"
+			else "they are stronger"}`,
+		14,
+		if ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad,
+		UDim2.new(0.5, 0, 0, 18)
+	)
+	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
+	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave)
+	local pay = Instance.new("Frame")
+	pay.BackgroundTransparency, pay.ZIndex = 1, 3
+	pay.Position, pay.Size = UDim2.fromOffset(16, 62), UDim2.new(0.5, 0, 0, 22)
+	Style.list(pay, 12, true)
+	pay.Parent = bar
+	Style.amount(pay, "coins", Format.commas(coinsWon))
+	Style.amount(pay, "xp", `{xpWon} XP`)
+	local go = Style.button(bar, "Next  ›", function()
+		view = "launch"
+		redraw.waves()
+	end, "good", UDim2.fromOffset(180, 60))
+	go.AnchorPoint, go.Position, go.TextSize = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, -2), 24
+end
+
+-- The launch panel: the battle in full and who fights it (the loan, the portal's ring, invites), then Fight.
+local function launch(team: { any })
+	local phone = Style.compact(App.root.Size.Y.Offset)
+	local left = Style.column(page, UDim.new(0, 0), if phone then UDim.new(1, 0) else UDim.new(1, -294), 1, 10)
+	local back = Style.button(left, "‹ War Map", function()
+		view = "region"
+		redraw.waves()
+	end, "ghost", UDim2.fromOffset(150, 44))
+	back.LayoutOrder, back.TextSize = -100, 17
+	back:SetAttribute("Sound", "close")
+	wavePanel(left, team)
+	partyColumn(
+		if phone then Style.section(left, 9, 8) else Style.column(page, UDim.new(1, -282), UDim.new(0, 282), 3, 8),
+		team
+	)
+end
+
+-- The Modes tab: every mode to come, each a tile that a later update opens.
+local function modes()
+	local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 14, true)
+	local head = Style.text(col, "Modes", 22, C.text, UDim2.new(1, -8, 0, 28))
+	head.LayoutOrder = 0
+	for k, mode in MODES do
+		local card = Style.card(col, UDim2.fromOffset(230, 150))
+		card.LayoutOrder = k
+		local name = Style.text(card, mode[1], 19, C.text, UDim2.new(1, -24, 0, 24))
+		name.Position, name.ZIndex = UDim2.fromOffset(12, 12), 3
+		local kind = Style.chip(card, mode[2], C.cardHi, C.ink)
+		kind.Position, kind.ZIndex = UDim2.fromOffset(12, 42), 3
+		local line = Style.small(card, mode[3], 13, C.muted, UDim2.new(1, -24, 0, 36))
+		line.Position, line.ZIndex, line.TextWrapped = UDim2.fromOffset(12, 72), 3, true
+		local soon = Style.chip(card, "Coming in an update", C.off, C.muted)
+		soon.Position, soon.ZIndex = UDim2.fromOffset(12, 114), 3
+		local lock = Style.icon(card, "ui_lock", 34)
+		lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(1, 0), UDim2.new(1, -8, 0, 8), 3
+	end
+end
+
+-- The Events tab: the Breach's hour (BreachRules), and the weekly events to come.
+local function events()
+	local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 12)
+	local head = Style.text(col, "Events", 22, C.text, UDim2.new(1, -8, 0, 28))
+	head.LayoutOrder = 0
+	local now = Workspace:GetServerTimeNow()
+	local left = math.ceil(now / BreachRules.EVERY) * BreachRules.EVERY - now
+	for k, e in
+		{
+			{
+				"The Breach",
+				`Every hour on the hour a boss comes through the Wave Portal: stand in the hub and your Titan fights it. Next in {math.ceil(
+					left / 60
+				)} min.`,
+				true,
+			},
+			{ "Weekly Warlord", "Squads race for the most damage on the Legion Warlord. Coming in an update.", false },
+		}
+	do
+		local card = Style.card(col, UDim2.new(1, -8, 0, 92), if e[3] then C.bad else nil)
+		card.LayoutOrder = k
+		local name = Style.text(card, e[1], 19, C.text, UDim2.new(1, -28, 0, 24))
+		name.Position, name.ZIndex = UDim2.fromOffset(14, 12), 3
+		local line = Style.small(card, e[2], 14, C.muted, UDim2.new(1, -28, 0, 44))
+		line.Position, line.ZIndex, line.TextWrapped = UDim2.fromOffset(14, 40), 3, true
+	end
+end
+
 redraw.waves = function()
 	Style.clear(page)
 	Style.clear(waves.chips)
 	Style.clear(waves.count)
+	Style.clear(waves.tabs)
 	S.wave = math.clamp(S.wave, 1, math.min(S.profile.best + 1, LevelRules.LAST))
-	local st = LevelRules.stage(S.wave)
 	local total = StationProgress.starTotal(S.profile)
 	Style.chip(waves.chips, `Best: wave {S.profile.best}`)
 	Style.chip(
@@ -428,8 +771,42 @@ redraw.waves = function()
 		C.gold,
 		C.ink
 	)
+	for _, t in
+		{
+			{ "campaign", "Campaign", "ui_tab_campaign" },
+			{ "rift", "Rift Dive", "ui_tab_rift" },
+			{ "modes", "Modes", "ui_tab_modes" },
+			{ "events", "Events", "ui_tab_events" },
+		}
+	do
+		local b = Style.tab(waves, t[2], tab == t[1], function()
+			tab, view = t[1], "world"
+			redraw.waves()
+		end)
+		local icon = Style.icon(b, t[3], 32)
+		icon.AnchorPoint, icon.Position, icon.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, 8, 0.5, -2), 4
+		((b:FindFirstChild("Label") :: TextLabel):FindFirstChild("Inset") :: UIPadding).PaddingLeft = UDim.new(0, 48)
+	end
 	local team = StationProgress.fighters(S.profile)
-
+	if tab == "campaign" then
+		if view ~= "world" and S.wave > CAMPAIGN * LevelRules.STAGE then -- past the campaign: its last region
+			S.wave = CAMPAIGN * LevelRules.STAGE
+		end
+		if view == "world" then
+			world()
+		elseif view == "region" then
+			region(team)
+		else
+			launch(team)
+		end
+		return
+	elseif tab == "modes" then
+		return modes()
+	elseif tab == "events" then
+		return events()
+	end
+	-- the Rift Dive tab: until the spire is built, the old climb to wave 300 (stages, road, wave, party)
+	local st = LevelRules.stage(S.wave)
 	local phone = Style.compact(App.root.Size.Y.Offset)
 	if phone and waveDetail then -- the picked wave and who fights it, full-screen (STATION-161)
 		local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 10)
@@ -477,7 +854,7 @@ end
 
 function S.openWaves()
 	S.wave = if S.profile then math.min(S.profile.best + 1, LevelRules.LAST) else 1
-	waveDetail = false
+	waveDetail, tab, view = false, "campaign", "world"
 	show("waves")
 end
 

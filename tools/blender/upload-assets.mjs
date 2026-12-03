@@ -105,7 +105,7 @@ const manifest = JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
 const wanted = process.argv.slice(3).flatMap((a) => a.split(",")).map((s) => s.trim()).filter(Boolean);
 // UI icons: decal-only PNGs in assets/<game>/icons/, named like the GardenIcons keys.
 const ICONS = path.join(FILES, "icons");
-const icons = fs.existsSync(ICONS) ? fs.readdirSync(ICONS).filter((f) => /^garden_icon_.*[.]png$/.test(f)).map((f) => f.slice(0, -4)) : [];
+const icons = fs.existsSync(ICONS) ? fs.readdirSync(ICONS).filter((f) => /^(garden_icon|ui)_.*[.]png$/.test(f)).map((f) => f.slice(0, -4)) : [];
 const coats = fs.readdirSync(FILES).filter((f) => f.endsWith("_rainbow.png") && manifest[f.slice(0, -12)]).map((f) => f.slice(0, -4));
 const extras = [...icons.map((n) => [n, ICONS, "UI icon (tools/icons)"]), ...coats.map((n) => [n, FILES, "rainbow coat of a model (tools/blender)"])];
 for (const name of wanted) if (!manifest[name] && !extras.some(([n]) => n === name)) throw new Error(`unknown asset ${name}`);

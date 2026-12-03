@@ -276,7 +276,7 @@ end
 local animals = newSheet("animals", "Your animals")
 local eggs = newSheet("eggs", "Eggs")
 local ranch = newSheet("ranch", "Your ranch", 900) -- the two small menus of the RanchGifts board
-local waves = newSheet("waves", "Waves")
+local waves = newSheet("waves", "Wave Portal")
 local admin = newSheet("admin", "Admin")
 local trade = newSheet("trade", "Trade")
 local gifts = newSheet("gifts", "Gifts", 820)
