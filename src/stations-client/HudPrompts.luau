@@ -24,7 +24,7 @@ local ICON_OF: { [string]: string } = {
 	HubGifts = "gift",
 	HubSpin = "gift",
 	HubTrade = "swap",
-	Teleport = "travel",
+	Teleporter = "travel",
 	WaveGate = "shield",
 }
 local function iconOf(prompt: ProximityPrompt): string

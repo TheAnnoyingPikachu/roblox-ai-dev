@@ -486,39 +486,58 @@ do
 	end
 end
 
--- Visit a ranch (decision 0128): a Visit button on the Go to… panel lists the other players' ranches here.
+-- Visit a ranch (decision 0128): a Visit button on the Go to… panel lists the other players' ranches here. A
+-- teleporter's prompt opens the same list as the Teleport menu (decision 0151), with the hub and the player's own
+-- ranch first. It scrolls past seven rows, so it fits a phone with a full server.
 do
 	local panel = Style.panel(nav, UDim2.fromOffset(232, 200))
 	panel.Visible = false
-	local list = Instance.new("Frame")
-	list.BackgroundTransparency = 1
+	local list = Instance.new("ScrollingFrame")
+	list.BackgroundTransparency, list.BorderSizePixel = 1, 0
+	list.ScrollBarThickness, list.ScrollBarImageColor3 = 6, C.muted
+	list.AutomaticCanvasSize, list.CanvasSize = Enum.AutomaticSize.Y, UDim2.new()
 	list.Position, list.Size = UDim2.fromOffset(12, 10), UDim2.new(1, -24, 1, -20)
 	Style.list(list, 10)
 	list.Parent = panel
-	local function fill()
+	local function fill(all: boolean)
 		Style.clear(list)
-		Style.text(list, "Visit a ranch", 20, C.text, UDim2.new(1, 0, 0, 26))
-		local n = 0
+		Style.text(list, if all then "Teleport to…" else "Visit a ranch", 20, C.text, UDim2.new(1, -10, 0, 26))
+		local n, others = 0, 0
+		local function row(text: string, kind: string, action: string, ...: any)
+			local args = table.pack(...)
+			n += 1
+			local b = Style.button(list, text, function()
+				panel.Visible = false
+				Hud.travelTo(action, table.unpack(args, 1, args.n))
+			end, kind, UDim2.new(1, -10, 0, 44))
+			b.LayoutOrder, b.TextSize = n, 16
+		end
+		if all then
+			row("The hub", "info", "travel", "hub")
+			row("My ranch", "good", "home")
+		end
 		for _, other in game:GetService("Players"):GetPlayers() do
 			if other ~= player and other:GetAttribute("Ranch") then
-				n += 1
-				local b = Style.button(list, `{other.DisplayName}'s ranch`, function()
-					panel.Visible = false
-					Hud.travelTo("visit", other.UserId)
-				end, "good", UDim2.new(1, 0, 0, 44))
-				b.LayoutOrder, b.TextSize = n, 16
+				others += 1
+				row(`{other.DisplayName}'s ranch`, "good", "visit", other.UserId)
 			end
 		end
-		if n == 0 then
+		if others == 0 then
 			local none =
-				Style.small(list, "No one else is here yet. Invite a friend!", 14, C.muted, UDim2.new(1, 0, 0, 40))
-			none.LayoutOrder = 1
+				Style.small(list, "No one else is here yet. Invite a friend!", 14, C.muted, UDim2.new(1, -10, 0, 40))
+			none.LayoutOrder = n + 1
 		end
-		panel.Size = UDim2.fromOffset(232, 56 + math.max(n, 1) * 54)
+		local rows = n + (if others == 0 then 1 else 0)
+		panel.Size = UDim2.fromOffset(232, 56 + math.min(rows, 7) * 54)
+	end
+	function Hud.teleportMenu()
+		travel.Visible = false
+		fill(true)
+		panel.Visible = true
 	end
 	local open = Style.button(travel, "Visit", function()
 		travel.Visible = false
-		fill()
+		fill(false)
 		panel.Visible = true
 	end, "ghost", UDim2.fromOffset(60, 28))
 	open.AnchorPoint, open.Position, open.TextSize, open.ZIndex = Vector2.new(1, 0), UDim2.new(1, -90, 0, 10), 14, 3
@@ -1081,6 +1100,8 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		Hud.spinHub()
 	elseif CollectionService:HasTag(prompt, "WaveGate") then
 		S.openWaves()
+	elseif CollectionService:HasTag(prompt, "Teleporter") then -- the hub's and every ranch's (decision 0151)
+		Hud.teleportMenu()
 	elseif CollectionService:HasTag(prompt, "Egg") then
 		Hud.openEgg((prompt.Parent :: BasePart).Position)
 	elseif CollectionService:HasTag(prompt, "Mill") then

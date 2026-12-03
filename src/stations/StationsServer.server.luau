@@ -6,7 +6,6 @@
 -- opening it, ranch upgrades, the team and training. The client only names an action; prices, hatches and timings are decided here.
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -106,32 +105,11 @@ local function ranchOf(player: Player): number?
 	return nil
 end
 
--- The teleporters (decision 0138): one in each ranch group's clearing to the hub, one in the hub to the player's
--- own group. World.luau builds them; a prompt tagged "Teleporter" says where with `To`.
-local function teleporter(prompt: Instance)
-	if prompt:IsA("ProximityPrompt") then
-		prompt.Triggered:Connect(function(player: Player)
-			local i = ranchOf(player)
-			local to = if prompt:GetAttribute("To") == "hub"
-				then World.hubSpawn()
-				elseif i then World.groupSpawn(i)
-				else nil
-			if to and player.Character then
-				pcall(player.RequestStreamAroundAsync, player, to.Position) -- the place streams: load there first
-				if player.Character then
-					player.Character:PivotTo(to)
-				end
-			end
-		end)
-	end
-end
-for _, prompt in CollectionService:GetTagged("Teleporter") do
-	teleporter(prompt)
-end
-CollectionService:GetInstanceAddedSignal("Teleporter"):Connect(teleporter)
-
 local function toRanch(player: Player)
 	local i = ranchOf(player)
+	if i then
+		World.land(i) -- its land is written when its first owner arrives: wait for it
+	end
 	if i and player.Character then
 		local to = World.ranchSpawn(i)
 		pcall(player.RequestStreamAroundAsync, player, to.Position)
@@ -152,32 +130,17 @@ local function join(player: Player)
 		value.Parent = stats
 	end
 	stats.Parent = player
-	-- a ranch in the group their friends are in, else in the emptiest group (LobbyRules, decision 0138). Asking who
-	-- is a friend waits on Roblox, so every friend is found first and the ranch is taken in one go after it.
-	local friendly: { Player } = {}
-	for _, other in Players:GetPlayers() do
-		local ok, yes = pcall(function()
-			return other ~= player and player:IsFriendsWith(other.UserId)
-		end)
-		if ok and yes then
-			table.insert(friendly, other)
-		end
-	end
-	if player.Parent == nil then
-		return -- left while that was asked
-	end
-	local taken, friends = {}, {}
-	for i, p in owners do
+	-- a ranch of their own (LobbyRules, decision 0151)
+	local taken = {}
+	for i in owners do
 		taken[i] = true
-		if table.find(friendly, p) then
-			table.insert(friends, i)
-		end
 	end
-	local slot = LobbyRules.place(taken, friends)
+	local slot = LobbyRules.place(taken)
 	if slot then
 		owners[slot] = player
 		player:SetAttribute("Ranch", slot)
 		World.setRanchOwner(slot, player)
+		task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	end
 	-- no free ranch (only when Max Players is above 12): the player stays at the hub spawn
 	local function spawned(character: Model)
@@ -1694,6 +1657,10 @@ local router = Router.new({
 				end
 				WaveShow.clear(player)
 				bankRun(player, false)
+				World.land(i)
+				if player.Character == nil then
+					return false, "loading"
+				end
 				local to = World.ranchSpawn(i)
 				pcall(player.RequestStreamAroundAsync, player, to.Position)
 				player.Character:PivotTo(to)
@@ -1711,6 +1678,10 @@ local router = Router.new({
 				end
 				WaveShow.clear(player)
 				bankRun(player, false)
+				World.land(i)
+				if player.Character == nil then
+					return false, "loading"
+				end
 				local to = World.ranchSpawn(i)
 				pcall(player.RequestStreamAroundAsync, player, to.Position)
 				player.Character:PivotTo(to)
