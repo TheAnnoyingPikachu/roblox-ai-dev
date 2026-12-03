@@ -1,0 +1,33 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-237",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Fix skipping a fight (SHANNON, 2026-12-03: 'skipping fights bricks it pretty hard'): Skip fast-forwards the fight to its result and the run goes on, instead of ending the run under a boon offer that can no longer be picked.",
+  "inputs": [
+    "docs/decisions/0048-animal-stations-fight-presentation.md",
+    "docs/decisions/0043-animal-stations-real-wave-fights.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/WaveShow.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWaves.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-237.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "Skip during a solo wave lands the rest of the fight at once, in order, and shows its result and boon offer over the arena; the run goes on",
+    "A boon picked before the skipped fight's own time is up is kept, the player is told when the next wave comes, and it starts then",
+    "Skip is refused in a fight another player is still in; Leave still banks the run",
+    "lune run tests/run passes"
+  ],
+  "verification": "Studio Play, before: Skip during wave 1 banked the run and moved the player to the portal, then showed 'Wave 1 cleared' with a boon offer over the ranch HUD; key 1 opened the Animals panel and a 'Pick one of the three boons' note stayed. After: Skip during wave 1 showed 4 knocked out, the team standing, 'Wave 1 cleared!' and the boon offer over the arena with no ranch HUD; picking with key 1 said 'The next wave comes in 6 seconds' and wave 2 started by itself with the boon on the run; Skip in wave 2 showed 'Wave 2 cleared!', 'Pick a boon for wave 3' and 'Leave and bank +2'. lune run tests/run: 873 passed.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Skip was 'leave' (wave_done) since decision 0048, which predates runs and boons; since runs it ended the run under a dead offer. A party's fight cannot be skipped by one member (the replay is everyone's); they still leave with Travel. Skipped power attacks count as not fired for the stars, as before."
+}

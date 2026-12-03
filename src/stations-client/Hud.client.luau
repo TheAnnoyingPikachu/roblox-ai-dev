@@ -154,6 +154,7 @@ local REFUSED: { [string]: string } = {
 	wave = "That wave is not open yet: clear the one before it",
 	no_team = "Put an animal on your team first",
 	busy = "The arena is busy: try again in a moment",
+	skip_party = "Your party watches this fight to its end",
 	field = "All four arenas are busy: one is free in about %s. Or wait in the wave portal to join a party's next wave",
 	arena = "The arena is not ready",
 	ranch = "You have no ranch yet",
@@ -950,6 +951,7 @@ for _, part in
 		"HudIntro",
 		"HudMoments",
 		"HudBreach",
+		"HudNotices",
 		"HudPrompts",
 	}
 do
@@ -1188,6 +1190,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 	elseif kind == "wavedone" then
 		local took = string.format("%.1f", payload.seconds)
+		S.readyAt = os.clock() + (payload.readyIn or 0)
 		local skip = root:FindFirstChild("SkipWave")
 		if skip then
 			(skip :: GuiObject).Visible = false

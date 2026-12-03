@@ -195,7 +195,7 @@ do
 		if b then
 			(b :: GuiObject).Visible = false
 		end
-		send("wave_done") -- the pay is settled already: the result shows at once
+		send("wave_skip") -- the fight is decided: the result shows at once and the run goes on (decision 0048)
 	end, "night", UDim2.fromOffset(112, 44))
 	skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "SkipWave", false, 5, 16
 	skip.AnchorPoint, skip.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 16)
@@ -493,9 +493,12 @@ offerBoons = function(ids: { string }, n: number, have: { string }?, twice: bool
 				-- gone the moment it is picked (SHANNON, 2026-11-24); back only if the server refuses it
 				boonRow.Visible, panel.Visible, result.Visible = false, false, false -- the next wave takes a moment to walk out
 				local ok, code = request:InvokeServer("boon", id)
+				local wait = math.ceil((S.readyAt or 0) - os.clock())
 				if not ok then
 					boonRow.Visible, panel.Visible, result.Visible = true, true, true
 					Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+				elseif wait > 1 then -- a skipped fight's next wave waits for its own time (decision 0048)
+					Style.toast(screen, `The next wave comes in {wait} seconds`, wait)
 				end
 			end
 			pickBoon[k] = pick

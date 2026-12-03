@@ -1104,6 +1104,8 @@ local function mountains(root: Instance, rng: Random)
 	stand(arena, "portal", cf, G)
 	column(arena, cf, 0, 0, 18.5 * G, 0.45 * G)
 	column(arena, cf, 0, 0, 16.6 * G, 0.9 * G)
+	column(arena, cf, 0, 0, 14.6 * G, 1.25 * G) -- the ring of posts
+	column(arena, cf, 0, 0, 13.4 * G, 1.4 * G) -- the floor inside it, as high as its paving: players stood sunk in it
 	local ring = solid(pillar(arena, cf.Position, 1.35 * G, World.PORTAL_RADIUS, WHITE))
 	ring.Name = "Portal"
 	-- nothing solid across its swirl: the road goes on through it to the battlefield, to watch

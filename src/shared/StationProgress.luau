@@ -80,6 +80,7 @@ export type Profile = {
 	intro: boolean, -- the intro is done or skipped (decision 0116, StationIntro): it never shows twice
 	receipts: { string }, -- the Robux purchases granted, newest last (decision 0117): a receipt is granted once
 	beta: boolean, -- the beta reward is given (decision 0117)
+	notices: { string }, -- ids of the notices read (decision 0150, StationNotices)
 	met: { string }, -- the animals met (decision 0118): "species/variant" keys, "lion/" for the plain species
 	loan: { boss: boolean, day: number }, -- the Ranger's loan (decision 0119, StationIntro): the wave 10 boss's is
 	-- used, and the UTC day of the last one
@@ -136,6 +137,7 @@ StationProgress.TRADE_LOG = 40 -- finished trades a save remembers (the menu sho
 StationProgress.CHEST_STARS = 15
 StationProgress.QUICK_SECONDS = 5 -- how long a starter egg takes to hatch
 StationProgress.MAX_GOALS = 128 -- goal ids a save keeps (StationGoals has 39 and 20 level rewards)
+StationProgress.MAX_NOTICES = 100 -- read notices a save remembers, newest last
 StationProgress.MAX_RECEIPTS = 200 -- Robux purchases a save remembers (Roblox re-sends a receipt within days)
 local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer matters
 
@@ -172,6 +174,7 @@ function StationProgress.defaults(now: number): Profile
 		intro = false,
 		receipts = {},
 		beta = false,
+		notices = {},
 		met = {},
 		loan = { boss = false, day = 0 },
 		sound = { music = StationProgress.SOUND_STEPS, effects = StationProgress.SOUND_STEPS, mute = false },
@@ -406,6 +409,14 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		table.remove(p.receipts, 1)
 	end
 	p.beta = record.beta == true
+	for _, id in if type(record.notices) == "table" then record.notices else {} do -- which ids exist is StationNotices' business
+		if type(id) == "string" and #id <= 16 and table.find(p.notices, id) == nil then
+			table.insert(p.notices, id)
+		end
+	end
+	while #p.notices > StationProgress.MAX_NOTICES do
+		table.remove(p.notices, 1)
+	end
 	-- the animals met (decision 0118): known versions only, each once; every animal owned is met
 	for _, key in if type(record.met) == "table" then record.met else {} do
 		if type(key) == "string" and #key <= 64 then
@@ -803,6 +814,17 @@ function StationProgress.betaGift(p: Profile, coat: string?): (Profile, boolean,
 end
 
 -- The profile as the client may see it: the held eggs without the animals inside them.
+-- The notice `id` is read (decision 0150): once. The caller checks the id is a real notice.
+function StationProgress.readNotice(p: Profile, id: string): (Profile, boolean, string?)
+	if table.find(p.notices, id) == nil then
+		table.insert(p.notices, id)
+		while #p.notices > StationProgress.MAX_NOTICES do
+			table.remove(p.notices, 1)
+		end
+	end
+	return p, true, nil
+end
+
 -- Set the player's volumes (decision 0122): whole steps from 0 to SOUND_STEPS.
 function StationProgress.setSound(
 	p: Profile,
