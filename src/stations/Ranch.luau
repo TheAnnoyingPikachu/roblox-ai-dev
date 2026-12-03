@@ -3,10 +3,10 @@
 -- The lawn, the gate and the teleport pad are World's; this builds everything on the lawn from the
 -- owner's upgrade levels and builds it again when one changes:
 --   the herd's meadow in the middle, inside a ring path;
---   round the path the eight buildings of the ranch's upgrades (the Ranch House, Barn, Hatchery, Egg
---   Cellar, Brooder, Windmill, Trophy Lodge and Titan's Den), each a Blender model: a look for every level
---   (decision 0144), from a run down one at level 0; the Trophy Lodge and Titan's Den too (their sheets of 2 December), and a
---   staked plot while they are not bought;
+--   the buildings of the ranch's upgrades, each a Blender model: a look for every level (decision 0144), from a
+--   run down one at level 0. The Ranch House, Barn, Hatchery, Egg Cellar and Brooder stand round the path; the
+--   Windmill, Trophy Lodge, Titan's Den and the War Camp stand out on the ranch's map, each on its landmark
+--   (decision 0157: ValleyMap.LANDMARKS);
 --   the two vendors' stalls by the way in, the paths, and the six training areas (Areas.luau);
 --   the sum of all levels brings the rest: paving, benches, lamps, an orchard, flowers, a field, a
 --   well, a shelter, a garden, a fire, hives, flags, and more trees, bushes and rocks.
@@ -19,7 +19,7 @@
 -- only: no game rules live here.
 --
 -- Places are polar: studs from the homestead's middle, and degrees where 0 is to the right and 90 is
--- away from the hub (ValleyMap's plan). A building's own numbers (what is solid, where its door, nests,
+-- away from the hub (ValleyMap's plan); a third number is the height of the land a building out on the map stands on. A building's own numbers (what is solid, where its door, nests,
 -- trays or sails are) are those of tools/blender/stations/scenes/ranch_tiers.py, x to its right and y to
 -- its back, its front to the middle: change the two together (`LOOKS`).
 
@@ -67,7 +67,14 @@ local HEDGE = Color3.fromRGB(70, 140, 72)
 local BANNER = Color3.fromRGB(226, 78, 64)
 local BLOOM = { Color3.fromRGB(255, 140, 185), Color3.fromRGB(255, 225, 100), Color3.fromRGB(185, 150, 255) }
 
--- Where each upgrade's building stands: how far out, at what angle. The vendors' stalls too.
+-- Where each upgrade's building stands: how far out, at what angle (and how high, out on the map). The vendors' stalls
+-- too.
+local WINDMILL, LODGE, WAR = ValleyMap.landmark("windmill"), ValleyMap.landmark("lodge"), ValleyMap.landmark("war")
+-- a spot on the War Camp's mesa, `out` studs beyond its middle (away from the homestead) and `across` to the side
+local function camp(out: number, across: number): { number }
+	local x, z = (WAR.r + out), across
+	return { math.sqrt(x * x + z * z), WAR.deg + math.deg(math.atan2(z, x)), WAR.h }
+end
 local PLACE: { [string]: { number } } = {
 	house = { 84, 86 },
 	barn = { 84, 238 },
@@ -76,14 +83,15 @@ local PLACE: { [string]: { number } } = {
 	hatchery = { 65, 325.5 },
 	cellar = { 98, 42 },
 	brooder = { 98, 14 },
-	windmill = { 86, 349 },
-	lodge = { 82, 182 },
-	-- the War Camp (decision 0145): the Armory and the Drums between the house and the way to the den, the Banners
-	-- between the Lodge and the barn
-	armory = { 94, 122 },
-	drums = { 92, 140 },
-	banners = { 96, 208 },
-	den = { ValleyMap.DEN.face, ValleyMap.DEN.deg }, -- its front on the face of its hill (decision 0075)
+	-- out on the map (decision 0157): the Windmill on Windy Bluff, the Lodge on Champion's Crag
+	windmill = { WINDMILL.r, WINDMILL.deg, WINDMILL.h },
+	lodge = { LODGE.r, LODGE.deg, LODGE.h },
+	-- the War Camp (decision 0145) on Drum Mesa round its parade ground: the Armory at its back, the Drums and the
+	-- Banners either side
+	armory = camp(30, 0),
+	drums = camp(-8, 30),
+	banners = camp(-8, -30),
+	den = { ValleyMap.DEN.face, ValleyMap.DEN.deg }, -- its front on the face of its knoll (decisions 0075, 0157)
 }
 local MARKET = { 62, 298 }
 local STALL = 0.65 -- the egg vendor's stall model, this times its built size
@@ -709,7 +717,7 @@ end
 -- solid, and what the game adds to it (the door's prompt, nests, the egg rack, sails).
 local function building(f: Instance, cf: CFrame, id: string, level: number, home: Home, i: number)
 	local at = polar(PLACE[id][1], PLACE[id][2])
-	local middle = cf * (at + V(0, LAWN - 0.1, 0))
+	local middle = cf * (at + V(0, LAWN + (PLACE[id][3] or 0) - 0.1, 0))
 	local b = CFrame.lookAt(middle, middle + cf:VectorToWorldSpace(at)) -- its back to the outside
 	local look = lookOf(level)
 	-- its model has to load: it must not hold the rebuild up, or a second rebuild would start beside this one
@@ -847,12 +855,14 @@ end
 -- plot and piece of fixed decor.
 local function scatter(seed: number, n: number, margin: number): { Vector3 }
 	local rng, out = Random.new(seed), {}
-	local ways = { HUB_WAY, ValleyMap.DEN.deg, MARKET[2] } -- and the way into the den, and to the stall
+	local ways = { HUB_WAY, MARKET[2] } -- and the way to the stall
 	for _, deg in ValleyMap.EXITS do
 		table.insert(ways, deg)
 	end
-	for _, where in PLACE do -- and every building's path to its door
-		table.insert(ways, where[2])
+	for _, where in PLACE do -- and the path to the door of every building on the homestead
+		if where[1] < HOME then
+			table.insert(ways, where[2])
+		end
 	end
 	for _ = 1, 900 do
 		if #out >= n then
@@ -985,7 +995,9 @@ function Ranch.render(i: number, levels: { [string]: number })
 		strip(deg, RING1 - 0.5, HOME - 2, 9)
 	end
 	for id, where in PLACE do
-		strip(where[2], RING1 - 0.5, where[1] - ROOM[id] * 0.36, 6)
+		if where[1] < HOME then -- (a path out on the map is the land's own: ValleyMap.LINKS)
+			strip(where[2], RING1 - 0.5, where[1] - ROOM[id] * 0.36, 6)
+		end
 	end
 	strip(MARKET[2], RING1 - 0.5, MARKET[1] - 5, 6)
 
@@ -1010,7 +1022,7 @@ function Ranch.render(i: number, levels: { [string]: number })
 	-- where each way leaves
 	local wild = Random.new(900 + i)
 	for a = 0, 352, 8 do
-		local clear = apart(a, ValleyMap.DEN.deg) > 12 -- nor across the way into the den
+		local clear = true
 		for _, w in ways do
 			clear = clear and apart(a, w) > 9
 		end
