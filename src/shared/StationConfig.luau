@@ -1121,16 +1121,15 @@ end
 -- Robux and the beta (decision 0117) --------------------------------------------------------------------------
 
 -- Each exclusive variant is sold for Robux as a developer product. `product` is its Roblox developer product id:
--- nil until SHANNON creates the product on the Creator Dashboard (the shelf then shows "Coming soon").
-export type Product = { id: string, s: string, v: string, product: number? }
+-- nil until SHANNON creates the product on the Creator Dashboard (the shelf then shows "Coming soon"). A `beta` one is
+-- the Beta Shop's: on the shelf only while BETA_GIFT is set (a receipt for it is still granted after).
+export type Product = { id: string, s: string, v: string, product: number?, beta: boolean? }
 StationConfig.PRODUCTS = {
-	{ id = "sahara_lion", s = "lion", v = "sahara_lion", product = nil },
+	{ id = "sahara_lion", s = "lion", v = "sahara_lion", product = nil, beta = true },
 	{ id = "sahara_elephant", s = "elephant", v = "sahara_elephant", product = nil },
 	{ id = "sahara_tortoise", s = "tortoise", v = "sahara_tortoise", product = nil },
 	{ id = "sahara_rhino", s = "rhino", v = "sahara_rhino", product = nil },
 } :: { Product }
--- The beta reward: every save that plays while this is set gets this animal once (`Profile.beta`). Set it to nil
--- when the beta ends.
 -- Ranch animals earn while away (decision 0124): every animal not on the team, not the Titan in its slot and
 -- not training earns, each hour, its rarity's per-mille of the next wave's first clear, or its floor in coins when
 -- that is more. Held HERD_HOURS hours; collected at the Ranch House.
@@ -1159,6 +1158,8 @@ StationConfig.HERD_FLOOR = {
 	eternal = 120,
 } :: { [string]: number }
 
+-- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
+-- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
 -- The product sold as Roblox developer product `productId`, or nil.

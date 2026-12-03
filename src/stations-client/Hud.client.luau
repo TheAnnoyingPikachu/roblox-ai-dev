@@ -1435,7 +1435,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		showRarity(payload.animal)
 		Style.toast(
 			screen,
-			if payload.why == "beta" then "A thank-you for playing the beta!" else "Thank you for your purchase!",
+			if payload.why == "beta"
+				then "You claimed every gift this month: a beta thank-you!"
+				else "Thank you for your purchase!",
 			6,
 			"good"
 		)
