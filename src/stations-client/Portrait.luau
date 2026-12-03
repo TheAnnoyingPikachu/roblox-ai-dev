@@ -18,6 +18,7 @@ local FOV = 26
 local LOOK = Vector3.new(0.62, 0.22, -0.75).Unit -- from the front, a little to the right and above
 
 -- rainbow: in its rainbow coat (decision 0058), whose texture the server leaves on the copy as "Coat"
+-- centre: aimed at the middle of the model's box instead of above its root, for a long neck or tail (the hatch cards)
 export type Options = {
 	size: UDim2?,
 	background: Color3?,
@@ -25,6 +26,7 @@ export type Options = {
 	silhouette: Color3?,
 	zoom: number?,
 	rainbow: boolean?,
+	centre: boolean?,
 }
 
 local function fill(view: ViewportFrame, source: Model, asset: string, options: Options)
@@ -63,7 +65,9 @@ local function fill(view: ViewportFrame, source: Model, asset: string, options: 
 	end
 	model.Parent = view
 	local root = (model.PrimaryPart :: BasePart).CFrame -- faces the way the creature does (-Z)
-	local middle = root * Vector3.new(0, entry.size[2] * 0.5, 0)
+	local middle = if options.centre
+		then (model:GetBoundingBox()).Position
+		else root * Vector3.new(0, entry.size[2] * 0.5, 0)
 	local away = UiLayout.frameDistance(entry.size, FOV) * (options.zoom or 1)
 	local camera = Instance.new("Camera")
 	camera.FieldOfView = FOV

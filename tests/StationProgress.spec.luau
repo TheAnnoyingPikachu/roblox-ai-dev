@@ -30,11 +30,16 @@ local function secondsTo(n: number): number
 	return total
 end
 
--- Buy an egg, hatch it and open it: for tests about other things.
+-- Buy an egg, hatch it and open it: for tests about other things. A hatch goes to the barn (decision 0153), so
+-- the player puts it in the team (or the Titan's slot) while there is room.
 local function get(p: StationProgress.Profile, eggId: string, h: StationRules.Owned): StationProgress.Profile
 	p = StationProgress.buy(p, eggId, h)
 	p = StationProgress.start(p, #p.eggs, 0)
-	return (StationProgress.crack(p, #p.eggs, 1e9))
+	local born
+	p, _, _, born = StationProgress.crack(p, #p.eggs, 1e9)
+	local room = born
+		and (if StationProgress.isTitan(born) then p.titan == nil else #p.team < StationProgress.TEAM_SIZE)
+	return if room then (StationProgress.toggleTeam(p, (born :: StationProgress.Animal).id)) else p
 end
 
 local function animal(p: StationProgress.Profile, id: number): StationProgress.Animal
@@ -200,6 +205,12 @@ describe("StationProgress admin tools (SHANNON, 2026-11-27)", function()
 		StationProgress.skipHatching(p, 101)
 		expect(StationProgress.due(p, p.eggs[1], 101)).toBe(true)
 		expect(p.eggs[2].since).toBeNil()
+		-- an intro starter stays one, so it still joins the team (decision 0153)
+		p.eggs[2].quick = true
+		p = StationProgress.start(p, 2, 200)
+		StationProgress.skipHatching(p, 201)
+		expect(p.eggs[2].quick).toBe(true)
+		expect(StationProgress.due(p, p.eggs[2], 201)).toBe(true)
 	end)
 end)
 
@@ -403,7 +414,7 @@ describe("StationProgress.buy", function()
 		expect(code).toBe("nests_full")
 	end)
 
-	it("opens a finished egg only when asked: a new id, into the team while it has room", function()
+	it("opens a finished egg only when asked: a new id, into the barn, not the team (decision 0153)", function()
 		local wait = (StationConfig.egg("meadow") :: StationConfig.Egg).hatch
 		local p = fresh()
 		p.coins = 1e9
@@ -431,9 +442,15 @@ describe("StationProgress.buy", function()
 			p = StationProgress.crack(p, 1, 1e9)
 		end
 		expect(#p.animals).toBe(4)
-		expect(#p.team).toBe(3)
 		expect(#p.eggs).toBe(0)
-		expect(#p.team).toBe(3) -- the fourth rests
+		expect(#p.team).toBe(0) -- all four wait in the barn
+		-- only the intro's starter eggs join the team (decision 0116)
+		p = StationProgress.buy(p, "meadow", hatched("jackal"))
+		p.eggs[1].quick = true
+		p = StationProgress.start(p, 1, 0)
+		p, _, _, born = StationProgress.crack(p, 1, 1e9)
+		expect(#p.team).toBe(1)
+		expect(p.team[1]).toBe((born :: StationProgress.Animal).id)
 		-- an egg still in the storage cannot be opened, however long it waits
 		p = StationProgress.buy(p, "meadow", hatched("jackal"))
 		_, ok, code = StationProgress.crack(p, 1, 1e12)
@@ -582,7 +599,8 @@ describe("StationProgress.buy", function()
 			expect(p.coins).toBe(1e9 - (StationConfig.egg("golden") :: StationConfig.Egg).price)
 			p = StationProgress.start(p, 1, 0)
 			p = StationProgress.crack(p, 1, 1e9)
-			expect(p.titan).toBe(1) -- the Titan takes its slot when the egg opens
+			expect(p.titan).toBeNil() -- the Titan waits in the barn too (decision 0153)
+			expect(p.animals[1].s).toBe("elephant")
 		end
 	)
 

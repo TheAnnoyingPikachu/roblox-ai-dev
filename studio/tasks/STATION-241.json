@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-241",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Opening an egg plays a case spin and six stat slot reels with a jackpot moment for a level 70 stat, in a sand panel like the menus whose drawer slides down for the stat reels (ForgeGUI crest and sounds), nothing hatches in the world, and hatched animals go to the barn instead of the team (SHANNON, 2026-12-03; decision 0153).",
+  "inputs": [
+    "docs/decisions/0153-animal-stations-case-hatch.md",
+    "docs/decisions/0116-animal-stations-intro.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationProgress.luau",
+    "tests/StationProgress.spec.luau",
+    "src/stations-client/HatchSpin.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudHatch.luau",
+    "src/stations-client/HudMoments.luau",
+    "src/stations-client/Style.luau",
+    "src/stations-client/Portrait.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/Ranch.luau",
+    "src/stations/CLAUDE.md",
+    "assets/stations/icons/hatch_*.png",
+    "docs/assets/register.md",
+    "docs/decisions/0153-animal-stations-case-hatch.md",
+    "studio/tasks/STATION-241.json"
+  ],
+  "tests": [
+    "StationProgress.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A hatched animal goes to the barn; only the intro's starter eggs join the team while it has room",
+    "Opening an egg shows no egg burst or animal in the world; a sand panel with the menus' header spins a strip of the egg's animal cards onto the hatched animal, each animal in the middle of its card",
+    "Then the panel grows downwards into a drawer of six slot reels that land on its stat levels; an intro starter (no rolled levels) gets no drawer",
+    "A stat at level 70 gets the jackpot moment (crest, rays, coins, sound) and Skip cannot jump past it",
+    "The scene ends with Add to my team / Keep in the barn (Joined your team for a starter) under the panel and closes itself; the next egg opens after it",
+    "lune run tests/run passes"
+  ],
+  "verification": "Studio play test 2026-12-03 on build/stations-hatch.rbxl rojo-built from this branch (corner label 'build dev', server log '[Build] dev (place 0, job ): local build, no CI stamp'). Real server path: intro skipped, starter Meadow Egg opened with the 'open' request: panel 'Opening Meadow Egg', strip landed on a common Jackal, no drawer, 'Joined your team' + Continue under the panel, goal went to 1 of 3. A Dusk Egg from admin_egg, hatch, admin_skip, open: strip landed on a rare Lion, the drawer opened with six reels (1, 7, 12, 6, 9, 1), 'Add to my team' / 'Keep in the barn' at 10.5 s; the Lion stayed in the barn. Jackpot through HatchSpin.play with a test payload (Obsidian Amber Giraffe, strength 70), recorded: card lands at 5.8 s, drawer opens at 6.4 s, five reels stop 8.2 to 10.0 s, the strength reel spins on and the crest, rays, JACKPOT!, coins and fanfare come at 12.45 s, buttons at 17.0 s, closed at 19.2 s, no errors. Sound loudness measured from the recordings and volumes set to match. No GPU hang after the strip's pictures were pooled (two hangs before). Not checked: a phone screen, the sounds by ear.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Art: ForgeGUI jobs 00af111f (burst) and a3c02d00 (jackpot crest) are used; e0fa791f (reel frame), ec213bb3 (slot), 3ab77c26 (card), 860c386d (pointer) were dropped when SHANNON asked for the menus' look (uploaded, unused, in the register). Sounds published by ForgeGUI to SHANNON's Roblox account."
+}

@@ -1,12 +1,8 @@
 --!strict
--- Hatching: the nests in the world, the egg that cracks open and the animal that steps out.
+-- The admin menu, and opening a sheet by name. (Hatching is the HatchSpin scene: decision 0153.)
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local Debris = game:GetService("Debris")
-local TweenService = game:GetService("TweenService")
-local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -29,88 +25,6 @@ local show = App.show
 local admin = App.admin
 local adminToggle = App.adminToggle
 local darker = App.darker
-
--- Hatching -------------------------------------------------------------------------------------------
-
--- The egg `eggId` standing at `at` rocks harder and harder, then bursts: a flash, sparks and bits of
--- shell in its two colours. Takes HATCH seconds; the server brings the animal out of the nest after
--- it. The egg is its own model (the still copy the portraits use), or a plain shell without one.
-local HATCH = 1.4
-local function hatchEffect(nest: CFrame, eggId: string, body: Color3, spot: Color3)
-	local h = 3
-	local at = nest.Position
-	local portraits = ReplicatedStorage:FindFirstChild("Portraits")
-	local source = portraits and portraits:FindFirstChild(`egg_{eggId}`)
-	local shell: Instance
-	local place: (CFrame) -> ()
-	local light = Instance.new("PointLight")
-	light.Color, light.Range, light.Brightness, light.Shadows = spot, 10, 0.5, false
-	if source and source:IsA("Model") and source.PrimaryPart then
-		local model = source:Clone()
-		light.Parent = model.PrimaryPart
-		shell, place = model, function(foot: CFrame)
-			model:PivotTo(foot)
-		end
-	else
-		local plain = Instance.new("Part")
-		plain.Anchored, plain.CanCollide, plain.CanQuery = true, false, false
-		plain.Size, plain.Color, plain.Material = Vector3.new(h * 0.75, h, h * 0.75), body, Enum.Material.SmoothPlastic
-		local mesh = Instance.new("SpecialMesh")
-		mesh.MeshType = Enum.MeshType.Sphere
-		mesh.Parent = plain
-		light.Parent = plain
-		shell, place = plain, function(foot: CFrame)
-			plain.CFrame = foot * CFrame.new(0, h / 2, 0)
-		end
-	end
-	place(nest)
-	shell.Parent = Workspace
-	local started = os.clock()
-	while os.clock() - started < HATCH do -- rock about the foot, faster and wider
-		local t = (os.clock() - started) / HATCH
-		local lean = math.sin(t * t * 60) * math.rad(4 + 22 * t)
-		place(nest * CFrame.Angles(0, 0, lean) * CFrame.new(0, math.abs(lean) * 0.6, 0))
-		light.Brightness = 0.5 + 4 * t
-		RunService.RenderStepped:Wait()
-	end
-	shell:Destroy()
-	local mid = at + Vector3.new(0, h / 2, 0)
-	local flash = Instance.new("Part")
-	flash.Shape, flash.Anchored, flash.CanCollide, flash.CanQuery = Enum.PartType.Ball, true, false, false
-	flash.Size, flash.Position, flash.Color, flash.Material =
-		Vector3.one * h, mid, Color3.new(1, 1, 0.9), Enum.Material.Neon
-	flash.Parent = Workspace
-	local sparks = Instance.new("ParticleEmitter")
-	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
-	sparks.Color = ColorSequence.new(spot, body)
-	sparks.LightEmission = 0.8
-	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 0) })
-	sparks.Lifetime = NumberRange.new(0.6, 1.2)
-	sparks.Speed = NumberRange.new(10, 22)
-	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Acceleration = Vector3.new(0, -30, 0)
-	sparks.Rate = 0
-	sparks.Parent = flash
-	sparks:Emit(50)
-	local out = TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(flash, out, { Size = Vector3.one * h * 3.2, Transparency = 1 }):Play()
-	for k = 1, 12 do -- bits of shell fly out and fall
-		local bit = Instance.new("WedgePart")
-		bit.Anchored, bit.CanCollide, bit.CanQuery = true, false, false
-		bit.Size = Vector3.new(0.2, 0.7, 0.9)
-		bit.Color, bit.Material = if k % 3 == 0 then spot else body, Enum.Material.SmoothPlastic
-		bit.CFrame = CFrame.new(mid) * CFrame.Angles(k, k * 2, k * 3)
-		bit.Parent = Workspace
-		local a = k / 12 * math.pi * 2
-		local land = at + Vector3.new(math.cos(a) * 6, 0.2, math.sin(a) * 6)
-		TweenService:Create(bit, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			CFrame = CFrame.new(land) * CFrame.Angles(k * 3, k, k * 2),
-			Transparency = 1,
-		}):Play()
-		Debris:AddItem(bit, 0.8)
-	end
-	Debris:AddItem(flash, 1.3)
-end
 
 -- Admin menu (decisions 0038, 0049): only for players the server marks as admin (the game's owner, or
 -- anyone in Studio). Its first tab lists every animal and variant: a tap adds it to your own ranch. Its
@@ -357,7 +271,5 @@ player:GetAttributeChangedSignal("UiOpen"):Connect(function()
 	local name = player:GetAttribute("UiOpen")
 	show(if type(name) == "string" and sheets[name] then name else nil)
 end)
-
-App.hatchEffect = hatchEffect
 
 return nil
