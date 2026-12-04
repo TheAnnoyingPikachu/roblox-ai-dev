@@ -2020,7 +2020,7 @@ local function updateFame()
 end
 
 saves = Saves.start({
-	name = "StationsProfile",
+	name = StationConfig.store("StationsProfile"), -- decision 0160: SAVE_SET's fresh start
 	-- never a blank profile (beta blocker 5, SHANNON's pick A): a save another server still holds is waited for up
 	-- to two minutes behind the loading cover, and a session that cannot save sends the player to rejoin
 	waitBusy = 120,

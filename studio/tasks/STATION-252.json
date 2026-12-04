@@ -1,0 +1,32 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-252",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A fresh start for every save on the playtest (SHANNON, 2026-12-04: 'can you wipe all existing playdata saves for a fresh playtest experience'): the game's three stores are named through StationConfig.store with a set number, raised to 2, so every player, the trade ledger and the best-wave board start from nothing while the old stores are kept.",
+  "inputs": ["src/stations/CLAUDE.md", "docs/decisions/0111-animal-stations-beta-saves.md"],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/TradeLedger.luau",
+    "src/stations/BestBoard.luau",
+    "src/stations/CLAUDE.md",
+    "tests/StationRules.spec.luau",
+    "docs/decisions/0160-animal-stations-fresh-save-set.md",
+    "studio/tasks/STATION-252.json"
+  ],
+  "tests": ["StationRules.spec.luau"],
+  "acceptance_criteria": [
+    "Every store the game opens is named through StationConfig.store: StationsProfile2, StationsTrades2 and StationsBestWave2 with the kit's suffix",
+    "Set 1 gives the first names, so setting SAVE_SET back to 1 brings the old saves back",
+    "A player joining the test place after the publish starts with a new save (the Professor's intro), and the hub's board is empty",
+    "lune run tests/run passes"
+  ],
+  "verification": "lune run tests/run (StationRules spec: set 1 keeps the names, set 2 adds its number). After the publish: join the test place on a fresh server and see the Professor's offer on an account that had finished the intro.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Data change (rule 8): decision 0160, asked for by SHANNON. Nothing is deleted; the old stores stay. Servers on the old version must be restarted after the publish."
+}

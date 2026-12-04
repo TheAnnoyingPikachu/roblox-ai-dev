@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Saves = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Saves"))
+local StationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationConfig"))
 local World = require(script.Parent:WaitForChild("World"))
 
 local BestBoard = {}
@@ -18,7 +19,7 @@ BestBoard.TOP, BestBoard.WRITE_EVERY, BestBoard.READ_EVERY = 100, 60, 120
 local store: OrderedDataStore? = nil
 do
 	local ok, got = pcall(function()
-		return DataStoreService:GetOrderedDataStore("StationsBestWave" .. Saves.suffix())
+		return DataStoreService:GetOrderedDataStore(StationConfig.store("StationsBestWave") .. Saves.suffix())
 	end)
 	if ok then
 		store = got
