@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-250",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Fishing Hole on every ranch's map (decision 0159): a jetty on the oasis pond's bank nearest the homestead, its pond filled higher, a level bank and a path to it, and six looks from rotten planks at level 0 to a gold-trimmed pier at 5, built in Blender with the homestead's kit. SHANNON, 2026-12-03: 'ok make a concept on the current single player map for a fishing hole and then make a fishing minigame and give it upgrades that make it look better and increase your fishing minigame power and stuff' (concept: the Workboard's Fishing Hole section, cards fh_*).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0159-animal-stations-fishing-hole.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/ValleyMap.luau",
+    "tests/ValleyMap.spec.luau",
+    "src/stations/Valley.luau",
+    "src/stations/Ranch.luau",
+    "tools/blender/stations/scenes/fishing_hole.py",
+    "tools/blender/stations/assets/homestead.py",
+    "assets/stations/home_fishing_*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "tests/StationAssets.spec.luau",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-250.json"
+  ],
+  "tests": [
+    "ValleyMap.spec.luau",
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Fishing Hole's bank is level and dry, and its jetty and where the line lands are over deep water (ValleyMap spec)",
+    "Each level stands its own look (home_fishing_1 to _6, uploaded: StationAssets spec), with unseen solid decks and the prompt at the end of the jetty",
+    "No palm, bush or rock stands on it or its path"
+  ],
+  "verification": "lune run tests/run: 886/886 passed (ValleyMap, StationAssets with 71 looks). Studio on the local build (stamp 'build dev', 2026-12-03): the pond's face measured 20 studs at ranch 1 (frame 22, POND.water -2), equal to the FishSpot's Water attribute, after Valley filled water to its height instead of 2 studs under it; the lagoon's face is at LAKE as its foam rings expect. Ranch.render at levels 0 to 5 stood all six uploaded models (upload-assets run 47225325810) on the bank with the jetty out over deep water; the level 4 rowboat floats on the face.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Over ten files because a model is an FBX and a texture."
+}

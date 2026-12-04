@@ -1833,5 +1833,35 @@
     "model": null,
     "decal": 88344755181629,
     "texture": null
+  },
+  "home_fishing_1": {
+    "model": 96506614628120,
+    "decal": 130980111737680,
+    "texture": null
+  },
+  "home_fishing_2": {
+    "model": 95006291322246,
+    "decal": 84180397638927,
+    "texture": null
+  },
+  "home_fishing_3": {
+    "model": 138082564883361,
+    "decal": 97753919678773,
+    "texture": null
+  },
+  "home_fishing_4": {
+    "model": 97831049930027,
+    "decal": 136662412756438,
+    "texture": null
+  },
+  "home_fishing_5": {
+    "model": 125063169036763,
+    "decal": 104302707532774,
+    "texture": null
+  },
+  "home_fishing_6": {
+    "model": 120850691549716,
+    "decal": 95918594668185,
+    "texture": null
   }
 }

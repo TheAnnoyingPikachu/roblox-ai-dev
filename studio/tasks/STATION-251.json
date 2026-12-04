@@ -1,0 +1,36 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-251",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The fishing minigame (decision 0159): the jetty's prompt casts, the bobber waits for a bite, a press hooks it, the reel bar lands or loses it, and the catch card shows what came up; the server takes the bait and rolls and pays the catch. SHANNON, 2026-12-03: 'ok make a concept on the current single player map for a fishing hole and then make a fishing minigame and give it upgrades that make it look better and increase your fishing minigame power and stuff' (concept: the Workboard's Fishing Hole section, cards fh_*).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0159-animal-stations-fishing-hole.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudFishing.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudPrompts.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-251.json"
+  ],
+  "tests": [
+    "FishingRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "fish_cast is refused away from the player's own jetty, with no bait or no room for an egg; on success the save loses one bait",
+    "fish_land pays the catch rolled at the cast, never sooner than a perfect reel or later than a minute after the bite",
+    "The minigame plays on a desk and a phone: cast, bite, hook, reel, the catch card, Cast again and Done",
+    "The Fishing Hole is in the Ranch menu's Earnings group"
+  ],
+  "verification": "Studio playtest on the local build (stamp 'build dev', 2026-12-03): the Fishing prompt at the end of ranch 1's jetty opened the panel and cast (bobber and line out, player held still); a click in the bite window hooked; the reel bar showed (zone, catch mark, meter, fight dots) and a landed catch paid a Meadow Egg through fish_land. Too slow to hook and a lost reel both showed 'It got away!' with Cast again. The server refused fish_cast from the ranch's middle (fish_far) and fish_land with no cast (fish_none). Ranch menu shows the Fishing Hole card in Earnings (its picture waits on Roblox's moderation of the new images).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": ""
+}

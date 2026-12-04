@@ -1101,6 +1101,20 @@ StationConfig.UPGRADES = {
 			{ coins = 500000, samples = 150, value = 150 },
 		},
 	},
+	-- the Fishing Hole on the pond's bank (decision 0159, FishingRules): every 30 power is one more bait in the bucket
+	{
+		id = "fishing",
+		name = "Fishing Hole",
+		gives = "% fishing power",
+		base = 100,
+		levels = {
+			{ coins = 600, samples = 0, value = 130 },
+			{ coins = 3500, samples = 0, value = 160 },
+			{ coins = 18000, samples = 10, value = 190 },
+			{ coins = 90000, samples = 40, value = 220 },
+			{ coins = 450000, samples = 150, value = 250 },
+		},
+	},
 } :: { Upgrade }
 
 local function find<T>(list: { T }, id: string): T?

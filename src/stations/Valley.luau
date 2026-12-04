@@ -103,7 +103,8 @@ function Valley.write(terrain: Terrain, frame: CFrame)
 			end
 			-- rock below, then a band of voxels the land's top and its water lie in
 			local y0 = math.max(bottom, math.floor((frame.Y + low - 2) / VOXEL) * VOXEL - VOXEL)
-			local y1 = math.ceil((frame.Y + math.max(high, ValleyMap.LAKE) + 2) / VOXEL) * VOXEL + VOXEL
+			local y1 = math.ceil((frame.Y + math.max(high, ValleyMap.LAKE, ValleyMap.POND.water) + 2) / VOXEL) * VOXEL
+				+ VOXEL
 			if y0 > bottom then
 				local centre = Vector3.new(x0 + span / 2, (bottom + y0) / 2, z0 + span / 2)
 				terrain:FillBlock(CFrame.new(centre), Vector3.new(span, y0 - bottom, span), M.Sandstone)
@@ -126,7 +127,8 @@ function Valley.write(terrain: Terrain, frame: CFrame)
 					local material = MATERIAL[ValleyMap.kind(px, pz, h, steep)]
 					local fill = frame.Y + h - 2
 					local wet = ValleyMap.water(px, pz, h)
-					local pour = if wet then frame.Y + wet - 2 else -math.huge
+					-- land stands 2 studs above what it is filled to, water's face is where it is filled to
+					local pour = if wet then frame.Y + wet else -math.huge
 					for k = 1, layers do
 						local y = y0 + (k - 1) * VOXEL
 						local solid = math.clamp((fill - y) / VOXEL, 0, 1)
@@ -208,12 +210,16 @@ local function wild(x: number, z: number, h: number): boolean
 			return false
 		end
 	end
-	for _, list in { ValleyMap.WAYS, ValleyMap.LINKS } do
+	for _, list in { ValleyMap.WAYS, ValleyMap.LINKS, { ValleyMap.FISHWAY } } do
 		for _, w in list do
 			if off(x, z, w) < 14 then
 				return false
 			end
 		end
+	end
+	local fish = ValleyMap.FISH -- the Fishing Hole's bank, and its jetty out over the pond
+	if (x - fish.x) ^ 2 + (z - fish.z) ^ 2 < (fish.pad + 16) ^ 2 then
+		return false
 	end
 	local den = ValleyMap.DEN
 	local ox, oz = math.cos(math.rad(den.deg)), math.sin(math.rad(den.deg))

@@ -23,7 +23,7 @@ local ranch = App.ranch
 local GROUPS = {
 	{ id = "animals", name = "Animals", upgrades = { "house", "barn", "grounds" } },
 	{ id = "eggs", name = "Eggs", upgrades = { "hatchery", "cellar", "brooder" } },
-	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den" } },
+	{ id = "earnings", name = "Earnings", upgrades = { "windmill", "lodge", "den", "fishing" } },
 	{ id = "war", name = "War Camp", upgrades = { "armory", "banners", "drums" } },
 }
 
@@ -118,6 +118,14 @@ local PICTURES: { [string]: { string } } = {
 		"137777376770771",
 		"109176449215357",
 		"124512715884787",
+	},
+	fishing = {
+		"125042488121599",
+		"100353608687001",
+		"117332216746023",
+		"78983901467905",
+		"113846754727786",
+		"131955519673850",
 	},
 }
 -- Which picture shows upgrade `u` at `level`: the look Ranch.luau builds (a look for every level, from a ruin at 0), or

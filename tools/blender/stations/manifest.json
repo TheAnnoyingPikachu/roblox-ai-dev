@@ -17608,5 +17608,238 @@
       20.405,
       -11.151
     ]
+  },
+  "home_fishing_1": {
+    "fbx": "build/blender/stations/home_fishing_1.fbx",
+    "png": "build/blender/stations/home_fishing_1.png",
+    "preview": "build/blender/stations/previews/home_fishing_1.png",
+    "size_studs": [
+      14.06,
+      19.84,
+      21.71
+    ],
+    "tris": 996,
+    "parts": {
+      "home_fishing_1_body": 996
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Run down: a few warped planks on crooked posts poking out from the bank, gaps between them, a rusty bucket on its\nside, a snapped rod and reeds round the posts.",
+    "glow": {},
+    "centres": {
+      "home_fishing_1_body": [
+        -0.503,
+        9.921,
+        -6.324
+      ]
+    },
+    "joints": {},
+    "lift": -16.027
+  },
+  "home_fishing_2": {
+    "fbx": "build/blender/stations/home_fishing_2.fbx",
+    "png": "build/blender/stations/home_fishing_2.png",
+    "preview": "build/blender/stations/previews/home_fishing_2.png",
+    "size_studs": [
+      14.07,
+      21.93,
+      26.49
+    ],
+    "tris": 1434,
+    "parts": {
+      "home_fishing_2_body": 1422,
+      "home_fishing_2_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Humble: a narrow plank jetty on straight posts, a stool, a tin bucket and a worm tin at its end, a rod rack with\none rod on the bank, a lantern post.",
+    "glow": {
+      "home_fishing_2_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_fishing_2_body": [
+        -0.488,
+        10.965,
+        -8.704
+      ],
+      "home_fishing_2_body_glow": [
+        1.6,
+        19.85,
+        -21.5
+      ]
+    },
+    "joints": {},
+    "lift": -16.0
+  },
+  "home_fishing_3": {
+    "fbx": "build/blender/stations/home_fishing_3.fbx",
+    "png": "build/blender/stations/home_fishing_3.png",
+    "preview": "build/blender/stations/previews/home_fishing_3.png",
+    "size_studs": [
+      23.96,
+      21.93,
+      33.6
+    ],
+    "tris": 3722,
+    "parts": {
+      "home_fishing_3_body": 3710,
+      "home_fishing_3_body_glow": 12
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A longer jetty with a rail along one side and rods set in it, a lean-to bait stall on the bank with crates and a\nbarrel, a net hung to dry and a wooden fish on a post.",
+    "glow": {
+      "home_fishing_3_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_fishing_3_body": [
+        2.243,
+        10.967,
+        -9.68
+      ],
+      "home_fishing_3_body_glow": [
+        1.9,
+        19.85,
+        -25.5
+      ]
+    },
+    "joints": {},
+    "lift": -16.0
+  },
+  "home_fishing_4": {
+    "fbx": "build/blender/stations/home_fishing_4.fbx",
+    "png": "build/blender/stations/home_fishing_4.png",
+    "preview": "build/blender/stations/previews/home_fishing_4.png",
+    "size_studs": [
+      24.6,
+      23.8,
+      35.16
+    ],
+    "tris": 5790,
+    "parts": {
+      "home_fishing_4_body": 5730,
+      "home_fishing_4_body_glow": 60
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "Proud: a T-ended dock with rails, a little tiled roof over its end, a rowing boat tied up beside it, lanterns, and\na bait hut with a red roof and a wooden fish over its door.",
+    "glow": {
+      "home_fishing_4_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_fishing_4_body": [
+        2.363,
+        11.902,
+        -12.406
+      ],
+      "home_fishing_4_body_glow": [
+        4.255,
+        19.3,
+        -10.055
+      ]
+    },
+    "joints": {},
+    "lift": -16.0
+  },
+  "home_fishing_5": {
+    "fbx": "build/blender/stations/home_fishing_5.fbx",
+    "png": "build/blender/stations/home_fishing_5.png",
+    "preview": "build/blender/stations/previews/home_fishing_5.png",
+    "size_studs": [
+      31.64,
+      27.92,
+      46.22
+    ],
+    "tris": 7462,
+    "parts": {
+      "home_fishing_5_body": 7414,
+      "home_fishing_5_body_glow": 48
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A wide dock on stone-capped piles with a pavilion at its end, a timber boathouse on the bank with a fish\nweathervane, pennants along the jetty, racks of nets drying and a boat tied up.",
+    "glow": {
+      "home_fishing_5_body_glow": [
+        255,
+        192,
+        96
+      ]
+    },
+    "centres": {
+      "home_fishing_5_body": [
+        -0.425,
+        13.96,
+        -16.074
+      ],
+      "home_fishing_5_body_glow": [
+        -3.897,
+        18.8,
+        0.695
+      ]
+    },
+    "joints": {},
+    "lift": -16.0
+  },
+  "home_fishing_6": {
+    "fbx": "build/blender/stations/home_fishing_6.fbx",
+    "png": "build/blender/stations/home_fishing_6.png",
+    "preview": "build/blender/stations/previews/home_fishing_6.png",
+    "size_studs": [
+      30.44,
+      29.69,
+      48.11
+    ],
+    "tris": 8460,
+    "parts": {
+      "home_fishing_6_body": 8040,
+      "home_fishing_6_body_glow": 396,
+      "home_fishing_6_body2_glow": 24
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/homestead.py",
+    "notes": "A showpiece: a grand pier on gold-capped piles from a stone landing, a gold-trimmed crimson pavilion with a golden\nfish on its roof, festoon lights the length of it, a painted boathouse with a golden weathervane, a golden fish\nleaping on a plinth, a painted boat and flower boxes.",
+    "glow": {
+      "home_fishing_6_body_glow": [
+        255,
+        192,
+        96
+      ],
+      "home_fishing_6_body2_glow": [
+        255,
+        224,
+        128
+      ]
+    },
+    "centres": {
+      "home_fishing_6_body": [
+        -2.534,
+        14.847,
+        -17.04
+      ],
+      "home_fishing_6_body_glow": [
+        -3.912,
+        19.803,
+        -12.84
+      ],
+      "home_fishing_6_body2_glow": [
+        3.271,
+        24.035,
+        -13.584
+      ]
+    },
+    "joints": {},
+    "lift": -16.0
   }
 }

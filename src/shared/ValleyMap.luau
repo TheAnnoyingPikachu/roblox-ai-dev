@@ -31,9 +31,22 @@ ValleyMap.GREEN = 44 -- the radius levelled round the teleporter
 -- out from the homestead's middle; `face` to `back`: how far out along that line its hall runs; `half`: half the
 -- hall's width; `tall`: the hall's height; `top`: the knoll's height over it.
 ValleyMap.DEN = { deg = 85, face = 650, back = 684, half = 17.5, tall = 21.5, top = 40 }
-ValleyMap.LAKE = -12 -- the top of the water: the pond's and the lagoon's
--- The oasis pond beside the homestead: its middle, the radius its hollow begins at, and the radius it is deepest within.
-ValleyMap.POND = { x = -212, z = 212, rim = 86, deep = 40 }
+ValleyMap.LAKE = -12 -- the top of the lagoon's water
+-- The oasis pond beside the homestead: its middle, the radius its hollow begins at, the radius it is deepest within,
+-- and the top of its water: just under the bank, so the Fishing Hole's jetty stands low over it (decision 0158).
+ValleyMap.POND = { x = -212, z = 212, rim = 86, deep = 40, water = -2 }
+-- The Fishing Hole (decision 0158) stands on the pond's bank toward the homestead, BACK studs from the pond's middle,
+-- its jetty out over the water toward that middle; `r`, `deg`: where, from the homestead's middle; `pad`: the round its
+-- bank is cut level in (cut, never filled, so the pond keeps its depth).
+local FISH_BACK = 84
+local pondR = math.sqrt(ValleyMap.POND.x ^ 2 + ValleyMap.POND.z ^ 2)
+ValleyMap.FISH = {
+	x = ValleyMap.POND.x * (1 - FISH_BACK / pondR),
+	z = ValleyMap.POND.z * (1 - FISH_BACK / pondR),
+	r = pondR - FISH_BACK,
+	deg = math.deg(math.atan2(ValleyMap.POND.z, ValleyMap.POND.x)),
+	pad = 20,
+}
 ValleyMap.OASIS = 130 -- the grass round the pond reaches about this far from its middle
 -- The lagoon the Swim Pool stands beside, under a cliff with a waterfall (its far side, `fall`: degrees).
 ValleyMap.LAGOON = { x = 596.9, z = -402.6, rim = 140, deep = 90, fall = 326 }
@@ -162,6 +175,10 @@ for _, l in ValleyMap.LANDMARKS do
 	end
 end
 ValleyMap.LINKS = links
+-- the Fishing Hole's path from the ring road (for its look only: the land on the way is about level already)
+local fish = ValleyMap.FISH
+local fishway = spoke(fish.deg, fish.r, 12, 0)
+ValleyMap.FISHWAY = fishway
 for _, w in links do
 	table.insert(ways, w)
 end
@@ -307,6 +324,11 @@ function ValleyMap.height(x: number, z: number): number
 		local edge = -(ValleyMap.OUT + ValleyMap.GREEN)
 		h *= 1 - smooth(80, 42, math.abs(x)) * smooth(edge - 40, edge, z)
 	end
+	-- the Fishing Hole's bank, cut level: never filled, so the pond is as deep under the jetty
+	local fd = dist(x, z, fish.x, fish.z)
+	if fd < fish.pad + 14 and h > 0 then
+		h -= h * smooth(fish.pad + 14, fish.pad, fd)
+	end
 	-- the den's knoll: level ground before its gate, then a steep face up to a top that covers the hall
 	local along, across = x * DEN_X + z * DEN_Z, math.abs(z * DEN_X - x * DEN_Z)
 	local den = ValleyMap.DEN
@@ -326,10 +348,9 @@ end
 
 -- The top of the water over (x, z): the pond's or the lagoon's, or nil where there is none.
 function ValleyMap.water(x: number, z: number, h: number): number?
-	if h >= ValleyMap.LAKE then
-		return nil
-	end
-	if dist(x, z, POND.x, POND.z) < POND.rim or dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim then
+	if dist(x, z, POND.x, POND.z) < POND.rim then
+		return if h < POND.water then POND.water else nil
+	elseif h < ValleyMap.LAKE and dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim then
 		return ValleyMap.LAKE
 	end
 	return nil
@@ -359,6 +380,9 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 			return "path"
 		end
 	end
+	if near(x, z, fishway.sx, fishway.sz, fishway.bx, fishway.bz) < 5 then
+		return "path"
+	end
 	if math.abs(r - ValleyMap.ROAD) < 6 or (z < -ValleyMap.RING and z > -ValleyMap.OUT and math.abs(x) < 9) then
 		return "path"
 	end
@@ -368,8 +392,8 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 		end
 	end
 	if
-		h < ValleyMap.LAKE + 4
-		and (dist(x, z, POND.x, POND.z) < POND.rim + 10 or dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim + 10)
+		(h < POND.water + 1.5 and dist(x, z, POND.x, POND.z) < POND.rim + 10)
+		or (h < ValleyMap.LAKE + 4 and dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim + 10)
 	then
 		return "sand" -- a shore
 	end

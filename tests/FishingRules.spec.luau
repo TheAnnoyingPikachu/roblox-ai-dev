@@ -1,0 +1,127 @@
+--!strict
+local T = require("./framework")
+local FishingRules = require("../src/shared/FishingRules")
+local StationConfig = require("../src/shared/StationConfig")
+local StationProgress = require("../src/shared/StationProgress")
+
+local describe, it, expect = T.describe, T.it, T.expect
+
+local NOW = 1794787200
+local R = FishingRules.REFILL
+
+local function at(level: number): StationProgress.Profile
+	local p = StationProgress.defaults(0)
+	p.upgrades.fishing = level
+	return p
+end
+
+describe("FishingRules bait (decision 0159)", function()
+	it("gives a new save a full bucket, one more bait for every level", function()
+		for level = 0, 5 do
+			local p = at(level)
+			expect(FishingRules.bait(p, NOW)).toBe(3 + level)
+			expect(FishingRules.nextBait(p, NOW)).toBeNil()
+		end
+	end)
+
+	it("takes one bait a cast and brings one back every REFILL, never past the bucket", function()
+		local p = at(0)
+		for k = 1, 3 do
+			local _, ok = FishingRules.cast(p, NOW)
+			expect(ok).toBeTruthy()
+			expect(FishingRules.bait(p, NOW)).toBe(3 - k)
+		end
+		local _, ok, code = FishingRules.cast(p, NOW)
+		expect(ok).toBe(false)
+		expect(code).toBe("no_bait")
+		expect(FishingRules.nextBait(p, NOW)).toBe(R) -- the first cast from a full bucket started the clock
+		expect(FishingRules.bait(p, NOW + R - 1)).toBe(0)
+		expect(FishingRules.bait(p, NOW + R)).toBe(1)
+		-- a cast part way to the next bait keeps the time already waited
+		FishingRules.cast(p, NOW + R + 200)
+		expect(FishingRules.bait(p, NOW + R + 200)).toBe(0)
+		expect(FishingRules.nextBait(p, NOW + R + 200)).toBe(R - 200)
+		expect(FishingRules.bait(p, NOW + 100 * R)).toBe(3)
+	end)
+
+	it("keeps a stored clock behind the server's, and reads a missing one as a full bucket", function()
+		expect(StationProgress.sanitize({ fish = NOW + 5000 }, NOW).fish).toBe(NOW)
+		local p = StationProgress.sanitize({ upgrades = { fishing = 2 } }, NOW)
+		expect(FishingRules.bait(p, NOW)).toBe(5)
+	end)
+
+	it("refuses a cast with no room for an egg, since the catch may be one", function()
+		local p = at(0)
+		for _ = 1, StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar") do
+			table.insert(p.eggs, { egg = "meadow", animal = { s = "jackal" } :: any })
+		end
+		for _ = 1, StationProgress.MAX_PENDING do
+			table.insert(p.rewards.pending, { egg = "meadow", animal = { s = "jackal" } :: any })
+		end
+		local _, ok, code = FishingRules.cast(p, NOW)
+		expect(ok).toBe(false)
+		expect(code).toBe("eggs_full")
+	end)
+end)
+
+describe("FishingRules catches and the reel", function()
+	it("lists catches whose chances add up to a million, eggs that exist, and nothing but eggs and items", function()
+		local sum = 0
+		for _, c in FishingRules.CATCHES do
+			sum += c.ppm
+			expect(c.tier >= 1 and c.tier <= 5).toBeTruthy()
+			expect(c.prize.rainbow == nil and c.prize.jackpot == nil and c.prize.animal == nil).toBeTruthy()
+			if c.prize.egg and c.prize.egg ~= "best" then
+				expect(StationConfig.egg(c.prize.egg)).toBeTruthy()
+			end
+		end
+		expect(sum).toBe(1000000)
+	end)
+
+	it("makes the harder catches likelier with more power, and every roll lands on one", function()
+		local low, high = FishingRules.odds(100), FishingRules.odds(250)
+		local total = 0
+		for k, c in FishingRules.CATCHES do
+			total += high[k]
+			expect(math.abs(low[k] - c.ppm / 1e6) < 1e-9).toBeTruthy()
+			if c.tier >= 3 then
+				expect(high[k] > low[k]).toBeTruthy()
+			end
+		end
+		expect(math.abs(total - 1) < 1e-9).toBeTruthy()
+		expect(FishingRules.roll(100, 0)).toBe(1)
+		expect(FishingRules.roll(100, 0.999999)).toBe(#FishingRules.CATCHES)
+		expect(FishingRules.roll(250, 1)).toBe(#FishingRules.CATCHES)
+	end)
+
+	it("pays coins in whole wave pays' worth", function()
+		local p = at(0)
+		p.best = 7
+		local items = FishingRules.items(p, 1)
+		expect(items.coins).toBe(math.floor(0.5 * math.max(40, require("../src/shared/LevelRules").reward(8, 7))))
+		expect(#FishingRules.items(p, 2).eggs).toBe(1)
+	end)
+
+	it("widens the zone with power and fights harder by tier, never landing faster than minReel", function()
+		local u = StationConfig.upgrade("fishing") :: StationConfig.Upgrade
+		local last = FishingRules.reel(u.base, 1)
+		for _, l in u.levels do
+			local r = FishingRules.reel(l.value, 1)
+			expect(r.zone > last.zone).toBeTruthy()
+			expect(r.zone <= 0.35).toBeTruthy()
+			last = r
+		end
+		for tier = 2, 5 do
+			expect(FishingRules.reel(100, tier).speed > FishingRules.reel(100, tier - 1).speed).toBeTruthy()
+			expect(FishingRules.minReel(tier) > FishingRules.minReel(tier - 1)).toBeTruthy()
+		end
+		expect(FishingRules.minReel(1)).toBe((1 - FishingRules.START) * FishingRules.reel(250, 1).fill)
+	end)
+
+	it("adds one bait for every Fishing Hole level", function()
+		local u = StationConfig.upgrade("fishing") :: StationConfig.Upgrade
+		for level, l in u.levels do
+			expect(FishingRules.bucket(l.value)).toBe(FishingRules.bucket(u.base) + level)
+		end
+	end)
+end)
