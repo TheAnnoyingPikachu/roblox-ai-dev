@@ -1175,6 +1175,16 @@ StationConfig.HERD_FLOOR = {
 	eternal = 120,
 } :: { [string]: number }
 
+-- A fresh start for every save (decision 0160; SHANNON, 2026-12-04: "wipe all existing playdata saves for a fresh
+-- playtest experience"). The game's stores (profiles, the trade ledger, the best-wave board) are named through
+-- `store`, which adds this set's number from set 2 on. Raising it starts every player from nothing; the old stores
+-- are kept as they were, so setting it back brings them back. Studio's `_studio` stores follow it too.
+StationConfig.SAVE_SET = 2
+
+function StationConfig.store(name: string): string
+	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET
+end
+
 -- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
 -- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?

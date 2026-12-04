@@ -694,3 +694,16 @@ describe("StationConfig foes (the Hexbound)", function()
 		expect(StationConfig.foe("elephant")).toBeNil() -- an animal is not a foe either
 	end)
 end)
+
+describe("Save stores (decision 0160)", function()
+	it("set 1 keeps the first names; a later set adds its number, so raising it starts every save fresh", function()
+		local was = StationConfig.SAVE_SET
+		StationConfig.SAVE_SET = 1
+		expect(StationConfig.store("StationsProfile")).toBe("StationsProfile")
+		StationConfig.SAVE_SET = 2
+		expect(StationConfig.store("StationsProfile")).toBe("StationsProfile2")
+		expect(StationConfig.store("StationsBestWave")).toBe("StationsBestWave2")
+		StationConfig.SAVE_SET = was
+		expect(was >= 2).toBe(true) -- SHANNON's wipe of 2026-12-04
+	end)
+end)

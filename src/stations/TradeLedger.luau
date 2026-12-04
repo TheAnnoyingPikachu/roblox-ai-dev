@@ -11,6 +11,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Saves = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Saves"))
+local StationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationConfig"))
 local StationTrade = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationTrade"))
 
 local TradeLedger = {}
@@ -20,7 +21,7 @@ local TRIES = 3
 local store: DataStore? = nil
 do
 	local ok, got = pcall(function()
-		return DataStoreService:GetDataStore("StationsTrades" .. Saves.suffix())
+		return DataStoreService:GetDataStore(StationConfig.store("StationsTrades") .. Saves.suffix())
 	end)
 	if ok then
 		store = got
