@@ -29,6 +29,9 @@ local SPECS = {
 	["BreachRules.spec.luau"] = function()
 		require("./BreachRules.spec")
 	end,
+	["RumbleRules.spec.luau"] = function()
+		require("./RumbleRules.spec")
+	end,
 	["StationRewards.spec.luau"] = function()
 		require("./StationRewards.spec")
 	end,

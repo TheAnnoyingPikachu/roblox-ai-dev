@@ -980,6 +980,7 @@ for _, part in
 		"HudNotices",
 		"HudFishing",
 		"HudPrompts",
+		"HudRumble",
 	}
 do
 	require(script.Parent:WaitForChild(part))

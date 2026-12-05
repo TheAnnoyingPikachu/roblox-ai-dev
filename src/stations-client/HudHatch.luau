@@ -46,6 +46,7 @@ adminAdd.body.BackgroundTransparency = 1
 adminAdd.body.Size, adminAdd.body.AutomaticSize = UDim2.new(1, -12, 0, 0), Enum.AutomaticSize.Y
 Style.list(adminAdd.body, 8)
 adminAdd.body.Parent = admin.body
+App.adminTests = adminTabs.tests -- HudRumble adds its way in here (decision 0161)
 for _, tab in adminTabs do
 	-- the animations play on whatever is spawned
 	local anims = Instance.new("Frame")

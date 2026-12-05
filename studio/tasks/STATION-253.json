@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-253",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns as a Studio greybox (SHANNON, gp_next, 2026-12-05: 'make it in studio with just basic looks for now, then once its peoven we will forgegui it all'): the turn-based team battle from the Workboard's 90 Gameplay answers, playable end to end from the admin menu, with plain looks and no pay.",
+  "inputs": ["src/stations/CLAUDE.md", "docs/decisions/0161-animal-stations-rumble-turns-greybox.md"],
+  "dependencies": [],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/run.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudHatch.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "studio/tasks/STATION-253.json"
+  ],
+  "tests": ["RumbleRules.spec.luau"],
+  "acceptance_criteria": [
+    "RumbleRules is pure and deterministic from its seed: plan checks, the chain firing or wasting a card, combos, RUMBLE!, items, dodges, guard, a level's card pick, a loss and restart, ten levels with a boss",
+    "Admin, Spawn tab, 'Rumble Turns (greybox)' starts a battle in a free arena: the team left, the Legion right, a side-on camera",
+    "A turn plays end to end: plan, GO, the presses, the play-out on the models, the Legion's dodges; a won level offers cards and the next level keeps the hand and health",
+    "Leave puts the player back at the portal with the ranch HUD and camera, and the battle's models are gone",
+    "Nothing is paid or saved; only the admin can start one",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "lune run tests/run (RumbleRules spec, 20 tests). Studio (local build, 'build dev' stamp), 2026-12-05: started from the admin path, planned a turn with a card, pressed Tap, Stop, Combo and Mash, watched the play-out and three dodges, cleared level 1 (Grade A), picked two cards, saw level 2 with a hand of six and a lit RUMBLE!, pressed Leave; no errors in the output.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Remote contract (rule 8): decision 0161 (rumble_* actions, the 'rumble' message). Admin only, pays and saves nothing; its grades are client-reported, marked shortcut: in RumbleRules. Checkpoint questions for SHANNON are in decision 0161: what makes a card fire, whether a Miss breaks the chain, stamina a turn, when cards are picked."
+}

@@ -469,6 +469,8 @@ local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local WaveShow = require(script.Parent:WaitForChild("WaveShow"))
 local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
 local Breach = require(script.Parent:WaitForChild("Breach"))
+local Rumble = require(script.Parent:WaitForChild("Rumble"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
 local LOOKS: { Look } = {}
 -- the admin menu's choices (SHANNON, 2026-11-27): a coat for an added animal ("none" or a coat id), and the eggs
@@ -589,6 +591,9 @@ local settle: (party: Party) -> ()
 -- When arena `a` is free for `mine` (os.clock(), for ArenaRules.pick; 0: nothing on it): another party's fight
 -- until its `readyAt`, and while it picks its boon; an intro or a test fight until `showTo`.
 local function arenaTo(a: number, mine: Party?): number
+	if Rumble.active(a) then -- a Rumble Turns battle (decision 0161) holds it until the player leaves
+		return math.huge
+	end
 	local p, host = heldBy[a], WaveShow.active(a)
 	if p ~= nil and p == mine then
 		return 0
@@ -730,6 +735,7 @@ local function muster(party: Party)
 end
 
 local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
+	Rumble.stop(player)
 	local p = saves.get(player)
 	if p == nil then
 		return false, "loading"
@@ -1716,6 +1722,86 @@ local router = Router.new({
 		-- the Breach (decision 0148): a player's taps on the boss since their last batch, half a token like a wave's
 		breach_tap = { args = { Payload.int({ min = 1, max = 20 }) }, cost = 0.5, handler = Breach.tap },
 		-- admin: the Breach comes in ten seconds, to try it without waiting for the hour
+		-- Rumble Turns (decision 0161): the greybox of the turn-based team battle, admins only while it is one.
+		-- `items` are two ITEMS ids ("pods,horn"); the plan and grades are RumbleRules' strings, checked there.
+		rumble_start = {
+			args = { Payload.string({ max = 40 }) },
+			handler = function(player, items: string)
+				if not isAdmin(player) then
+					return false, "admin"
+				elseif partyOf[player] then
+					return false, "in_run"
+				end
+				local p = saves.get(player)
+				local team = if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {}
+				if #team == 0 then -- no team yet: the strongest test team
+					team = WaveShow.team("mythics")
+				end
+				local titan = nil
+				for i, a in team do
+					if StationRules.role(a) == "titan" then
+						titan = i
+					end
+				end
+				local picked = {}
+				for id in string.gmatch(items, "[%a]+") do
+					if RumbleRules.ITEMS[id] and #picked < 2 then
+						table.insert(picked, id)
+					end
+				end
+				WaveShow.clear(player)
+				local a = freeArena(nil)
+				if a == nil then
+					return false, "busy"
+				end
+				makeWay(a, { player })
+				return Rumble.start(player, team, titan, picked, a, function(payload)
+					remotes.fx(player, "rumble", payload)
+				end)
+			end,
+		},
+		rumble_turn = {
+			args = { Payload.string({ max = 200 }), Payload.string({ max = 80 }), Payload.int({ min = 0, max = 200 }) },
+			handler = function(player, planText: string, gradeText: string, mash: number)
+				local plan, grades = RumbleRules.decode(planText), RumbleRules.decodeGrades(gradeText)
+				if plan == nil or grades == nil then
+					return false, "payload"
+				end
+				return Rumble.turn(player, plan, grades, mash)
+			end,
+		},
+		rumble_dodge = {
+			args = { Payload.string({ max = 80 }) },
+			handler = function(player, gradeText: string)
+				local grades = RumbleRules.decodeGrades(gradeText)
+				if grades == nil then
+					return false, "payload"
+				end
+				return Rumble.dodge(player, grades)
+			end,
+		},
+		rumble_pick = {
+			args = { Payload.string({ max = 20 }) },
+			handler = function(player, idsText: string)
+				local picked = {}
+				for d in string.gmatch(idsText, "%d+") do
+					table.insert(picked, tonumber(d) :: number)
+				end
+				return Rumble.pick(player, picked)
+			end,
+		},
+		rumble_again = { args = {}, handler = Rumble.again },
+		rumble_speed = { args = { Payload.int({ min = 1, max = 3 }) }, handler = Rumble.speed },
+		rumble_leave = {
+			args = {},
+			handler = function(player)
+				if Rumble.has(player) then
+					Rumble.stop(player)
+					toPortal(player)
+				end
+				return true, nil
+			end,
+		},
 		breach_now = {
 			args = {},
 			handler = function(player)
@@ -2159,6 +2245,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Follower.remove(player)
+	Rumble.stop(player)
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
 	casts[player] = nil
