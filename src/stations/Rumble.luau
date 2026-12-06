@@ -279,11 +279,13 @@ local function play(L: Live, events: { any })
 					lunge(L, m, L.homes[1][i], L.centre * CFrame.new(Rumble.GAP - 4, 0, 0), "attack")
 				end
 			end
-			if not hold(L, token, 0.45) then
+			-- the Titan's spell lands 0.92 into its clip; the totals stay 1.65 either way
+			local lead = if e.titan then 0.92 else 0.45
+			if not hold(L, token, lead) then
 				return
 			end
 			strikes(L, e.hits, true)
-			hold(L, token, 1.2)
+			hold(L, token, 1.65 - lead)
 		elseif e.t == "move" then
 			local m = T[e.unit]
 			local first = e.hits[1]

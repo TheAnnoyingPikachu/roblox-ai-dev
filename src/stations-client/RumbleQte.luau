@@ -630,9 +630,10 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			local ribbon = cur.ribbon
 			if ribbon then
 				RumbleFx.flash(ribbon, WHITE, 0, 0.25)
+				local core = frame(ribbon, UDim2.fromOffset(560, 70), MID) -- shards from its middle, not all 3000 u
 				task.delay(0.12, function()
 					if ribbon.Parent then
-						RumbleFx.shatter(ribbon, fx, { RED, WHITE, RED:Lerp(WHITE, 0.4) }, 10)
+						RumbleFx.shatter(core, fx, { RED, WHITE, RED:Lerp(WHITE, 0.4) }, 10)
 						ribbon.Visible = false
 					end
 				end)
@@ -673,6 +674,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		end
 		needRow.Visible = need ~= nil and stars ~= nil
 		if need == nil or stars == nil then
+			needKey, ready = "", false -- (the next turn's first card of the same need is met afresh)
 			return
 		end
 		local key = `{need}:{stars}`
@@ -706,6 +708,8 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 
 	-- A card's power attack slams in; a wasted one greys, breaks under a WASTED stamp.
 	function qte.intro(o: IntroO)
+		fresh("intro", MID, MID) -- (a first segment's intro would slam over the last turn's widget and hint)
+		hintL.Text = ""
 		local card = frame(introAt, UDim2.fromOffset(150, 210), UDim2.new(0.5, 0, 0.5, 20), nil, 2)
 		local face = frame(card, UDim2.fromScale(1, 1), MID, WHITE, 1)
 		Style.round(face, 12)

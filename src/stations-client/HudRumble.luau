@@ -555,6 +555,10 @@ local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.B
 		for _, g in muted do
 			g.Enabled = true
 		end
+		if R.step ~= "watching" and R.aimed ~= "" then -- skipped into a plan: its close-up steps the team out again
+			R.aimed = ""
+			point(R.cursor)
+		end
 		if R.cut == mine then
 			cutTitle.Visible = false
 		end
@@ -722,6 +726,9 @@ local function opt(gui: GuiObject, fn: () -> (), side: number?, slot: number?)
 	end
 	gui:SetAttribute("RumbleOpt", true)
 	gui.MouseEnter:Connect(function()
+		if Style.touch() then -- a touch fires MouseEnter before Activated: the first tap must only point (C7)
+			return
+		end
 		for n, o in R.opts do
 			if o.gui == gui then
 				if n ~= R.cursor and (menu.Visible or ui.over.Visible) then
@@ -744,7 +751,9 @@ nav = function(k: string)
 		local kind = o.gui:GetAttribute("Kind")
 		if kind == "off" or kind == "nightOff" then
 			Style.sound("denied")
-			RumbleFx.shake(o.gui, 6, 0.25)
+			if not o.gui:FindFirstChild("Focus") then -- a fan card: layFan moves it, and a shake would undo that
+				RumbleFx.shake(o.gui, 6, 0.25)
+			end
 		else
 			Style.sound("press")
 		end
@@ -805,7 +814,7 @@ local function options(): number?
 		Style.toast(screen, why, nil, "bad")
 	end
 	local function again()
-		R.plan, R.pending, R.marks, R.step = { acts = {} }, nil, {}, "who"
+		R.plan, R.pending, R.marks, R.step, R.navStep = { acts = {} }, nil, {}, "who", ""
 		App.rumbleDraw()
 	end
 	-- After the move, item or Guard: done with the card already chosen while it still fits, else the card question
@@ -1141,12 +1150,7 @@ local function options(): number?
 			R.plan.rumble = true
 			later()
 		end
-		local titan: number? = nil
-		for i, x in b.team do
-			if x.role == "titan" and x.hp > 0 then
-				titan = i
-			end
-		end
+		local titan = RumbleRules.titan(b)
 		local goBtn: GuiObject?, laterBtn: GuiObject? = meter.unleash(true, unleash, later)
 		table.insert(list, {
 			kind = "unleash",
@@ -1204,7 +1208,7 @@ App.rumbleDraw = function()
 		meter.set(b.rumble, true)
 	end
 	meter.button.Visible = planning and b.rumble >= RumbleRules.FULL
-	meter.armed(R.plan.rumble == true)
+	meter.armed(R.plan.rumble == true, RumbleRules.titan(b) ~= nil)
 	if s ~= "unleash" then
 		meter.unleash(false)
 	end
@@ -1265,7 +1269,10 @@ App.rumbleDraw = function()
 	if reach and R.plan.rumble then
 		local name, tier = RumbleRules.rank(b.rumble)
 		local r = RumbleRules.RANKS[tier]
-		table.insert(chips, `{if r.titan then "TITAN" else name} RUMBLE! FIRST · x{r.power or 1}`)
+		table.insert(
+			chips,
+			`{if r.titan and RumbleRules.titan(b) then "TITAN" else name} RUMBLE! FIRST · x{r.power or 1}`
+		)
 	end
 	if reach then
 		for _, combo in RumbleRules.combos(b, R.plan) do
@@ -1435,6 +1442,9 @@ runTurn = function()
 	loadBooks(b, plan)
 	qte.chain(0)
 	for i, seg in segs do
+		if R.b ~= b then -- closed or replaced mid-turn: the new battle is not this turn's
+			return
+		end
 		if #seg.presses == 0 then -- (Guard and items press nothing)
 			continue
 		end
@@ -1472,10 +1482,14 @@ runTurn = function()
 			task.wait(0.8)
 		end
 		for k, p in seg.presses do
+			if R.b ~= b then
+				return
+			end
 			local g
 			if seg.kind == "rumble" then
 				local rank = RumbleRules.rank(b.rumble)
-				local titan = rank == RumbleRules.RANKS[#RumbleRules.RANKS].name -- ZZZ: the Titan joins
+				-- ZZZ: the standing Titan joins (none standing: the rules leave it out)
+				local titan = rank == RumbleRules.RANKS[#RumbleRules.RANKS].name and RumbleRules.titan(b) ~= nil
 				qte.title(`{if titan then "TITAN" else rank} RUMBLE! THE WHOLE TEAM CHARGES`)
 				mash = mashPress(
 					if titan then "TITAN RUMBLE!" else "RUMBLE!",
@@ -1498,6 +1512,9 @@ runTurn = function()
 			qte.chain(chain, need, stars)
 			graded(g)
 		end
+	end
+	if R.b ~= b then
+		return
 	end
 	R.active = 0
 	camHome(0.4)
@@ -1529,6 +1546,10 @@ runDodges = function()
 	end
 	local grades = {}
 	for k, d in b.dodges do
+		if R.b ~= b then -- closed or replaced: slide the bar out, and leave the new battle's camera alone
+			qte.dodge(nil)
+			return
+		end
 		local f, u = b.foes[d.foe], b.team[d.unit]
 		R.active = d.unit
 		App.rumbleDraw()
@@ -1552,6 +1573,9 @@ runDodges = function()
 		graded(g)
 	end
 	qte.dodge(nil)
+	if R.b ~= b then
+		return
+	end
 	light(nil)
 	R.active = 0
 	R.step = "watching"
@@ -1617,6 +1641,7 @@ local function narrate(events: { any })
 		if e.t == "sell" then
 			say(`Sold a {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
 		elseif e.t == "rumble" then
+			at = if e.titan then 1.07 else at -- a ZZZ's blows land with the Titan's spell (Rumble.luau)
 			say(`{if e.titan then "TITAN" else e.rank} RUMBLE! {e.mash} mashes: {hitText(e.hits)}`)
 		elseif e.t == "move" then
 			local mc = e.card and RumbleRules.MOVE_CARDS[e.card.move]
@@ -1873,7 +1898,7 @@ local function close()
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
 	R.zzz, R.active, S.rumbleOver = false, 0, nil
-	R.plan, R.pending, R.step, R.selling, R.marks = { acts = {} }, nil, "who", false, {}
+	R.plan, R.pending, R.step, R.selling, R.marks, R.navStep = { acts = {} }, nil, "who", false, {}, ""
 	meter.stop()
 	board.reset()
 	ui.panel(nil, opt)
@@ -1921,7 +1946,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if R.busy then
 		return
 	end
-	R.narrating = nil
+	R.narrating, R.cut = nil, nil -- (a skipped card's bars and title go now, not at its delay's end)
+	cutTitle.Visible, bars[1].Visible, bars[2].Visible = false, false, false
 	camHome(0.4)
 	local phase = R.b.phase
 	if phase == "plan" then

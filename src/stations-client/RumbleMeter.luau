@@ -113,7 +113,7 @@ export type Meter = {
 	root: Frame,
 	button: TextButton,
 	set: (value: number, animate: boolean) -> (),
-	armed: (on: boolean) -> (),
+	armed: (on: boolean, titan: boolean) -> (), -- titan: one stands to join a ZZZ RUMBLE!
 	compact: (on: boolean) -> (),
 	-- (go, later) while shown; onGo/onLater run when they are pressed (kept until replaced)
 	unleash: (show: boolean, onGo: (() -> ())?, onLater: (() -> ())?) -> (TextButton?, TextButton?),
@@ -312,7 +312,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	local known, value = false, 0 -- the last value set (moments may still be catching up to it)
 	local tier, progress = 1, 0 -- what is shown
 	local skin = SKINS.D
-	local armedOn, isCompact = false, false
+	local armedOn, titanOn, isCompact = false, false, false
 	local gen, free, busyUntil = 0, 0, 0 -- moments: generation, when the next may start, when the last ends
 	local flare: string?, flareAt = nil :: string?, 0
 	local glowK, glowWant, flickerAt, flicker = 0, 0, 0, 0.5
@@ -355,7 +355,10 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 
 	local function label()
 		local name = RANKS[tier].name
-		button.Text = if armedOn then "RUMBLE! ON ✓" else (BUTTON :: { [string]: string })[name] or "RUMBLE!"
+		button.Text = if armedOn
+			then "RUMBLE! ON ✓"
+			elseif name == "ZZZ" and not titanOn then "ZZZ RUMBLE!"
+			else (BUTTON :: { [string]: string })[name] or "RUMBLE!"
 		button.TextSize = if #button.Text <= 9 then 18 elseif isCompact then 13 else 15
 		button.TextWrapped = isCompact -- a phone's button is too narrow for "TITAN RUMBLE!" on one line
 	end
@@ -480,6 +483,12 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		for _, g in glows do
 			g.ImageColor3 = tint
 		end
+		if skin.glow == nil then -- below A the frame loop idles: put them out here, or a stop or snap leaves them lit
+			for _, g in glows do
+				g.ImageTransparency = 1
+			end
+			halo.ImageTransparency = 1
+		end
 		glowWant = if skin.glow then 1 else 0
 		bloom.Visible = skin.bloom ~= nil
 		if skin.bloom then
@@ -586,7 +595,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 				top = WHITE,
 				mid = N.gold,
 				bottom = C.accent,
-				ribbon = "TITAN RUMBLE READY",
+				ribbon = if titanOn then "TITAN RUMBLE READY" else "ZZZ RUMBLE READY",
 				hold = 1.6,
 				rot = -12,
 			}
@@ -671,7 +680,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			RumbleFx.flash(over, WHITE, 0, 0.25)
 			capsule.Visible, flameBox.Visible = false, false
 			glowK = 0.3
-			RumbleFx.shake(root, 7, 0.35)
+			RumbleFx.shake(body, 7, 0.35) -- (not root: relayout moves root, and a shake puts back where it began)
 			if to >= #RANKS then
 				RumbleFx.shake(layer, 10, 0.5)
 				RumbleFx.flash(fx, WHITE, 0.6, 0.3)
@@ -857,7 +866,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			top = WHITE,
 			mid = N.gold,
 			bottom = C.accent,
-			ribbon = "TITAN RUMBLE READY",
+			ribbon = if titanOn then "TITAN RUMBLE READY" else "ZZZ RUMBLE READY",
 			hold = 1e5, -- for as long as the screen is up
 			rot = -12,
 		})
@@ -1014,8 +1023,8 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		root = root,
 		button = button,
 		set = set,
-		armed = function(on: boolean)
-			armedOn = on
+		armed = function(on: boolean, titan: boolean)
+			armedOn, titanOn = on, titan
 			label()
 		end,
 		compact = compact,

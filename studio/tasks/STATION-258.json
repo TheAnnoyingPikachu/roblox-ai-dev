@@ -34,7 +34,7 @@
     "The won panel works by keys and pad; the layout holds at 1920x1080 and at 890x400 (UiSize) with touch (UiInput)",
     "lune run tests/run passes, selene reports no warnings, stylua is clean"
   ],
-  "verification": "In progress: the modules were drawn standalone in Studio (every step, desk and phone); the whole-flow playtest comes with the HudRumble pass.",
+  "verification": "In progress: the modules were drawn standalone in Studio (every step, desk and phone), and HudRumble now draws through them; the whole-flow playtest of that wired build (visual_spec G5 step 4, with its build stamp) has not been run.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_progress",

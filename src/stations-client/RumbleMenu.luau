@@ -700,7 +700,7 @@ function RumbleMenu.new(layer: Frame, on: { back: () -> (), nav: (k: string) -> 
 					if name == v.tab then "primary" else "ghost",
 					nil,
 					k,
-					if name == "YOUR CARDS" and v.hand then tostring(v.hand) else nil
+					if name == "YOUR CARDS" and (v.hand or 0) > 0 then tostring(v.hand) else nil
 				)
 			end
 		end

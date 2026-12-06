@@ -36,7 +36,7 @@
     "The lit model has a ring under it (berry for a foe, gold for the team); the home shot shows the team above the bottom menu on a desktop and at 890x400",
     "lune run tests/run passes and selene reports no warnings"
   ],
-  "verification": "In progress (2026-12-06): lune run tests/run 928/928 (PowerFlipbooks.spec pin tests included), selene 0 warnings and stylua clean on Flipbook, PowerFlipbooks and HudHover. The pinned film, the hover filter and the docs are still to be checked in Studio once HudRumble uses them.",
+  "verification": "In progress (2026-12-06): lune run tests/run 928/928 (PowerFlipbooks.spec pin tests included), selene 0 warnings and stylua clean on Flipbook, PowerFlipbooks and HudHover. HudRumble uses them: the pinned film and the hover filter were seen in Studio in the passes 259 and 260 build (docs/checkpoints/STATION-RUMBLE.md); the whole-flow playtest of the pass-258 build has not been run.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_progress",

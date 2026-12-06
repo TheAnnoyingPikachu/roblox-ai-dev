@@ -479,7 +479,7 @@ describe("RumbleRules: the score meter", function()
 	end)
 
 	-- RUMBLE! at the meter `value`, with 20 mashes on tough foes: its event.
-	local function rumbleAt(value: number, fallenTitan: boolean?): (any, RumbleRules.Battle)
+	local function rumbleAt(value: number, fallenTitan: boolean?, grade: string?): (any, RumbleRules.Battle)
 		local b = battle()
 		tough(b)
 		if fallenTitan then
@@ -488,7 +488,7 @@ describe("RumbleRules: the score meter", function()
 		b.rumble = value
 		local plan = light(b)
 		plan.rumble = true
-		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good"), mash = 20 }) :: { any }
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 20 }) :: { any }
 		return events[1], b
 	end
 	-- RUMBLE!'s hit on each foe before its rank's power, as the rules add it up.
@@ -513,12 +513,20 @@ describe("RumbleRules: the score meter", function()
 		local e, b = rumbleAt(300)
 		expect(e.rank).toBe("ZZZ")
 		expect(e.titan).toBe(4)
+		expect(RumbleRules.titan(b)).toBe(4) -- (the HUD's labels ask this)
 		local t = b.team[4]
 		local titan = RumbleRules.moveDamage(t, 4) * RumbleRules.POWER[3] * t.mana
 		expect(near(e.hits[1].dmg, math.floor(base(b) * 3 + titan), 1)).toBe(true)
 		local down, c = rumbleAt(300, true)
 		expect(down.titan).toBeNil()
+		expect(RumbleRules.titan(c)).toBeNil()
 		expect(down.hits[1].dmg).toBe(math.floor(base(c) * 3))
+	end)
+
+	it("fires at the rank armed, not one its own Perfect mash press fills it to", function()
+		local e = rumbleAt(298, nil, "perfect")
+		expect(e.rank).toBe("Z")
+		expect(e.titan).toBeNil()
 	end)
 
 	it("empties the meter, its own KOs refilling 4 each", function()

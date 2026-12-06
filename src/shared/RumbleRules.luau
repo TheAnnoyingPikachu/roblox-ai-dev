@@ -601,6 +601,16 @@ function RumbleRules.rank(value: number): (string, number, number)
 	return ranks[tier].name, tier, if nxt then (v - ranks[tier].at) / (nxt.at - ranks[tier].at) else 1
 end
 
+-- The standing Titan's slot, the one a ZZZ RUMBLE! or a combo of three brings in (nil when it is down or absent).
+function RumbleRules.titan(b: Battle): number?
+	for i, x in b.team do
+		if x.role == "titan" and x.hp > 0 then
+			return i
+		end
+	end
+	return nil
+end
+
 -- A card's stamina.
 function RumbleRules.cost(c: Card): number
 	local mc = c.move and RumbleRules.MOVE_CARDS[c.move]
@@ -945,6 +955,9 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 			return gs
 		end
 		if seg.kind == "rumble" then
+			-- ranked before its own mash press fills the meter: the rank the player armed
+			local name, tier = RumbleRules.rank(b.rumble)
+			local r = RumbleRules.RANKS[tier]
 			take()
 			local team = 0
 			for _, x in b.team do
@@ -953,8 +966,6 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				end
 			end
 			local mash = math.clamp(grades.mash or 0, 0, RumbleRules.RUMBLE_MASH)
-			local name, tier = RumbleRules.rank(b.rumble)
-			local r = RumbleRules.RANKS[tier]
 			local raw = team * RumbleRules.RUMBLE_MULT * (1 + mash / RumbleRules.RUMBLE_MASH) * (r.power or 1)
 			local titan = nil
 			if r.titan then -- the standing Titan joins with its ★★★, as in a combo of three

@@ -29,7 +29,7 @@
     "Their turn shows THEIR TURN: DODGE!, k of n and the rest of the dodges; the touch pad shows on a touch screen only",
     "Every loop RumbleQte starts ends when its gui is destroyed; lune run tests/run passes and selene reports no warnings"
   ],
-  "verification": "In progress (2026-12-06, build dev): lune run tests/run 928/928, selene 0 warnings, stylua clean on RumbleQte; a Studio check of every RumbleQte widget (ring, block with dodge and queue, Stop, combo, mash, intro and WASTED, 890x400 compact) on a test-only ScreenGui against s_meter_qte and s_moments. HudRumble's wiring is still to come.",
+  "verification": "In progress (2026-12-06, build dev): lune run tests/run 928/928, selene 0 warnings, stylua clean on RumbleQte; a Studio check of every RumbleQte widget (ring, block with dodge and queue, Stop, combo, mash, intro and WASTED, 890x400 compact) on a test-only ScreenGui against s_meter_qte and s_moments. HudRumble now calls it; the wired presses were seen in Studio in the passes 259 and 260 build (docs/checkpoints/STATION-RUMBLE.md), before pass 258 replaced the menu; the whole-flow playtest of the pass-258 build has not been run.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_progress",

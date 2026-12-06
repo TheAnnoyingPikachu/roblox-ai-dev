@@ -48,7 +48,8 @@ irreversible.
 
 ## Evidence so far
 
-Facts, from the HudRumble passes 259 and 260 (2026-12-06; the other passes add their own):
+Facts, from the HudRumble passes 259 and 260 (2026-12-06), in the build before pass 258 replaced HudRumble's old
+hand of cards and menu (pass 258 has no evidence of its own yet: see "Not done"):
 
 - Checks: `lune run tests/run` 928/928 passed, 0 failed, 0 load errors; `selene src tests` 0 errors, 0 warnings;
   `stylua --check` clean; `node tools/validate-tasks.mjs` 336 task files valid. CI has not run (no PR yet).
@@ -61,8 +62,8 @@ Facts, from the HudRumble passes 259 and 260 (2026-12-06; the other passes add t
     PERFECT! pops; S RUMBLE! as a 30-tap mash;
   - a wasted ★★★ (the Rhino's Caldera Crash, "the chain was 3 of 9") and a ★★ intro (the Lion's Solar Flare at
     CHAIN x10);
-  - THEIR TURN: DODGE! with "1 of 5", the dodge queue, the attacked animal's plate saying "Under attack!", and a red
-    BLOCK! ring;
+  - THEIR TURN: DODGE! with "1 of 5", the dodge queue, the attacked animal's plate saying "Under attack!" (a plate
+    pass 258 removed), and a red BLOCK! ring;
   - the Lion's ★★ Solar Flare (a real turn) and the Flamingo's ★ Flame Quills pinned over their hidden animal from
     its side shot, the team hidden, the title under the meter; the Lion's ★★★ Sunfall still full screen with bars;
   - the gold ring under the lit team animal and the berry ring under the lit foe in the target step;
@@ -80,8 +81,7 @@ Not done or not yet true:
   compact meter (its bottom is 0.39 of the screen, the heads at about 0.29; a 58 px top bar assumed). Clearing it
   with these two numbers takes `HOME_BACK` about 154 and `HOME_DROP` -4, which shrinks the animals by another third
   everywhere. Assumption: better solved by the phone layout (the meter's place) than by the camera.
-- Until pass 258 lands, HudRumble still draws its old hand of cards and menu: in a Studio window smaller than
-  1920x1080 they cover the Elephant's legs at the home view, and on a phone the touch pad covers the lower team rows
-  and CHAIN xN covers the top bar.
+- Pass 258's whole-flow playtest has not been run: the shipped menu (RumbleMenu, RumblePlan and RumbleCards drawn
+  by HudRumble) has not been played through in Studio, and no build stamp of it is recorded (visual_spec G5 step 4).
 - Balance is untested: decision 0161's run simulation is not in the repo, and this build changes the meter and the
   deck.
