@@ -24,6 +24,10 @@ skip while attacks play).
   with a ★, a ★★ and a ★★★ card holds 35 sheets (about 120 MB) from GO until each has played.
 - In a battle (2026-12-06) a book loaded at GO showed every sheet loaded when its turn came. The HUD's root is scaled
   (a UIScale), so the picture is sized in fractions of the screen, never in pixels.
+- Pinned (2026-12-06, STATION-260, a real turn and each clear book played alone): the Lion's Solar Flare and the
+  Flamingo's Flame Quills stood on their hidden animal's place from its side shot (feet at about 0.63 of the screen
+  height, x about 0.33); the picture's bottom is under the play-by-play by about 0.03 of the screen in a 700 u high
+  Studio window and clear of it at 1920x1080.
 
 ## Decision
 
@@ -56,9 +60,15 @@ skip while attacks play).
   The server's holds and the play-by-play's waits count frame by frame at the current speed, so x2 pressed in the middle
   of a film speeds both up at once and the hits stay on the impact frame (a single `task.wait(s / speed)` kept the old
   speed to its end).
-  A clear book blurs (size 14) and darkens the battle behind it (a `BlurEffect` and a `ColorCorrectionEffect` in
-  Lighting, gone after); a domain book covers it, black bars above and below. A book is freed once it has played; a
-  wasted card's at the next GO or when the battle closes. At most one book an animal loads in a turn.
+  A clear (★, ★★) book plays pinned over its own animal (STATION-260, decision 0163's checkpoint question 17): the
+  camera takes the animal's side shot, the whole team is hidden while it plays (the attacker's place is the film's,
+  and a teammate a step nearer the camera would fill half the frame), and every frame `PowerFlipbooks.pin` puts the
+  frame's `PIN` point (0.2, 0.8: where the animal stands in a clear film) on the model's feet, sized by its height on
+  screen. No blur, no darkening, no bars: the battle around it stays as it is. The card's title sits just over the
+  picture, or just under the meter when the picture's top is up under it. A domain (★★★) book covers the screen,
+  black bars above and below. A book is freed once it has played; a wasted card's at the next GO or when the battle
+  closes. At most one book an animal loads in a turn. (Until STATION-260 a clear book played full screen and blurred
+  (size 14) and darkened the battle behind it; `Flipbook` still does that for a clear book played without `place`.)
 
 ## Assumptions (change any at the checkpoint)
 
@@ -74,7 +84,10 @@ skip while attacks play).
 2. **Which animals next.** Each animal is about 30 minutes of rendering and 35 uploads. Recommended: the three
    starters (Jackal, Tortoise, Meerkat), then the Titans.
 3. **Sound.** None yet. Recommended: one whoosh, one hit and one rumble per size, reused by every animal.
-4. **The clear look's backdrop.** Built: blur 14 and 15% darker, warm. If rejected: no blur, only darker.
+4. **The clear look's backdrop.** Built (STATION-260): none; the ★ and ★★ play pinned over their hidden animal from
+   its side shot. Seen in Studio (2026-12-06): the Solar Flare's impact frames carry a faint dark fill across the
+   cell, which shows on the arena floor as a soft rectangle with hard edges; a re-render without it removes it. If
+   rejected: full screen again with blur 14 and 15% darker (one call, `place` left out).
 5. **Phones.** A turn's books load at GO, up to about 120 MB. Recommended: try it on a phone before release. If it is
    too much there: half-size sheets for small screens (another upload of every book).
 

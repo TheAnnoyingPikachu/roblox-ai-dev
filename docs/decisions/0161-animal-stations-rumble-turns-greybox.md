@@ -34,6 +34,7 @@ This is that greybox: the whole loop playable in the game, admin only, plain loo
 - **The Rumble meter** (`gp_rumble_*`): the team's, filled most by cards (more by stars), then Perfects, combos,
   knockouts and Perfect dodges; RUMBLE! is a button on the planning screen, the Titan leads the whole team and the
   player mashes for extra hits; kept through a stage, emptied at its end.
+  Changed by 0163: a score meter, S when full, then on past full to SSS, Z and ZZZ.
 - **The Legion:** every foe's next attack and target show while planning (`gp_intent`, `gp_target`); one dodge a hit
   (`gp_dodge_length`), one of four directions for swings and arrows, Stop for big hits (`gp_dodge`, `gp_dodge_dirs`);
   Perfect no damage and a small hit back, Great none, Good half, Miss all (`gp_dodge_grades`). Elites and bosses have a
@@ -45,8 +46,10 @@ This is that greybox: the whole loop playable in the game, admin only, plain loo
   Mana strengthens cards, Stamina adds to the pool, the rest as in wave fights (`gp_stats`).
 - **Items** (`gp_item_*`): two slots filled before the battle, from the four (Revive Feather, Healing Pods, Smoke Gourd,
   War Horn); using one takes that animal's turn, no presses.
-- **Look and pace:** side-on, the team left and the foes right (`gp_camera`); a close-up on every fired card
-  (`gp_cutscene`); x2 and Skip (`gp_speed`); four big buttons on a phone (`gp_phone`); no timer alone (`gp_timer`); a
+- **Look and pace:** side-on, the team left and the foes right (`gp_camera`; changed by SHANNON 2026-12-06,
+  STATION-255: the camera stands behind the team, and while planning it flicks to a frontal close-up of the animal
+  or foe the menu is on, which glows; the menu moves by left and right; presentation only, no new decision); a
+  close-up on every fired card (`gp_cutscene`); x2 and Skip (`gp_speed`); four big buttons on a phone (`gp_phone`); no timer alone (`gp_timer`); a
   letter grade for each level (`gp_grade`).
 
 ## Decision (what the greybox is)
