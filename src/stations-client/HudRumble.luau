@@ -16,7 +16,9 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Flipbook = require(script.Parent:WaitForChild("Flipbook"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
 local fx = remotes:WaitForChild("Fx") :: RemoteEvent
@@ -42,7 +44,8 @@ local GRADE = {
 	miss = { "MISS", N.bad },
 } :: { [string]: { any } }
 local STARS = { "★", "★★", "★★★" }
--- How long the server takes over each event (Rumble.luau's waits), so the play-by-play keeps up with it.
+-- How long the server takes over each event (Rumble.luau's waits, its 0.15 s lead-in included), so the play-by-play
+-- keeps up with it; any other event is the lead-in alone.
 local TAKES = { rumble = 1.8, move = 1.3, card = 2.35, combo = 1.95, hit = 1.1, wave = 0.95, won = 0.95 }
 
 type Act = RumbleRules.Act
@@ -59,6 +62,7 @@ local R = {
 	speed = 1,
 	items = { pods = true, horn = true } :: { [string]: boolean },
 	narrating = nil :: any, -- the play-by-play running now
+	books = {} :: { [number]: Flipbook.Loaded }, -- the plan's power cards' flipbooks by animal, loading since GO
 }
 
 -- The layer over the HUD: everything the battle shows.
@@ -216,6 +220,10 @@ local cutTitle = label(layer, "", 44, N.gold, UDim2.fromScale(0.5, 0.78), UDim2.
 cutTitle.AnchorPoint, cutTitle.TextXAlignment, cutTitle.Visible =
 	Vector2.new(0.5, 0.5), Enum.TextXAlignment.Center, false
 Style.outline(cutTitle)
+-- a fired card's flipbook (decision 0162): under the play-by-play, its x2 and Skip, and the title
+local films = Instance.new("Frame")
+films.Name, films.BackgroundTransparency, films.Size, films.ZIndex = "Films", 1, UDim2.fromScale(1, 1), 0
+films.Parent = layer
 
 -- The camera: side-on, the team on the left and the Legion on the right.
 local function view(): CFrame?
@@ -277,6 +285,41 @@ local function cutscene(unit: number, card: RumbleRules.Card, seconds: number)
 			camHome(0.4)
 		end
 	end)
+end
+
+-- Lets go of the flipbooks a turn loaded (a wasted card never played its own).
+local function freeBooks()
+	for unit, loaded in R.books do
+		Flipbook.free(loaded)
+		R.books[unit] = nil
+	end
+end
+
+-- A fired card's flipbook (gp_cutscene: every card) with its name over it, loaded at GO or now. Returns the
+-- event's length: the server lands the card's hits on the book's impact frame and waits out the rest.
+local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.Book, alive: () -> boolean): number
+	local loaded = R.books[unit]
+	R.books[unit] = nil
+	if loaded and loaded.book ~= book then
+		Flipbook.free(loaded)
+		loaded = nil
+	end
+	local mine = loaded or Flipbook.load(films, book)
+	cutTitle.Text = `{string.upper(R.b.team[unit].name)} · {string.upper(book.title)} {STARS[card.stars]}`
+	cutTitle.Visible = true
+	task.spawn(function()
+		task.wait(0.15 / R.speed) -- the server's lead-in to every event, so the film's hit frame is the server's hit
+		Flipbook.play(mine, {
+			speed = function()
+				return R.speed
+			end,
+			alive = alive,
+		})
+		cutTitle.Visible = false
+		Flipbook.free(mine)
+	end)
+	local hit, after = PowerFlipbooks.timing(book)
+	return hit + after
 end
 
 local function flash(text: string, colour: Color3, seconds: number?)
@@ -847,10 +890,23 @@ local function graded(g: string)
 	task.wait(0.3)
 end
 
+-- The plan's power cards' flipbooks start loading as the presses begin.
+local function loadBooks(b: RumbleRules.Battle, plan: RumbleRules.Plan)
+	freeBooks()
+	for _, a in plan.acts do
+		local c, u = cardById(a.card), b.team[a.unit]
+		local book = if c and u then PowerFlipbooks.of(u.s, u.v, c.stars) else nil
+		if book then
+			R.books[a.unit] = Flipbook.load(films, book)
+		end
+	end
+end
+
 -- The turn's presses, then the plan and grades to the server.
 runTurn = function()
 	local b, plan = R.b, R.plan
 	local grades, chain, mash = {}, 0, 0
+	loadBooks(b, plan)
 	for _, seg in RumbleRules.presses(b, plan) do
 		local u = b.team[seg.unit]
 		if seg.kind == "power" then
@@ -976,6 +1032,7 @@ local function narrate(events: { any })
 		end
 		local u = if e.unit then b.team[e.unit] else nil
 		local name = if u then u.name else ""
+		local lasts = TAKES[e.t] or 0.15 -- how long the server takes over it
 		if e.t == "sell" then
 			say(
 				`Sold a {SUIT[e.card.suit].short} {STARS[e.card.stars]} card: +{RumbleRules.SELL[e.card.stars]} stamina`
@@ -993,9 +1050,18 @@ local function narrate(events: { any })
 			say(`{name} uses the {RumbleRules.ITEMS[e.item].name}`)
 		elseif e.t == "card" then
 			if e.fired then
-				cutscene(e.unit, e.card, TAKES.card / R.speed)
+				local book = if u then PowerFlipbooks.of(u.s, u.v, e.card.stars) else nil
+				if book then
+					lasts = 0.15
+						+ film(e.unit, e.card, book, function()
+							return R.narrating == token and layer.Visible
+						end)
+				else
+					cutscene(e.unit, e.card, TAKES.card / R.speed)
+				end
 				say(`{name} · {STARS[e.card.stars]} POWER ATTACK ({counts(e.grades)}): {hitText(e.hits)}`)
 			else
+				lasts = 0.15
 				say(`{name}'s {STARS[e.card.stars]} card is wasted: the chain was {e.chain} of {e.need}`)
 			end
 		elseif e.t == "combo" then
@@ -1013,7 +1079,10 @@ local function narrate(events: { any })
 		elseif e.t == "lost" then
 			say("Your team is down.")
 		end
-		task.wait(0.15 / R.speed + (TAKES[e.t] or 0) / R.speed)
+		local t = 0 -- frame by frame at the speed, like the server's holds, so x2 keeps the two together
+		while t < lasts and R.narrating == token do
+			t += task.wait() * R.speed
+		end
 	end
 end
 
@@ -1106,6 +1175,8 @@ end
 local function close()
 	layer.Visible = false
 	R.b, R.narrating = nil, nil
+	R.speed = 1 -- the server starts every battle at x1
+	freeBooks()
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)

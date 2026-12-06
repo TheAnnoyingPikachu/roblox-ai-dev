@@ -2,7 +2,8 @@
 -- Rumble Turns on the battlefield (decision 0161, a greybox of SHANNON's Gameplay answers): each player's
 -- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen side-on, and
 -- each turn played on the models: a move steps up and strikes, a card plays its animal's power attack (its
--- spell stands in for the cutscene), the Legion's hits land on whoever they aimed at. The client plans and
+-- flipbook on the client when it has one, decision 0162, else its spell), the Legion's hits land on whoever
+-- they aimed at. The client plans and
 -- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid.
 -- The models carry `Side`, `Hp` and `MaxHp`, so `Creatures.client` draws their bars and numbers as in a wave.
 
@@ -13,6 +14,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
@@ -178,10 +180,12 @@ local function message(L: Live, events: { any }?)
 	})
 end
 
--- Wait `s` seconds of the show at its speed (none while skipping). False once the battle is gone.
+-- Wait `s` seconds of the show at its speed, frame by frame so x2 takes effect at once (the client's play-by-play and
+-- flipbooks keep the same clock) and a skip ends it. False once the battle is gone.
 local function hold(L: Live, token: number, s: number): boolean
-	if not L.skip then
-		task.wait(s / L.speed)
+	local t = 0
+	while t < s and not L.skip and L.token == token do
+		t += task.wait() * L.speed
 	end
 	return L.token == token and L.folder.Parent ~= nil
 end
@@ -286,16 +290,27 @@ local function play(L: Live, events: { any })
 			end
 			hold(L, token, 0.7)
 		elseif e.t == "card" and e.fired then
-			local slots = {}
-			for _, h in e.hits do
-				table.insert(slots, h.foe)
+			local u = b.team[e.unit]
+			local book = PowerFlipbooks.of(u.s, u.v, e.card.stars)
+			if book then -- its flipbook plays on the client: the hits land on its impact frame
+				local hit, after = PowerFlipbooks.timing(book)
+				if not hold(L, token, hit) then
+					return
+				end
+				strikes(L, e.hits, true)
+				hold(L, token, after)
+			else
+				local slots = {}
+				for _, h in e.hits do
+					table.insert(slots, h.foe)
+				end
+				spell(L, T[e.unit], slots)
+				if not hold(L, token, 0.9) then
+					return
+				end
+				strikes(L, e.hits, true)
+				hold(L, token, 1.3)
 			end
-			spell(L, T[e.unit], slots)
-			if not hold(L, token, 0.9) then
-				return
-			end
-			strikes(L, e.hits, true)
-			hold(L, token, 1.3)
 		elseif e.t == "combo" then
 			for _, u in e.units do
 				Creatures.play(T[u] :: Model, "attack")

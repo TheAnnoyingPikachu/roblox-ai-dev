@@ -32,6 +32,9 @@ local SPECS = {
 	["RumbleRules.spec.luau"] = function()
 		require("./RumbleRules.spec")
 	end,
+	["PowerFlipbooks.spec.luau"] = function()
+		require("./PowerFlipbooks.spec")
+	end,
 	["StationRewards.spec.luau"] = function()
 		require("./StationRewards.spec")
 	end,

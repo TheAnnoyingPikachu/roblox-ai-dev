@@ -1,0 +1,45 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-254",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Power-attack flipbooks in Rumble Turns (SHANNON, 2026-12-05: 'can you do this for two more creatures so i can see it play it in the new combat mode'): the Lava Rhino's three power-attack films, and new ones for the Sun Lion and the Phoenix Flamingo, play when their cards fire, timed with the server.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-253"
+  ],
+  "files": [
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "tests/run.luau",
+    "src/stations-client/Flipbook.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-254.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "PowerFlipbooks is pure: each book's sheets cover its frames, its hit falls inside the film, books are found by species and version, a frame's sheet and cell are right",
+    "In Rumble Turns a fired card of the Lava Rhino, Sun Lion or Phoenix Flamingo plays its flipbook over the battle (clear books over the blurred battle, the domain book covering it), with its title, and the hits land as the film hits",
+    "x2 doubles a film's pace and Skip ends it; leaving the battle ends it and removes its blur",
+    "A card of an animal without books still plays its spell as before",
+    "Every uploaded sheet has a row in docs/assets/register.md",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "lune run tests/run: 910 passed (the PowerFlipbooks spec, 4 tests); selene 0 warnings; stylua clean. Studio playtest 2026-12-06 (build stamp dev, a local build of this branch, the presses auto-graded and a big hand dealt by test-only shims, never saved): all nine books fired over three turns. Each played its full length (2.00-2.01 s, 3.48-3.50 s, 5.98-6.01 s) with every sheet loaded (6/6, 11/11, 18/18); the card's hits landed within 0.05 s of the film's impact frame; the blur was on for clear books, off for domain books and gone after each film. x2 pressed mid-turn sped up both server and client at once, and the film and the hits stayed together; Skip ended a playing film in 0.08 s; leaving mid-film removed the film and the blur in 0.13 s. A card whose chain was not reached was wasted and played no film.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Timing contract between Rumble.luau and HudRumble (rule 8): decision 0162. The films are rendered and packed outside the repo (sahara-guardian/cutscenes); gen_flipbooks.py writes PowerFlipbooks.luau. Checkpoint questions for SHANNON are in decision 0162: waves too, which animals next, sound, the clear look's backdrop."
+}
