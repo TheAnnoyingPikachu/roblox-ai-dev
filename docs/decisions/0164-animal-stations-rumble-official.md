@@ -82,8 +82,14 @@ RUMBLE! still needs S, fires at the rank armed and spends the whole meter.
 **The look** (STATION-262 to 264, display only): the play-by-play command menus in the ForgeGUI art (`RumbleArt`): for
 each standing animal in team order ATTACK (four moves and GUARD), then TARGET, ITEM, ALLY and CARD when there is
 something to choose, then REVIEW, with a step bar ATTACK / ITEM / CARD; no ENEMY TEAM panel (a foe's details are on the
-target plaque). The score meter is a vertical tube with ten equal steps down the right side, in each rank's colour and
-with a bigger fire at each rank; the capsule and its shatter reveals are gone. The camera zooms out by its field of
+target plaque). The score meter is a vertical tube down the right side that never shows a rank above the one reached
+(SHANNON, 2026-12-06: "with the rating bar it shouldnt tell you the highest score and when it reaches like S it should
+do a cool little animation and stuff of it breaking through the limit each time it goes past S and SS and so on"): under
+S it reads D, C, B, A and S in four equal steps with S at the top as if it were the limit; each climb past S, SS, SSS, Z,
+ZZ and ZZZ breaks through the cap (cracks, shards, a flash, the new letter slammed into the badge), each break bigger than
+the last; past S the tube stays full of the reached rank's colour and fire while a charge in the next rank's colour
+rises to the next break under a locked "?" (`RumbleRules.stage`). The fire grows at every rank; the capsule and its
+shatter reveals are gone. The camera zooms out by its field of
 view (40 to 48, 22%), not by moving back (the home's eye stands over the field's watchtower); the models stand by their
 widths (`Rumble.PAD` 6, `SLANT` 4, `FILE` 14, `STAGGER` 7, `GAP` 24, `AHEAD` 66) and stream whole
 (`ModelStreamingMode.Atomic`), and the target picker's camera waits for a foe not yet streamed in and keeps the rest of

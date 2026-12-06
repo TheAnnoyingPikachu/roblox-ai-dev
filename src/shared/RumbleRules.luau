@@ -609,6 +609,19 @@ function RumbleRules.rank(value: number): (string, number, number)
 	return ranks[tier].name, tier, if nxt then (v - ranks[tier].at) / (nxt.at - ranks[tier].at) else 1
 end
 
+-- How the meter's tube shows `value` (SHANNON: it never tells the highest rank). Under S a "ladder", D to S in
+-- equal steps with S on top as if it were the limit; from S a "layer" per rank, the rank full and the next one's
+-- charge rising. Returns the view, the rank index at the tube's bottom, the one at its top (nil at the top rank)
+-- and how full the tube is (0 to 1).
+function RumbleRules.stage(value: number): (string, number, number?, number)
+	local _, tier, p = RumbleRules.rank(value)
+	local _, s = RumbleRules.rank(RumbleRules.FULL)
+	if tier < s then
+		return "ladder", 1, s, (tier - 1 + p) / (s - 1)
+	end
+	return "layer", tier, if tier < #RumbleRules.RANKS then tier + 1 else nil, p
+end
+
 -- The standing Titan's slot, the one a ZZZ RUMBLE! or a combo of three brings in (nil when it is down or absent).
 function RumbleRules.titan(b: Battle): number?
 	for i, x in b.team do

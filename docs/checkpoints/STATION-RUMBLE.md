@@ -116,6 +116,13 @@ The official version (STATION-261 to 264, decision 0164):
 39. **Text ink** is the HUD's own dark brown (`Style.C.ink`, #3A2412), not the concept's #3B2A1E: the same to the eye,
     and decision 0091 keeps colours to the HUD's palette. **Recommend:** keep. If rejected: the concept's colour joins
     `Style.C`.
+40. **The meter hides what is above** (your ask): under S the tube reads D to S, S at the top; each climb past S, SS,
+    SSS, Z, ZZ and ZZZ breaks through the cap, bigger each time, and replays after a fall; past S the tube stays full
+    of the reached rank's colour while the next rank's colour charges up to the next break under a locked "?".
+    **Recommend:** keep. If rejected: say what the tube should show past S (for example the next rank's letter instead
+    of "?").
+41. **For your information:** one of the field camp's banners stood in the middle of Rumble's home shot, in front of
+    the team; it now stands 58 studs back, behind the camera (`Battlefield.luau`). The wave fights see the same field.
 
 ## Evidence so far
 

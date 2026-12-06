@@ -317,15 +317,18 @@ function RumblePlan.new(
 		local review = mode == "review" and not tile
 		local planned, fallen = d.state == "planned", d.state == "fallen"
 		local later = d.state == "next" -- (not `next`: the global keeps its name)
-		local s = if not press then 56 elseif small then (if d.active then 60 else 48) else (if d.active then 84 else 64)
+		local lit = d.active == true or d.hitBy == true -- the press's animal, or the one a dodge is aimed at
+		local s = if not press then 56 elseif small then (if lit then 60 else 48) else (if lit then 84 else 64)
 		r.card.Size = if tile
 			then UDim2.fromOffset(s, s)
 			elseif review then UDim2.fromOffset(396, 92)
 			else UDim2.fromOffset(336, 76)
-		RumbleArt.fade(r.card, if fallen then 0.45 elseif press and not d.active then 0.35 else 0)
-		r.pic.ImageTransparency = if later or fallen or (press and not d.active) then 0.45 else 0
+		RumbleArt.fade(r.card, if fallen then 0.45 elseif press and not lit then 0.35 else 0)
+		r.pic.ImageTransparency = if later or fallen or (press and not lit) then 0.45 else 0
+		r.pic.BackgroundTransparency = if press then 1 else 0 -- a press tile's animal stands in the slot's recess
 		if tile then
-			r.pic.Position, r.pic.Size = UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8)
+			local inset = if not press then 4 elseif small then 6 else 8 -- the slot's painted rim shows round it
+			r.pic.Position, r.pic.Size = UDim2.fromOffset(inset, inset), UDim2.new(1, -2 * inset, 1, -2 * inset)
 		elseif review then
 			r.pic.Position, r.pic.Size = UDim2.fromOffset(8, 14), UDim2.fromOffset(64, 64)
 		else
@@ -406,10 +409,10 @@ function RumblePlan.new(
 			else UDim2.fromOffset(72, 34)
 
 		local planning = d.state == "planning" and not press
-		local ring = planning or (press and (d.active == true or d.hitBy == true))
+		local ring = planning or (press and lit)
 		r.edge.Visible = ring
 		r.ring.Color = if press and d.hitBy then C.bad else C.gold
-		r.ring.Thickness = if press and d.active then 4 else 3
+		r.ring.Thickness = if press then 4 else 3
 		if planning then
 			r.pulse:Play()
 		else

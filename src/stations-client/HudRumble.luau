@@ -193,19 +193,21 @@ local leaveBtn = RumbleArt.button(layer, "LEAVE", function()
 end, "tab", UDim2.fromOffset(96, 40))
 leaveBtn.AnchorPoint = Vector2.new(1, 0)
 
--- the play-by-play while a turn plays out: a cream panel, x2 and SKIP
-local feed = Style.panel(layer, UDim2.fromOffset(760, 120))
-feed.AnchorPoint, feed.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12)
-local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(18, 8), UDim2.new(1, -150, 1, -16))
-feedText.TextYAlignment = Enum.TextYAlignment.Bottom
-local fastBtn = Style.button(feed, "x2", function()
+-- the play-by-play while a turn plays out: RumbleArt's cream panel, x2 and SKIP on its tabs (x2 gold while on)
+local feed = RumbleArt.panel(layer, UDim2.fromOffset(760, 120))
+feed.Name, feed.AnchorPoint, feed.Position = "RumbleFeed", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12)
+local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(20, 10), UDim2.new(1, -152, 1, -20))
+feedText.TextYAlignment, feedText.RichText = Enum.TextYAlignment.Bottom, true
+local fastBtn: TextButton
+fastBtn = RumbleArt.button(feed, "x2", function()
 	R.speed = if R.speed == 1 then 2 else 1
+	RumbleArt.set(fastBtn, if R.speed == 2 then "tabon" else "tab")
 	request:InvokeServer("rumble_speed", R.speed)
-end, "ghost")
+end, "tab", UDim2.fromOffset(110, 44))
 fastBtn.AnchorPoint = Vector2.new(1, 0)
-local skipBtn = Style.button(feed, "SKIP", function()
+local skipBtn = RumbleArt.button(feed, "SKIP", function()
 	request:InvokeServer("rumble_speed", 3)
-end, "ghost")
+end, "tab", UDim2.fromOffset(110, 44))
 skipBtn.AnchorPoint = Vector2.new(1, 1)
 
 -- the presses (RumbleQte: the Forge concepts' ring, fire bar, combo and RUMBLE! button; its touch pad queues here)
@@ -233,9 +235,10 @@ films.Parent = layer
 -- The glow on whatever the planning cursor is on: one, moved from model to model (Roblox draws 31 at most).
 local glow = Instance.new("Highlight")
 glow.Name, glow.Enabled, glow.DepthMode = "RumbleGlow", false, Enum.HighlightDepthMode.Occluded
-glow.FillTransparency, glow.OutlineTransparency = 0.45, 0
+-- a strong outline and a light fill touch, so the model's own colours still show through (a solid gold Rhino before)
+glow.FillTransparency, glow.OutlineTransparency = 0.75, 0
 TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-	FillTransparency = 0.75,
+	FillTransparency = 0.9,
 }):Play()
 -- and a ring on the ground under it (PBP2's target ring), its outline a hair off the land so the grass never eats it
 local ring = Instance.new("CylinderHandleAdornment")
@@ -1574,12 +1577,27 @@ end
 local function narrate(events: { any })
 	local b = R.b
 	local lines = {}
+	local TextService = game:GetService("TextService")
 	local function say(text: string)
-		table.insert(lines, text)
-		while #lines > 5 do
+		table.insert(lines, (string.gsub(text, "[<>&]", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" })))
+		-- at most 4, and the oldest go while the lot is taller than the box: a long move line wraps to 2 or 3
+		local size, box = feedText.TextSize, feed.Size + feedText.Size
+		local function fits(): boolean
+			local h = 0
+			for i, line in lines do
+				local s = if i == #lines then size + 4 else size
+				h += TextService:GetTextSize(line, s, feedText.Font, Vector2.new(box.X.Offset, 1000)).Y
+			end
+			return h <= box.Y.Offset
+		end
+		while #lines > 1 and (#lines > 4 or not fits()) do
 			table.remove(lines, 1)
 		end
-		feedText.Text = table.concat(lines, "\n")
+		-- the newest line big in ink, the ones before it smaller and muted above it
+		local n = #lines
+		feedText.Text = (
+			if n > 1 then `<font color="#{C.muted:ToHex()}">{table.concat(lines, "\n", 1, n - 1)}</font>\n` else ""
+		) .. `<font size="{feedText.TextSize + 4}">{lines[n]}</font>`
 	end
 	local function foe(j: number): string
 		local f = b.foes[j]
@@ -1842,11 +1860,11 @@ local function relayout()
 	ui.compact(small)
 	leaveBtn.Size = if small then UDim2.fromOffset(80, 36) else UDim2.fromOffset(96, 40)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
-	feed.Size = if small then UDim2.fromOffset(600, 96) else UDim2.fromOffset(760, 120)
-	feedText.TextSize = if small then 13 else 15
-	local size = if small then UDim2.fromOffset(96, 40) else UDim2.fromOffset(110, 44)
-	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -10, 0, if small then 6 else 10)
-	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -10, 1, if small then -6 else -10)
+	feed.Size = if small then UDim2.fromOffset(600, 104) else UDim2.fromOffset(760, 120)
+	feedText.TextSize = if small then 12 else 14 -- the older lines; the newest is 4 bigger
+	local size = if small then UDim2.fromOffset(96, 44) else UDim2.fromOffset(110, 44) -- 44: the touch rule
+	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -12, 0, if small then 6 else 12)
+	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -12, 1, if small then -6 else -12)
 	if layer.Visible then -- (card faces take their phone details at a draw)
 		App.rumbleDraw()
 	end
@@ -1885,6 +1903,7 @@ local function close()
 	layer.Visible = false
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
+	RumbleArt.set(fastBtn, "tab")
 	R.zzz, R.active, S.rumbleOver = false, 0, nil
 	R.plan, R.pending, R.step, R.selling, R.marks, R.navStep = { acts = {} }, nil, "attack", false, {}, ""
 	R.trail, R.soldBy = {}, nil -- (no fresh(): it needs R.b)

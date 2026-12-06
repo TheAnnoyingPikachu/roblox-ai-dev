@@ -545,6 +545,25 @@ describe("RumbleRules: the score meter", function()
 		expect(RumbleRules.RANKS[#RumbleRules.RANKS].at).toBe(RumbleRules.TOP)
 	end)
 
+	it("stages the tube: a D-to-S ladder under S, then a layer a rank with the next one hidden above", function()
+		local function is(v: number, view: string, bottom: number, top: number?, f: number)
+			local a, b, c, d = RumbleRules.stage(v)
+			expect(a).toBe(view)
+			expect(b).toBe(bottom)
+			expect(c).toBe(top)
+			expect(near(d, f, 1e-9)).toBe(true)
+		end
+		is(0, "ladder", 1, 5, 0)
+		is(60, "ladder", 1, 5, 0.6) -- B and 10 of its 25 points: 2.4 of the 4 steps
+		is(99.9, "ladder", 1, 5, 0.999)
+		is(100, "layer", 5, 6, 0) -- S: its layer starts empty
+		is(112.5, "layer", 5, 6, 0.5)
+		is(150, "layer", 7, 8, 0)
+		is(299, "layer", 9, 10, 0.98)
+		is(300, "layer", 10, nil, 1) -- ZZZ: full, nothing above
+		is(310, "layer", 10, nil, 1)
+	end)
+
 	-- A turn of the lightest moves on tough foes from meter `value`, every press `g` (the Lion's `first`): its events.
 	local function turnAt(value: number, g: string, first: string?): ({ any }, RumbleRules.Battle)
 		local b = battle()

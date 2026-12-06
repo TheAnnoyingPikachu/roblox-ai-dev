@@ -129,12 +129,17 @@ local function states(card: Frame, o: Options, grow: number)
 	if o.off then
 		local veil = box(card, C.ink, UDim.new(0, 12), 8)
 		veil.Name, veil.Size, veil.BackgroundTransparency = "Off", UDim2.fromScale(1, 1), 0.45
+		-- room for the longest reason at Style.MIN_TEXT: two lines on a desk, three on a phone (higher, over the art,
+		-- clear of the phone's two-line title)
 		local ribbon = box(card, C.bad, UDim.new(0, 4), 9)
 		ribbon.AnchorPoint, ribbon.Position, ribbon.Size =
-			Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.46), UDim2.new(1, 8, 0.15, 0)
+			Vector2.new(0.5, 0.5),
+			UDim2.fromScale(0.5, if o.compact then 0.4 else 0.46),
+			UDim2.new(1, 8, 0.15, if o.compact then 24 else 4)
 		Style.stroke(ribbon, C.ink, 2)
 		local why = RumbleCards.text(ribbon, string.upper(o.off), 13 * grow, WHITE)
-		why.Size, why.ZIndex = UDim2.fromScale(1, 1), 10
+		-- inset off the ends, which the fan's next card covers
+		why.Position, why.Size, why.ZIndex = UDim2.fromScale(0.1, 0), UDim2.fromScale(0.8, 1), 10
 		inked(why)
 		card:SetAttribute("Kind", "off")
 	end
@@ -229,10 +234,18 @@ local function powerCard(parent: Instance, c: Card, o: Options): Frame
 
 	local ribbon = box(card, C.sand, UDim.new(0, 6), 4)
 	ribbon.Name = "Title"
-	at(ribbon, base, 6, 124, 114, 24)
+	if o.compact then -- two lines up over the art's foot: at Style.MIN_TEXT a long title does not fit one on a phone
+		at(ribbon, base, 6, 104, 114, 44)
+	else
+		at(ribbon, base, 6, 124, 114, 24)
+	end
 	Style.stroke(ribbon, C.ink, 2)
-	local title =
-		RumbleCards.text(ribbon, string.upper(o.title or `{string.rep("★", c.stars)} POWER`), 20 * grow, C.ink)
+	local title = RumbleCards.text(
+		ribbon,
+		string.upper(o.title or `{string.rep("★", c.stars)} POWER`),
+		(if o.compact then 14 else 20) * grow,
+		C.ink
+	)
 	title.Size, title.ZIndex = UDim2.new(1, -6, 1, 0), 5
 	title.Position = UDim2.fromOffset(3, 0)
 

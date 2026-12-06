@@ -1,5 +1,5 @@
 --!strict
--- Rumble Turns' effects kit (STATION-257): flames, embers, bolts, shards, shakes, slams, big words, bursts,
+-- Rumble Turns' effects kit (STATION-257): flames, embers, bolts, cracks, shards, shakes, slams, big words, bursts,
 -- rays and flashes for the score meter and the presses. Display only. Positions are fractions of the parent
 -- unless a function says otherwise; sizes and speeds are design units (the HUD root's UIScale applies).
 -- Everything is Frames, UIGradients and Roblox's own particle textures (client content, not uploads).
@@ -520,15 +520,71 @@ function RumbleFx.shatter(target: GuiObject, fx: Frame, colours: { Color3 }, n: 
 	end)
 end
 
--- A decaying jitter of `gui`'s Position; it ends where it started. A second shake while one runs restarts it.
-local shaking: { [GuiObject]: { base: UDim2, amp: number, start: number, seconds: number } } = {}
-function RumbleFx.shake(gui: GuiObject, amp: number, seconds: number)
+-- Cracks of light across `parent` (`size` its design size; the meter's straining tube): `n` zig-zags split it one
+-- after another over `seconds`, white with a `colour` glow that brightens, and are gone at its end (the burst).
+function RumbleFx.cracks(parent: GuiObject, size: Vector2, n: number, seconds: number, colour: Color3)
+	local holder = layerIn(parent, "Cracks")
+	local rng = Random.new()
+	local lines: { { Frame } } = {}
+	local glows: { UIStroke } = {}
+	for c = 1, n do
+		local a: Vector2, z: Vector2
+		if c % 3 == 0 then -- down from the cap
+			local x = size.X * rng:NextNumber(0.25, 0.75)
+			a = Vector2.new(x, 0)
+			z = Vector2.new(x + rng:NextNumber(-0.3, 0.3) * size.X, rng:NextNumber(0.2, 0.45) * size.Y)
+		else -- across the glass, from either side
+			local y = size.Y * rng:NextNumber(0.05, 0.95)
+			a = Vector2.new(if c % 2 == 0 then -2 else size.X + 2, y)
+			z = Vector2.new(size.X - a.X, y + rng:NextNumber(-0.5, 0.5) * size.X)
+		end
+		local d = z - a
+		local across = if d.Magnitude > 0 then Vector2.new(-d.Y, d.X).Unit * math.min(d.Magnitude * 0.15, 10) else d
+		local line: { Frame } = {}
+		local p = a
+		for i = 1, 4 do
+			local q = if i == 4 then z else a + d * (i / 4) + across * rng:NextNumber(-1, 1)
+			local f = RumbleFx.segment(holder, p, q, 2, WHITE)
+			f.Visible = false
+			local s = Instance.new("UIStroke")
+			s.Color, s.Thickness = colour, 2
+			s.Parent = f
+			table.insert(line, f)
+			table.insert(glows, s)
+			p = q
+		end
+		lines[c] = line
+	end
+	local start = os.clock()
+	run(function(now: number): boolean
+		local t = now - start
+		if t >= seconds or holder.Parent == nil then
+			holder:Destroy()
+			return true
+		end
+		for c, line in lines do
+			local lit = t >= seconds * (c - 1) / n
+			for _, f in line do
+				f.Visible = lit
+			end
+		end
+		for _, s in glows do
+			s.Transparency = 0.6 * (1 - t / seconds)
+		end
+		return false
+	end)
+end
+
+-- A jitter of `gui`'s Position that decays (or, `build`, grows to `amp`); it ends where it started. A second shake
+-- while one runs restarts it.
+local shaking: { [GuiObject]: { base: UDim2, amp: number, start: number, seconds: number, build: boolean? } } = {}
+function RumbleFx.shake(gui: GuiObject, amp: number, seconds: number, build: boolean?)
 	local s = shaking[gui]
 	if s then
-		s.amp, s.start, s.seconds = amp, os.clock(), seconds
+		s.amp, s.start, s.seconds, s.build = amp, os.clock(), seconds, build
 		return
 	end
-	local mine = { base = gui.Position, amp = amp, start = os.clock(), seconds = seconds }
+	local mine = { base = gui.Position, amp = amp, start = os.clock(), seconds = seconds, build = build }
 	shaking[gui] = mine
 	run(function(now: number): boolean
 		local t = (now - mine.start) / mine.seconds
@@ -537,7 +593,7 @@ function RumbleFx.shake(gui: GuiObject, amp: number, seconds: number)
 			shaking[gui] = nil
 			return true
 		end
-		local a = mine.amp * (1 - t)
+		local a = mine.amp * (if mine.build then t else 1 - t)
 		gui.Position = mine.base + UDim2.fromOffset((math.random() * 2 - 1) * a, (math.random() * 2 - 1) * a)
 		return false
 	end)
