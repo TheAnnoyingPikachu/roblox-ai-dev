@@ -5,7 +5,8 @@
 -- loaded book waits as 2 x 2 px dots at 0.99 in a corner, and while it plays every sheet but the one on show
 -- stays such a dot inside the picture; the frame steps by the clock, so a slow device skips frames instead
 -- of running late. Tried in Studio (2026-12-05): 18 sheets, no blank frame, on time at 15 to 60 fps.
--- A clear book blurs and darkens the battle behind it; a domain book covers it.
+-- A clear book blurs and darkens the battle behind it; a domain book covers it; a pinned book (`place`) plays
+-- in a window over its animal with neither.
 
 local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
@@ -18,6 +19,9 @@ export type Loaded = { book: Book, frame: Frame, labels: { ImageLabel } }
 export type Options = {
 	speed: () -> number, -- its pace (x1, x2), read every frame
 	alive: () -> boolean, -- false stops it (a skip, a closed battle)
+	-- Pinned (a ★/★★ film over its animal): the picture's centre x, y, width and height as fractions of the
+	-- screen, read every frame so it follows the model; nil keeps the last. No bars and no backdrop then.
+	place: (() -> (number?, number?, number?, number?))?,
 }
 
 local Flipbook = {}
@@ -111,15 +115,22 @@ function Flipbook.play(loaded: Loaded, options: Options)
 	end
 	frame.AnchorPoint, frame.Position, frame.Size =
 		Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(w, h)
-	local bars = barsOf(screen)
+	local place = options.place
+	local bars = if place then {} else barsOf(screen)
 	for _, b in bars do
 		b.Size, b.Visible = UDim2.fromScale(1, (1 - h) / 2 + 0.002), true
 	end
-	backdrop(book.look == "clear")
+	backdrop(place == nil and book.look == "clear")
 	local shown = 1
 	labels[1].Size, labels[1].ImageTransparency = FULL, 0
 	local t, last = 0, os.clock()
 	while options.alive() do
+		if place then
+			local cx, cy, pw, ph = place()
+			if cx and cy and pw and ph then
+				frame.Position, frame.Size = UDim2.fromScale(cx, cy), UDim2.fromScale(pw, ph)
+			end
+		end
 		local f = math.floor(t * book.fps)
 		if f >= book.frames then
 			break

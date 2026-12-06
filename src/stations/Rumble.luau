@@ -1,6 +1,6 @@
 --!strict
 -- Rumble Turns on the battlefield (decision 0161, a greybox of SHANNON's Gameplay answers): each player's
--- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen side-on, and
+-- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen from behind the team, and
 -- each turn played on the models: a move steps up and strikes, a card plays its animal's power attack (its
 -- flipbook on the client when it has one, decision 0162, else its spell), the Legion's hits land on whoever
 -- they aimed at. The client plans and
@@ -268,14 +268,24 @@ local function play(L: Live, events: { any })
 		end
 		local T, F = L.models[1], L.models[2]
 		if e.t == "rumble" then
-			for i, m in T do
-				lunge(L, m, L.homes[1][i], L.centre * CFrame.new(Rumble.GAP - 4, 0, 0), "attack")
+			local slots = {}
+			for _, h in e.hits do
+				table.insert(slots, h.foe)
 			end
-			if not hold(L, token, 0.45) then
+			for i, m in T do
+				if i == e.titan then -- a ZZZ RUMBLE!: the Titan casts its ★★★ on every foe
+					spell(L, m, slots)
+				else
+					lunge(L, m, L.homes[1][i], L.centre * CFrame.new(Rumble.GAP - 4, 0, 0), "attack")
+				end
+			end
+			-- the Titan's spell lands 0.92 into its clip; the totals stay 1.65 either way
+			local lead = if e.titan then 0.92 else 0.45
+			if not hold(L, token, lead) then
 				return
 			end
 			strikes(L, e.hits, true)
-			hold(L, token, 1.2)
+			hold(L, token, 1.65 - lead)
 		elseif e.t == "move" then
 			local m = T[e.unit]
 			local first = e.hits[1]
@@ -288,7 +298,21 @@ local function play(L: Live, events: { any })
 			if e.heal then -- Mend
 				struck(T[e.heal.unit], -e.heal.amount, false)
 			end
-			hold(L, token, 0.7)
+			local rest = 0.7
+			if e.again then -- Double: a second swing inside the same 0.7, so the client's clock holds
+				if m then
+					Creatures.play(m, "attack")
+				end
+				if not hold(L, token, 0.35) then
+					return
+				end
+				strikes(L, e.again, false)
+				rest = 0.35
+			end
+			for _, d in e.drain or {} do -- Drain: the team's heal pops
+				struck(T[d.unit], -d.amount, false)
+			end
+			hold(L, token, rest)
 		elseif e.t == "card" and e.fired then
 			local u = b.team[e.unit]
 			local book = PowerFlipbooks.of(u.s, u.v, e.card.stars)
@@ -400,8 +424,8 @@ function Rumble.start(
 	standTeam(L)
 	standFoes(L)
 	player:SetAttribute("Rumble", folder.Name)
-	task.spawn(function() -- the place streams: load the arena round the player, then stand them behind the camera
-		local to = L.centre * CFrame.new(0, 4, 100) -- behind the camera
+	task.spawn(function() -- the place streams: load the arena round the player, then stand them out of shot
+		local to = L.centre * CFrame.new(0, 4, 100) -- off to the camera's side, out of shot
 		pcall(player.RequestStreamAroundAsync, player, to.Position)
 		if player.Character and lives[player] == L then
 			player.Character:PivotTo(to)

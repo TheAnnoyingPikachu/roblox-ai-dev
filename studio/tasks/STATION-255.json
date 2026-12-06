@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-255",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns action camera (SHANNON, 2026-12-06: 'the camera is going behind them again and we're going to draft an action camera that cuts to each character to a frontal pokemon style view when youre choosing your move, when you select each characters box itll put a glow on them and quickly flick the camera to them, same with enemies when you highlight them on the menu, the menu should be accessible by going left and right like pokemon'): the battle's camera stands behind the team; while planning, the option under a left/right cursor flicks the camera to a frontal close-up of its animal or foe, which glows.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-254"
+  ],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "studio/tasks/STATION-255.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The battle's home camera stands behind the team, the Legion beyond it, at FOV 40, with no player character in shot; the player's FOV comes back when the battle closes",
+    "While planning, the option under the cursor flicks the camera in about 0.2 s to a frontal close-up of its animal (gold glow) or foe (berry glow), above the menu, with no roll and no flying through models; a model in the way fades",
+    "Left/right (A/D, arrows, d-pad, stick) move the cursor round the step's options, Space/Enter/A choose, Backspace/B drop the animal being planned; mouse and touch work as before",
+    "GO, the presses, the dodges and the play-by-play play on the home shot; a card's cutscene is a frontal shot of its animal",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "lune run tests/run: 910 passed; selene 0 warnings; stylua clean. Studio playtest 2026-12-06, build stamp 'build dev' (local source, test-only shims: presses graded Perfect, a state hook; place not saved): the battle opens on the Lion's frontal shot at FOV 40 with the other three stepped out (they stream in late: the shot retries up to 4 times at 0.5 s); Right/Left and A/D move the cursor round who, action, target and card (hand cards are options); a foe shows front-on with the berry glow and the other foes and their bars out of shot; Backspace drops the animal being planned; review and GO play on the home shot behind the team; the Flamingo's UTL card played its flipbook; Leave gives back FOV 70, the Custom camera, no glow and no hidden parts. Not checked: a real gamepad and stick, touch, the camera cutscene for a card animal without a flipbook (all three card animals in the test team have one).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Design: a map of the HUD, three independent designs and a judged build spec (workflow, 2026-12-06). Checkpoint for SHANNON: should Back go one step back instead of dropping the animal; does hovering with a mouse flick too eagerly; how the glow looks on coated models; gamepad check with a real pad. Forge concepts of the look are on the Battle menu concepts canvas (page 'Forge · action camera'). Seen in the playtest, outside this task: HudHover's mouse-over card still finds a teammate stepped out of the shot (its Hit part is still raycast), so with the mouse resting on the field a card can show over the team plates; the home shot leaves the team mostly under the menu, with the Titan's flank at the right edge."
+}

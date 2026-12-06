@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-259",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Forge QTE look in Rumble Turns (SHANNON, 2026-12-06: 'ok caan you implement all of that stuff into the game', the Forge play-by-play concepts s_meter_qte and s_moments): the press ring with GOOD and PERFECT bands that follow the judge's windows and a flame chain badge, the HOLD-bar look for Defence's Stop, the arrow combo, the RUMBLE! button with TAP! bursts, CHAIN xN, BLOCK!, THEIR TURN: DODGE! with its 1 of 3 and queue, side shots while pressing and a touch-only pad, drawn by a new client module RumbleQte that HudRumble calls; the timing and judging stay in HudRumble.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-257"
+  ],
+  "files": [
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-259.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A Tap, a dodge arrow and BLOCK! are a closing ring over GOOD, GREAT and PERFECT bands whose widths are RumbleRules.WINDOW times the press's wide at its mark, so a press as the ring crosses a band's edge gets that band's grade",
+    "Defence's Stop is a fire bar whose edge is the needle, with the same windows as bands round the mark; the Utility combo shows three caps, the next one pulsing, and a timer split by COMBO_SECONDS",
+    "The Titan's mash and RUMBLE! are a big red button (tappable) with a ring filling to its goal, a TAP! burst on every press and bolts at ZZZ",
+    "CHAIN xN shows from 2 with the next card's need; every grade pops by the widget; a card's power attack slams in, a wasted one shatters under a WASTED stamp",
+    "Their turn shows THEIR TURN: DODGE!, k of n and the rest of the dodges; the touch pad shows on a touch screen only",
+    "Every loop RumbleQte starts ends when its gui is destroyed; lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "lune run tests/run 928/928, selene 0 warnings, stylua clean on RumbleQte; a Studio check of every RumbleQte widget (ring, block with dodge and queue, Stop, combo, mash, intro and WASTED, 890x400 compact) on a test-only ScreenGui against s_meter_qte and s_moments. HudRumble now calls it; the wired presses were seen in Studio in the passes 259 and 260 build (docs/checkpoints/STATION-RUMBLE.md), before pass 258 replaced the menu; the whole-flow playtest of the pass-258 build has not been run. Lead's whole-flow playtest 2026-12-06 on the wired build (commits da8a94d4 + 6943137e + the meter-fire fix), build stamp 'build dev' (corner label and '[Build] dev' in F9), a real rumble_start battle in a rojo-built stations-pit.rbxl (never saved; test-only shims in the Studio copy only: a server poke for the meter and foe health, auto-Perfect presses): who, action tabs, moves, target, the card fan, review with GO and the TITAN RUMBLE! chip, presses from the side shot, the play-by-play feed, a pinned ★ film, dodges and the next turn played by keys; the meter at D, A 80 and S 104 (purple fire and glow), S 146 with cracks, and video of the shatters to SSS, Z and ZZZ (UNLEASH screen) at the plan, plus a live S to SSS shatter at the impact of the Flamingo's ★ card during the play-by-play; a ZZZ TITAN RUMBLE! turn; phone 890x400. No script errors in the console. Found and fixed in this pass: the S fire was hidden behind the stage pill (meter moved to y 100, phone 68; flames taller and brighter; the presses' stage moved down to clear it). 929/929 tests, selene 0 warnings.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Build spec: visual_spec.md section D (workflow, 2026-12-06)."
+}

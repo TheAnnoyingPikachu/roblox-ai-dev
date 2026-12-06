@@ -53,4 +53,35 @@ describe("PowerFlipbooks", function()
 		s = PowerFlipbooks.cell(143)
 		expect(s).toBe(18)
 	end)
+
+	local function near(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-9
+	end
+
+	it("pins a film's feet point on the animal's feet, sized by its height, in the cell's shape", function()
+		local p, aspect = PowerFlipbooks.PIN, PowerFlipbooks.CELL_W / PowerFlipbooks.CELL_H
+		local cx, cy, fw, fh = PowerFlipbooks.pin(500, 450, 200, 1600, 900) -- left of the middle, as from the side shot
+		expect(near(fh, 200 / 900 * p.scale)).toBeTruthy()
+		expect(near(fw * 1600 / (fh * 900), aspect)).toBeTruthy()
+		expect(near((cx - fw / 2 + p.x * fw) * 1600, 500)).toBeTruthy()
+		expect(near((cy - fh / 2 + p.y * fh) * 900, 450)).toBeTruthy()
+		-- a tiny or a huge animal: the least and the most of the screen's height
+		local _, _, _, low = PowerFlipbooks.pin(800, 450, 1, 1600, 900)
+		local _, _, _, high = PowerFlipbooks.pin(800, 450, 5000, 1600, 900)
+		expect(near(low, p.min)).toBeTruthy()
+		expect(near(high, p.max)).toBeTruthy()
+	end)
+
+	it("keeps a pinned film on the screen and in shape on a narrow one", function()
+		local cx, cy, fw, fh = PowerFlipbooks.pin(0, 900, 300, 1600, 900) -- feet at the bottom-left corner
+		expect(near(cx, fw / 2)).toBeTruthy()
+		expect(near(cy, 1 - fh / 2)).toBeTruthy()
+		cx, cy, fw, fh = PowerFlipbooks.pin(1600, 0, 300, 1600, 900)
+		expect(near(cx, 1 - fw / 2)).toBeTruthy()
+		expect(near(cy, fh / 2)).toBeTruthy()
+		cx, cy, fw, fh = PowerFlipbooks.pin(400, 600, 5000, 800, 1000) -- taller than wide: the width runs out
+		expect(fw).toBe(1)
+		expect(near(fw * 800 / (fh * 1000), PowerFlipbooks.CELL_W / PowerFlipbooks.CELL_H)).toBeTruthy()
+		expect(near(cx, 0.5)).toBeTruthy()
+	end)
 end)

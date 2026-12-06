@@ -527,7 +527,9 @@ local function open(m: Model)
 	shown = m
 end
 
--- The animal at a point on the screen (`viewport`: in the viewport's numbers, with the top bar).
+-- The animal at a point on the screen (`viewport`: in the viewport's numbers, with the top bar). A model faded
+-- out of sight (Rumble's stepped-out team, one in a close shot's way, a pinned film's attacker) is not there.
+local seen: { Instance } = {} -- reused: this runs every frame
 local function under(at: Vector2, viewport: boolean): Model?
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
@@ -536,7 +538,13 @@ local function under(at: Vector2, viewport: boolean): Model?
 	local ray = if viewport then camera:ViewportPointToRay(at.X, at.Y) else camera:ScreenPointToRay(at.X, at.Y)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = CollectionService:GetTagged("CreatureHit")
+	table.clear(seen)
+	for _, hit in CollectionService:GetTagged("CreatureHit") do
+		if hit:IsA("BasePart") and hit.LocalTransparencyModifier < 0.5 then
+			table.insert(seen, hit)
+		end
+	end
+	params.FilterDescendantsInstances = seen
 	local found = Workspace:Raycast(ray.Origin, ray.Direction * 600, params)
 	local model = if found then found.Instance.Parent else nil
 	return if model and model:IsA("Model") then model else nil
@@ -551,6 +559,9 @@ RunService.RenderStepped:Connect(function()
 				and S.openName == nil
 			then under(at, true)
 			else nil
+		if m and S.rumbleOver and S.rumbleOver(at - inset) then -- over one of Rumble's panels, not the model behind it
+			m = nil
+		end
 		if m ~= hovered then
 			hovered, hoveredSince = m, os.clock()
 		end

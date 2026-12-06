@@ -23,6 +23,34 @@ local function give(b: RumbleRules.Battle, suit: string, stars: number): number
 	return id
 end
 
+-- A move card of `kind` put in the hand, its id.
+local function giveMove(b: RumbleRules.Battle, kind: string): number
+	local id = 100 + #b.hand
+	table.insert(b.hand, { id = id, suit = "move", stars = 1, move = kind })
+	return id
+end
+
+-- Foes that stand through anything.
+local function tough(b: RumbleRules.Battle)
+	for _, f in b.foes do
+		f.hp, f.maxHp = 1e6, 1e6
+	end
+end
+
+local function near(a: number, b: number, eps: number): boolean
+	return math.abs(a - b) <= eps
+end
+
+-- The first event of kind `t`.
+local function firstOf(events: { any }, t: string): any
+	for _, e in events do
+		if e.t == t then
+			return e
+		end
+	end
+	return nil
+end
+
 -- Every animal's lightest move on the first standing foe, in team order.
 local function light(b: RumbleRules.Battle): RumbleRules.Plan
 	local target = 1
@@ -63,7 +91,7 @@ describe("RumbleRules: the battle", function()
 		expect(b.team[4].role).toBe("titan")
 		expect(b.team[1].role).toBe("attack")
 		expect(#b.hand).toBe(RumbleRules.HAND_START)
-		expect(#b.deck).toBe(12)
+		expect(#b.deck).toBe(12 + #RumbleRules.MOVE_DECK)
 		expect(b.stamina).toBe(4)
 		expect(b.level).toBe(1)
 		expect(#b.foes).toBe(3)
@@ -403,5 +431,350 @@ describe("RumbleRules: what the client sends", function()
 		local g = RumbleRules.decodeGrades("pgom") :: { string }
 		expect(g[3]).toBe("good")
 		expect(RumbleRules.encodeGrades(g)).toBe("pgom")
+	end)
+end)
+
+describe("RumbleRules: the score meter", function()
+	it("names the rank at its edges, with the progress to the next", function()
+		local function is(v: number, name: string, tier: number?, progress: number?)
+			local n, t, p = RumbleRules.rank(v)
+			expect(n).toBe(name)
+			if tier then
+				expect(t).toBe(tier)
+			end
+			if progress then
+				expect(near(p, progress, 1e-9)).toBe(true)
+			end
+		end
+		is(0, "D", 1, 0)
+		is(24, "D")
+		is(25, "C")
+		is(99, "A", 4, 0.96)
+		is(100, "S", 5, 0)
+		is(149, "S")
+		is(150, "SSS", 6, 0)
+		is(199, "SSS")
+		is(200, "Z", 7, 0)
+		is(250, "Z", 7, 0.5)
+		is(299, "Z")
+		is(300, "ZZZ", 8, 1)
+		is(1e9, "ZZZ", 8, 1)
+		expect(RumbleRules.RANKS[#RumbleRules.RANKS].at).toBe(RumbleRules.TOP)
+	end)
+
+	it("fills past S and stops at TOP", function()
+		local b = battle()
+		tough(b)
+		b.rumble, b.stamina = 295, 10
+		local plan = light(b)
+		for i = 1, 3 do
+			plan.acts[i].move = 4 -- 12 presses before the Flamingo's card
+		end
+		plan.acts[3].card = give(b, "utility", 3)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		local card = firstOf(events, "card")
+		expect(card.fired).toBe(true)
+		expect(card.meter).toBe(RumbleRules.TOP)
+		expect(b.rumble).toBe(RumbleRules.TOP)
+	end)
+
+	-- RUMBLE! at the meter `value`, with 20 mashes on tough foes: its event.
+	local function rumbleAt(value: number, fallenTitan: boolean?, grade: string?): (any, RumbleRules.Battle)
+		local b = battle()
+		tough(b)
+		if fallenTitan then
+			b.team[4].hp = 0
+		end
+		b.rumble = value
+		local plan = light(b)
+		plan.rumble = true
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 20 }) :: { any }
+		return events[1], b
+	end
+	-- RUMBLE!'s hit on each foe before its rank's power, as the rules add it up.
+	local function base(b: RumbleRules.Battle): number
+		local team = 0
+		for _, x in b.team do
+			if x.hp > 0 then
+				team += x.dmg
+			end
+		end
+		return team * RumbleRules.RUMBLE_MULT * (1 + 20 / RumbleRules.RUMBLE_MASH)
+	end
+
+	it("hits 1.6 times as hard at SSS as at S", function()
+		local s, sss = rumbleAt(100), rumbleAt(150)
+		expect(s.rank).toBe("S")
+		expect(sss.rank).toBe("SSS")
+		expect(near(sss.hits[1].dmg / s.hits[1].dmg, 1.6, 0.01)).toBe(true)
+	end)
+
+	it("brings the standing Titan's ★★★ in at ZZZ, and is exactly x3 when the Titan is down", function()
+		local e, b = rumbleAt(300)
+		expect(e.rank).toBe("ZZZ")
+		expect(e.titan).toBe(4)
+		expect(RumbleRules.titan(b)).toBe(4) -- (the HUD's labels ask this)
+		local t = b.team[4]
+		local titan = RumbleRules.moveDamage(t, 4) * RumbleRules.POWER[3] * t.mana
+		expect(near(e.hits[1].dmg, math.floor(base(b) * 3 + titan), 1)).toBe(true)
+		local down, c = rumbleAt(300, true)
+		expect(down.titan).toBeNil()
+		expect(RumbleRules.titan(c)).toBeNil()
+		expect(down.hits[1].dmg).toBe(math.floor(base(c) * 3))
+	end)
+
+	it("fires at the rank armed, not one its own Perfect mash press fills it to", function()
+		local e = rumbleAt(298, nil, "perfect")
+		expect(e.rank).toBe("Z")
+		expect(e.titan).toBeNil()
+	end)
+
+	it("empties the meter, its own KOs refilling 4 each", function()
+		local e = rumbleAt(260)
+		expect(e.meter).toBe(0)
+		local b = battle()
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		b.rumble = 260
+		local plan = light(b)
+		plan.rumble = true
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good"), mash = 0 }) :: { any }
+		expect(events[1].meter).toBe(RumbleRules.FILL.ko * #events[1].hits)
+	end)
+
+	it("stamps the meter on every event; the last one is the battle's", function()
+		local b = battle()
+		tough(b)
+		local plan = light(b)
+		plan.acts[3].card = give(b, "utility", 1)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		expect(firstOf(events, "card").fired).toBe(true)
+		for _, e in events do
+			expect(type(e.meter)).toBe("number")
+		end
+		expect(events[#events].meter).toBe(b.rumble)
+		local grades = {}
+		for k = 1, #b.dodges do
+			grades[k] = "perfect"
+		end
+		local hits = RumbleRules.dodge(b, grades) :: { any }
+		expect(#hits > 0).toBe(true)
+		for _, e in hits do
+			expect(type(e.meter)).toBe("number")
+		end
+		expect(hits[#hits].meter).toBe(b.rumble)
+	end)
+
+	it("keeps the meter from level to level and empties it on a restart", function()
+		local b = battle()
+		b.rumble, b.phase, b.offer = 180, "pick", { b.deck[1] }
+		expect(RumbleRules.pick(b, { b.deck[1].id })).toBe(true)
+		expect(b.rumble).toBe(180)
+		b.phase = "lost"
+		expect(RumbleRules.restart(b)).toBe(true)
+		expect(b.rumble).toBe(0)
+	end)
+end)
+
+describe("RumbleRules: move cards", function()
+	it("deals Sweep, Double and Drain into the deck and the offers", function()
+		local b = battle()
+		expect(#b.deck).toBe(15)
+		for i, kind in { "sweep", "double", "drain" } do
+			local c = b.deck[12 + i]
+			expect(c.id).toBe(12 + i)
+			expect(c.suit).toBe("move")
+			expect(c.stars).toBe(1)
+			expect(c.move).toBe(kind)
+		end
+		b.hand = {}
+		for id = 1, 11 do
+			table.insert(b.hand, b.deck[id])
+		end
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		b.waves = { b.waves[1] }
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") })
+		expect(b.phase).toBe("pick")
+		local offered = {}
+		for _, c in b.offer do
+			offered[c.id] = true
+		end
+		expect(offered[13] and offered[14] and offered[15]).toBe(true)
+	end)
+
+	it("rides only on a move that hits, Sweep only on a one-foe move, never on the Titan", function()
+		local b = battle()
+		local sweep, double, drain = giveMove(b, "sweep"), giveMove(b, "double"), giveMove(b, "drain")
+		local function card(id: number): RumbleRules.Card
+			for _, c in b.hand do
+				if c.id == id then
+					return c
+				end
+			end
+			error("no card")
+		end
+		for i = 1, 3 do
+			local u = b.team[i]
+			for k, m in RumbleRules.MOVES[u.role] do
+				local act: RumbleRules.Act = { unit = i, kind = "move", move = k, target = 1 }
+				if not m.heal then
+					expect(RumbleRules.fits(u, act, card(double))).toBeNil()
+					expect(RumbleRules.fits(u, act, card(drain))).toBeNil()
+					expect(RumbleRules.fits(u, act, card(sweep))).toBe(if m.all then "already_all" else nil)
+				end
+			end
+		end
+		local function why(act: RumbleRules.Act): string?
+			local plan = light(b)
+			plan.acts[act.unit] = act
+			local _, reason = RumbleRules.check(b, plan)
+			return reason
+		end
+		expect(why({ unit = 1, kind = "guard", card = double })).toBe("needs_move")
+		expect(why({ unit = 2, kind = "item", item = 2, ally = 1, card = drain })).toBe("needs_move")
+		expect(why({ unit = 3, kind = "move", move = 2, target = 1, card = double })).toBe("no_damage") -- Mend
+		expect(why({ unit = 2, kind = "move", move = 4, target = 1, card = sweep })).toBe("already_all") -- Quake
+		expect(why({ unit = 4, kind = "move", move = 1, target = 1, card = double })).toBe("suit")
+		expect(why({ unit = 1, kind = "move", move = 1, target = 1, card = sweep })).toBeNil()
+		expect(RumbleRules.cost(card(sweep))).toBe(2)
+		expect(RumbleRules.cost(card(double))).toBe(2)
+		expect(RumbleRules.cost(card(drain))).toBe(1)
+		expect(RumbleRules.cost({ id = 0, suit = "attack", stars = 2 })).toBe(4)
+		expect(RumbleRules.fits(b.team[1], { unit = 1, kind = "move" }, card(sweep))).toBeNil() -- move not picked yet
+		expect(
+			RumbleRules.fits(b.team[1], { unit = 1, kind = "move" }, { id = 0, suit = "move", stars = 1, move = "x" })
+		).toBe("card")
+	end)
+
+	it("adds its extra presses to the move, makes no power segment and no combo", function()
+		local b = battle()
+		local plan = light(b)
+		plan.acts[1].card = giveMove(b, "double")
+		plan.acts[2].card = giveMove(b, "sweep")
+		plan.acts[3].card = giveMove(b, "drain")
+		local want = { 1 + 2, 1 + 1, 1 + 1, 1 }
+		local segs = RumbleRules.presses(b, plan)
+		expect(#segs).toBe(4)
+		for i, seg in segs do
+			expect(seg.kind).toBe("move")
+			expect(#seg.presses).toBe(want[i])
+			expect(seg.extra).toBe(want[i] - 1)
+		end
+		expect(segs[3].presses[2].keys ~= nil).toBe(true) -- the Flamingo's extra is a combo too
+		expect(#RumbleRules.combos(b, plan)).toBe(0)
+	end)
+
+	-- The Lion's move `move` with move card `kind` on foe 1, every press `g`: its move event.
+	local function lion(b: RumbleRules.Battle, kind: string?, move: number?, g: string?): any
+		local plan = light(b)
+		plan.acts[1].move, plan.acts[1].target = move or 1, 1
+		if kind then
+			plan.acts[1].card = giveMove(b, kind)
+		end
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, g or "perfect") }) :: { any }
+		return firstOf(events, "move")
+	end
+
+	it("Sweep hits every standing foe, and its extra press adds no damage", function()
+		local b = battle()
+		tough(b)
+		local e = lion(b, "sweep")
+		expect(#e.grades).toBe(2)
+		expect(#e.hits).toBe(#b.foes)
+		expect(e.card.move).toBe("sweep")
+		local each = math.floor(RumbleRules.moveDamage(b.team[1], 1) * RumbleRules.ALL_SHARE)
+		for _, h in e.hits do
+			expect(h.dmg).toBe(each)
+		end
+	end)
+
+	it("Double hits again, the nearest standing foe when the first blow fells the target", function()
+		local b = battle()
+		tough(b)
+		local e = lion(b, "double")
+		expect(e.hits[1].foe).toBe(1)
+		expect(e.again[1].foe).toBe(1)
+		expect(e.again[1].dmg).toBe(e.hits[1].dmg)
+		local c = battle()
+		tough(c)
+		c.foes[1].hp = 1
+		local f = lion(c, "double")
+		expect(f.hits[1].ko).toBe(true)
+		expect(f.again[1].foe).toBe(2)
+	end)
+
+	it("Drain heals the standing team by half the damage, shared, up to full health", function()
+		local b = battle()
+		tough(b)
+		b.team[1].hp = b.team[1].maxHp - 1
+		b.team[2].hp = 1
+		local e = lion(b, "drain", 4)
+		local each = math.floor(e.hits[1].dmg * RumbleRules.DRAIN_SHARE / 4)
+		expect(each >= 2).toBe(true) -- (so the cap below is tested)
+		local got = {}
+		for _, d in e.drain do
+			got[d.unit] = d.amount
+		end
+		expect(got[1]).toBe(1) -- capped at full health
+		expect(got[2]).toBe(each)
+		expect(got[3]).toBeNil() -- full: no entry
+		expect(got[4]).toBeNil()
+		expect(b.team[2].hp).toBe(1 + each)
+	end)
+
+	it("leaves the hand once played, sells for 1, and rides the plan string", function()
+		local b = battle()
+		tough(b)
+		local id = giveMove(b, "double")
+		lion(b, "double")
+		for _, c in b.hand do
+			expect(c.move == "double" and c.id ~= id).toBe(false)
+		end
+		local s = battle()
+		tough(s)
+		local plan = light(s)
+		plan.sell = giveMove(s, "drain")
+		expect(RumbleRules.check(s, plan)).toBe(0)
+		RumbleRules.resolve(s, plan, { p = pressAll(s, plan, "good") })
+		expect(s.stamina).toBe(RumbleRules.STAMINA_START + 1)
+		local text = "1mw1t1c13"
+		local back = RumbleRules.decode(text) :: RumbleRules.Plan
+		expect(back.acts[1].card).toBe(13)
+		expect(RumbleRules.encode(back)).toBe(text)
+	end)
+
+	it("reach counts the presses an all-Perfect turn runs and finds a wasted card", function()
+		local b = battle()
+		local plan = light(b)
+		plan.rumble = true
+		plan.acts[1].card = giveMove(b, "double") -- 3 presses
+		plan.acts[2].card = give(b, "defense", 1) -- 4 by then: fires, 2 presses
+		plan.acts[3].card = give(b, "utility", 3) -- 7 by then: needs 9, wasted
+		local r = RumbleRules.reach(b, plan)
+		expect(r.presses).toBe(#pressAll(b, plan, "perfect"))
+		expect(r.units[1].extra).toBe(2)
+		expect(#r.units[1].move).toBe(3)
+		expect(r.units[2].wasted).toBe(false)
+		expect(r.units[2].most).toBe(4)
+		expect(#r.units[2].power).toBe(2)
+		expect(r.units[3].wasted).toBe(true)
+		expect(r.units[3].need).toBe(9)
+		expect(r.units[3].most).toBe(7)
+		expect(#r.units[3].power).toBe(4)
+	end)
+
+	it("goes on with no pick when the offer is empty, and still wants one when it is not", function()
+		local b = battle()
+		b.phase, b.offer = "pick", { b.deck[1] }
+		local ok, why = RumbleRules.pick(b, {})
+		expect(ok).toBe(false)
+		expect(why).toBe("count")
+		b.offer = {}
+		expect(RumbleRules.pick(b, {})).toBe(true)
+		expect(b.level).toBe(2)
 	end)
 end)

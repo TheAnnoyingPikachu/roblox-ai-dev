@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-256",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rules for SHANNON's 2026-12-06 request ('redo the score meter, it should change looks as you break through the supposed highest score thing, so the meter should be full and all flaming and glowing purple when you hit S and then when you reach enough score it should like shatter and reveal the SSS and then again for the Z and the same goes for the ZZZ'): the Rumble meter becomes a score meter (D C B A, then S full, and overcharge to SSS, Z and ZZZ, each a stronger RUMBLE!, ZZZ adding the Titan); every event carries the meter; move cards Sweep, Double and Drain ride the card slot; the empty-offer pick fix; server playback; the old screen's lookups keep working (decision 0163).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-255"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleRules.spec.luau",
+    "src/stations/Rumble.luau",
+    "src/stations-client/HudRumble.luau",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "studio/tasks/STATION-256.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "RumbleRules.rank names D, C, B, A, S, SSS, Z and ZZZ at 0, 25, 50, 75, 100, 150, 200 and 300, with the progress to the next rank; the meter fills up to TOP (300)",
+    "RUMBLE! needs S, hits x1, x1.6, x2.2 or x3 by the rank it spends, brings the standing Titan's ★★★ at ZZZ, and empties the meter (its own KOs refill 4 each)",
+    "Every event of resolve and dodge carries meter, the last one equal to the battle's",
+    "The deck holds Sweep, Double and Drain move cards (ids 13-15, suit move, stars 1) that ride an act's card slot on a move that hits, add 1, 2 and 1 presses, and cost 2, 2 and 1 stamina; the plan string is unchanged",
+    "pick with no ids goes on when the offer is empty and is still refused with an offer",
+    "The server plays the Titan's spell in a ZZZ RUMBLE!, Double's second swing and Drain's heals inside the old event times",
+    "The old Rumble screen shows move cards by name, their cost and reasons, the rank by the meter and in the feed, and lights Next level with an empty offer",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "lune run tests/run: 928 passed (RumbleRules 35, 16 of them new: ranks, TOP, RUMBLE! by rank and the Titan at ZZZ, the KO refill, the meter on every event, restart, the deck of 15, fits and check, extra presses, Sweep, Double, Drain, hand and sale, reach, the empty-offer pick); selene 0 warnings and stylua clean on the four code files; node tools/validate-tasks.mjs clean for this task. Lead's whole-flow playtest 2026-12-06 on the wired build (commits da8a94d4 + 6943137e + the meter-fire fix), build stamp 'build dev' (corner label and '[Build] dev' in F9), a real rumble_start battle in a rojo-built stations-pit.rbxl (never saved; test-only shims in the Studio copy only: a server poke for the meter and foe health, auto-Perfect presses): who, action tabs, moves, target, the card fan, review with GO and the TITAN RUMBLE! chip, presses from the side shot, the play-by-play feed, a pinned ★ film, dodges and the next turn played by keys; the meter at D, A 80 and S 104 (purple fire and glow), S 146 with cracks, and video of the shatters to SSS, Z and ZZZ (UNLEASH screen) at the plan, plus a live S to SSS shatter at the impact of the Flamingo's ★ card during the play-by-play; a ZZZ TITAN RUMBLE! turn; phone 890x400. No script errors in the console. Found and fixed in this pass: the S fire was hidden behind the stage pill (meter moved to y 100, phone 68; flames taller and brighter; the presses' stage moved down to clear it). 929/929 tests, selene 0 warnings.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Design: the judged build spec of the play-by-play look, the score meter and move cards (workflow, 2026-12-06). One PR with STATION-257 to 260. Checkpoint questions for SHANNON are in decision 0163. A scratch simulation (not in the repo) put a good presser at S by turn 2 and ZZZ by turn 6 when banking: see 0163's hypothesis."
+}
