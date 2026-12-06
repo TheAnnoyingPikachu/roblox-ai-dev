@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-259",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Forge QTE look in Rumble Turns (SHANNON, 2026-12-06: 'ok caan you implement all of that stuff into the game', the Forge play-by-play concepts s_meter_qte and s_moments): the press ring with GOOD and PERFECT bands that follow the judge's windows and a flame chain badge, the HOLD-bar look for Defence's Stop, the arrow combo, the RUMBLE! button with TAP! bursts, CHAIN xN, BLOCK!, THEIR TURN: DODGE! with its 1 of 3 and queue, side shots while pressing and a touch-only pad, drawn by a new client module RumbleQte that HudRumble calls; the timing and judging stay in HudRumble.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-257"
+  ],
+  "files": [
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-259.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A Tap, a dodge arrow and BLOCK! are a closing ring over GOOD, GREAT and PERFECT bands whose widths are RumbleRules.WINDOW times the press's wide at its mark, so a press as the ring crosses a band's edge gets that band's grade",
+    "Defence's Stop is a fire bar whose edge is the needle, with the same windows as bands round the mark; the Utility combo shows three caps, the next one pulsing, and a timer split by COMBO_SECONDS",
+    "The Titan's mash and RUMBLE! are a big red button (tappable) with a ring filling to its goal, a TAP! burst on every press and bolts at ZZZ",
+    "CHAIN xN shows from 2 with the next card's need; every grade pops by the widget; a card's power attack slams in, a wasted one shatters under a WASTED stamp",
+    "Their turn shows THEIR TURN: DODGE!, k of n and the rest of the dodges; the touch pad shows on a touch screen only",
+    "Every loop RumbleQte starts ends when its gui is destroyed; lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "In progress (2026-12-06, build dev): lune run tests/run 928/928, selene 0 warnings, stylua clean on RumbleQte; a Studio check of every RumbleQte widget (ring, block with dodge and queue, Stop, combo, mash, intro and WASTED, 890x400 compact) on a test-only ScreenGui against s_meter_qte and s_moments. HudRumble's wiring is still to come.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Build spec: visual_spec.md section D (workflow, 2026-12-06)."
+}

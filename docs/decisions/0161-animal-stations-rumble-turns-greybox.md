@@ -34,6 +34,7 @@ This is that greybox: the whole loop playable in the game, admin only, plain loo
 - **The Rumble meter** (`gp_rumble_*`): the team's, filled most by cards (more by stars), then Perfects, combos,
   knockouts and Perfect dodges; RUMBLE! is a button on the planning screen, the Titan leads the whole team and the
   player mashes for extra hits; kept through a stage, emptied at its end.
+  Changed by 0163: a score meter, S when full, then on past full to SSS, Z and ZZZ.
 - **The Legion:** every foe's next attack and target show while planning (`gp_intent`, `gp_target`); one dodge a hit
   (`gp_dodge_length`), one of four directions for swings and arrows, Stop for big hits (`gp_dodge`, `gp_dodge_dirs`);
   Perfect no damage and a small hit back, Great none, Good half, Miss all (`gp_dodge_grades`). Elites and bosses have a

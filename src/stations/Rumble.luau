@@ -268,8 +268,16 @@ local function play(L: Live, events: { any })
 		end
 		local T, F = L.models[1], L.models[2]
 		if e.t == "rumble" then
+			local slots = {}
+			for _, h in e.hits do
+				table.insert(slots, h.foe)
+			end
 			for i, m in T do
-				lunge(L, m, L.homes[1][i], L.centre * CFrame.new(Rumble.GAP - 4, 0, 0), "attack")
+				if i == e.titan then -- a ZZZ RUMBLE!: the Titan casts its ★★★ on every foe
+					spell(L, m, slots)
+				else
+					lunge(L, m, L.homes[1][i], L.centre * CFrame.new(Rumble.GAP - 4, 0, 0), "attack")
+				end
 			end
 			if not hold(L, token, 0.45) then
 				return
@@ -288,7 +296,21 @@ local function play(L: Live, events: { any })
 			if e.heal then -- Mend
 				struck(T[e.heal.unit], -e.heal.amount, false)
 			end
-			hold(L, token, 0.7)
+			local rest = 0.7
+			if e.again then -- Double: a second swing inside the same 0.7, so the client's clock holds
+				if m then
+					Creatures.play(m, "attack")
+				end
+				if not hold(L, token, 0.35) then
+					return
+				end
+				strikes(L, e.again, false)
+				rest = 0.35
+			end
+			for _, d in e.drain or {} do -- Drain: the team's heal pops
+				struck(T[d.unit], -d.amount, false)
+			end
+			hold(L, token, rest)
 		elseif e.t == "card" and e.fired then
 			local u = b.team[e.unit]
 			local book = PowerFlipbooks.of(u.s, u.v, e.card.stars)

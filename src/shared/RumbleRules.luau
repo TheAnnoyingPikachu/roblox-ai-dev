@@ -17,7 +17,7 @@ local RumbleRules = {}
 
 type Owned = StationRules.Owned
 export type Grade = string -- "perfect" | "great" | "good" | "miss"
-export type Card = { id: number, suit: string, stars: number }
+export type Card = { id: number, suit: string, stars: number, move: string? } -- a move card: suit "move", stars 1
 export type Move = { name: string, weight: number, all: boolean?, heal: boolean? }
 export type Unit = {
 	name: string,
@@ -58,7 +58,7 @@ export type Act = {
 	card: number?, -- a card's id in the hand
 }
 export type Plan = { acts: { Act }, sell: number?, rumble: boolean? }
-export type Segment = { unit: number, kind: string, presses: { Press }, need: number?, card: Card? }
+export type Segment = { unit: number, kind: string, presses: { Press }, need: number?, card: Card?, extra: number? }
 export type Strike = { foe: number, dmg: number, ko: boolean? }
 export type Dodge = { foe: number, unit: number, press: Press, dmg: number, name: string }
 export type Event = { [string]: any }
@@ -113,6 +113,19 @@ RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4,
 RumbleRules.FULL = 100
 RumbleRules.FILL = { card = { 15, 25, 35 }, perfect = 2, combo = 10, ko = 4, dodge = 3 }
 RumbleRules.RUMBLE_MULT, RumbleRules.RUMBLE_MASH = 1.5, 30 -- the team's damage x this on every foe, up to x2 by mashing
+-- Decision 0163 (SHANNON, 2026-12-06): the meter is a score meter. Full is S; it keeps filling past it to TOP,
+-- and each rank from S up makes RUMBLE! stronger by `power`; at ZZZ the standing Titan joins with its ★★★.
+RumbleRules.TOP = 300
+RumbleRules.RANKS = {
+	{ name = "D", at = 0 },
+	{ name = "C", at = 25 },
+	{ name = "B", at = 50 },
+	{ name = "A", at = 75 },
+	{ name = "S", at = 100, power = 1 },
+	{ name = "SSS", at = 150, power = 1.6 },
+	{ name = "Z", at = 200, power = 2.2 },
+	{ name = "ZZZ", at = 300, power = 3, titan = true },
+} :: { { name: string, at: number, power: number?, titan: boolean? } }
 
 -- Combos (gp_combo_*; SHANNON: for now the same stars on two or more animals): after all the cards, a joint
 -- hit on every foe, COMBO_SHARE of the fired cards' damage for each card in it; three or more and the Titan
@@ -150,6 +163,16 @@ RumbleRules.MOVES = {
 RumbleRules.PRESS = { attack = "tap", defense = "stop", utility = "combo", titan = "mash" } :: { [string]: string }
 RumbleRules.PER_PRESS, RumbleRules.HEAVY = 0.6, 0.1 -- a press is 0.6 of its animal's damage, +10% a step of weight
 RumbleRules.ALL_SHARE, RumbleRules.HEAL_MULT = 0.5, 1.5 -- a move on every foe hits each this hard; Mend heals
+
+-- Move cards (decision 0163): they ride in an act's card slot in place of a power card, change what the move does
+-- and add `extra` presses of the class's press to it. Pierce and Swap Coat wait for guarding foes and elements.
+RumbleRules.MOVE_CARDS = {
+	sweep = { name = "Sweep", cost = 2, extra = 1, about = "Hits every enemy" },
+	double = { name = "Double", cost = 2, extra = 2, about = "The move hits twice" },
+	drain = { name = "Drain", cost = 1, extra = 1, about = "Heals your team by half the damage dealt" },
+} :: { [string]: { name: string, cost: number, extra: number, about: string } }
+RumbleRules.MOVE_DECK = { "sweep", "double", "drain" }
+RumbleRules.DRAIN_SHARE = 0.5
 
 -- Items (gp_item_*): two slots filled before a stage, one use each a level; using one takes the animal's turn.
 RumbleRules.ITEMS = {
@@ -527,6 +550,10 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 			table.insert(deck, { id = id, suit = suit, stars = stars })
 		end
 	end
+	for _, kind in RumbleRules.MOVE_DECK do
+		id += 1
+		table.insert(deck, { id = id, suit = "move", stars = 1, move = kind })
+	end
 	local slots = {}
 	for _, it in items do
 		if RumbleRules.ITEMS[it] and #slots < 2 then
@@ -557,6 +584,56 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 	}
 	stage(b)
 	return b
+end
+
+-- The meter's rank at `value`: its name, its tier (1 to #RANKS) and how far it is from this rank to the next
+-- (0 to 1; 1 at the top rank).
+function RumbleRules.rank(value: number): (string, number, number)
+	local ranks = RumbleRules.RANKS
+	local v = math.clamp(value, 0, RumbleRules.TOP)
+	local tier = 1
+	for i, r in ranks do
+		if v >= r.at then
+			tier = i
+		end
+	end
+	local nxt = ranks[tier + 1]
+	return ranks[tier].name, tier, if nxt then (v - ranks[tier].at) / (nxt.at - ranks[tier].at) else 1
+end
+
+-- A card's stamina.
+function RumbleRules.cost(c: Card): number
+	local mc = c.move and RumbleRules.MOVE_CARDS[c.move]
+	return if mc then mc.cost else RumbleRules.COST[c.stars]
+end
+
+-- Why card `c` cannot ride on `act` of `u`, or nil when it can (gp_card_item: Defence and Utility cards may ride
+-- on an item or Guard, an Attack card needs a move; gp_titan_suit: the Titan takes no card). A move not chosen
+-- yet (`act.move` nil) is not judged, so the client can ask before the move is picked.
+function RumbleRules.fits(u: Unit, act: Act, c: Card): string?
+	if u.role == "titan" then
+		return "suit"
+	end
+	if c.suit == "move" then
+		if RumbleRules.MOVE_CARDS[c.move or ""] == nil then
+			return "card"
+		elseif act.kind ~= "move" then
+			return "needs_move"
+		end
+		local m = RumbleRules.MOVES[u.role][act.move or 0]
+		if m and m.heal then
+			return "no_damage"
+		elseif m and m.all and c.move == "sweep" then
+			return "already_all"
+		end
+		return nil
+	end
+	if c.suit ~= u.role then
+		return "suit"
+	elseif c.suit == "attack" and act.kind ~= "move" then
+		return "needs_move"
+	end
+	return nil
 end
 
 -- What `plan` costs in stamina after its sale, or nil and why it cannot be played. The client asks it to
@@ -615,13 +692,11 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 				return nil, "card"
 			end
 			cards[act.card] = true
-			if u.role == "titan" or c.suit ~= u.role then
-				return nil, "suit"
+			local why = RumbleRules.fits(u, act, c)
+			if why then
+				return nil, why
 			end
-			if c.suit == "attack" and act.kind ~= "move" then
-				return nil, "needs_move"
-			end
-			cost += RumbleRules.COST[c.stars]
+			cost += RumbleRules.cost(c)
 		end
 	end
 	for i, u in b.team do
@@ -659,17 +734,19 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 	end
 	for _, act in plan.acts do
 		local u = b.team[act.unit]
-		local list = {}
+		local _, c = cardOf(b, act.card)
+		local list, extra = {}, 0
 		if act.kind == "move" then
 			local m = RumbleRules.MOVES[u.role][act.move :: number]
+			local mc = c and c.move and RumbleRules.MOVE_CARDS[c.move]
+			extra = if mc then mc.extra else 0
 			local kind = RumbleRules.PRESS[u.role]
-			for _ = 1, m.weight do
+			for _ = 1, m.weight + extra do
 				table.insert(list, { kind = kind, keys = if kind == "combo" then combo() else nil })
 			end
 		end
-		table.insert(out, { unit = act.unit, kind = "move", presses = list })
-		local _, c = cardOf(b, act.card)
-		if c then
+		table.insert(out, { unit = act.unit, kind = "move", presses = list, extra = extra })
+		if c and c.suit ~= "move" then
 			local power = {}
 			for _ = 1, c.stars + 1 do
 				local kind = ({ "tap", "stop", "combo" })[roll(r, 3)]
@@ -687,7 +764,7 @@ function RumbleRules.combos(b: Battle, plan: Plan): { { stars: number, n: number
 	local count = { 0, 0, 0 }
 	for _, act in plan.acts do
 		local _, c = cardOf(b, act.card)
-		if c then
+		if c and c.suit ~= "move" then
 			count[c.stars] += 1
 		end
 	end
@@ -700,8 +777,52 @@ function RumbleRules.combos(b: Battle, plan: Plan): { { stars: number, n: number
 	return out
 end
 
+export type ReachRow = {
+	move: { string }, -- the move's press kinds, its card's extras last
+	extra: number,
+	power: { string },
+	need: number?, -- the chain its power card needs
+	most: number?, -- the chain by then
+	wasted: boolean,
+}
+-- The plan's presses if none is missed, walked as `resolve` walks the grades: each animal's press kinds, its
+-- power card's need, the chain by then, and whether the card is wasted (its presses then do not run).
+function RumbleRules.reach(b: Battle, plan: Plan): { presses: number, units: { [number]: ReachRow } }
+	local units: { [number]: ReachRow } = {}
+	local count, chain = 0, 0
+	for _, seg in RumbleRules.presses(b, plan) do
+		if seg.kind == "rumble" then
+			count += #seg.presses
+			continue
+		end
+		local row = units[seg.unit] or { move = {}, extra = 0, power = {}, wasted = false }
+		units[seg.unit] = row
+		local kinds = if seg.kind == "power" then row.power else row.move
+		for _, p in seg.presses do
+			table.insert(kinds, p.kind)
+		end
+		if seg.kind == "power" then
+			row.need, row.most, row.wasted = seg.need, chain, chain < (seg.need :: number)
+			if row.wasted then
+				continue
+			end
+		else
+			row.extra = seg.extra or 0
+		end
+		count += #seg.presses
+		chain += #seg.presses
+	end
+	return { presses = count, units = units }
+end
+
 local function fill(b: Battle, amount: number)
-	b.rumble = math.min(RumbleRules.FULL, b.rumble + amount)
+	b.rumble = math.min(RumbleRules.TOP, b.rumble + amount)
+end
+
+-- Every event carries the meter as it stood once the event was done, so the client can move it at the impact.
+local function log(events: { Event }, b: Battle, e: Event)
+	e.meter = b.rumble
+	table.insert(events, e)
 end
 
 -- `raw` on foe `j`: what it took and whether it fell.
@@ -732,10 +853,10 @@ local function onward(b: Battle, events: { Event })
 	if b.wave < #b.waves then
 		b.wave += 1
 		b.foes = foesOf(b, b.wave)
-		table.insert(events, { t = "wave", wave = b.wave })
+		log(events, b, { t = "wave", wave = b.wave })
 		return
 	end
-	table.insert(events, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays) })
+	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays) })
 	if b.level >= RumbleRules.LEVELS then
 		b.phase, b.rumble = "cleared", 0
 		return
@@ -794,7 +915,7 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 		table.remove(b.hand, k :: number)
 		b.stamina += RumbleRules.SELL[(c :: Card).stars]
 		b.sold = true
-		table.insert(events, { t = "sell", card = c })
+		log(events, b, { t = "sell", card = c })
 	end
 	b.stamina -= cost
 	chain, at = 0, 0
@@ -832,9 +953,20 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				end
 			end
 			local mash = math.clamp(grades.mash or 0, 0, RumbleRules.RUMBLE_MASH)
-			local raw = team * RumbleRules.RUMBLE_MULT * (1 + mash / RumbleRules.RUMBLE_MASH)
-			b.rumble = 0
-			table.insert(events, { t = "rumble", mash = mash, hits = sweep(b, raw) })
+			local name, tier = RumbleRules.rank(b.rumble)
+			local r = RumbleRules.RANKS[tier]
+			local raw = team * RumbleRules.RUMBLE_MULT * (1 + mash / RumbleRules.RUMBLE_MASH) * (r.power or 1)
+			local titan = nil
+			if r.titan then -- the standing Titan joins with its ★★★, as in a combo of three
+				for i, x in b.team do
+					if x.role == "titan" and x.hp > 0 then
+						titan = i
+						raw += RumbleRules.moveDamage(x, 4) * RumbleRules.POWER[3] * x.mana
+					end
+				end
+			end
+			b.rumble = 0 -- spent whole before the sweep, so its own KOs refill the meter a little
+			log(events, b, { t = "rumble", mash = mash, rank = name, titan = titan, hits = sweep(b, raw) })
 			continue
 		end
 		local a = act :: Act
@@ -846,7 +978,7 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 			if a.kind == "guard" then
 				u.guard = true
 				b.stamina = math.min(b.cap, b.stamina + RumbleRules.GUARD_BACK)
-				table.insert(events, { t = "guard", unit = seg.unit })
+				log(events, b, { t = "guard", unit = seg.unit })
 			elseif a.kind == "item" then
 				local slot = b.items[a.item :: number]
 				slot.left -= 1
@@ -858,7 +990,7 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				elseif slot.id == "gourd" then
 					b.smoke = true
 				end
-				table.insert(events, { t = "item", unit = seg.unit, item = slot.id, ally = a.ally })
+				log(events, b, { t = "item", unit = seg.unit, item = slot.id, ally = a.ally })
 			else
 				local m = RumbleRules.MOVES[u.role][a.move :: number]
 				local per = RumbleRules.moveDamage(u, m.weight) / m.weight
@@ -866,7 +998,12 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				for _, g in gs do
 					paid += per * RumbleRules.pay(g)
 				end
-				local e: Event = { t = "move", unit = seg.unit, name = m.name, grades = gs, hits = {} }
+				if #gs ~= m.weight then -- a move card's extra presses add effort and chain, not damage
+					paid = paid * m.weight / #gs
+				end
+				local k, held = cardOf(b, a.card)
+				local mc = if held and held.suit == "move" then held else nil
+				local e: Event = { t = "move", unit = seg.unit, name = m.name, grades = gs, hits = {}, card = mc }
 				if m.heal then -- Mend: the most hurt standing teammate
 					local who, low = seg.unit, math.huge
 					for i, x in b.team do
@@ -878,25 +1015,50 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 					local healed = math.min(x.maxHp - x.hp, math.floor(paid * RumbleRules.HEAL_MULT))
 					x.hp += healed
 					e.heal = { unit = who, amount = healed }
-				elseif m.all then
-					e.hits = sweep(b, paid * RumbleRules.ALL_SHARE)
 				else
-					local j = nearest(b, a.target)
-					if j and paid > 0 then
-						e.hits = { strike(b, j, paid) }
+					local all = m.all or (mc ~= nil and mc.move == "sweep")
+					local function blow(): { Strike }
+						if all then
+							return sweep(b, paid * RumbleRules.ALL_SHARE)
+						end
+						local j = nearest(b, a.target) -- run again for Double: a felled target passes it on
+						return if j and paid > 0 then { strike(b, j, paid) } else {}
+					end
+					e.hits = blow()
+					if mc and mc.move == "double" and #alive(b.foes) > 0 then
+						e.again = blow()
+					end
+					if mc and mc.move == "drain" then
+						local dealt = 0
+						for _, list in { e.hits, e.again or {} } do
+							for _, h in list do
+								dealt += h.dmg
+							end
+						end
+						local standing = alive(b.team)
+						local each = math.floor(dealt * RumbleRules.DRAIN_SHARE / math.max(1, #standing))
+						e.drain = {}
+						for _, i in standing do
+							local x = b.team[i]
+							local amount = math.min(x.maxHp - x.hp, each)
+							if amount > 0 then
+								x.hp += amount
+								table.insert(e.drain, { unit = i, amount = amount })
+							end
+						end
 					end
 				end
-				table.insert(events, e)
+				if mc then -- played, it is back in the deck next battle, like a power card
+					table.remove(b.hand, k :: number)
+				end
+				log(events, b, e)
 			end
 		else -- a card
 			local c = seg.card :: Card
 			local k = cardOf(b, c.id)
 			table.remove(b.hand, k :: number) -- played or wasted, it is back in the deck next battle (gp_keep)
 			if chain < (seg.need :: number) then
-				table.insert(
-					events,
-					{ t = "card", unit = seg.unit, card = c, fired = false, chain = chain, need = seg.need }
-				)
+				log(events, b, { t = "card", unit = seg.unit, card = c, fired = false, chain = chain, need = seg.need })
 				continue
 			end
 			local gs = take()
@@ -926,7 +1088,7 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 			end
 			fill(b, RumbleRules.FILL.card[c.stars])
 			table.insert(fired[c.stars], { unit = seg.unit, dmg = raw })
-			table.insert(events, {
+			log(events, b, {
 				t = "card",
 				unit = seg.unit,
 				card = c,
@@ -959,7 +1121,7 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 			for _, x in list do
 				table.insert(units, x.unit)
 			end
-			table.insert(events, { t = "combo", stars = stars, units = units, titan = titan, hits = sweep(b, raw) })
+			log(events, b, { t = "combo", stars = stars, units = units, titan = titan, hits = sweep(b, raw) })
 		end
 	end
 	onward(b, events)
@@ -1044,11 +1206,11 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
 			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK)
 		end
 		table.insert(b.pays, RumbleRules.pay(g))
-		table.insert(events, e)
+		log(events, b, e)
 	end
 	b.dodges = {}
 	if #alive(b.team) == 0 then
-		table.insert(events, { t = "lost", level = b.level })
+		log(events, b, { t = "lost", level = b.level })
 		b.phase = "lost"
 		return events, nil
 	end
@@ -1059,13 +1221,13 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
 	return events, nil
 end
 
--- After a won level: the cards picked from the offer (1 to PICKS of their ids) join the hand and the next level
--- begins (gp_hand: the hand carries over between the levels of a stage).
+-- After a won level: the cards picked from the offer (1 to PICKS of their ids, none when it is empty) join the
+-- hand and the next level begins (gp_hand: the hand carries over between the levels of a stage).
 function RumbleRules.pick(b: Battle, ids: { number }): (boolean, string?)
 	if b.phase ~= "pick" then
 		return false, "phase"
 	end
-	if #ids < 1 or #ids > RumbleRules.PICKS then
+	if #ids > RumbleRules.PICKS or (#ids < 1 and #b.offer > 0) then -- no offer (the hand holds the deck): go on
 		return false, "count"
 	end
 	local chosen = {}

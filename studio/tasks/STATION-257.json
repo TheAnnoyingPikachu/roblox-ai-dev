@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-257",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The S → SSS → Z → ZZZ score meter in Rumble Turns (SHANNON, 2026-12-06: 'redo the score meter, it should change looks as you break through the supposed highest score thing, so the meter should be full and all flaming and glowing purple when you hit S and then when you reach enough score it should like shatter and reveal the SSS and then again for the Z and the same goes for the ZZZ'): a capsule meter with a rank badge and a ladder strip, flames, glow, cracks, shatters and the UNLEASH moment, drawn by two new client modules (RumbleFx, the effects kit, and RumbleMeter) that HudRumble calls (decision 0163).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-256"
+  ],
+  "files": [
+    "src/stations-client/RumbleFx.luau",
+    "src/stations-client/RumbleMeter.luau",
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-257.json"
+  ],
+  "tests": [
+    "Compile.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Below S the badge shows D, C, B or A on sand and the capsule fills toward S with ticks at each letter; a gain shows a white ghost first, the fill follows, a +N rises and the letter punches when it changes",
+    "At S the capsule is full, scrolling purple, on purple fire and glowing, the badge turns to night glass and slams S, and S! RUMBLE! READY is called out",
+    "Past S the ladder strip fills toward SSS, Z and ZZZ, cracks appear at a third and two thirds of the way and the capsule trembles near the next rank; reaching it stops the fire, breaks the capsule into flying shards with a flash and a shake, and reveals the new rank's capsule, letter, rays and callout (SSS berry fire, Z sky plasma with lightning, ZZZ a gold storm that also shakes and flashes the screen)",
+    "A drop (RUMBLE! spent, a restart) flares and puts out the fire and drains the fill, with no shatter",
+    "The UNLEASH screen (ZZZ!, TITAN RUMBLE READY, UNLEASH coin and LATER) shows and hides on call and returns its two buttons",
+    "Phone sizes scale the meter down and keep the RUMBLE! button 44 tall; every effect loop ends when its gui is destroyed, and the meter's own loop does nothing below A with no moment running",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "stylua --check and selene (0 warnings) on RumbleFx and RumbleMeter; lune run tests/run Compile: 1/1 passed; lune run tests/run RumbleRules: 35/35 passed; node tools/validate-tasks.mjs: all task files valid. Studio 2026-12-06, build stamp 'build dev' (local source synced into the unsaved stations-pit.rbxl; a test-only ScreenGui with the HUD's scale and a full-size layer, RumbleMeter.new, set by hand): D, C (40), B (60) and A (80) fill with the white ghost, the +N and the letter punch; 100 ignites S (night badge, scrolling purple fill, purple fire, glow, rays, S! RUMBLE! READY); 130 and 140 show the two crack sets spread along the capsule and the S to SSS leg; 160, 240 and 300 each caught mid-shatter in a screenshot: shards flying, ray burst, new fire, letter slam and callout (SSS! RUMBLE! x1.6, Z! RUMBLE! x2.2, ZZZ! TITAN RUMBLE READY with the screen-wide storm); ZZZ settles gold with MAX; unleash(true) shows ZZZ!, the ribbon, UNLEASH (180 px) and LATER and returns both buttons, unleash(false) clears the fx layer; a drop to 0 drains back to D with no shatter; compact(true) keeps RUMBLE! 92x44 and the ladder; destroying the gui mid-shatter logs no errors. A UIGradient at Rotation 90 has keypoint 0 at the top. Video was not used: a video_capture crashed Studio (Device removed 0x887a0006).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Design: the judged build spec of the play-by-play look, the score meter and move cards (workflow, 2026-12-06), sections A4-A6. One PR with STATION-256, 258, 259 and 260. Effects use Roblox's own particle textures (rbxasset://textures/particles/..., client content, not uploads, so no assets register row). HudRumble's meter pass (spec G2, pass 257) is done separately."
+}

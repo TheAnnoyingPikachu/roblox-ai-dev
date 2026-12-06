@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-258",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns' planning menu in the look of the play-by-play concepts (SHANNON, 2026-12-06: 'implement all of that stuff into the game'): cream sand-and-ink panels with the stage pill, YOUR TEAM'S PLAN (portraits, order, state, the act's card) and ENEMY TEAM; Pokemon steps on a command bar < MOVES ITEMS YOUR CARDS GUARD > with move chips, the target picker, the card fan sized by stars (YOUR CARDS in place of Swap, power and move cards in the look of the card concepts), sell mode, a one-step Back, the review with a press box per press and the big gold GO coin, and the won panel by keys.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0161-animal-stations-rumble-turns-greybox.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-256",
+    "STATION-257",
+    "STATION-260"
+  ],
+  "files": [
+    "src/stations-client/RumbleCards.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-258.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The planning screen matches the play-by-play concepts PBP1/2/3/5/6: cream panels with ink outlines and FredokaOne, YOUR TEAM'S PLAN with portraits down the left, ENEMY TEAM down the right, the stage pill with stamina pips, the command bar with MOVES, ITEMS, YOUR CARDS and GUARD",
+    "Every step (who, action, moves, items, hand and sell mode, target, ally, card, review, unleash) is reachable by left/right/press/back with camera flicks, and by mouse and touch; Back goes one step back",
+    "Cards look like the card concepts: suit colour, gold rim, cost gem, stars, the animal's portrait, the film's title, the chain; move cards Sweep, Double and Drain in their own colours; the bigger the card, the longer the chain",
+    "The review shows each animal's presses as boxes, each card's need against the chain by then (WASTED in berry), the presses and seconds, and the gold GO coin",
+    "The won panel works by keys and pad; the layout holds at 1920x1080 and at 890x400 (UiSize) with touch (UiInput)",
+    "lune run tests/run passes, selene reports no warnings, stylua is clean"
+  ],
+  "verification": "In progress: the modules were drawn standalone in Studio (every step, desk and phone); the whole-flow playtest comes with the HudRumble pass.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "RumbleCards, RumblePlan and RumbleMenu only build and place UI (APIs at the top of each); HudRumble keeps every decision. Board's enemy panel frame is `board.enemy` (the spec's type named both the frame and the function `foes`)."
+}

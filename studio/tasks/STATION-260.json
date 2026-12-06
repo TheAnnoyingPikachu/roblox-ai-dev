@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-260",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns films and known issues (SHANNON, 2026-12-06: 'ok caan you implement all of that stuff into the game'): a ★ or ★★ power-attack film plays pinned over its hidden animal from a side shot with no blur (★★★ stays full screen), a ring under the lit model, the mouse-over card skips hidden models and Rumble's panels, a home shot that shows the team above the menu, and the docs and SHANNON's checkpoint for the whole build.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md"
+  ],
+  "dependencies": [
+    "STATION-259"
+  ],
+  "files": [
+    "src/stations-client/Flipbook.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "src/stations-client/HudHover.luau",
+    "src/stations-client/HudRumble.luau",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "src/stations/CLAUDE.md",
+    "docs/checkpoints/STATION-RUMBLE.md",
+    "studio/tasks/STATION-260.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "PowerFlipbooks.pin puts a clear film's feet point on the animal's feet, sized by its on-screen height within PIN.min to PIN.max of the screen, in the cell's shape, all on the screen (spec)",
+    "Flipbook.play with `place` follows the rect every frame with no letterbox bars and no blur; without it nothing changes",
+    "A fired ★ or ★★ card with a clear book plays its film over its animal, hidden for the film and shown again after, from a side shot; a ★★★ domain book plays full screen as before",
+    "The mouse-over card never opens for a model faded out of sight or under one of Rumble's panels",
+    "The lit model has a ring under it (berry for a foe, gold for the team); the home shot shows the team above the bottom menu on a desktop and at 890x400",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "In progress (2026-12-06): lune run tests/run 928/928 (PowerFlipbooks.spec pin tests included), selene 0 warnings and stylua clean on Flipbook, PowerFlipbooks and HudHover. The pinned film, the hover filter and the docs are still to be checked in Studio once HudRumble uses them.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Build spec: visual_spec.md sections E and F (workflow, 2026-12-06)."
+}

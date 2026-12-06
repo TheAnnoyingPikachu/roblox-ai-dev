@@ -25,6 +25,9 @@ export type Book = {
 PowerFlipbooks.COLS, PowerFlipbooks.ROWS = 2, 4
 PowerFlipbooks.CELL_W, PowerFlipbooks.CELL_H = 512, 214
 PowerFlipbooks.TAIL = 0.35 -- seconds between a book's last frame and the next event
+-- Where the animal's feet stand in a clear film's frame (fractions; measured on the Sun Lion's ★★ sheet), how
+-- many times the animal's on-screen height a pinned film is, and the least and most of the screen's height.
+PowerFlipbooks.PIN = { x = 0.2, y = 0.8, scale = 2.2, min = 0.28, max = 0.62 }
 
 -- Each model's books by stars (assets as StationRules.assetOf names them). Coats share their animal's books.
 local BOOKS: { [string]: { Book } } = {
@@ -242,6 +245,27 @@ end
 function PowerFlipbooks.timing(book: Book): (number, number)
 	local hit = book.impact / book.fps
 	return hit, book.frames / book.fps - hit + PowerFlipbooks.TAIL
+end
+
+-- A pinned film's rect as fractions of a `w` x `h` screen (centre x, centre y, width, height): the frame's PIN
+-- point on the animal's feet (`feetX`, `feetY` in pixels), PIN.scale times its height `tall` (PIN.min to PIN.max
+-- of the screen), the cell's shape kept even when the screen is too narrow for it, and all of it on the screen.
+function PowerFlipbooks.pin(
+	feetX: number,
+	feetY: number,
+	tall: number,
+	w: number,
+	h: number
+): (number, number, number, number)
+	local p, aspect = PowerFlipbooks.PIN, PowerFlipbooks.CELL_W / PowerFlipbooks.CELL_H
+	local fh = math.clamp(tall / h * p.scale, p.min, p.max)
+	local fw = fh * h * aspect / w
+	if fw > 1 then
+		fw, fh = 1, w / aspect / h
+	end
+	local cx = math.clamp(feetX / w + (0.5 - p.x) * fw, fw / 2, 1 - fw / 2)
+	local cy = math.clamp(feetY / h + (0.5 - p.y) * fh, fh / 2, 1 - fh / 2)
+	return cx, cy, fw, fh
 end
 
 -- Frame `f` (0-based): its sheet (1-based) and its cell's top left on that sheet, in pixels.
