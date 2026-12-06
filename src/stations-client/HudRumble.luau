@@ -1,12 +1,14 @@
 --!strict
--- Rumble Turns (decision 0161, a greybox of SHANNON's Gameplay answers): the battle's screens over the side-on
--- view of the arena the server (Rumble.luau) stands it in. Planning: tap each animal in the order it attacks,
+-- Rumble Turns (decision 0161, a greybox of SHANNON's Gameplay answers): the battle's screens over a view from
+-- behind the team of the arena the server (Rumble.luau) stands it in, flicking to a frontal close-up of whatever the
+-- planning cursor is on. Planning: tap each animal in the order it attacks,
 -- pick a move and its target, an item and its ally, or Guard, then maybe a power card of its own suit; sell one
 -- card a turn for stamina; RUMBLE! when the meter is full; the review shows the whole chain and each card's
 -- number, and GO runs the presses (Tap for Attack, Stop for Defence, Combo for Utility, Mash for the Titan; a
 -- card's are shuffled). Then the play-by-play while the server plays the turn, the Legion's dodges, the cards
 -- to pick after a won level, and the end of a stage. Keys: Space or Enter to press, WASD or the arrows for a
--- direction; on a touch screen the big buttons. Admins open it from the admin menu's Spawn tab.
+-- direction; the planning menu by left/right (A/D, arrows, d-pad, stick), Space/Enter/A to choose, Backspace/B
+-- back; on a touch screen the big buttons. Admins open it from the admin menu's Spawn tab.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -63,6 +65,17 @@ local R = {
 	items = { pods = true, horn = true } :: { [string]: boolean },
 	narrating = nil :: any, -- the play-by-play running now
 	books = {} :: { [number]: Flipbook.Loaded }, -- the plan's power cards' flipbooks by animal, loading since GO
+	cursor = 1, -- the planning cursor: which of `opts`
+	navStep = "", -- the step the cursor was last reset for
+	opts = {} :: { { gui: GuiObject, fn: () -> (), side: number?, slot: number? } },
+	rung = {} :: { { any } }, -- strokes the cursor restyled: {stroke, colour, thickness}
+	plates = { {}, {} } :: { { [number]: Frame } },
+	aimed = "", -- "side:slot" the camera is on, "" home
+	shot = nil :: CFrame?, -- the close shot held, nil home
+	muted = {} :: { any }, -- Highlights and health bars switched off while a model glows (each has Enabled)
+	faded = {} :: { BasePart }, -- parts faded out of the close shot's way
+	stick = false,
+	fov = 70, -- the player's own, back at close
 }
 
 -- The layer over the HUD: everything the battle shows.
@@ -102,10 +115,11 @@ local stamina = label(top, "", 16, N.gold, UDim2.fromOffset(16, 34), UDim2.fromO
 local meterBack, meterSet = Style.track(top, UDim2.fromOffset(150, 14), N.gold)
 meterBack.Position = UDim2.fromOffset(360, 14)
 local meterText = label(top, "Rumble", 14, N.muted, UDim2.fromOffset(360, 34), UDim2.fromOffset(150, 20))
-local rumbleBtn = button(top, "RUMBLE!", "gold", 150, function()
+local function toggleRumble()
 	R.plan.rumble = not R.plan.rumble
 	App.rumbleDraw()
-end)
+end
+local rumbleBtn = button(top, "RUMBLE!", "gold", 150, toggleRumble)
 rumbleBtn.Position = UDim2.fromOffset(528, 10)
 
 local leaveBtn = button(layer, "Leave", "night", 110, function()
@@ -225,34 +239,93 @@ local films = Instance.new("Frame")
 films.Name, films.BackgroundTransparency, films.Size, films.ZIndex = "Films", 1, UDim2.fromScale(1, 1), 0
 films.Parent = layer
 
--- The camera: side-on, the team on the left and the Legion on the right.
+-- The glow on whatever the planning cursor is on: one, moved from model to model (Roblox draws 31 at most).
+local glow = Instance.new("Highlight")
+glow.Name, glow.Enabled, glow.DepthMode = "RumbleGlow", false, Enum.HighlightDepthMode.Occluded
+glow.FillTransparency, glow.OutlineTransparency = 0.45, 0
+TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+	FillTransparency = 0.75,
+}):Play()
+local blur = Instance.new("BlurEffect") -- a whip's blur, on this client's camera only
+blur.Name, blur.Size = "RumbleWhip", 0
+
+-- The camera's home: behind the team and over their backs, the Legion beyond (SHANNON, 2026-12-06), higher for
+-- a tall team and aimed up for a tall Legion. FOV 40 keeps the player's character (Rumble.luau) out of shot.
 local function view(): CFrame?
 	local c = R.centre
 	if c == nil then
 		return nil
 	end
-	local eye = (c * CFrame.new(0, 18, 70)).Position
-	return CFrame.lookAt(eye, (c * CFrame.new(0, 6, 0)).Position)
+	local tall = { 9, 9 }
+	local f = Workspace:FindFirstChild(R.folder)
+	for _, m in if f then f:GetChildren() else {} do
+		local hit, side = m:FindFirstChild("Hit") :: BasePart?, m:GetAttribute("Side")
+		if hit and (side == 1 or side == 2) then
+			tall[side :: number] = math.max(tall[side :: number], hit.Size.Y)
+		end
+	end
+	local eye = (c * CFrame.new(-80, math.max(30, 12 + 1.3 * tall[1]), 0)).Position
+	return CFrame.lookAt(eye, (c * CFrame.new(12, -4 + 0.5 * math.max(0, tall[2] - 12), 0)).Position)
 end
 
-local function camHome(seconds: number?)
-	local cam, to = Workspace.CurrentCamera, view()
-	if cam == nil or to == nil then
+-- The glow onto model `m` (gold for the team, berry for the Legion), or off; its own edge and coat off meanwhile.
+local function light(m: Model?, side: number?)
+	for _, h in R.muted do
+		h.Enabled = true
+	end
+	for _, p in R.faded do
+		p.LocalTransparencyModifier = 0
+	end
+	R.muted, R.faded = {}, {}
+	glow.Adornee, glow.Enabled = m, m ~= nil
+	if m == nil then
+		return
+	end
+	glow.FillColor = if side == 1 then N.gold else N.bad
+	glow.OutlineColor = glow.FillColor:Lerp(Color3.new(1, 1, 1), 0.25)
+	glow.Parent = Workspace.CurrentCamera
+	for _, h in m:GetDescendants() do
+		if h:IsA("Highlight") and h.Enabled then
+			h.Enabled = false
+			table.insert(R.muted, h)
+		end
+	end
+end
+
+-- The camera to `to` (a close shot) or home (which puts the glow out), over `seconds` or at once; the guard holds it.
+local function camHome(seconds: number?, to: CFrame?)
+	local cam = Workspace.CurrentCamera
+	R.shot = to
+	if to == nil then
+		R.aimed = ""
+		light(nil)
+	end
+	local want = to or view()
+	if cam == nil or want == nil then
 		return
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
-	if seconds then
-		TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = to }):Play()
-	else
-		cam.CFrame = to
+	cam.FieldOfView = 40
+	if seconds == nil then
+		cam.CFrame = want
+		return
 	end
+	if cam.CFrame.LookVector:Dot(want.LookVector) < -0.17 then
+		-- past 100 degrees a tween slerps through a roll and flies through the models: a whip instead, a cut under a
+		-- blur landing with a swing about the vertical
+		local swing = if cam.CFrame.LookVector:Cross(want.LookVector).Y > 0 then -0.35 else 0.35
+		cam.CFrame = CFrame.new(want.Position) * CFrame.Angles(0, swing, 0) * want.Rotation
+		blur.Size, blur.Parent = 14, cam
+		TweenService:Create(blur, TweenInfo.new(seconds), { Size = 0 }):Play()
+	end
+	TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want }):Play()
 end
 
--- Anything else that takes the camera (a respawn, another script) gives it back while a battle is on.
+-- Anything else that takes the camera (a respawn, another script) gives it back, on the shot it held.
 game:GetService("RunService").RenderStepped:Connect(function()
 	local cam = Workspace.CurrentCamera
 	if layer.Visible and cam and cam.CameraType ~= Enum.CameraType.Scriptable then
-		camHome()
+		camHome(nil, R.shot)
 	end
 end)
 
@@ -266,18 +339,77 @@ local function modelOf(side: number, slot: number): Model?
 	return nil
 end
 
+-- A frontal close shot of model `m` (side 1 the team, 2 the Legion), by the battle's axes: 20 degrees round toward
+-- +Z, away from the slant and the front file, far enough and aimed low enough that it stands in the top half of the
+-- screen, above the hand of cards and the menu.
+local function shot(m: Model, side: number): (CFrame, Vector3)
+	local hit = m:FindFirstChild("Hit") :: BasePart?
+	local mid = if hit then hit.Position else m:GetPivot().Position + Vector3.new(0, 4, 0)
+	local size = if hit then hit.Size else Vector3.new(6, 8, 8)
+	local out = (R.centre :: CFrame):VectorToWorldSpace(Vector3.new(if side == 1 then 0.94 else -0.94, 0, 0.34))
+	local d = math.max(9, 3.2 * math.max(size.Y, 0.55 * math.max(size.X, size.Z))) + size.Z / 2
+	local eye = mid + out * d + Vector3.new(0, size.Y * (if side == 1 then 0.3 else 0.1), 0)
+	return CFrame.lookAt(eye, mid - Vector3.new(0, 0.11 * d, 0)), mid
+end
+
+-- The camera flicks to model {side, slot} and lights it, or (nil) goes home. Only a change moves it, so the redraw
+-- after every choice does not flick again; a model still streaming in is tried again at the next move.
+local function aim(side: number?, slot: number?, tries: number?)
+	if side == nil then
+		if R.aimed ~= "" then
+			camHome(0.3)
+		end
+		return
+	end
+	local key = `{side}:{slot}`
+	local m = modelOf(side, slot :: number)
+	if (key == R.aimed and tries == nil) or m == nil or R.centre == nil then
+		return
+	end
+	R.aimed = key
+	local cf, mid = shot(m, side)
+	light(m, side)
+	-- its own side steps out of the shot (it alone, front-on), and whatever else stands between the eye and it fades
+	local ray, f = mid - cf.Position, Workspace:FindFirstChild(R.folder)
+	for _, o in if f then f:GetChildren() else {} do
+		local hit = o:FindFirstChild("Hit") :: BasePart?
+		if o ~= m and hit then
+			local t = math.max(0, (hit.Position - cf.Position):Dot(ray) / ray:Dot(ray))
+			local gone = if o:GetAttribute("Side") == side
+				then 1
+				elseif t < 0.95 and (cf.Position + ray * t - hit.Position).Magnitude < hit.Size.Magnitude / 2 then 0.8
+				else 0
+			if gone > 0 then
+				for _, p in o:GetDescendants() do
+					if p:IsA("BasePart") then
+						p.LocalTransparencyModifier = gone
+						table.insert(R.faded, p)
+					elseif gone == 1 and p:IsA("BillboardGui") and p.Enabled then -- its health bar goes with it
+						p.Enabled = false
+						table.insert(R.muted, p)
+					end
+				end
+			end
+		end
+	end
+	camHome(0.2, cf)
+	if #R.faded == 0 and (tries or 0) < 4 then -- the others may still be streaming in: step them out when they come
+		task.delay(0.5, function()
+			if R.aimed == key then
+				aim(side, slot, (tries or 0) + 1)
+			end
+		end)
+	end
+end
+
 -- A card's cutscene: the bars, its name, the camera in close on its animal (gp_cutscene: every card).
 local function cutscene(unit: number, card: RumbleRules.Card, seconds: number)
 	local u = R.b.team[unit]
-	local m, cam = modelOf(1, unit), Workspace.CurrentCamera
+	local m = modelOf(1, unit)
 	cutTitle.Text = `{string.upper(u.name)} · {STARS[card.stars]} POWER ATTACK`
 	cutTitle.Visible, bars[1].Visible, bars[2].Visible = true, true, true
-	if m and cam then
-		local at = m:GetPivot().Position
-		local eye = at + Vector3.new(14, 9, 26)
-		TweenService:Create(cam, TweenInfo.new(0.35, Enum.EasingStyle.Quad), {
-			CFrame = CFrame.lookAt(eye, at + Vector3.new(10, 4, 0)),
-		}):Play()
+	if m then
+		camHome(0.35, (shot(m, 1))) -- the hero's frontal shot; a whip from home
 	end
 	task.delay(seconds, function()
 		cutTitle.Visible, bars[1].Visible, bars[2].Visible = false, false, false
@@ -424,6 +556,72 @@ end
 
 local finish -- (set below) the act being planned is done
 
+-- The cursor onto option n: a white edge on its button or card and on its animal's plate (none on a touch screen,
+-- which has no keys), and the camera on that animal, else on the one being planned, else home.
+local function point(n: number)
+	for _, r in R.rung do
+		r[1].Color, r[1].Thickness = r[2], r[3]
+	end
+	R.rung, R.cursor = {}, n
+	local o = R.opts[n]
+	if o == nil then
+		return
+	end
+	local edges: { GuiObject } = if Style.touch() then {} else { o.gui }
+	local pf = if o.side then R.plates[o.side][o.slot :: number] else nil
+	if pf and #edges > 0 then
+		table.insert(edges, pf)
+	end
+	for _, g in edges do
+		local s = (g:FindFirstChild("Face") or g):FindFirstChildOfClass("UIStroke")
+		if s then
+			table.insert(R.rung, { s, s.Color, s.Thickness })
+			s.Color, s.Thickness = N.text, 4
+		end
+	end
+	if o.side then
+		aim(o.side, o.slot)
+	elseif R.pending then
+		aim(1, R.pending.unit)
+	else
+		aim(nil)
+	end
+end
+
+-- An option the keys can reach, in screen order. Hovering it, or its animal's plate, moves the cursor there too.
+local function opt(gui: GuiObject, fn: () -> (), side: number?, slot: number?)
+	table.insert(R.opts, { gui = gui, fn = fn, side = side, slot = slot })
+	local n = #R.opts
+	gui.Selectable = false -- Roblox's own gamepad selection would take the d-pad and A as well
+	local function hover()
+		if R.cursor ~= n and menu.Visible then
+			point(n)
+		end
+	end
+	gui.MouseEnter:Connect(hover)
+	local pf = if side then R.plates[side][slot :: number] else nil
+	if pf then
+		pf.MouseEnter:Connect(hover)
+	end
+end
+
+-- A key while planning: left/up and right/down move round the options, press chooses, back drops the animal being
+-- planned (as Back does).
+local function nav(k: string)
+	local n, o = #R.opts, R.opts[R.cursor]
+	if (k == "left" or k == "up" or k == "right" or k == "down") and n > 0 then
+		Style.sound("hover")
+		point((R.cursor - 1 + (if k == "left" or k == "up" then -1 else 1)) % n + 1)
+	elseif k == "press" and o then
+		Style.sound(if o.gui:GetAttribute("Kind") == "nightOff" then "denied" else "press")
+		task.spawn(o.fn) -- an error must not cost the Sink (Space would jump)
+	elseif k == "back" and R.pending then
+		Style.sound("press")
+		R.pending, R.step = nil, "who"
+		App.rumbleDraw()
+	end
+end
+
 -- the hand: each card's suit, stars, cost and chain; a tap puts it on the animal being planned; Sell
 local function drawHand()
 	Style.clear(handRow)
@@ -452,10 +650,12 @@ local function drawHand()
 			local pick = Instance.new("TextButton")
 			pick.BackgroundTransparency, pick.Text, pick.Size, pick.ZIndex = 1, "", UDim2.fromScale(1, 1), 5
 			pick.Parent = f
-			pick.Activated:Connect(function()
+			local function choose()
 				(R.pending :: Act).card = c.id
 				finish()
-			end)
+			end
+			pick.Activated:Connect(choose)
+			opt(f, choose)
 		elseif planning and not b.sold and R.plan.sell == nil and on == nil and R.step ~= "review" then
 			local sell = Style.button(f, `Sell +{RumbleRules.SELL[c.stars]}`, function()
 				R.plan.sell = c.id
@@ -523,20 +723,23 @@ local function drawMenu()
 		R.pending, R.step = nil, "who"
 		App.rumbleDraw()
 	end
+	local function item(text: string, kind: string, w: number, fn: () -> (), side: number?, slot: number?)
+		opt(button(menuRow, text, kind, w, fn), fn, side, slot)
+	end
 	if R.step == "who" then
 		menuTitle.Text = if #R.plan.acts == 0
 			then "Tap your animals in the order they attack"
 			else "Next: tap the animal that goes next"
 		for i, u in b.team do
 			if u.hp > 0 and actOf(i) == nil then
-				button(menuRow, u.name, "nightMain", 150, function()
+				item(u.name, "nightMain", 150, function()
 					R.pending, R.step = { unit = i, kind = "move" }, "action"
 					App.rumbleDraw()
-				end)
+				end, 1, i)
 			end
 		end
 		if #R.plan.acts > 0 or R.plan.sell then
-			button(menuRow, "Change plan", "night", 150, function()
+			item("Change plan", "night", 150, function()
 				R.plan, R.pending, R.step = { acts = {} }, nil, "who"
 				App.rumbleDraw()
 			end)
@@ -545,7 +748,7 @@ local function drawMenu()
 		local u = b.team[p.unit]
 		menuTitle.Text = `{u.name} ({ROLE[u.role]}): a move, an item or Guard`
 		for k, m in RumbleRules.MOVES[u.role] do
-			button(menuRow, `{m.name} {dots(m.weight)}`, "nightMain", 150, function()
+			item(`{m.name} {dots(m.weight)}`, "nightMain", 150, function()
 				p.kind, p.move = "move", k
 				R.step = if m.all or m.heal then "card" else "target"
 				if R.step == "card" then
@@ -567,42 +770,42 @@ local function drawMenu()
 				end
 			end
 			if slot.left - used > 0 then
-				button(menuRow, RumbleRules.ITEMS[slot.id].name, "night", 150, function()
+				item(RumbleRules.ITEMS[slot.id].name, "night", 150, function()
 					p.kind, p.item, p.move, p.target = "item", k, nil, nil
 					R.step = if slot.id == "feather" or slot.id == "pods" then "ally" else "card"
 					App.rumbleDraw()
 				end)
 			end
 		end
-		button(menuRow, "Guard", "night", 110, function()
+		item("Guard", "night", 110, function()
 			p.kind, p.move, p.target = "guard", nil, nil
 			R.step = "card"
 			App.rumbleDraw()
 		end)
-		button(menuRow, "Back", "night", 90, back)
+		item("Back", "night", 90, back)
 	elseif R.step == "target" and p then
 		menuTitle.Text = `Who does {RumbleRules.MOVES[b.team[p.unit].role][p.move :: number].name} hit?`
 		for j, f in b.foes do
 			if f.hp > 0 then
-				button(menuRow, f.name, "nightMain", 160, function()
+				item(f.name, "nightMain", 160, function()
 					p.target, R.step = j, "card"
 					App.rumbleDraw()
-				end)
+				end, 2, j)
 			end
 		end
-		button(menuRow, "Back", "night", 90, back)
+		item("Back", "night", 90, back)
 	elseif R.step == "ally" and p then
 		local slot = b.items[p.item :: number]
 		menuTitle.Text = `Who gets the {RumbleRules.ITEMS[slot.id].name}?`
 		for i, u in b.team do
 			if (slot.id == "feather") == (u.hp <= 0) then
-				button(menuRow, u.name, "nightMain", 150, function()
+				item(u.name, "nightMain", 150, function()
 					p.ally, R.step = i, "card"
 					App.rumbleDraw()
-				end)
+				end, 1, i)
 			end
 		end
-		button(menuRow, "Back", "night", 90, back)
+		item("Back", "night", 90, back)
 	elseif R.step == "card" and p then
 		local any = false
 		for _, c in b.hand do
@@ -611,10 +814,10 @@ local function drawMenu()
 		menuTitle.Text = if any
 			then `A power card on {b.team[p.unit].name}? Tap a lit card in your hand`
 			else `{b.team[p.unit].name}: no card it can take now`
-		button(menuRow, "No card", "nightMain", 150, function()
+		item("No card", "nightMain", 150, function()
 			finish()
 		end)
-		button(menuRow, "Back", "night", 90, back)
+		item("Back", "night", 90, back)
 	elseif R.step == "review" then
 		menuTitle.Text = "Your chain: check it, then GO!"
 		local lines = label(menuRow, reviewLines(), 14, N.text, UDim2.new(), UDim2.fromOffset(500, 120))
@@ -624,17 +827,22 @@ local function drawMenu()
 		Style.list(side, 8)
 		side.Parent = menuRow
 		local _, why = RumbleRules.check(b, R.plan)
-		button(side, if why then `({why})` else "GO!", if why then "nightOff" else "gold", 140, function()
+		local function go()
 			if RumbleRules.check(R.b, R.plan) then
 				R.step = "pressing"
 				App.rumbleDraw()
 				task.spawn(runTurn)
 			end
-		end)
-		button(side, "Change plan", "night", 140, function()
+		end
+		opt(button(side, if why then `({why})` else "GO!", if why then "nightOff" else "gold", 140, go), go)
+		local function again()
 			R.plan, R.pending, R.step = { acts = {} }, nil, "who"
 			App.rumbleDraw()
-		end)
+		end
+		opt(button(side, "Change plan", "night", 140, again), again)
+		if rumbleBtn.Visible then
+			table.insert(R.opts, { gui = rumbleBtn, fn = toggleRumble }) -- persistent: no hover hookup
+		end
 	end
 end
 
@@ -669,6 +877,7 @@ App.rumbleDraw = function()
 	leaveBtn.Visible = R.step ~= "pressing" and R.step ~= "dodging"
 
 	Style.clear(teamCol)
+	R.plates = { {}, {} }
 	for i, u in b.team do
 		local a = actOf(i)
 		local order = 0
@@ -684,19 +893,27 @@ App.rumbleDraw = function()
 			elseif planning then "Tap to plan"
 			else ""
 		local edge = if R.pending and R.pending.unit == i and planning then N.gold else nil
-		plate(teamCol, `{u.name} · {ROLE[u.role]}  {u.hp}/{u.maxHp}`, u.hp, u.maxHp, line, edge, function()
-			if R.step == "who" and u.hp > 0 and actOf(i) == nil then
-				R.pending, R.step = { unit = i, kind = "move" }, "action"
-				App.rumbleDraw()
-			elseif R.step == "ally" and R.pending then
-				local slot = b.items[R.pending.item :: number]
-				if (slot.id == "feather") == (u.hp <= 0) then
-					R.pending.ally, R.step = i, "card"
+		R.plates[1][i] = plate(
+			teamCol,
+			`{u.name} · {ROLE[u.role]}  {u.hp}/{u.maxHp}`,
+			u.hp,
+			u.maxHp,
+			line,
+			edge,
+			function()
+				if R.step == "who" and u.hp > 0 and actOf(i) == nil then
+					R.pending, R.step = { unit = i, kind = "move" }, "action"
 					App.rumbleDraw()
+				elseif R.step == "ally" and R.pending then
+					local slot = b.items[R.pending.item :: number]
+					if (slot.id == "feather") == (u.hp <= 0) then
+						R.pending.ally, R.step = i, "card"
+						App.rumbleDraw()
+					end
 				end
 			end
-		end).LayoutOrder =
-			i
+		)
+		R.plates[1][i].LayoutOrder = i
 	end
 	Style.clear(foeCol)
 	for j, f in b.foes do
@@ -708,7 +925,7 @@ App.rumbleDraw = function()
 		end
 		local tag = if f.boss then "  BOSS" elseif f.elite then "  ELITE" else ""
 		local edge = if R.step == "target" and f.hp > 0 then N.gold else nil
-		plate(
+		R.plates[2][j] = plate(
 			foeCol,
 			`{f.name}{tag}  {f.hp}/{f.maxHp}`,
 			f.hp,
@@ -721,8 +938,8 @@ App.rumbleDraw = function()
 					App.rumbleDraw()
 				end
 			end
-		).LayoutOrder =
-			j
+		)
+		R.plates[2][j].LayoutOrder = j
 	end
 
 	handBox.Visible = planning
@@ -732,8 +949,15 @@ App.rumbleDraw = function()
 	pad.Visible = pressBox.Visible
 	panel.Visible = R.step == "over"
 	if planning then
+		if R.navStep ~= R.step then
+			R.navStep, R.cursor = R.step, 1 -- a new step starts on its first option
+		end
+		R.opts = {}
 		drawHand()
 		drawMenu()
+		point(math.clamp(R.cursor, 1, math.max(1, #R.opts)))
+	else
+		R.navStep = "" -- the next plan starts on its first animal
 	end
 end
 
@@ -1142,6 +1366,12 @@ local KEYS = {
 	[Enum.KeyCode.Left] = "left",
 	[Enum.KeyCode.D] = "right",
 	[Enum.KeyCode.Right] = "right",
+	[Enum.KeyCode.DPadUp] = "up",
+	[Enum.KeyCode.DPadDown] = "down",
+	[Enum.KeyCode.DPadLeft] = "left",
+	[Enum.KeyCode.DPadRight] = "right",
+	[Enum.KeyCode.ButtonB] = "back",
+	[Enum.KeyCode.Backspace] = "back",
 } :: { [Enum.KeyCode]: string }
 local function bindKeys(on: boolean)
 	if not on then
@@ -1152,9 +1382,29 @@ local function bindKeys(on: boolean)
 	for k in KEYS do
 		table.insert(list, k)
 	end
+	table.insert(list, Enum.KeyCode.Thumbstick1)
+	R.stick = false
 	ContextActionService:BindActionAtPriority("RumbleKeys", function(_, state, input)
-		if state == Enum.UserInputState.Begin and KEYS[input.KeyCode] then
-			push(KEYS[input.KeyCode])
+		local k = KEYS[input.KeyCode]
+		if input.KeyCode == Enum.KeyCode.Thumbstick1 then -- comes as Change: one step per push past 0.6, again under 0.3
+			local p = input.Position
+			local big = math.max(math.abs(p.X), math.abs(p.Y))
+			k = nil
+			if big < 0.3 then
+				R.stick = false
+			elseif big > 0.6 and not R.stick then
+				R.stick = true
+				k = if math.abs(p.X) >= math.abs(p.Y)
+					then (if p.X > 0 then "right" else "left")
+					else (if p.Y > 0 then "up" else "down")
+			end
+		elseif state ~= Enum.UserInputState.Begin then
+			k = nil
+		end
+		if k and menu.Visible then
+			nav(k)
+		elseif k and k ~= "back" then -- "back" would grade as nothing, but keep it out of the presses
+			push(k)
 		end
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.ContextActionPriority.High.Value + 10, table.unpack(list))
@@ -1169,6 +1419,7 @@ local function open()
 	screen:SetAttribute("Night", true)
 	GuiService.TouchControlsEnabled = false
 	Hud.navShown()
+	R.fov = if Workspace.CurrentCamera then Workspace.CurrentCamera.FieldOfView else 70
 	bindKeys(true)
 end
 
@@ -1177,6 +1428,8 @@ local function close()
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
 	freeBooks()
+	light(nil)
+	R.shot, R.aimed, blur.Size = nil, "", 0
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)
@@ -1185,6 +1438,7 @@ local function close()
 	local cam = Workspace.CurrentCamera
 	if cam then
 		cam.CameraType = Enum.CameraType.Custom
+		cam.FieldOfView = R.fov
 	end
 end
 

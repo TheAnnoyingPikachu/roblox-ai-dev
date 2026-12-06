@@ -1,6 +1,6 @@
 --!strict
 -- Rumble Turns on the battlefield (decision 0161, a greybox of SHANNON's Gameplay answers): each player's
--- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen side-on, and
+-- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen from behind the team, and
 -- each turn played on the models: a move steps up and strikes, a card plays its animal's power attack (its
 -- flipbook on the client when it has one, decision 0162, else its spell), the Legion's hits land on whoever
 -- they aimed at. The client plans and
@@ -400,8 +400,8 @@ function Rumble.start(
 	standTeam(L)
 	standFoes(L)
 	player:SetAttribute("Rumble", folder.Name)
-	task.spawn(function() -- the place streams: load the arena round the player, then stand them behind the camera
-		local to = L.centre * CFrame.new(0, 4, 100) -- behind the camera
+	task.spawn(function() -- the place streams: load the arena round the player, then stand them out of shot
+		local to = L.centre * CFrame.new(0, 4, 100) -- off to the camera's side, out of shot
 		pcall(player.RequestStreamAroundAsync, player, to.Position)
 		if player.Character and lives[player] == L then
 			player.Character:PivotTo(to)
