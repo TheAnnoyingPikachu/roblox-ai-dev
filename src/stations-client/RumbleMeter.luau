@@ -59,7 +59,7 @@ local SKINS: { [string]: Skin } = {
 	S = {
 		fill = { N.main, N.edge, N.lilac, N.edge, N.main },
 		scroll = 0.5,
-		flame = { count = 14, low = 34, high = 58, core = N.lilac:Lerp(WHITE, 0.6), tip = N.main, speed = 3 },
+		flame = { count = 18, low = 44, high = 74, core = WHITE, tip = N.edge, speed = 3.5 },
 		glow = N.edge,
 		pulse = 1.2,
 		bloom = 16,
@@ -69,7 +69,7 @@ local SKINS: { [string]: Skin } = {
 	SSS = {
 		fill = { C.bad, N.main, N.lilac, N.main, C.bad },
 		scroll = 0.8,
-		flame = { count = 16, low = 40, high = 70, core = WHITE, tip = C.bad, speed = 4.5 },
+		flame = { count = 20, low = 50, high = 84, core = WHITE, tip = C.bad, speed = 4.5 },
 		glow = C.bad:Lerp(N.edge, 0.5),
 		pulse = 1.6,
 		embers = 10,
@@ -79,7 +79,7 @@ local SKINS: { [string]: Skin } = {
 	Z = {
 		fill = { N.main, C.info, WHITE, C.info, N.main },
 		scroll = 1.2,
-		flame = { count = 16, low = 36, high = 62, core = WHITE, tip = C.info, speed = 6 },
+		flame = { count = 20, low = 52, high = 88, core = WHITE, tip = C.info, speed = 6 },
 		glow = C.info,
 		bolts = 2,
 		boltEdge = C.info,
@@ -87,7 +87,7 @@ local SKINS: { [string]: Skin } = {
 	ZZZ = {
 		fill = { C.accent, N.gold, WHITE, N.gold, C.accent },
 		scroll = 1,
-		flame = { count = 18, low = 46, high = 80, core = WHITE, tip = N.gold, speed = 7 },
+		flame = { count = 22, low = 58, high = 100, core = WHITE, tip = N.gold, speed = 7 },
 		glow = N.gold,
 		pulse = 1.4,
 		bloom = 18,
@@ -175,7 +175,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		g.Name = "Glow"
 		g.AnchorPoint = Vector2.new(0.5, 0.5)
 		g.Position = UDim2.fromOffset(CAP_AT.X + (i - 2) * CAP.X * 0.36, CAP_AT.Y)
-		g.Size = UDim2.fromOffset(CAP.X * 0.95, CAP.Y * 4.2)
+		g.Size = UDim2.fromOffset(CAP.X * 1.05, CAP.Y * 5.5)
 		g.BackgroundTransparency = 1
 		g.Image = TEX.glow
 		g.ImageTransparency = 1
@@ -926,7 +926,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		if skin.glow then
 			if skin.pulse then
 				local hz = skin.pulse * (if progress >= 0.85 and tier < #RANKS then 2 else 1)
-				base = 0.12 + 0.3 * (0.5 + 0.5 * math.sin(clock * hz * math.pi * 2))
+				base = 0.02 + 0.3 * (0.5 + 0.5 * math.sin(clock * hz * math.pi * 2))
 			else
 				if now >= flickerAt then
 					flicker, flickerAt = 0.1 + 0.4 * math.random(), now + 0.06

@@ -210,7 +210,7 @@ function RumbleFx.flames(parent: GuiObject, look: Flame): Flames
 			p.AnchorPoint = Vector2.new(0.5, 0.75)
 			table.insert(puffs, p)
 		end
-		local body = cur.tip:Lerp(cur.core, 0.25)
+		local body = cur.tip:Lerp(cur.core, 0.35)
 		for i, f in front do
 			f.Visible = i <= n
 			f.ImageColor3 = body;

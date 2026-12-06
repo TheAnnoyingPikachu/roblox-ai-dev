@@ -1853,7 +1853,7 @@ local function relayout()
 	qte.compact(small)
 	board.compact(small)
 	ui.compact(small)
-	meter.root.Position = UDim2.new(0.5, 0, 0, if small then 44 else 62) -- under the stage pill
+	meter.root.Position = UDim2.new(0.5, 0, 0, if small then 68 else 100) -- under the stage pill, room for the fire
 	leaveBtn.Size = if small then UDim2.fromOffset(80, 36) else UDim2.fromOffset(96, 40)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
 	feed.Size = if small then UDim2.fromOffset(600, 96) else UDim2.fromOffset(760, 120)

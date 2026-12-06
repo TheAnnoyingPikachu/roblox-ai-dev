@@ -36,9 +36,9 @@
     "The lit model has a ring under it (berry for a foe, gold for the team); the home shot shows the team above the bottom menu on a desktop and at 890x400",
     "lune run tests/run passes and selene reports no warnings"
   ],
-  "verification": "In progress (2026-12-06): lune run tests/run 928/928 (PowerFlipbooks.spec pin tests included), selene 0 warnings and stylua clean on Flipbook, PowerFlipbooks and HudHover. HudRumble uses them: the pinned film and the hover filter were seen in Studio in the passes 259 and 260 build (docs/checkpoints/STATION-RUMBLE.md); the whole-flow playtest of the pass-258 build has not been run.",
+  "verification": "lune run tests/run 928/928 (PowerFlipbooks.spec pin tests included), selene 0 warnings and stylua clean on Flipbook, PowerFlipbooks and HudHover. HudRumble uses them: the pinned film and the hover filter were seen in Studio in the passes 259 and 260 build (docs/checkpoints/STATION-RUMBLE.md); the whole-flow playtest of the pass-258 build has not been run. Lead's whole-flow playtest 2026-12-06 on the wired build (commits da8a94d4 + 6943137e + the meter-fire fix), build stamp 'build dev' (corner label and '[Build] dev' in F9), a real rumble_start battle in a rojo-built stations-pit.rbxl (never saved; test-only shims in the Studio copy only: a server poke for the meter and foe health, auto-Perfect presses): who, action tabs, moves, target, the card fan, review with GO and the TITAN RUMBLE! chip, presses from the side shot, the play-by-play feed, a pinned ★ film, dodges and the next turn played by keys; the meter at D, A 80 and S 104 (purple fire and glow), S 146 with cracks, and video of the shatters to SSS, Z and ZZZ (UNLEASH screen) at the plan, plus a live S to SSS shatter at the impact of the Flamingo's ★ card during the play-by-play; a ZZZ TITAN RUMBLE! turn; phone 890x400. No script errors in the console. Found and fixed in this pass: the S fire was hidden behind the stage pill (meter moved to y 100, phone 68; flames taller and brighter; the presses' stage moved down to clear it). 929/929 tests, selene 0 warnings.",
   "output_artifacts": [],
   "risk_level": "low",
-  "status": "in_progress",
+  "status": "in_review",
   "notes": "Build spec: visual_spec.md sections E and F (workflow, 2026-12-06)."
 }

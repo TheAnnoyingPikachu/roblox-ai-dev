@@ -175,7 +175,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	root.Name, root.Visible = "Qte", false
 
 	-- the stage: every widget floats here, no box behind it (UIScale 0.75 on a phone)
-	local stage = frame(root, UDim2.fromOffset(560, 340), UDim2.fromScale(0.5, 0.55), nil, 1)
+	local stage = frame(root, UDim2.fromOffset(560, 340), UDim2.fromScale(0.5, 0.6), nil, 1)
 	local stageScale = Instance.new("UIScale")
 	stageScale.Parent = stage
 	local slot = frame(stage, UDim2.fromScale(1, 1), MID, nil, 1)
@@ -836,7 +836,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		small = on
 		stageScale.Scale = if on then 0.75 else 1
 		-- lower on a phone: what hangs over the stage (CHAIN, THEIR TURN) needs the room
-		stage.Position = UDim2.fromScale(0.5, if on then 0.6 else 0.55)
+		stage.Position = UDim2.fromScale(0.5, if on then 0.64 else 0.6) -- under the meter and its fire
 		layPad()
 	end
 
