@@ -1,13 +1,14 @@
 --!strict
--- Rumble Turns (decision 0161, a greybox of SHANNON's Gameplay answers): the battle's screens over a view from
--- behind the team of the arena the server (Rumble.luau) stands it in, flicking to a frontal close-up of whatever the
--- planning cursor is on. Planning: tap each animal in the order it attacks,
--- pick a move and its target, an item and its ally, or Guard, then maybe a power card of its own suit; sell one
--- card a turn for stamina; RUMBLE! from S on the score meter (RumbleMeter, decision 0163), stronger at each rank
--- past it, and at ZZZ the plan opens on its UNLEASH screen; the review shows the whole chain and each card's
--- number. The planning screen is the play-by-play concepts' (STATION-258): RumblePlan's boards and RumbleMenu's
--- steps (who, then MOVES / ITEMS / YOUR CARDS / GUARD, a pick, the card question when a card fits), Back one step
--- at a time; this file decides every option, those two only draw. GO runs the presses (RumbleQte draws them: Tap for Attack, Stop for Defence, Combo for Utility, Mash
+-- Rumble Turns (decisions 0161, 0163 and 0164, the official version): the battle's screens over a view from behind
+-- the team of the arena the server (Rumble.luau) stands it in, flicking to a frontal close-up of whatever the
+-- planning cursor is on. Planning goes animal by animal in team order (no "who goes first"): each standing animal's
+-- ATTACK (a move or Guard), its TARGET when the move hits one foe, its ITEM and the item's ALLY, then its CARD (a
+-- power card of its own suit; one card a turn may be sold there for stamina), and on to the next animal; the REVIEW
+-- after the last shows the whole chain and each card's number. A step with nothing to choose is passed over, and Back
+-- goes one step back, across animals too. RUMBLE! from S on the score meter (RumbleMeter: a tube down the right
+-- side), stronger at each rank past it, and at ZZZ the plan opens on its UNLEASH screen. RumblePlan draws the stage
+-- pill and YOUR TEAM'S PLAN, RumbleMenu the bottom menu, RumbleArt the Forge pieces: this file decides every option,
+-- they only draw. GO runs the presses (RumbleQte draws them: Tap for Attack, Stop for Defence, Combo for Utility, Mash
 -- for the Titan; a card's are shuffled), each animal's seen from its side. Then the play-by-play while the server
 -- plays the turn (a ★ or ★★ card's film pinned over its hidden animal, a ★★★ one full screen), the Legion's
 -- dodges, the cards to pick after a won level, and the end of a stage. Keys: Space or Enter to press, WASD or the arrows for a
@@ -31,6 +32,7 @@ local RumbleMeter = require(script.Parent:WaitForChild("RumbleMeter"))
 local RumbleQte = require(script.Parent:WaitForChild("RumbleQte"))
 local RumblePlan = require(script.Parent:WaitForChild("RumblePlan"))
 local RumbleMenu = require(script.Parent:WaitForChild("RumbleMenu"))
+local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
 local fx = remotes:WaitForChild("Fx") :: RemoteEvent
@@ -48,7 +50,6 @@ local SUIT = {
 	utility = { name = "Utility", short = "UTL", colour = C.good },
 	move = { name = "Move", short = "MOVE", colour = C.accent },
 } :: { [string]: { name: string, short: string, colour: Color3 } }
-local ROLE = { attack = "Attack", defense = "Defence", utility = "Utility", titan = "Titan" }
 local ARROW = { up = "↑", down = "↓", left = "←", right = "→" } :: { [string]: string }
 local GRADE = {
 	perfect = { "PERFECT!", N.gold },
@@ -65,6 +66,7 @@ local WHY = {
 	stamina = "not enough stamina",
 	unplanned = "plan every animal",
 	rumble = "RUMBLE! needs S",
+	order = "plan the animals in team order",
 }
 -- A card's short name: "ATK ★★", or a move card's own ("SWEEP").
 local function cardText(c: RumbleRules.Card): string
@@ -73,9 +75,9 @@ local function cardText(c: RumbleRules.Card): string
 end
 -- How long the server takes over each event (Rumble.luau's waits, its 0.15 s lead-in included), so the play-by-play
 -- keeps up with it; any other event is the lead-in alone.
-local TAKES = { rumble = 1.8, move = 1.3, card = 2.35, combo = 1.95, hit = 1.1, wave = 0.95, won = 0.95 }
+local TAKES = { rumble = 1.8, move = 1.3, card = 2.35, combo = 1.95, hit = 1.1, wave = 0.95, won = 0.95, item = 0.65 }
 -- When each event's blows land on the server (a fired card without a flipbook; one with lands on its book's
--- impact frame): the meter moves then, so a shatter lands on the hit that caused it. Any other event: its lead-in.
+-- impact frame): the meter moves then, so a rank-up lands on the hit that caused it. Any other event: its lead-in.
 local IMPACT = { rumble = 0.6, move = 0.6, card = 1.05, combo = 0.75, hit = 0.6 }
 
 type Act = RumbleRules.Act
@@ -86,10 +88,11 @@ local R = {
 	folder = "",
 	plan = { acts = {} } :: RumbleRules.Plan,
 	pending = nil :: Act?,
-	step = "who", -- unleash, who, action, moves, items, hand, target, ally, card, review, pressing, dodging, watching, over
-	selling = false, -- the hand step's sell mode: its cards are for sale
-	cardFrom = "", -- the step the card question came from (Back returns there)
-	marks = {} :: { [string]: number }, -- the cursor each step was left on going forward, so Back lands on it
+	step = "attack", -- unleash, attack, target, item, ally, card, review, pressing, dodging, watching, over
+	selling = false, -- the CARD step's sell mode: its cards are for sale (not a step: Back leaves it first)
+	trail = {} :: { string }, -- the steps shown before this one this plan, oldest first (Back pops it)
+	soldBy = nil :: number?, -- the animal whose CARD step sold R.plan.sell (only that step offers UNSELL)
+	marks = {} :: { [string]: number }, -- the cursor each step was left on going forward, by step, animal and sell mode
 	queue = {} :: { { k: string, t: number } }, -- presses waiting for the press runner
 	picks = {} :: { number }, -- cards chosen after a won level
 	speed = 1,
@@ -100,7 +103,7 @@ local R = {
 	navStep = "", -- the step (and sell mode) the cursor was last set for: its key in `marks`
 	opts = {} :: { { gui: GuiObject, fn: () -> (), side: number?, slot: number? } },
 	rung = {} :: { { any } }, -- strokes the cursor restyled: {stroke, colour, thickness}
-	plates = { {}, {} } :: { { [number]: GuiObject } }, -- the boards' rows by side and slot
+	plates = { {}, {} } :: { { [number]: GuiObject } }, -- YOUR TEAM'S PLAN's rows by slot ([2]: no foe board)
 	aimed = "", -- "side:slot" the camera is on, "" home
 	shot = nil :: CFrame?, -- the close shot held, nil home
 	muted = {} :: { any }, -- Highlights and health bars switched off while a model glows (each has Enabled)
@@ -119,12 +122,6 @@ layer.Name, layer.BackgroundTransparency, layer.Size, layer.Visible, layer.ZInde
 	"Rumble", 1, UDim2.fromScale(1, 1), false, 25
 layer.Parent = root
 
-local function box(parent: Instance, size: UDim2, anchor: Vector2, at: UDim2): Frame
-	local f = Style.glass(parent, size)
-	f.AnchorPoint, f.Position = anchor, at
-	return f
-end
-
 local function row(parent: Instance, at: UDim2, size: UDim2, down: boolean?): Frame
 	local f = Instance.new("Frame")
 	f.BackgroundTransparency, f.Position, f.Size = 1, at, size
@@ -137,10 +134,6 @@ local function label(parent: Instance, text: string, size: number, colour: Color
 	local l = Style.text(parent, text, size, colour, dims)
 	l.Position = at
 	return l
-end
-
-local function button(parent: Instance, text: string, kind: string, w: number, fn: () -> ()): TextButton
-	return Style.button(parent, text, fn, kind, UDim2.fromOffset(w, 44))
 end
 
 -- The planning menu at the bottom (RumbleMenu: the play-by-play concepts' steps, the GO coin, the won panel). Its
@@ -171,7 +164,7 @@ local function rowOpt(side: number, slot: number): number?
 	end
 	return nil
 end
--- the stage pill, YOUR TEAM'S PLAN and ENEMY TEAM (RumblePlan): a row's tap chooses its option, a hover points at it
+-- the stage pill and YOUR TEAM'S PLAN (RumblePlan): a row's tap chooses its option, a hover points at it
 local board = RumblePlan.new(layer, {
 	tap = function(side: number, slot: number)
 		local n = rowOpt(side, slot)
@@ -187,33 +180,34 @@ local board = RumblePlan.new(layer, {
 		end
 	end,
 })
-board.pill.ZIndex = 3 -- over the meter (2): its flames rise behind the pill, not across the stamina
 
--- the score meter (decision 0163) under the pill; its RUMBLE! button arms the plan's RUMBLE!
+-- the score meter (decision 0163): a tube down the right side; its RUMBLE! button by the badge arms the plan's RUMBLE!
 local function toggleRumble()
 	R.plan.rumble = not R.plan.rumble
 	App.rumbleDraw()
 end
 local meter = RumbleMeter.new(layer, toggleRumble)
 
-local leaveBtn = Style.button(layer, "LEAVE", function()
+local leaveBtn = RumbleArt.button(layer, "LEAVE", function()
 	request:InvokeServer("rumble_leave")
-end, "ghost", UDim2.fromOffset(96, 40))
+end, "tab", UDim2.fromOffset(96, 40))
 leaveBtn.AnchorPoint = Vector2.new(1, 0)
 
--- the play-by-play while a turn plays out: a cream panel, x2 and SKIP
-local feed = Style.panel(layer, UDim2.fromOffset(760, 120))
-feed.AnchorPoint, feed.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12)
-local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(18, 8), UDim2.new(1, -150, 1, -16))
-feedText.TextYAlignment = Enum.TextYAlignment.Bottom
-local fastBtn = Style.button(feed, "x2", function()
+-- the play-by-play while a turn plays out: RumbleArt's cream panel, x2 and SKIP on its tabs (x2 gold while on)
+local feed = RumbleArt.panel(layer, UDim2.fromOffset(760, 120))
+feed.Name, feed.AnchorPoint, feed.Position = "RumbleFeed", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12)
+local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(20, 10), UDim2.new(1, -152, 1, -20))
+feedText.TextYAlignment, feedText.RichText = Enum.TextYAlignment.Bottom, true
+local fastBtn: TextButton
+fastBtn = RumbleArt.button(feed, "x2", function()
 	R.speed = if R.speed == 1 then 2 else 1
+	RumbleArt.set(fastBtn, if R.speed == 2 then "tabon" else "tab")
 	request:InvokeServer("rumble_speed", R.speed)
-end, "ghost")
+end, "tab", UDim2.fromOffset(110, 44))
 fastBtn.AnchorPoint = Vector2.new(1, 0)
-local skipBtn = Style.button(feed, "SKIP", function()
+local skipBtn = RumbleArt.button(feed, "SKIP", function()
 	request:InvokeServer("rumble_speed", 3)
-end, "ghost")
+end, "tab", UDim2.fromOffset(110, 44))
 skipBtn.AnchorPoint = Vector2.new(1, 1)
 
 -- the presses (RumbleQte: the Forge concepts' ring, fire bar, combo and RUMBLE! button; its touch pad queues here)
@@ -241,9 +235,10 @@ films.Parent = layer
 -- The glow on whatever the planning cursor is on: one, moved from model to model (Roblox draws 31 at most).
 local glow = Instance.new("Highlight")
 glow.Name, glow.Enabled, glow.DepthMode = "RumbleGlow", false, Enum.HighlightDepthMode.Occluded
-glow.FillTransparency, glow.OutlineTransparency = 0.45, 0
+-- a strong outline and a light fill touch, so the model's own colours still show through (a solid gold Rhino before)
+glow.FillTransparency, glow.OutlineTransparency = 0.75, 0
 TweenService:Create(glow, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
-	FillTransparency = 0.75,
+	FillTransparency = 0.9,
 }):Play()
 -- and a ring on the ground under it (PBP2's target ring), its outline a hair off the land so the grass never eats it
 local ring = Instance.new("CylinderHandleAdornment")
@@ -252,10 +247,11 @@ local blur = Instance.new("BlurEffect") -- a whip's blur, on this client's camer
 blur.Name, blur.Size = "RumbleWhip", 0
 
 -- The camera's home: behind the team and over their backs, the Legion beyond (SHANNON, 2026-12-06), higher for
--- a tall team and aimed up for a tall Legion. FOV 40 keeps the player's character (Rumble.luau) out of shot.
--- HOME_BACK and HOME_DROP keep the whole team above the review's GO coin and the Legion's heads under the meter at
--- 1920x1080 (the mythics team, Elephant nearest: about 0.05 of the screen to spare each way, Studio 2026-12-06):
--- tune those two, not the formula.
+-- a tall team and aimed up for a tall Legion. FOV 48 (SHANNON, 2026-12-06: "zoom out from the animals slightly";
+-- 40 before) widens every shot without moving an eye: the home's eye stands over the field's watchtower and a
+-- close-up's between the two sides. Rumble.luau stands the player's character out of it. HOME_BACK and HOME_DROP
+-- keep the whole team above the review's GO coin, the Legion's heads under the stage pill and every model left of
+-- the meter's column (x about 0.88) at 1920x1080: tune those two, not the formula.
 local HOME_BACK, HOME_DROP = 112, 5
 local function view(): CFrame?
 	local c = R.centre
@@ -284,6 +280,7 @@ local function light(m: Model?, side: number?)
 		p.LocalTransparencyModifier = 0
 	end
 	R.muted, R.faded = {}, {}
+	glow.Enabled = false -- out before it moves, so a swap always draws it afresh on the new model
 	glow.Adornee, glow.Enabled = m, m ~= nil
 	if R.pulse then
 		R.pulse:Cancel()
@@ -331,7 +328,7 @@ local function camHome(seconds: number?, to: CFrame?)
 		return
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
-	cam.FieldOfView = 40
+	cam.FieldOfView = 48
 	if seconds == nil then
 		cam.CFrame = want
 		return
@@ -367,7 +364,7 @@ end
 
 -- A frontal close shot of model `m` (side 1 the team, 2 the Legion), by the battle's axes: 20 degrees round toward
 -- +Z, away from the slant and the front file, far enough and aimed low enough that it stands in the top half of the
--- screen, above the hand of cards and the menu.
+-- screen, above the menu and the target plaque.
 local function shot(m: Model, side: number): (CFrame, Vector3)
 	local hit = m:FindFirstChild("Hit") :: BasePart?
 	local mid = if hit then hit.Position else m:GetPivot().Position + Vector3.new(0, 4, 0)
@@ -375,7 +372,7 @@ local function shot(m: Model, side: number): (CFrame, Vector3)
 	local out = (R.centre :: CFrame):VectorToWorldSpace(Vector3.new(if side == 1 then 0.94 else -0.94, 0, 0.34))
 	local d = math.max(9, 3.2 * math.max(size.Y, 0.55 * math.max(size.X, size.Z))) + size.Z / 2
 	local eye = mid + out * d + Vector3.new(0, size.Y * (if side == 1 then 0.3 else 0.1), 0)
-	return CFrame.lookAt(eye, mid - Vector3.new(0, 0.11 * d, 0)), mid
+	return CFrame.lookAt(eye, mid - Vector3.new(0, 0.135 * d, 0)), mid -- (0.11 at FOV 40: the middle stays put)
 end
 
 -- A team animal from its open side (the CHAIN x7 concept), aimed ahead of it so it stands left of centre striking
@@ -386,13 +383,15 @@ local function sideShot(m: Model): (CFrame, Vector3)
 	local size = if hit then hit.Size else Vector3.new(6, 8, 8)
 	local c = R.centre :: CFrame
 	local look = mid + c.XVector * (size.X * 0.9 + 6)
-	local eye = look + c.ZVector * (math.max(14, 3.4 * size.Y) + 8) + Vector3.new(0, 0.35 * size.Y, 0)
+	-- (brought in as FOV 48 widens, tan 20 / tan 24: the presses and a pinned film keep their FOV-40 size)
+	local eye = look + (c.ZVector * (math.max(14, 3.4 * size.Y) + 8) + Vector3.new(0, 0.35 * size.Y, 0)) * 0.8176
 	return CFrame.lookAt(eye, look), mid
 end
 
 -- The camera flicks to model {side, slot} and lights it, or (nil) goes home; `beside`: its side shot (presses), not
--- the frontal one. Only a change moves it, so the redraw after every choice does not flick again; a model still
--- streaming in is tried again at the next move.
+-- the frontal one. Only a change moves it, so the redraw after every choice does not flick again. A model not on this
+-- client yet (the place streams, and a new wave's foes stand just before its plan opens) is waited for: the old glow
+-- goes at once and the flick comes when the model does, unless the cursor has moved on.
 local function aim(side: number?, slot: number?, tries: number?, beside: boolean?)
 	if side == nil then
 		if R.aimed ~= "" then
@@ -401,11 +400,20 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 		return
 	end
 	local key = `{side}:{slot}` .. (if beside then ":side" else "")
-	local m = modelOf(side, slot :: number)
-	if (key == R.aimed and tries == nil) or m == nil or R.centre == nil then
+	if key == R.aimed and tries == nil then
 		return
 	end
-	R.aimed = key
+	R.aimed = key -- now, so a move on drops the wait below
+	local m = modelOf(side, slot :: number)
+	if m == nil or m:FindFirstChild("Hit") == nil or R.centre == nil then
+		light(nil)
+		task.delay(0.25, function() -- (no cap: a slow stream must still get its close-up; a move on ends it)
+			if R.aimed == key then
+				aim(side, slot, (tries or 0) + 1, beside)
+			end
+		end)
+		return
+	end
 	local cf, mid
 	if beside then
 		cf, mid = sideShot(m)
@@ -413,13 +421,14 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 		cf, mid = shot(m, side)
 	end
 	light(m, side)
-	-- its own side steps out of the shot (it alone, front-on), and whatever else stands between the eye and it fades
+	-- a team animal's own side steps out (it alone, front-on); a foe keeps the Legion round it, so a move along the
+	-- line is seen to move (two foes of a kind look alike alone); whatever stands between the eye and it fades
 	local ray, f = mid - cf.Position, Workspace:FindFirstChild(R.folder)
 	for _, o in if f then f:GetChildren() else {} do
 		local hit = o:FindFirstChild("Hit") :: BasePart?
 		if o ~= m and hit then
 			local t = math.max(0, (hit.Position - cf.Position):Dot(ray) / ray:Dot(ray))
-			local gone = if o:GetAttribute("Side") == side
+			local gone = if side == 1 and o:GetAttribute("Side") == 1
 				then 1
 				elseif t < 0.95 and (cf.Position + ray * t - hit.Position).Magnitude < hit.Size.Magnitude / 2 then 0.8
 				else 0
@@ -437,7 +446,7 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 		end
 	end
 	camHome(if beside then 0.3 else 0.2, cf)
-	if #R.faded == 0 and (tries or 0) < 4 then -- the others may still be streaming in: step them out when they come
+	if side == 1 and #R.faded == 0 and (tries or 0) < 4 then -- its teammates still streaming in: step them out then
 		task.delay(0.5, function()
 			if R.aimed == key then
 				aim(side, slot, (tries or 0) + 1, beside)
@@ -515,8 +524,8 @@ local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.B
 			local at, size = films.AbsolutePosition, films.AbsoluteSize
 			local cx, cy, w, h =
 				PowerFlipbooks.pin(feet.X - at.X, feet.Y - at.Y, math.abs(feet.Y - head.Y), size.X, size.Y)
-			-- just over the picture; a tall one's top is up under the meter and the top bar: just under the meter
-			local under = (meter.root.AbsolutePosition.Y + meter.root.AbsoluteSize.Y - at.Y) / size.Y
+			-- just over the picture; a tall one's top is up under the stage pill: just under the pill
+			local under = (board.pill.AbsolutePosition.Y + board.pill.AbsoluteSize.Y - at.Y) / size.Y
 			cutTitle.Position = if cy - h / 2 - under > 1.1 * cutTitle.AbsoluteSize.Y / size.Y
 				then UDim2.new(cx, 0, cy - h / 2, -30)
 				else UDim2.new(cx, 0, under, 34)
@@ -607,19 +616,19 @@ local function cardById(id: number?): RumbleRules.Card?
 	return nil
 end
 
--- An act's words: its move, item or Guard, and what it goes to (a foe, "all foes", "?" while the foe is to pick, an ally).
-local function describe(a: Act): (string, string?)
+-- An act's words: its move or Guard, what it goes to (a foe, "all foes", pbp2's "?" while the foe is to pick; nil for
+-- Mend and Guard) and its item ("Acacia Pods → Rhino"), if it has one.
+local function describe(a: Act): (string, string?, string?)
 	local b = R.b
-	local u = b.team[a.unit]
+	local slot = b.items[a.item or 0]
+	local ally = b.team[a.ally or 0]
+	local item = if slot then RumbleRules.ITEMS[slot.id].name .. (if ally then ` → {ally.name}` else "") else nil
 	if a.kind == "move" then
-		local m = RumbleRules.MOVES[u.role][a.move :: number]
+		local m = RumbleRules.MOVES[b.team[a.unit].role][a.move :: number]
 		local f = b.foes[a.target or 0]
-		return m.name, if m.heal then nil elseif m.all then "all foes" elseif f then f.name else "?" -- (pbp2's "target ?")
-	elseif a.kind == "item" then
-		local ally = b.team[a.ally or 0]
-		return RumbleRules.ITEMS[b.items[a.item or 0].id].name, if ally then ally.name else nil
+		return m.name, if m.heal then nil elseif m.all then "all foes" elseif f then f.name else "?", item
 	end
-	return "Guard", nil
+	return "Guard", nil, item
 end
 
 -- What a foe does next: "Slash x2 → Sun Lion".
@@ -668,23 +677,52 @@ local function playable(c: RumbleRules.Card, a: Act): (boolean, string)
 	end
 	local _, _, left = costs()
 	if RumbleRules.cost(c) > left then
-		return false, "not enough stamina"
+		return false, WHY.stamina
 	end
 	return true, ""
 end
 
-local finish -- (set below) the act being planned is done
-
--- On to `step` (in its sell mode with `selling`), remembering the option this one was left on, so Back lands there.
-local function go(step: string, selling: boolean?)
+-- On to `step`, pushing the step shown onto the trail (Back pops it) and remembering the option it was left on
+-- (Back lands there). Crossing to the next animal's ATTACK, or to the REVIEW, makes `act` the one being planned.
+local function go(step: string, act: Act?)
 	R.marks[R.navStep] = R.cursor
-	R.step, R.selling = step, selling == true
+	table.insert(R.trail, R.step)
+	if step == "attack" or step == "review" then
+		R.pending = act
+	end
+	R.step, R.selling = step, false
 	App.rumbleDraw()
 end
 
--- The cursor onto option n: a white edge on its chip, tab or card and on its animal's or foe's row (none on a touch
--- screen, which has no keys), RumbleMenu's own look (gold, the fan raised round it, the picker's page), and the
--- camera on that animal, else on the one being planned, else home.
+-- The first standing animal after slot `after`, its act fresh; nil when all are planned. Team order (decision 0164):
+-- the plan's acts are always in ascending unit order.
+local function nextUnit(after: number): Act?
+	for i, u in R.b.team do
+		if i > after and u.hp > 0 then
+			return { unit = i, kind = "move" }
+		end
+	end
+	return nil
+end
+
+-- The act being planned is done: on to the next animal's ATTACK, or the review after the last.
+local function finish()
+	local p = R.pending :: Act
+	table.insert(R.plan.acts, p)
+	local n = nextUnit(p.unit)
+	go(if n then "attack" else "review", n)
+end
+
+-- A fresh plan from the first standing animal's ATTACK, or the UNLEASH screen before it.
+local function fresh(unleash: boolean?)
+	R.plan, R.trail, R.marks, R.navStep, R.selling, R.soldBy = { acts = {} }, {}, {}, "", false, nil
+	R.pending, R.step = nextUnit(0), if unleash then "unleash" else "attack"
+	App.rumbleDraw()
+end
+
+-- The cursor onto option n: a white edge on its chip, slot or card and on its animal's row (none on a touch screen,
+-- which has no keys), RumbleMenu's own look (gold, the fan raised round it, the plaque's page), and the camera on
+-- that animal or foe, else on the one being planned, else home.
 point = function(n: number)
 	for _, r in R.rung do
 		r[1].Color, r[1].Thickness = r[2], r[3]
@@ -763,291 +801,179 @@ nav = function(k: string)
 	end
 end
 
--- One step back: to the step before, dropping what it chose (C6). Back on the review reopens the last animal with
--- its card; on the UNLEASH screen it is LATER; on who it does nothing.
+-- One step back (C6), across animals too: the trail's last step, its choice dropped; sell mode first; on the
+-- UNLEASH screen it is LATER; on the first animal's ATTACK it does nothing.
 back = function(quiet: boolean?)
-	local p, s = R.pending, R.step
-	if s == "action" then
-		R.pending, s = nil, "who"
-	elseif s == "moves" or s == "items" or (s == "hand" and not R.selling) then
-		s = "action"
-	elseif s == "target" and p then
-		p.target, s = nil, "moves"
-	elseif s == "ally" and p then
-		p.ally, s = nil, "items"
-	elseif s == "card" and p then
-		local from: string = R.cardFrom
-		if from == "target" then
-			p.target = nil
-		elseif from == "ally" then
-			p.ally = nil
-		elseif from == "moves" then
-			p.move, p.target = nil, nil
-		else -- an item that needs no ally, or Guard
-			p.kind, p.item = "move", nil
-		end
-		s = from
-	elseif s == "review" and #R.plan.acts > 0 then
-		R.pending, s = table.remove(R.plan.acts), "action"
-	elseif s ~= "unleash" and s ~= "hand" then
+	local s, p = R.step, R.pending
+	if not menu.Visible then -- (the won panel's keys come here too: it has no Back)
 		return
+	elseif R.selling then
+		R.selling = false
 	elseif s == "unleash" then
-		s = "who"
+		R.step = "attack"
+	else
+		local to = table.remove(R.trail)
+		if to == nil then
+			return
+		end
+		if s == "card" and p and R.soldBy == p.unit then -- a sale goes with the CARD step that made it
+			R.plan.sell, R.soldBy = nil, nil
+		end
+		if s == "attack" or s == "review" then -- back into the animal before
+			p = table.remove(R.plan.acts)
+			R.pending = p
+		end
+		local a = p :: Act
+		if to == "attack" then
+			a.kind, a.move, a.target, a.item, a.ally, a.card = "move", nil, nil, nil, nil, nil
+		elseif to == "target" then
+			a.target = nil
+		elseif to == "item" then
+			a.item, a.ally = nil, nil
+		elseif to == "ally" then
+			a.ally = nil
+		else -- "card"
+			a.card = nil
+		end
+		R.step = to
 	end
 	if not quiet then
 		Style.sound("close")
 	end
-	R.step, R.selling = s, false
 	App.rumbleDraw()
 end
 
 local runTurn, runDodges -- (set below)
 
--- The step's options (C3), which RumbleMenu draws: who goes next, then MOVES / ITEMS / YOUR CARDS / GUARD and each
--- one's pick, the card question, the review, the UNLEASH screen. Returns the option a fresh step starts on.
+-- The step's options (C3), which RumbleMenu draws: the animal's ATTACK (four moves and GUARD), its TARGET, ITEM and
+-- ALLY, its CARD (and sell mode), the REVIEW, or the UNLEASH screen. A choice goes on by itself and a step with
+-- nothing to choose is passed over. Returns the option a fresh step starts on.
 local function options(): number?
-	local b, p = R.b, R.pending
+	local b, p, s = R.b, R.pending, R.step
 	local u = if p then b.team[p.unit] else nil
 	local list: { RumbleMenu.Option } = {}
-	local v: RumbleMenu.MenuView = { step = R.step, options = list, hand = #b.hand }
+	local v: RumbleMenu.MenuView = { step = s, options = list, back = R.selling or #R.trail > 0 }
 	local function say(why: string)
 		Style.toast(screen, why, nil, "bad")
-	end
-	local function again()
-		R.plan, R.pending, R.marks, R.step, R.navStep = { acts = {} }, nil, {}, "who", ""
-		App.rumbleDraw()
-	end
-	-- After the move, item or Guard: done with the card already chosen while it still fits, else the card question
-	-- when any card fits, else done (a mover with nothing to play takes no extra press).
-	local function after()
-		local a = R.pending :: Act
-		local c = cardById(a.card)
-		if c then
-			local ok, why = playable(c, a)
-			if ok then
-				finish()
-				return
-			end
-			a.card = nil
-			say(`Card taken off: {why}`)
-		end
-		for _, x in R.b.hand do
-			if playable(x, a) then
-				R.cardFrom = R.step
-				go("card")
-				return
-			end
-		end
-		finish()
 	end
 	local function left(k: number): number -- uses of item slot k the plan leaves
 		local n = b.items[k].left
 		for _, a in R.plan.acts do
-			n -= if a.kind == "item" and a.item == k then 1 else 0
+			n -= if a.item == k then 1 else 0
 		end
 		return n
+	end
+	-- whom item `id` goes to: the fallen for a Revive Feather, the standing (itself too) for Acacia Pods
+	local function allies(id: string): { number }
+		local out = {}
+		for i, x in b.team do
+			if (id == "feather") == (x.hp <= 0) then
+				table.insert(out, i)
+			end
+		end
+		return out
+	end
+	local function itemsLeft(): boolean -- an item to use now: a use left, and a Revive Feather only with someone down
+		for k, slot in b.items do
+			if left(k) > 0 and (slot.id ~= "feather" or #allies("feather") > 0) then
+				return true
+			end
+		end
+		return false
+	end
+	local function cardsFit(a: Act): boolean -- a card that could ride on `a` (one short of stamina shows greyed)
+		for _, c in b.hand do
+			local ok, why = playable(c, a)
+			if ok or why == WHY.stamina then
+				return true
+			end
+		end
+		return false
+	end
+	-- a CARD step: a card could ride on `a`, or `a` is the last standing animal and a card can still be sold (one
+	-- sale a turn stays reachable, even when no card fits anyone)
+	local function cardStep(a: Act): boolean
+		if cardsFit(a) then
+			return true
+		elseif nextUnit(a.unit) ~= nil or R.plan.sell ~= nil or b.sold then
+			return false
+		end
+		for _, c in b.hand do
+			local on = false
+			for _, x in R.plan.acts do
+				on = on or x.card == c.id
+			end
+			if not on then
+				return true
+			end
+		end
+		return false
+	end
+	-- On from step `from`: ITEM after the attack while an item can be used, then CARD when cardStep says so, else
+	-- the next animal.
+	local function ahead(from: string)
+		if (from == "attack" or from == "target") and itemsLeft() then
+			go("item")
+		elseif cardStep(R.pending :: Act) then
+			go("card")
+		else
+			finish()
+		end
 	end
 	local function card(c: RumbleRules.Card, why: string?, fn: () -> ()): RumbleMenu.Option
 		local asset, title = art(c)
 		return { kind = "card", text = cardText(c), card = c, art = asset, title = title, off = why, fn = fn }
 	end
+	if p and u and s ~= "unleash" and s ~= "review" then -- the step bar: ATTACK / ITEM / CARD
+		local function state(on: boolean, now: boolean, done: boolean): string
+			return if now then "now" elseif not on then "skip" elseif done then "done" else "next"
+		end
+		v.bar = {
+			if s == "attack" or s == "target" then "now" else "done",
+			state(itemsLeft(), s == "item" or s == "ally", s == "card"),
+			state(cardStep(p), s == "card", false),
+		}
+	end
 
-	if R.step == "who" then
-		v.prompt = if #R.plan.acts == 0 then "WHO GOES FIRST?" else "WHO GOES NEXT?"
-		for i, x in b.team do
-			if x.hp > 0 and actOf(i) == nil then
-				local asset, rainbow = look(x)
-				table.insert(list, {
-					kind = "unit",
-					text = x.name,
-					side = 1,
-					slot = i,
-					art = asset,
-					rainbow = rainbow,
-					tag = string.upper(ROLE[x.role]),
-					colour = (SUIT[x.role] or SUIT.move).colour,
-					hp = { x.hp, x.maxHp },
-					fn = function()
-						R.pending = { unit = i, kind = "move" }
-						go("action")
-					end,
-				})
-			end
-		end
-		if #R.plan.acts > 0 or R.plan.sell then
-			table.insert(list, { kind = "change", text = "CHANGE PLAN", fn = again })
-		end
-	elseif R.step == "action" and p and u then
-		v.prompt, v.card = string.upper(`{u.name} · {ROLE[u.role]}: pick an action`), cardById(p.card)
-		local items = false
-		for k in b.items do
-			items = items or left(k) > 0
-		end
-		local cards = #b.hand > 0
-		table.insert(list, {
-			kind = "tab",
-			text = "MOVES",
-			fn = function()
-				go("moves")
-			end,
-		})
-		table.insert(list, {
-			kind = "tab",
-			text = "ITEMS",
-			off = if items then nil else "No items left",
-			fn = function()
-				if items then
-					go("items")
-				else
-					say("No items left")
-				end
-			end,
-		})
-		table.insert(list, {
-			kind = "tab",
-			text = "YOUR CARDS",
-			tag = if cards then tostring(#b.hand) else nil,
-			off = if cards then nil else "No cards in hand",
-			fn = function()
-				if cards then
-					go("hand")
-				else
-					say("No cards in hand: more come after each won level")
-				end
-			end,
-		})
-		table.insert(list, {
-			kind = "tab",
-			text = "GUARD",
-			fn = function()
-				p.kind, p.move, p.target, p.item, p.ally = "guard", nil, nil, nil, nil
-				after()
-			end,
-		})
-	elseif R.step == "moves" and p and u then
-		v.prompt, v.tab, v.card = string.upper(`{u.name}: pick a move`), "MOVES", cardById(p.card)
+	if s == "attack" and p and u then
+		v.prompt = string.upper(`{u.name} · pick an attack`)
 		for k, m in RumbleRules.MOVES[u.role] do
 			table.insert(list, {
-				kind = "chip",
+				kind = "move",
 				text = m.name,
 				boxes = m.weight,
 				colour = (SUIT[u.role] or SUIT.move).colour,
 				sub = if m.all then "hits every foe" elseif m.heal then "heals the most hurt" else "one foe",
-				start = p.move == k,
 				fn = function()
-					p.kind, p.move, p.item, p.ally = "move", k, nil, nil
-					if m.all or m.heal then
-						p.target = nil
-						for j, f in R.b.foes do
-							if f.hp > 0 and p.target == nil then
-								p.target = j -- (the rules want a standing foe even for a move on every foe)
-							end
+					local standing = {}
+					for j, f in R.b.foes do
+						if f.hp > 0 then
+							table.insert(standing, j)
 						end
-						after()
+					end
+					if m.all or m.heal or #standing <= 1 then
+						-- (the rules want a standing foe even for a move on every foe)
+						p.kind, p.move, p.target = "move", k, standing[1]
+						ahead("attack")
 					else
+						p.kind, p.move, p.target = "move", k, nil
 						go("target")
 					end
 				end,
 			})
 		end
-	elseif R.step == "items" and p and u then
-		v.prompt, v.tab, v.card = string.upper(`{u.name}: pick an item`), "ITEMS", cardById(p.card)
-		local fallen = false
-		for _, x in b.team do
-			fallen = fallen or x.hp <= 0
-		end
-		for k, slot in b.items do
-			local n = left(k)
-			if n > 0 then
-				local it = RumbleRules.ITEMS[slot.id]
-				local why = if slot.id == "feather" and not fallen then "Nobody has fallen" else nil
-				table.insert(list, {
-					kind = "chip",
-					text = it.name,
-					tag = `×{n}`,
-					sub = it.about,
-					off = why,
-					fn = function()
-						if why then
-							say(why)
-							return
-						end
-						p.kind, p.item, p.move, p.target, p.ally = "item", k, nil, nil, nil
-						if slot.id == "feather" or slot.id == "pods" then
-							go("ally")
-						else
-							after()
-						end
-					end,
-				})
-			end
-		end
-	elseif R.step == "hand" and p and u then
-		v.tab = "YOUR CARDS"
-		local free = {} -- cards on no act: the ones that can be sold
-		for _, c in b.hand do
-			if p.card ~= c.id then
-				local on = false
-				for _, a in R.plan.acts do
-					on = on or a.card == c.id
-				end
-				if not on then
-					table.insert(free, c)
-				end
-			end
-		end
-		if R.selling then
-			v.prompt = "SELL A CARD FOR STAMINA"
-			for _, c in free do
-				local o = card(c, nil, function()
-					R.plan.sell = c.id
-					Style.sound("claim")
-					go("hand")
-				end)
-				o.sell = RumbleRules.SELL[c.stars]
-				table.insert(list, o)
-			end
-		else
-			v.prompt = "YOUR CARDS: THE BIGGER THE CARD, THE LONGER THE CHAIN"
-			for _, c in b.hand do
-				local ok, why = playable(c, p)
-				local o = card(c, if ok then nil else why, function()
-					if not ok then
-						say(why)
-						return
-					end
-					p.card = if p.card == c.id then nil else c.id -- (the chosen card again takes it off)
-					Style.sound("claim")
-					go("action")
-				end)
-				o.chosen = p.card == c.id
-				table.insert(list, o)
-			end
-			local sold = cardById(R.plan.sell)
-			if sold then
-				table.insert(list, {
-					kind = "sell",
-					text = "UNSELL",
-					sub = `-{RumbleRules.SELL[sold.stars]} STAM`,
-					fn = function()
-						R.plan.sell = nil
-						App.rumbleDraw()
-					end,
-				})
-			elseif not b.sold and #free > 0 then
-				table.insert(list, {
-					kind = "sell",
-					text = "SELL A CARD",
-					sub = "FOR STAMINA",
-					fn = function()
-						go("hand", true)
-					end,
-				})
-			end
-		end
-	elseif R.step == "target" and p and u then
+		table.insert(list, {
+			kind = "guard",
+			text = "GUARD",
+			sub = "half damage, +1 stamina",
+			fn = function()
+				p.kind, p.move, p.target = "guard", nil, nil
+				ahead("attack")
+			end,
+		})
+	elseif s == "target" and p and u then
 		local m = RumbleRules.MOVES[u.role][p.move :: number]
-		v.prompt, v.tab, v.card = string.upper(`{m.name}: pick a target`), "MOVES", cardById(p.card)
+		v.prompt = string.upper(`{m.name}: pick a target`)
 		for j, f in b.foes do
 			if f.hp > 0 then
 				table.insert(list, {
@@ -1058,65 +984,146 @@ local function options(): number?
 					hp = { f.hp, f.maxHp },
 					sub = `Next: {intent(f)}`,
 					tag = if f.card and f.next.name == f.card.name then "CARD" else nil,
+					rank = if f.boss then "BOSS" elseif f.elite then "ELITE" else nil,
 					fn = function()
 						p.target = j
-						after()
+						ahead("target")
 					end,
 				})
 			end
 		end
-	elseif R.step == "ally" and p and u then
+	elseif s == "item" and p and u then
+		v.prompt = string.upper(`{u.name} · use an item?`)
+		for k, slot in b.items do -- both slots: one with no use left shows greyed
+			local n = left(k)
+			local it = RumbleRules.ITEMS[slot.id]
+			local needs = slot.id == "feather" or slot.id == "pods"
+			local who = if needs then allies(slot.id) else {}
+			local why = if n <= 0 and slot.left > 0
+				then "Planned on another animal"
+				elseif n <= 0 then "Used this level"
+				elseif needs and #who == 0 then "Nobody has fallen"
+				else nil
+			table.insert(list, {
+				kind = "item",
+				text = it.name,
+				tag = `×{n}`,
+				sub = it.about,
+				off = why,
+				fn = function()
+					if why then
+						say(why)
+						return
+					end
+					p.item, p.ally = k, if #who == 1 then who[1] else nil -- one to choose from: chosen
+					if #who > 1 then
+						go("ally")
+					else
+						ahead("item")
+					end
+				end,
+			})
+		end
+		table.insert(list, {
+			kind = "none",
+			text = "NO ITEM",
+			sub = "keep it for later",
+			start = true, -- (an item is one use a level: a careless Enter must not spend it)
+			fn = function()
+				p.item, p.ally = nil, nil
+				ahead("item")
+			end,
+		})
+	elseif s == "ally" and p and u then
 		local slot = b.items[p.item :: number]
 		local name = RumbleRules.ITEMS[slot.id].name
 		v.prompt = string.upper(`{name}: who gets {if string.sub(name, -1) == "s" then "them" else "it"}?`)
-		v.tab, v.card = "ITEMS", cardById(p.card)
-		for i, x in b.team do
-			if (slot.id == "feather") == (x.hp <= 0) then
-				local asset, rainbow = look(x)
+		for _, i in allies(slot.id) do
+			local x = b.team[i]
+			local asset, rainbow = look(x)
+			table.insert(list, {
+				kind = "ally",
+				text = x.name,
+				side = 1,
+				slot = i,
+				art = asset,
+				rainbow = rainbow,
+				hp = { x.hp, x.maxHp },
+				sub = if slot.id == "feather"
+					then "Fallen: a Revive Feather lifts it to half"
+					else `Heals {math.floor(RumbleRules.HEAL_PODS * 100 + 0.5)}%`,
+				fn = function()
+					p.ally = i
+					ahead("ally")
+				end,
+			})
+		end
+	elseif s == "card" and p and u then
+		local free = {} -- cards on no act and not sold: the ones that can be sold
+		for _, c in b.hand do
+			local on = c.id == R.plan.sell
+			for _, a in R.plan.acts do
+				on = on or a.card == c.id
+			end
+			if not on then
+				table.insert(free, c)
+			end
+		end
+		if R.selling then
+			v.prompt = "SELL A CARD FOR STAMINA"
+			for _, c in free do
+				local o = card(c, nil, function()
+					R.plan.sell, R.soldBy, R.selling = c.id, p.unit, false
+					Style.sound("claim")
+					App.rumbleDraw()
+				end)
+				o.sell = RumbleRules.SELL[c.stars]
+				table.insert(list, o)
+			end
+		else
+			v.prompt = "YOUR CARDS · THE BIGGER THE CARD, THE LONGER THE CHAIN"
+			local first = true
+			for _, c in b.hand do
+				local ok, why = playable(c, p)
+				local o = card(c, if ok then nil else why, function()
+					if not ok then
+						say(why)
+						return
+					end
+					p.card = c.id
+					Style.sound("claim")
+					finish()
+				end)
+				o.start = ok and first
+				first = first and not ok
+				table.insert(list, o)
+			end
+			table.insert(list, { kind = "nocard", text = "NO CARD", start = first, fn = finish })
+			local sold = cardById(R.plan.sell)
+			if sold and R.soldBy == p.unit then
 				table.insert(list, {
-					kind = "ally",
-					text = x.name,
-					side = 1,
-					slot = i,
-					art = asset,
-					rainbow = rainbow,
-					hp = { x.hp, x.maxHp },
-					sub = if slot.id == "feather"
-						then "Fallen: a Revive Feather lifts it to half"
-						else `Heals {math.floor(RumbleRules.HEAL_PODS * 100 + 0.5)}%`,
+					kind = "sell",
+					text = "UNSELL",
+					sub = `-{RumbleRules.SELL[sold.stars]} STAM`,
 					fn = function()
-						p.ally = i
-						after()
+						R.plan.sell, R.soldBy = nil, nil
+						App.rumbleDraw()
+					end,
+				})
+			elseif R.plan.sell == nil and not b.sold and #free > 0 then
+				table.insert(list, {
+					kind = "sell",
+					text = "SELL A CARD",
+					sub = "FOR STAMINA",
+					fn = function()
+						R.marks[R.navStep] = R.cursor -- (sell mode keeps a cursor of its own)
+						R.selling = true
+						App.rumbleDraw()
 					end,
 				})
 			end
 		end
-	elseif R.step == "card" and p and u then
-		v.prompt, v.tab = string.upper(`a card on {u.name}? the bigger the card, the longer the chain`), "YOUR CARDS"
-		local first = true
-		for _, c in b.hand do
-			local ok, why = playable(c, p)
-			local o = card(c, if ok then nil else why, function()
-				if not ok then
-					say(why)
-					return
-				end
-				p.card = c.id
-				Style.sound("claim")
-				finish()
-			end)
-			o.start = ok and first
-			first = first and not ok
-			table.insert(list, o)
-		end
-		table.insert(list, {
-			kind = "nocard",
-			text = "NO CARD",
-			fn = function()
-				finish()
-			end,
-		})
-	elseif R.step == "review" then
+	elseif s == "review" then
 		local _, why = RumbleRules.check(b, R.plan)
 		table.insert(list, {
 			kind = "go",
@@ -1139,11 +1146,17 @@ local function options(): number?
 				{ kind = "rumble", text = "RUMBLE!", gui = meter.button :: GuiObject, fn = toggleRumble }
 			)
 		end
-		table.insert(list, { kind = "change", text = "CHANGE PLAN", fn = again })
-	elseif R.step == "unleash" then
+		table.insert(list, {
+			kind = "change",
+			text = "CHANGE PLAN",
+			fn = function()
+				fresh()
+			end,
+		})
+	elseif s == "unleash" then
 		-- the meter's ZZZ screen holds the two choices; the camera is on the Titan that would join
 		local function later()
-			R.step = "who"
+			R.step = "attack" -- (R.pending is already the first animal's)
 			App.rumbleDraw()
 		end
 		local function unleash()
@@ -1169,18 +1182,6 @@ local function options(): number?
 		end
 	end
 	return nil
-end
-
-finish = function()
-	local p = R.pending :: Act
-	table.insert(R.plan.acts, p)
-	R.pending, R.marks = nil, {}
-	local left = false
-	for i, u in R.b.team do
-		left = left or (u.hp > 0 and actOf(i) == nil)
-	end
-	R.step = if left then "who" else "review"
-	App.rumbleDraw()
 end
 
 -- Everything the battle shows, from the battle and the plan.
@@ -1214,16 +1215,16 @@ App.rumbleDraw = function()
 	end
 	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging"
 
-	-- the boards: a row an animal (in review its presses, the rules' own count of the chain), a row a foe
+	-- YOUR TEAM'S PLAN: a row a slot in team order (in review its presses, the rules' own count of the chain)
 	local reach = if s == "review" then RumbleRules.reach(b, R.plan) else nil
 	local rows: { RumblePlan.PlanRow } = {}
 	for i, u in b.team do
 		local a = actOf(i)
-		local mine = planning and R.pending ~= nil and R.pending.unit == i
+		local mine = planning and a == nil and R.pending ~= nil and R.pending.unit == i
 		local act = a or (if mine then R.pending else nil)
-		local move, target
+		local what, to, item
 		if act and (act.kind ~= "move" or act.move) then
-			move, target = describe(act)
+			what, to, item = describe(act)
 		end
 		local asset, rainbow = look(u)
 		table.insert(rows, {
@@ -1233,38 +1234,22 @@ App.rumbleDraw = function()
 			rainbow = rainbow,
 			hp = u.hp,
 			maxHp = u.maxHp,
-			state = if u.hp <= 0 then "fallen" elseif a then "planned" elseif mine then "planning" else "empty",
-			order = if a then table.find(R.plan.acts, a) else nil,
+			state = if u.hp <= 0 then "fallen" elseif a then "planned" elseif mine then "planning" else "next",
 			line = if u.hp <= 0
 				then "Fallen"
-				elseif move then move .. (if target then ` → {target}` else "")
+				elseif what then what .. (if to then ` → {to}` else "")
 				elseif mine then "being planned"
-				else "empty",
+				else "next",
+			item = item,
 			card = if act then cardById(act.card) else nil,
 			reach = if reach then reach.units[i] else nil,
 			active = R.active == i and s ~= "dodging",
 			hitBy = R.active == i and s == "dodging",
-			move = move,
-			target = target,
+			move = what,
+			target = to,
 		})
 	end
-	local foes: { RumblePlan.FoeRow } = {}
-	for j, f in b.foes do
-		table.insert(foes, {
-			slot = j,
-			name = f.name,
-			hp = f.hp,
-			maxHp = f.maxHp,
-			tag = if f.boss then "BOSS" elseif f.elite then "ELITE" else nil,
-			intent = if f.hp > 0 then intent(f) else "",
-			card = f.card ~= nil and f.next.name == f.card.name,
-			down = f.hp <= 0,
-		})
-	end
-	R.plates = {
-		board.plan(rows, if reach then "review" elseif planning then "plan" else "press"),
-		board.foes(foes, s == "target"),
-	}
+	R.plates = { board.plan(rows, if reach then "review" elseif planning then "plan" else "press"), {} }
 	local chips = {}
 	if reach and R.plan.rumble then
 		local name, tier = RumbleRules.rank(b.rumble)
@@ -1293,7 +1278,8 @@ App.rumbleDraw = function()
 	if planning then
 		R.opts = {}
 		local start = options()
-		local key = s .. (if R.selling then "+" else "") -- (sell mode keeps a cursor of its own)
+		-- by step, animal and sell mode (sell mode keeps a cursor of its own)
+		local key = `{s}{if R.pending then R.pending.unit else ""}{if R.selling then "+" else ""}`
 		if R.navStep ~= key then -- a step met afresh starts where it was left going forward, else on its start
 			R.navStep, R.cursor = key, R.marks[key] or start or 1
 		end
@@ -1445,7 +1431,7 @@ runTurn = function()
 		if R.b ~= b then -- closed or replaced mid-turn: the new battle is not this turn's
 			return
 		end
-		if #seg.presses == 0 then -- (Guard and items press nothing)
+		if #seg.presses == 0 then -- (Guard presses nothing)
 			continue
 		end
 		local u = b.team[seg.unit]
@@ -1528,8 +1514,9 @@ runTurn = function()
 	)
 	if not ok then
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
-		R.plan, R.pending, R.step = { acts = {} }, nil, "who"
-		App.rumbleDraw()
+		if R.b == b then -- (closed during the round trip: close() has reset the screen, and fresh() needs R.b)
+			fresh()
+		end
 	end
 end
 
@@ -1590,12 +1577,27 @@ end
 local function narrate(events: { any })
 	local b = R.b
 	local lines = {}
+	local TextService = game:GetService("TextService")
 	local function say(text: string)
-		table.insert(lines, text)
-		while #lines > 5 do
+		table.insert(lines, (string.gsub(text, "[<>&]", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" })))
+		-- at most 4, and the oldest go while the lot is taller than the box: a long move line wraps to 2 or 3
+		local size, box = feedText.TextSize, feed.Size + feedText.Size
+		local function fits(): boolean
+			local h = 0
+			for i, line in lines do
+				local s = if i == #lines then size + 4 else size
+				h += TextService:GetTextSize(line, s, feedText.Font, Vector2.new(box.X.Offset, 1000)).Y
+			end
+			return h <= box.Y.Offset
+		end
+		while #lines > 1 and (#lines > 4 or not fits()) do
 			table.remove(lines, 1)
 		end
-		feedText.Text = table.concat(lines, "\n")
+		-- the newest line big in ink, the ones before it smaller and muted above it
+		local n = #lines
+		feedText.Text = (
+			if n > 1 then `<font color="#{C.muted:ToHex()}">{table.concat(lines, "\n", 1, n - 1)}</font>\n` else ""
+		) .. `<font size="{feedText.TextSize + 4}">{lines[n]}</font>`
 	end
 	local function foe(j: number): string
 		local f = b.foes[j]
@@ -1698,6 +1700,9 @@ local function narrate(events: { any })
 		while R.narrating == token do
 			if bump and t >= math.min(at, lasts) then
 				bump = false
+				if e.t == "rumble" then
+					meter.set(0, true) -- RUMBLE! pours the whole meter out; its own KOs refill it
+				end
 				meter.set(e.meter, true)
 			end
 			if t >= lasts then
@@ -1849,18 +1854,17 @@ end
 -- The desk or the phone layout (decision 0114's two), at open and whenever the screen's size or input changes.
 local function relayout()
 	local small = Style.compact(root.Size.Y.Offset)
-	meter.compact(small)
+	meter.compact(small, root.Size.Y.Offset)
 	qte.compact(small)
 	board.compact(small)
 	ui.compact(small)
-	meter.root.Position = UDim2.new(0.5, 0, 0, if small then 68 else 100) -- under the stage pill, room for the fire
 	leaveBtn.Size = if small then UDim2.fromOffset(80, 36) else UDim2.fromOffset(96, 40)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
-	feed.Size = if small then UDim2.fromOffset(600, 96) else UDim2.fromOffset(760, 120)
-	feedText.TextSize = if small then 13 else 15
-	local size = if small then UDim2.fromOffset(96, 40) else UDim2.fromOffset(110, 44)
-	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -10, 0, if small then 6 else 10)
-	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -10, 1, if small then -6 else -10)
+	feed.Size = if small then UDim2.fromOffset(600, 104) else UDim2.fromOffset(760, 120)
+	feedText.TextSize = if small then 12 else 14 -- the older lines; the newest is 4 bigger
+	local size = if small then UDim2.fromOffset(96, 44) else UDim2.fromOffset(110, 44) -- 44: the touch rule
+	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -12, 0, if small then 6 else 12)
+	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -12, 1, if small then -6 else -12)
 	if layer.Visible then -- (card faces take their phone details at a draw)
 		App.rumbleDraw()
 	end
@@ -1880,11 +1884,13 @@ local function open()
 	Hud.navShown()
 	R.fov = if Workspace.CurrentCamera then Workspace.CurrentCamera.FieldOfView else 70
 	-- HudHover's card waits while the mouse is over one of the battle's panels or buttons (anything of the layer
-	-- the eye stops on), not over the model behind it; `p` is in the HUD's pixels (the top bar left out)
+	-- the eye stops on), not over the model behind it; `p` is in the HUD's pixels (the top bar left out). Painted
+	-- pieces count by name: the meter's glow and the flames are big clear ImageLabels that stay Visible
 	local gui = screen.Parent :: PlayerGui
 	S.rumbleOver = function(p: Vector2): boolean
 		for _, g in gui:GetGuiObjectsAtPosition(p.X, p.Y) do
-			if g:IsDescendantOf(layer) and (g:IsA("GuiButton") or g.BackgroundTransparency < 0.9) then
+			local painted = g:IsA("ImageLabel") and (g.Name == "Art" or g.Name == "Tube" or g.Name == "BadgeArt")
+			if g:IsDescendantOf(layer) and (g:IsA("GuiButton") or painted or g.BackgroundTransparency < 0.9) then
 				return true
 			end
 		end
@@ -1897,8 +1903,10 @@ local function close()
 	layer.Visible = false
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
+	RumbleArt.set(fastBtn, "tab")
 	R.zzz, R.active, S.rumbleOver = false, 0, nil
-	R.plan, R.pending, R.step, R.selling, R.marks, R.navStep = { acts = {} }, nil, "who", false, {}, ""
+	R.plan, R.pending, R.step, R.selling, R.marks, R.navStep = { acts = {} }, nil, "attack", false, {}, ""
+	R.trail, R.soldBy = {}, nil -- (no fresh(): it needs R.b)
 	meter.stop()
 	board.reset()
 	ui.panel(nil, opt)
@@ -1955,9 +1963,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		local _, tier = RumbleRules.rank(R.b.rumble)
 		local offer = tier == #RumbleRules.RANKS and not R.zzz
 		R.zzz = tier == #RumbleRules.RANKS
-		R.plan, R.pending, R.step = { acts = {} }, nil, if offer then "unleash" else "who"
-		R.marks, R.selling = {}, false
-		App.rumbleDraw()
+		fresh(offer)
 	elseif phase == "dodge" then
 		task.spawn(runDodges)
 	else
@@ -1968,16 +1974,17 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 end)
 
 -- Before a battle: the two items for its slots (gp_item_bag), then Start.
-local picker = box(root, UDim2.fromOffset(560, 300), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5))
-picker.Visible, picker.ZIndex = false, 26
-label(picker, "Rumble Turns (greybox)", 24, N.gold, UDim2.fromOffset(18, 14), UDim2.new(1, -36, 0, 30))
+local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 300))
+picker.AnchorPoint, picker.Position, picker.Visible, picker.ZIndex =
+	Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), false, 26
+label(picker, "RUMBLE TURNS", 26, C.ink, UDim2.fromOffset(22, 16), UDim2.new(1, -44, 0, 32))
 label(
 	picker,
 	"Your team (or a test team) against ten levels of the Legion. Pick two items for your slots. Nothing is saved or paid.",
 	15,
-	N.text,
-	UDim2.fromOffset(18, 50),
-	UDim2.new(1, -36, 0, 44)
+	C.muted,
+	UDim2.fromOffset(22, 52),
+	UDim2.new(1, -44, 0, 44)
 )
 local pickerRow = row(picker, UDim2.fromOffset(18, 104), UDim2.new(1, -36, 0, 110))
 local pickerFoot = row(picker, UDim2.new(0, 18, 1, -60), UDim2.new(1, -36, 0, 48))
@@ -1985,7 +1992,7 @@ local function drawPicker()
 	Style.clear(pickerRow)
 	for _, id in { "pods", "feather", "gourd", "horn" } do
 		local it = RumbleRules.ITEMS[id]
-		button(pickerRow, it.name, if R.items[id] then "gold" else "night", 250, function()
+		RumbleArt.button(pickerRow, it.name, function()
 			local n = 0
 			for _, on in R.items do
 				n += if on then 1 else 0
@@ -1996,10 +2003,10 @@ local function drawPicker()
 				R.items[id] = true
 			end
 			drawPicker()
-		end)
+		end, if R.items[id] then "tabon" else "tab", UDim2.fromOffset(250, 44))
 	end
 end
-button(pickerFoot, "Start", "gold", 160, function()
+RumbleArt.button(pickerFoot, "Start", function()
 	local ids = {}
 	for id, on in R.items do
 		if on then
@@ -2011,14 +2018,14 @@ button(pickerFoot, "Start", "gold", 160, function()
 	if not ok then
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 	end
-end)
-button(pickerFoot, "Cancel", "night", 140, function()
+end, "tabon", UDim2.fromOffset(160, 44))
+RumbleArt.button(pickerFoot, "Cancel", function()
 	picker.Visible = false
-end)
+end, "tab", UDim2.fromOffset(140, 44))
 
--- the way in: the admin menu's Spawn tab (decision 0161: admins only while it is a greybox)
+-- the way in: the admin menu's Spawn tab (admins only until the server times the presses, decision 0164)
 if App.adminTests then
-	Style.button(App.adminTests, "Rumble Turns (greybox)", function()
+	Style.button(App.adminTests, "Rumble Turns", function()
 		App.show(nil)
 		drawPicker()
 		picker.Visible = true

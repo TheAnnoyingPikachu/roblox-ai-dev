@@ -1,0 +1,31 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-264",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "HudRumble for the official version (SHANNON, 2026-12-06: 'the menu should flow, so each option should take you to the next very plainly, attack item card one after the other'; 'zoom out from the animals slightly'; 'the choosing what enemy to hit doesnt reliably swap between their models'): the planning flow per standing animal in team order with Back across animals, the camera zoomed out by its field of view, the target picker's camera following every swap, and the new meter and menu wired in (decision 0164).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md"
+  ],
+  "dependencies": ["STATION-261", "STATION-262", "STATION-263"],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-264.json"
+  ],
+  "tests": ["Compile.spec.luau", "RumbleRules.spec.luau"],
+  "acceptance_criteria": [
+    "Each standing animal is planned in team order: ATTACK, then TARGET, ITEM, ALLY and CARD when there is something to choose, then the next animal; REVIEW after the last; no 'who goes first' step; acts are sent in ascending unit order and never with kind 'item' (Studio; RumbleRules.check accepts them)",
+    "BACK steps back one step across animals and drops that step's choice; a sale is undone with the CARD step that made it; while a card can still be sold the last standing animal always gets a CARD step, so one sale a turn is always reachable",
+    "In TARGET every left/right moves the camera and the berry glow to the new foe, waiting for a foe not yet streamed in; the rest of the Legion stays in shot (Studio: ten quick swaps between two foes of a kind)",
+    "The camera uses FOV 48; HOME_BACK and HOME_DROP are re-probed in Studio",
+    "The meter is placed by compact(small, height), RUMBLE! empties it before its refill, an item takes 0.65 s in the play-by-play, and the film title sits under the stage pill",
+    "HudRumble adds no top-level local (hand count and the Studio loadstring probe); lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Ships in the same PR as STATION-261 (the rules refuse today's acts), 262 and 263. Build spec: the integrated plan, HudRumble section (workflow, 2026-12-06)."
+}

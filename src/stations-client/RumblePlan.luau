@@ -1,28 +1,30 @@
 --!strict
--- Rumble Turns' boards (STATION-258, decision 0163; the play-by-play concepts PBP1-6): the stage pill at the top, YOUR
--- TEAM'S PLAN down the left and ENEMY TEAM down the right, in cream sand-and-ink panels. Rows are made once (a team
--- row per slot for the battle, with its portrait; a foe row per slot) and only re-laid after, so a redraw makes no
--- ViewportFrame and no connection. Display only: HudRumble decides, and a tap or hover on a row goes back through `on`.
+-- Rumble Turns' boards (STATION-258 and 263, decisions 0163 and 0164; the play-by-play concepts PBP1-6): the stage
+-- pill at the top and YOUR TEAM'S PLAN down the left, in RumbleArt's painted panels (the ENEMY TEAM panel is gone:
+-- SHANNON, 2026-12-06, "just clutter"; a foe's details are on the menu's target plaque). A row is made once a team
+-- slot for the battle, with its portrait, and only re-laid after, so a redraw makes no ViewportFrame and no
+-- connection. Display only: HudRumble decides, and a tap or hover on a row goes back through `on`.
 --
--- API (design units; side 1 is the team, side 2 the Legion):
+-- API (design units; side 1 is the team):
 --   RumblePlan.new(layer, on): Board          on.tap(side, slot) on a tap or click, on.hover(side, slot) on mouse-over
---   board.pill, board.team, board.enemy       the stage pill and the two panels (Frames in `layer`)
+--   board.pill, board.team                    the stage pill and the plan's panel (Frames in `layer`)
 --   board.battle(b)                           a new battle: forgets the last one's rows (the next `plan` makes them)
 --   board.stage(s)                            "Level 1/10 · Wave 1/2 · Turn 1", "⚡ left/cap" and a pip a point of
 --                                             `cap`: gold left after the plan (a sale's points still left in leaf),
 --                                             white what the plan spends; the pips are hidden on a phone
 --   board.plan(rows, mode): { [slot]: GuiObject }   mode "plan" | "review" | "press"; each team row by slot, a
---                                             Style.card whose Face stroke is the one HudRumble's cursor turns white
---                                             (state rings are a separate "Edge" frame, so the cursor never undoes them)
---   board.foes(rows, targeting): { [slot]: GuiObject }   each foe row by slot; `targeting` rings the standing ones
+--                                             RumbleArt slot whose clear Face has the 0-thick stroke HudRumble's
+--                                             cursor turns white (state rings are a separate "Edge" frame, so the
+--                                             cursor never undoes them)
 --   board.summary(reach?, chips?)             under the plan in review: "11 presses, about 9 seconds" from
 --                                             RumbleRules.reach, then a chip each (one naming COMBO is gold, RUMBLE
 --                                             purple, any other sun); nil hides it
 --   board.compact(on)                         the phone layout: portrait tiles, no headers; re-lays what is drawn
 --   board.reset()                             the battle closed: every row gone, the summary hidden
 --
--- PlanRow.state is "planned" | "planning" | "empty" | "fallen"; rows show planned in plan order, then the one being
--- planned, the empty ones, the fallen. `card` is the act's card (a mini at the right), `reach` the animal's entry of
+-- PlanRow.state is "planned" | "planning" | "next" | "fallen"; the rows stand in team order, numbered by slot (the
+-- animals act in that order, decision 0164). `line` is the act's words (or "being planned", "next", "Fallen"), `item`
+-- its item ("Acacia Pods → Rhino"), `card` its card (a mini at the right), `reach` the animal's entry of
 -- RumbleRules.reach (review: one box a press, the note), `move` and `target` the review's words, `active` and `hitBy`
 -- the press mode's active animal and the one a dodge is aimed at.
 
@@ -31,6 +33,7 @@ local TweenService = game:GetService("TweenService")
 local Style = require(script.Parent:WaitForChild("Style"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local RumbleCards = require(script.Parent:WaitForChild("RumbleCards"))
+local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 
 local C, N = Style.C, Style.N
 local WHITE = Color3.new(1, 1, 1)
@@ -47,24 +50,14 @@ export type PlanRow = {
 	hp: number,
 	maxHp: number,
 	state: string,
-	order: number?,
 	line: string,
+	item: string?,
 	card: any?,
 	reach: any?,
 	active: boolean?,
 	hitBy: boolean?,
 	move: string?,
 	target: string?,
-}
-export type FoeRow = {
-	slot: number,
-	name: string,
-	hp: number,
-	maxHp: number,
-	tag: string?,
-	intent: string,
-	card: boolean,
-	down: boolean,
 }
 export type Stage = {
 	level: number,
@@ -78,13 +71,11 @@ export type Stage = {
 	back: number,
 }
 export type Board = {
-	pill: Frame,
+	pill: Frame, -- a Frame: HudRumble's film title reads its bottom
 	team: Frame,
-	enemy: Frame,
 	battle: (b: any) -> (),
 	stage: (s: Stage) -> (),
 	plan: (rows: { PlanRow }, mode: string) -> { [number]: GuiObject },
-	foes: (rows: { FoeRow }, targeting: boolean) -> { [number]: GuiObject },
 	summary: (reach: any?, chips: { string }?) -> (),
 	compact: (on: boolean) -> (),
 	reset: () -> (),
@@ -99,10 +90,10 @@ type Row = {
 	order: TextLabel,
 	name: TextLabel,
 	line: TextLabel,
+	item: TextLabel,
 	bar: Frame,
 	setHp: (number) -> (),
-	hp: TextLabel,
-	check: ImageLabel,
+	check: Frame,
 	ko: ImageLabel,
 	mini: Frame?,
 	miniKey: string,
@@ -111,19 +102,6 @@ type Row = {
 	boxes: Frame,
 	note: TextLabel,
 	tag: TextLabel,
-}
-type FoeGui = {
-	card: Frame,
-	edge: Frame,
-	top: Frame,
-	name: TextLabel,
-	tag: TextLabel,
-	hp: TextLabel,
-	bar: Frame,
-	setHp: (number) -> (),
-	low: Frame,
-	intent: TextLabel,
-	chip: TextLabel,
 }
 
 local RumblePlan = {}
@@ -186,7 +164,7 @@ function RumblePlan.new(
 	local small = false
 
 	-- the stage pill
-	local pill = Style.pill(layer, UDim2.fromOffset(560, 44))
+	local pill = RumbleArt.panel(layer, UDim2.fromOffset(560, 44))
 	pill.Name, pill.AnchorPoint = "RumbleStage", Vector2.new(0.5, 0)
 	local pillRow = row(pill, 10)
 	pillRow.Size = UDim2.fromScale(1, 1)
@@ -207,11 +185,11 @@ function RumblePlan.new(
 	local lastStage: Stage? = nil
 
 	-- the team's panel
-	local team = Style.panel(layer, UDim2.fromOffset(330, 100))
+	local team = RumbleArt.panel(layer, UDim2.fromOffset(360, 100))
 	team.Name = "RumblePlan"
 	local teamHead = label(team, 22, C.ink)
 	teamHead.Text, teamHead.Position, teamHead.Size =
-		"YOUR TEAM'S PLAN", UDim2.fromOffset(14, 8), UDim2.new(1, -28, 0, 30)
+		"YOUR TEAM'S PLAN", UDim2.fromOffset(14, 10), UDim2.new(1, -28, 0, 30)
 	local teamList = Instance.new("Frame")
 	teamList.BackgroundTransparency, teamList.Size = 1, UDim2.fromScale(1, 1)
 	local teamLayout = Style.list(teamList, 8)
@@ -221,7 +199,7 @@ function RumblePlan.new(
 	local mode = "plan"
 
 	-- the review's summary under it
-	local sum = Style.pill(layer, UDim2.fromOffset(420, 40))
+	local sum = RumbleArt.panel(layer, UDim2.fromOffset(420, 40))
 	sum.Name, sum.Visible = "RumbleSummary", false
 	local sumText = label(sum, 18, C.ink)
 	sumText.Size, sumText.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
@@ -231,30 +209,8 @@ function RumblePlan.new(
 	Style.list(sumChips, 6, true, true)
 	sumChips.Parent = sum
 
-	-- the Legion's panel
-	local enemy = Style.panel(layer, UDim2.fromOffset(300, 100))
-	enemy.Name, enemy.AnchorPoint = "RumbleEnemy", Vector2.new(1, 0)
-	local enemyHead = label(enemy, 20, C.ink)
-	enemyHead.Text, enemyHead.Position, enemyHead.Size = "ENEMY TEAM", UDim2.fromOffset(12, 6), UDim2.new(1, -24, 0, 28)
-	local foeList = Instance.new("Frame")
-	foeList.BackgroundTransparency, foeList.Size = 1, UDim2.fromScale(1, 1)
-	Style.list(foeList, 6)
-	foeList.Parent = enemy
-	local foeRows: { [number]: FoeGui } = {}
-	local foeShown: { FoeRow } = {}
-	local targeting = false
-
-	local function surface(f: Frame, visible: boolean)
-		for _, name in { "Face", "Lip" } do
-			local part = f:FindFirstChild(name) :: GuiObject?
-			if part then
-				part.Visible = visible
-			end
-		end
-	end
-
 	local function newRow(d: PlanRow): Row
-		local card = Style.card(teamList, UDim2.fromOffset(306, 64))
+		local card = RumbleArt.slot(teamList, UDim2.fromOffset(336, 76))
 		card.Name = `Slot{d.slot}`
 		local e, ring, pulse = edge(card)
 		local pic = Portrait.new(card, d.asset, {
@@ -269,16 +225,16 @@ function RumblePlan.new(
 		order.TextXAlignment, order.TextTruncate, order.ZIndex = Enum.TextXAlignment.Center, Enum.TextTruncate.None, 4
 		Style.round(order, 14)
 		Style.stroke(order, C.ink, 2)
-		local bar, setHp = Style.bar(card, UDim2.fromOffset(110, 8), C.good)
+		local bar, setHp = Style.bar(card, UDim2.fromOffset(56, 7), C.good)
 		bar.ZIndex = 2
-		local check = Style.icon(card, "check", 26)
+		local check = RumbleArt.tick(card, 28)
 		check.ZIndex = 4
 		local ko = Style.icon(card, "ko", 30)
 		ko.AnchorPoint, ko.ZIndex = Vector2.new(0.5, 0.5), 4
 		local target = Style.chip(card, "", C.sand)
 		target.AnchorPoint, target.Position, target.ZIndex = Vector2.new(1, 0), UDim2.new(1, -8, 0, 8), 2
 		local boxes = row(card, 3)
-		boxes.Position, boxes.Size = UDim2.fromOffset(80, 36), UDim2.new(1, -130, 0, 16)
+		boxes.Position, boxes.Size = UDim2.fromOffset(80, 48), UDim2.new(1, -130, 0, 16)
 		local tag = label(card, 12, WHITE, true)
 		tag.AnchorPoint, tag.Position, tag.Size = Vector2.new(0, 1), UDim2.new(0, 0, 1, -3), UDim2.new(1, 0, 0, 14)
 		tag.TextXAlignment, tag.ZIndex = Enum.TextXAlignment.Center, 4
@@ -291,11 +247,11 @@ function RumblePlan.new(
 			pulse = pulse,
 			pic = pic,
 			order = order,
-			name = label(card, 17, C.ink),
-			line = label(card, 13, C.muted, true),
+			name = label(card, 18, C.ink),
+			line = label(card, 14, C.ink, true),
+			item = label(card, 13, C.muted, true),
 			bar = bar,
 			setHp = setHp,
-			hp = label(card, 12, C.muted, true),
 			check = check,
 			ko = ko,
 			mini = nil,
@@ -359,49 +315,56 @@ function RumblePlan.new(
 		local press = mode == "press"
 		local tile = small or press
 		local review = mode == "review" and not tile
-		local planned, fallen, empty = d.state == "planned", d.state == "fallen", d.state == "empty"
-		local s = if not press then 56 elseif small then (if d.active then 60 else 48) else (if d.active then 84 else 64)
+		local planned, fallen = d.state == "planned", d.state == "fallen"
+		local later = d.state == "next" -- (not `next`: the global keeps its name)
+		local lit = d.active == true or d.hitBy == true -- the press's animal, or the one a dodge is aimed at
+		local s = if not press then 56 elseif small then (if lit then 60 else 48) else (if lit then 84 else 64)
 		r.card.Size = if tile
 			then UDim2.fromOffset(s, s)
-			elseif review then UDim2.fromOffset(396, 84)
-			else UDim2.fromOffset(306, 64)
-		Style.paint(r.card, if fallen then C.off elseif empty then C.cardHi else WHITE)
-		local face = r.card:FindFirstChild("Face") :: Frame
-		face.BackgroundTransparency = if press and not d.active then 0.35 else 0
-		r.pic.ImageTransparency = if empty or fallen or (press and not d.active) then 0.45 else 0
+			elseif review then UDim2.fromOffset(396, 92)
+			else UDim2.fromOffset(336, 76)
+		RumbleArt.fade(r.card, if fallen then 0.45 elseif press and not lit then 0.35 else 0)
+		r.pic.ImageTransparency = if later or fallen or (press and not lit) then 0.45 else 0
+		r.pic.BackgroundTransparency = if press then 1 else 0 -- a press tile's animal stands in the slot's recess
 		if tile then
-			r.pic.Position, r.pic.Size = UDim2.fromOffset(4, 4), UDim2.new(1, -8, 1, -8)
+			local inset = if not press then 4 elseif small then 6 else 8 -- the slot's painted rim shows round it
+			r.pic.Position, r.pic.Size = UDim2.fromOffset(inset, inset), UDim2.new(1, -2 * inset, 1, -2 * inset)
 		elseif review then
-			r.pic.Position, r.pic.Size = UDim2.fromOffset(8, 10), UDim2.fromOffset(64, 64)
+			r.pic.Position, r.pic.Size = UDim2.fromOffset(8, 14), UDim2.fromOffset(64, 64)
 		else
-			r.pic.Position, r.pic.Size = UDim2.fromOffset(42, 6), UDim2.fromOffset(52, 52)
+			r.pic.Position, r.pic.Size = UDim2.fromOffset(44, 6), UDim2.fromOffset(56, 56)
 		end
 
-		r.order.Text = if d.order then tostring(d.order) else ""
-		r.order.Visible = d.order ~= nil
+		r.order.Text = tostring(d.slot) -- every row is numbered by its team slot, the order the animals act in
 		if tile or review then
 			r.order.Position, r.order.Size, r.order.TextSize = UDim2.fromOffset(-7, -7), UDim2.fromOffset(24, 24), 14
 		else
-			r.order.Position, r.order.Size, r.order.TextSize = UDim2.fromOffset(8, 18), UDim2.fromOffset(28, 28), 16
+			r.order.Position, r.order.Size, r.order.TextSize = UDim2.fromOffset(8, 24), UDim2.fromOffset(28, 28), 16
 		end
 
 		local rowPlan = not tile and not review
 		r.name.Visible, r.line.Visible = rowPlan, rowPlan
 		r.name.Text, r.line.Text = d.name, d.line
-		r.name.Position, r.name.Size = UDim2.fromOffset(102, 5), UDim2.fromOffset(158, 21)
-		r.line.Position, r.line.Size = UDim2.fromOffset(102, 26), UDim2.fromOffset(158, 16)
-		r.bar.Visible, r.hp.Visible = rowPlan and not fallen, rowPlan and not fallen
-		r.bar.Position = UDim2.fromOffset(102, 47)
+		r.name.Position, r.name.Size = UDim2.fromOffset(108, 6), UDim2.fromOffset(176, 22)
+		r.line.Position, r.line.Size = UDim2.fromOffset(108, 30), UDim2.fromOffset(186, 18)
+		r.line.TextColor3 = if later or fallen then C.muted else C.ink
+		r.item.Visible, r.item.Text = (rowPlan or review) and d.item ~= nil, d.item or ""
+		if review then
+			r.item.Position, r.item.Size = UDim2.fromOffset(82, 28), UDim2.fromOffset(260, 16)
+		else
+			r.item.Position, r.item.Size = UDim2.fromOffset(108, 50), UDim2.fromOffset(186, 16)
+		end
+		r.bar.Visible = rowPlan and not fallen -- the numbers are on the ally plaque
+		r.bar.Position = UDim2.fromOffset(44, 64)
 		r.setHp(d.hp / math.max(1, d.maxHp))
-		r.hp.Text, r.hp.Position, r.hp.Size = `{d.hp}/{d.maxHp}`, UDim2.fromOffset(216, 42), UDim2.fromOffset(52, 16)
 
 		r.move.Visible, r.target.Visible, r.boxes.Visible, r.note.Visible =
 			review, review and d.target ~= nil, review, review
 		if review then
 			r.move.Text = d.move or d.line
-			r.move.Position, r.move.Size = UDim2.fromOffset(82, 8), UDim2.fromOffset(170, 24)
+			r.move.Position, r.move.Size = UDim2.fromOffset(82, 6), UDim2.fromOffset(170, 22)
 			r.target.Text = d.target or ""
-			r.note.Position, r.note.Size = UDim2.fromOffset(82, 58), UDim2.fromOffset(260, 16)
+			r.note.Position, r.note.Size = UDim2.fromOffset(82, 68), UDim2.fromOffset(260, 16)
 			drawBoxes(r, d)
 			note(r, d)
 		end
@@ -425,7 +388,7 @@ function RumblePlan.new(
 			elseif review then
 				mini.AnchorPoint, mini.Position = Vector2.new(1, 1), UDim2.new(1, -10, 1, -6)
 			else
-				mini.AnchorPoint, mini.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
+				mini.AnchorPoint, mini.Position = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0)
 			end
 		end
 		r.check.Visible = planned and not press and not review
@@ -434,40 +397,39 @@ function RumblePlan.new(
 				Vector2.new(1, 1), UDim2.new(1, 5, 1, 5), UDim2.fromOffset(20, 20)
 		elseif mini then -- the tick on the mini's corner
 			r.check.AnchorPoint, r.check.Position, r.check.Size =
-				Vector2.new(0.5, 0.5), UDim2.new(1, -8, 0.5, -20), UDim2.fromOffset(20, 20)
+				Vector2.new(0.5, 0.5), UDim2.new(1, -10, 0.5, -20), UDim2.fromOffset(20, 20)
 		else
 			r.check.AnchorPoint, r.check.Position, r.check.Size =
-				Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0), UDim2.fromOffset(28, 28)
+				Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0), UDim2.fromOffset(28, 28)
 		end
 		r.ko.Visible = fallen and not press
-		r.ko.Position = if tile then UDim2.fromScale(0.5, 0.5) else UDim2.fromOffset(68, 32)
+		r.ko.Position = if tile
+			then UDim2.fromScale(0.5, 0.5)
+			elseif review then UDim2.fromOffset(40, 46) -- on the portrait's middle
+			else UDim2.fromOffset(72, 34)
 
 		local planning = d.state == "planning" and not press
-		local ring = planning or (press and (d.active == true or d.hitBy == true))
+		local ring = planning or (press and lit)
 		r.edge.Visible = ring
 		r.ring.Color = if press and d.hitBy then C.bad else C.gold
-		r.ring.Thickness = if press and d.active then 4 else 3
+		r.ring.Thickness = if press then 4 else 3
 		if planning then
 			r.pulse:Play()
 		else
 			r.pulse:Pause()
 			r.ring.Transparency = 0
 		end
-		r.card.LayoutOrder = if d.state == "planned"
-			then d.order or 0
-			elseif d.state == "planning" then 100
-			elseif empty then 200 + d.slot
-			else 300 + d.slot
+		r.card.LayoutOrder = d.slot
 	end
 
 	-- The team panel's size and the summary's place from the rows it holds.
 	local function placeTeam()
 		local tile = small or mode == "press"
 		local review = mode == "review" and not tile
-		surface(team, not tile)
+		RumbleArt.surface(team, not tile)
 		teamHead.Visible = not tile
 		team.Position = if small then UDim2.fromOffset(6, 6) else UDim2.fromOffset(16, 16)
-		teamList.Position = if tile then UDim2.fromOffset(0, 0) else UDim2.fromOffset(12, 46)
+		teamList.Position = if tile then UDim2.fromOffset(0, 0) else UDim2.fromOffset(12, 48)
 		local gap = if tile then 6 else 8
 		teamLayout.Padding = UDim.new(0, gap)
 		local h, w = 0, 0
@@ -483,7 +445,7 @@ function RumblePlan.new(
 		if tile then
 			team.Size = UDim2.fromOffset(w, h)
 		else
-			team.Size = UDim2.fromOffset(if review then 420 else 330, 46 + h + 14)
+			team.Size = UDim2.fromOffset(if review then 420 else 360, 48 + h + 14)
 		end
 		local y = team.Position.Y.Offset + team.Size.Y.Offset + 12
 		sum.Position = UDim2.fromOffset(team.Position.X.Offset, y)
@@ -501,96 +463,6 @@ function RumblePlan.new(
 			out[d.slot] = r.card
 		end
 		placeTeam()
-		return out
-	end
-
-	local function newFoe(slot: number): FoeGui
-		local card = Style.card(foeList, UDim2.fromOffset(276, 56), C.bad)
-		card.Name, card.LayoutOrder = `Foe{slot}`, slot
-		local e, ring = edge(card)
-		ring.Color = C.bad
-		local top = row(card, 6)
-		local name = word(top, 15, C.ink)
-		name.LayoutOrder = 1
-		local tag = Style.chip(top, "", C.bad, WHITE)
-		tag.Size, tag.TextSize, tag.LayoutOrder, tag.ZIndex = UDim2.fromOffset(0, 18), 12, 2, 2
-		local hp = label(card, 12, C.muted, true)
-		hp.AnchorPoint, hp.Position, hp.Size = Vector2.new(1, 0), UDim2.new(1, -10, 0, 4), UDim2.fromOffset(90, 16)
-		hp.TextXAlignment = Enum.TextXAlignment.Right
-		local bar, setHp = Style.bar(card, UDim2.fromOffset(260, 10), C.bad)
-		bar.ZIndex = 2
-		local low = row(card, 6)
-		local intent = word(low, 12, C.ink, true)
-		intent.LayoutOrder = 1
-		local chip = Style.chip(low, "CARD", C.gold)
-		chip.Size, chip.TextSize, chip.LayoutOrder, chip.ZIndex = UDim2.fromOffset(0, 16), 12, 2, 2
-		hit(card, on, 2, slot)
-		return {
-			card = card,
-			edge = e,
-			top = top,
-			name = name,
-			tag = tag,
-			hp = hp,
-			bar = bar,
-			setHp = setHp,
-			low = low,
-			intent = intent,
-			chip = chip,
-		}
-	end
-
-	local function layFoe(g: FoeGui, d: FoeRow)
-		g.card.Size = if small then UDim2.fromOffset(196, 40) else UDim2.fromOffset(276, 56)
-		Style.paint(g.card, if d.down then C.off else WHITE:Lerp(C.bad, 0.2))
-		g.top.Position, g.top.Size = UDim2.fromOffset(10, 2), UDim2.new(1, if small then -12 else -100, 0, 22)
-		g.name.Text, g.name.TextSize = d.name, if small then 14 else 15
-		g.tag.Visible = d.tag ~= nil and not small
-		g.tag.Text = d.tag or ""
-		g.tag.BackgroundColor3 = if d.tag == "ELITE" then C.gold else C.bad
-		g.tag.TextColor3 = if d.tag == "ELITE" then C.ink else WHITE
-		g.tag.TextStrokeTransparency = if d.tag == "ELITE" then 1 else 0.25
-		g.hp.Visible, g.hp.Text = not small, `{d.hp}/{d.maxHp}`
-		g.bar.Position = if small then UDim2.fromOffset(6, 25) else UDim2.fromOffset(8, 25)
-		g.bar.Size = if small then UDim2.fromOffset(184, 8) else UDim2.fromOffset(260, 10)
-		g.setHp(if d.down then 0 else d.hp / math.max(1, d.maxHp))
-		g.low.Visible = not small
-		g.low.Position, g.low.Size = UDim2.fromOffset(10, 37), UDim2.new(1, -20, 0, 16)
-		g.intent.Text = if d.down then "DOWN" else d.intent
-		g.intent.TextColor3 = if d.down then C.muted else C.ink
-		g.chip.Visible = d.card and not d.down
-		g.edge.Visible = targeting and not d.down
-	end
-
-	local function placeFoes()
-		surface(enemy, not small)
-		enemyHead.Visible = not small
-		enemy.Position = if small then UDim2.new(1, -6, 0, 54) else UDim2.new(1, -16, 0, 64)
-		foeList.Position = if small then UDim2.fromOffset(2, 0) else UDim2.fromOffset(12, 40)
-		local h = 0
-		for _ in foeShown do
-			h += (if small then 40 else 56) + 6
-		end
-		h = math.max(0, h - 6)
-		enemy.Size = if small then UDim2.fromOffset(200, h) else UDim2.fromOffset(300, 40 + h + 14)
-	end
-
-	local function foes(list: { FoeRow }, aim: boolean): { [number]: GuiObject }
-		foeShown, targeting = list, aim
-		local out: { [number]: GuiObject } = {}
-		for _, d in list do
-			local g = foeRows[d.slot] or newFoe(d.slot)
-			foeRows[d.slot] = g
-			layFoe(g, d)
-			out[d.slot] = g.card
-		end
-		for slot, g in foeRows do -- a smaller wave
-			if out[slot] == nil then
-				g.card:Destroy()
-				foeRows[slot] = nil
-			end
-		end
-		placeFoes()
 		return out
 	end
 
@@ -672,38 +544,29 @@ function RumblePlan.new(
 			r.pulse:Cancel()
 			r.card:Destroy()
 		end
-		for _, g in foeRows do
-			g.card:Destroy()
-		end
 		table.clear(rows)
-		table.clear(foeRows)
-		shown, foeShown = {}, {}
+		shown = {}
 		sum.Visible = false
 		placeTeam()
-		placeFoes()
 	end
 
 	local function compact(phone: boolean)
 		small = phone
 		plan(shown, mode)
-		foes(foeShown, targeting)
 		if lastStage then
 			stage(lastStage :: Stage)
 		end
 	end
 
 	placeTeam()
-	placeFoes()
 	return {
 		pill = pill,
 		team = team,
-		enemy = enemy,
 		battle = function(_b: any)
 			reset()
 		end,
 		stage = stage,
 		plan = plan,
-		foes = foes,
 		summary = summary,
 		compact = compact,
 		reset = reset,

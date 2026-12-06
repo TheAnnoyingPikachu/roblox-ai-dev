@@ -836,7 +836,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		small = on
 		stageScale.Scale = if on then 0.75 else 1
 		-- lower on a phone: what hangs over the stage (CHAIN, THEIR TURN) needs the room
-		stage.Position = UDim2.fromScale(0.5, if on then 0.64 else 0.6) -- under the meter and its fire
+		stage.Position = UDim2.fromScale(0.5, if on then 0.64 else 0.55)
 		layPad()
 	end
 

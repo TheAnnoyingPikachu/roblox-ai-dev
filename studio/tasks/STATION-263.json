@@ -1,0 +1,36 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-263",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The planning menu's official look (SHANNON, 2026-12-06: 'ok no more grey box ... can we do the menus to be much more like the command menu playbyplay concepts?'; 'also get rid of the enemy team thing in the top for now as its just clutter'): the ForgeGUI-painted pieces in a new RumbleArt module, the bottom menu with step bar, target plaque and card fan, YOUR TEAM'S PLAN in team order, and the ENEMY TEAM panel removed (decision 0164).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": ["STATION-260"],
+  "files": [
+    "src/stations-client/RumbleArt.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleCards.luau",
+    "assets/stations/icons/rumble_*.png",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-263.json"
+  ],
+  "tests": ["Compile.spec.luau", "RumbleRules.spec.luau"],
+  "acceptance_criteria": [
+    "RumbleArt holds all ten Forge ids (registered in docs/assets/register.md) and draws each piece over a plain Style-coloured fallback until the picture loads",
+    "The bottom menu draws ATTACK and ITEM as chips, TARGET and ALLY as a plaque (name, BOSS/ELITE, health, next attack, dots), CARD as the fan with NO CARD and SELL/UNSELL, the step bar ATTACK / ITEM / CARD in done/now/next/skip, the prompt as a cream tab, the GO coin and won panel in the art (Studio)",
+    "YOUR TEAM'S PLAN shows one numbered row a team slot in team order (planned, planning, next, fallen) with the item line; the ENEMY TEAM panel and its code are gone (grep: no FoeRow, board.foes, enemy)",
+    "No menu piece enters the meter's box (desk x >= W-180 for y 60..H-240 and RUMBLE! x W-266..W-134, y 91..137; phone x >= W-100 for y 48..H-124 and RUMBLE! x W-170..W-74, y 59..99; the desk GO coin stays below it); on a phone GO, its why chip and CHANGE PLAN stay left of W-106, and the step bar shows only on ATTACK and ITEM",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Display only; HudRumble (STATION-264) drives these modules and ships in the same PR. The ten pictures were made on SHANNON's ForgeGUI account and uploaded 2026-12-06 (register row). Build spec: the integrated plan, menu flow and look section (workflow, 2026-12-06)."
+}

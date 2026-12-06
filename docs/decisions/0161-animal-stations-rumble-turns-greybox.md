@@ -2,6 +2,9 @@
 
 Date: 2026-12-05. Status: proposed (a greybox for SHANNON's feel gate; every number is a draft). Task: STATION-253.
 
+Changed by 0164: animals act in team order (no reordering), and an item rides on the attack or Guard instead of taking
+its place.
+
 ## Context
 
 SHANNON picked Rumble Turns from the combat prototypes as the game's team battle, then answered the Workboard's
