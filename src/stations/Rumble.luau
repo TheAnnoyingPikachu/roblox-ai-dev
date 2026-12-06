@@ -1,9 +1,9 @@
 --!strict
--- Rumble Turns on the battlefield (decision 0161, a greybox of SHANNON's Gameplay answers): each player's
+-- Rumble Turns on the battlefield (decisions 0161, 0163, 0164; SHANNON's Gameplay answers): each player's
 -- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen from behind the team, and
--- each turn played on the models: a move steps up and strikes, a card plays its animal's power attack (its
--- flipbook on the client when it has one, decision 0162, else its spell), the Legion's hits land on whoever
--- they aimed at. The client plans and
+-- each turn played on the models in team order: an animal's item shows first, then its move steps up and strikes,
+-- then its card plays its power attack (its flipbook on the client when it has one, decision 0162, else its spell),
+-- and the Legion's hits land on whoever they aimed at. The client plans and
 -- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid.
 -- The models carry `Side`, `Hp` and `MaxHp`, so `Creatures.client` draws their bars and numbers as in a wave.
 
@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
+local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
@@ -42,9 +43,13 @@ type Live = {
 
 local Rumble = {}
 
-Rumble.AHEAD = 70 -- the battle's middle, this far up the field from the stand
-Rumble.GAP = 20 -- each side this far from the middle
+Rumble.AHEAD = 66 -- the battle's middle, this far up the field from the stand (its lines clear of the summoning circle)
+Rumble.GAP = 24 -- each side's first line this far from the middle
 Rumble.STEP = 9 -- an attacker steps up to this far from its target
+Rumble.PAD = 6 -- studs between two neighbours' sides in a line, whatever their size (SHANNON: "enough space")
+Rumble.SLANT = 4 -- each next animal stands this much further back, the Titan last
+Rumble.FILE, Rumble.STAGGER = 14, 7 -- the Legion's second file: this far behind the first, this far to the side
+Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
 local counter = 0
@@ -73,37 +78,70 @@ local function stand(arena: number): BasePart?
 	return nil
 end
 
--- Slot `i` of side `side` (1 the team, 2 the foes), its feet on the land, facing the other side.
-local function home(L: Live, side: number, i: number): CFrame
-	local x, z
-	if side == 1 then -- a slanting line, the Titan at its back
-		x, z = -Rumble.GAP - (i - 1) * 6, -15 + (i - 1) * 10
-	else -- two files of three
-		local col, row = (i - 1) // 3, (i - 1) % 3
-		x, z = Rumble.GAP + col * 12 + row * 3, -14 + row * 13
+-- Places across the field (centred on 0) for models `w` studs wide standing side by side, PAD between them.
+local function lanes(w: { number }): { number }
+	local out, at = {}, 0
+	for i, x in w do
+		at += if i > 1 then (w[i - 1] + x) / 2 + Rumble.PAD else 0
+		out[i] = at
 	end
-	local at = L.centre * CFrame.new(x, 0, z)
-	local land = at.Position
-	local hit = Workspace:Raycast(land + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), L.land)
-	local y = if hit then hit.Position.Y + 0.05 else land.Y
-	local p = Vector3.new(land.X, y, land.Z)
-	local look = L.centre * CFrame.new(if side == 1 then 1000 else -1000, 0, z)
-	return CFrame.lookAt(p, Vector3.new(look.X, y, look.Z))
+	for i in out do
+		out[i] -= at / 2
+	end
+	return out
 end
 
--- Health on model `i` of `side` as the battle has it now (a fallen one lies down, a revived one stands).
-local function one(L: Live, side: number, i: number)
+-- The point `x` along the battle and `z` across it, its feet on the land, facing the other side.
+local function stood(L: Live, side: number, x: number, z: number): CFrame
+	local land = (L.centre * CFrame.new(x, 0, z)).Position
+	local hit = Workspace:Raycast(land + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), L.land)
+	local y = if hit then hit.Position.Y + 0.05 else land.Y
+	local look = L.centre * CFrame.new(if side == 1 then 1000 else -1000, 0, z)
+	return CFrame.lookAt(Vector3.new(land.X, y, land.Z), Vector3.new(look.X, y, look.Z))
+end
+
+-- Every slot of side `side` (1 the team, 2 this wave's foes), left to right as the camera behind the team sees
+-- them. The team is one line in team order, each a little further back; the Legion files of three, the second
+-- STAGGER over so none hides behind another. Neighbours stand PAD apart by their models' widths: big ones take room.
+local function homes(L: Live, side: number): { CFrame }
+	local w = {}
+	if side == 1 then
+		for i, a in L.owned do
+			local asset = StationAssets[Creatures.asset(a.s, a.v)]
+			w[i] = if asset then asset.size[1] else 6
+		end
+	else
+		for i, f in L.battle.foes do -- (Rumble's boss is the ogre commander: never a dragon's BOSS_DRAGON)
+			w[i] = Creatures.foeSize(f.id).X * (if f.boss then Creatures.BOSS_SIZE else 1)
+		end
+	end
+	local out = {}
+	local per = if side == 1 then math.max(1, #w) else 3
+	for first = 1, #w, per do
+		local file = (first - 1) // per
+		for k, z in lanes(table.move(w, first, math.min(#w, first + per - 1), 1, {})) do
+			local i = first + k - 1
+			local x = if side == 1 then -Rumble.GAP - (i - 1) * Rumble.SLANT else Rumble.GAP + file * Rumble.FILE
+			out[i] = stood(L, side, x, z + file * Rumble.STAGGER)
+		end
+	end
+	return out
+end
+
+-- Health on model `i` of `side` as the battle has it now, or `hp` (a fallen one lies down, a revived one stands).
+local function one(L: Live, side: number, i: number, hp: number?)
 	local x = ((if side == 1 then L.battle.team else L.battle.foes) :: { any })[i]
 	local m = L.models[side][i]
 	if m == nil or x == nil then
 		return
 	end
-	local was = (m:GetAttribute("Hp") :: number?) or x.hp
+	local now = hp or x.hp
+	local was = (m:GetAttribute("Hp") :: number?) or now
 	m:SetAttribute("MaxHp", x.maxHp)
-	m:SetAttribute("Hp", x.hp)
-	if x.hp <= 0 and was > 0 then
+	m:SetAttribute("Hp", now)
+	if now <= 0 and was > 0 then
 		Creatures.play(m, "die")
-	elseif x.hp > 0 and was <= 0 then
+	elseif now > 0 and was <= 0 then
 		Creatures.play(m, "idle")
 	end
 end
@@ -125,12 +163,12 @@ local function standFoes(L: Live)
 			m:Destroy()
 		end
 	end
-	L.models[2], L.homes[2] = {}, {}
+	L.models[2], L.homes[2] = {}, homes(L, 2)
 	for i, f in L.battle.foes do
-		local at = home(L, 2, i)
-		L.homes[2][i] = at
-		local m = Creatures.spawnFoe(f.id, at, L.folder, f.boss)
+		local m = Creatures.spawnFoe(f.id, L.homes[2][i], L.folder, f.boss)
 		if m then
+			-- reaches a client whole, Hit and all: the HUD aims by its Hit
+			m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 			local cfg = StationConfig.foe(f.id)
 			Creatures.describeFoe(m, f.id, if cfg then cfg.stats else {} :: any)
 			m:SetAttribute("Side", 2)
@@ -155,12 +193,12 @@ local function standTeam(L: Live)
 			m:Destroy()
 		end
 	end
-	L.models[1], L.homes[1] = {}, {}
+	L.models[1], L.homes[1] = {}, homes(L, 1)
 	for i, a in L.owned do
-		local at = home(L, 1, i)
-		L.homes[1][i] = at
-		local m = Creatures.spawn(Creatures.asset(a.s, a.v), at, L.folder, nil, a.coat or a.rainbow)
+		local m = Creatures.spawn(Creatures.asset(a.s, a.v), L.homes[1][i], L.folder, nil, a.coat or a.rainbow)
 		if m then
+			-- reaches a client whole, Hit and all: the HUD aims by its Hit
+			m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 			Creatures.describe(m, a.s, a.v, a)
 			m:SetAttribute("Side", 1)
 			m:SetAttribute("RumbleSlot", i)
@@ -361,8 +399,13 @@ local function play(L: Live, events: { any })
 				struck(f, e.back.dmg, false)
 			end
 			hold(L, token, 0.5)
-		elseif e.t == "item" then -- a revive or a heal shows on its ally at once
-			one(L, 1, e.ally or e.unit)
+		elseif e.t == "item" then -- before its animal's move: a revive or a heal shows on its ally, then a beat
+			if e.hp then
+				one(L, 1, e.ally, e.hp)
+			end
+			if not hold(L, token, Rumble.ITEM) then
+				return
+			end
 		elseif e.t == "wave" or e.t == "won" then
 			if not hold(L, token, 0.8) then
 				return
@@ -425,7 +468,8 @@ function Rumble.start(
 	standFoes(L)
 	player:SetAttribute("Rumble", folder.Name)
 	task.spawn(function() -- the place streams: load the arena round the player, then stand them out of shot
-		local to = L.centre * CFrame.new(0, 4, 100) -- off to the camera's side, out of shot
+		-- off to the camera's side: out of the FOV-48 home shot on 16:9, 21:9 and a phone
+		local to = L.centre * CFrame.new(0, 4, 135)
 		pcall(player.RequestStreamAroundAsync, player, to.Position)
 		if player.Character and lives[player] == L then
 			player.Character:PivotTo(to)

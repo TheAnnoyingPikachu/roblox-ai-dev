@@ -3,6 +3,8 @@
 Date: 2026-12-06. Status: proposed (built for SHANNON's checkpoint; every number is a draft). Tasks: STATION-256 to
 STATION-260.
 
+Changed by 0164: ten ranks, the meter's numbers (it can fall), the act's shape.
+
 ## Context
 
 SHANNON (2026-12-06), after the ForgeGUI play-by-play concepts of the battle menu: "ok caan you implement all of that

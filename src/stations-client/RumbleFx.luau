@@ -34,6 +34,8 @@ export type Flame = {
 	tip: Color3,
 	speed: number,
 	base: number?, -- where the tongues stand, a fraction of the parent's height (0, its top edge, by default)
+	clear: number?, -- how see-through the licks are (0 solid, the default)
+	width: number?, -- the licks' width times this (1 by default; a phone's meter uses 0.6)
 }
 export type Flames = {
 	set: (look: Flame?) -> (),
@@ -42,7 +44,8 @@ export type Flames = {
 	stop: () -> (),
 }
 export type Embers = { set: (perSecond: number, colour: Color3) -> (), stop: () -> () }
-export type Bolts = { freeze: (on: boolean) -> (), stop: () -> () }
+-- set: how many of the bolts strike (0 idles them, at most the count they were made with) and their edge
+export type Bolts = { set: (count: number, edge: Color3) -> (), freeze: (on: boolean) -> (), stop: () -> () }
 export type Words = {
 	size: number,
 	at: UDim2,
@@ -210,16 +213,18 @@ function RumbleFx.flames(parent: GuiObject, look: Flame): Flames
 			p.AnchorPoint = Vector2.new(0.5, 0.75)
 			table.insert(puffs, p)
 		end
-		local body = cur.tip:Lerp(cur.core, 0.35)
+		local body, clear = cur.tip:Lerp(cur.core, 0.35), cur.clear or 0
 		for i, f in front do
 			f.Visible = i <= n
-			f.ImageColor3 = body;
-			(f:FindFirstChild("Core") :: ImageLabel).ImageColor3 = cur.core
+			f.ImageColor3, f.ImageTransparency = body, clear
+			local core = f:FindFirstChild("Core") :: ImageLabel
+			core.ImageColor3, core.ImageTransparency = cur.core, clear
 		end
 		for i, f in back do
 			f.Visible = i <= nb
-			f.ImageColor3 = cur.tip;
-			(f:FindFirstChild("Core") :: ImageLabel).ImageColor3 = body
+			f.ImageColor3, f.ImageTransparency = cur.tip, clear
+			local core = f:FindFirstChild("Core") :: ImageLabel
+			core.ImageColor3, core.ImageTransparency = body, clear
 		end
 		for i, p in puffs do
 			p.Visible = i <= n
@@ -233,18 +238,19 @@ function RumbleFx.flames(parent: GuiObject, look: Flame): Flames
 		local base = cur.base or 0
 		local sink = math.min(14, cur.low * 0.4) -- the rounded bases stay behind what burns
 		local span = cur.high - cur.low
+		local w, clear = cur.width or 1, cur.clear or 0
 		for i = 1, n do
 			local f = front[i]
 			local h = (cur.low + span * (0.5 + 0.5 * noise(i * 1.7, phase))) * k
-			f.Position = UDim2.new((i - 0.5) / n, nudge[f] + 3 * noise(i * 1.7 + 7.3, phase * 0.7), base, sink)
-			f.Size = UDim2.fromOffset(wide[f] * 3.2, h * 2)
+			f.Position = UDim2.new((i - 0.5) / n, (nudge[f] + 3 * noise(i * 1.7 + 7.3, phase * 0.7)) * w, base, sink)
+			f.Size = UDim2.fromOffset(wide[f] * 3.2 * w, h * 2)
 			f.Rotation = 8 * noise(i * 1.7 + 3.1, phase * 0.8)
 		end
 		for i = 1, nb do
 			local f = back[i]
 			local h = (cur.low + span * (0.5 + 0.5 * noise(i * 2.3 + 40, phase * 0.9))) * 1.3 * k
-			f.Position = UDim2.new((i - 0.5) / nb + 0.5 / n, nudge[f], base, sink)
-			f.Size = UDim2.fromOffset(wide[f] * 4.4, h * 2)
+			f.Position = UDim2.new((i - 0.5) / nb + 0.5 / n, nudge[f] * w, base, sink)
+			f.Size = UDim2.fromOffset(wide[f] * 4.4 * w, h * 2)
 			f.Rotation = 6 * noise(i * 2.3 + 11, phase * 0.6)
 		end
 		for i = 1, n do -- each puff rises from its slot, swells and fades, then starts again somewhere near
@@ -256,7 +262,7 @@ function RumbleFx.flames(parent: GuiObject, look: Flame): Flames
 			local size = tall * (0.6 + 0.7 * a)
 			p.Position = UDim2.new((i - 0.5 + (dice(i, cycle) - 0.5)) / n, 0, base, sink - tall * (0.1 + 0.9 * a))
 			p.Size = UDim2.fromOffset(size, size)
-			p.ImageTransparency = 0.05 + 0.95 * a * a
+			p.ImageTransparency = math.min(1, clear + 0.05 + 0.95 * a * a)
 			p.Rotation = (dice(cycle, i) * 2 - 1) * 90 * a
 		end
 	end
@@ -373,7 +379,8 @@ function RumbleFx.segment(parent: GuiObject, a: Vector2, b: Vector2, thick: numb
 end
 
 -- Lightning: `count` five-segment zig-zags regrown every `every` seconds, each lit 0.07-0.1 s. Along the
--- parent when it is a bar (over 5:1), from its top edge down when it is not (a screen).
+-- parent when it is a bar (over 5:1) or a tall one (over 3:1 tall, the meter's tube), from its top edge down
+-- when it is neither (a screen).
 function RumbleFx.bolts(parent: GuiObject, count: number, every: number, edge: Color3): Bolts
 	local holder = layerIn(parent, "Bolts")
 	local SEGS = 5
@@ -386,13 +393,13 @@ function RumbleFx.bolts(parent: GuiObject, count: number, every: number, edge: C
 		s.Parent = f
 		table.insert(pool, f)
 	end
-	local frozen, due, off, seed = false, 0, 0, 0
+	local frozen, due, off, seed, live = false, 0, 0, 0, count
 	local pts: { Vector2 } = table.create(SEGS + 1, Vector2.zero)
 	run(function(now: number): boolean
 		if holder.Parent == nil then
 			return true
 		end
-		if frozen or not shown(holder) then
+		if frozen or live == 0 or not shown(holder) then
 			return false
 		end
 		if now >= off then
@@ -407,20 +414,26 @@ function RumbleFx.bolts(parent: GuiObject, count: number, every: number, edge: C
 		due, off = now + every, now + 0.07 + 0.03 * dice(seed, 3)
 		local size = holder.AbsoluteSize / scaleOf(holder)
 		local wide = size.X > size.Y * 5
-		for b = 0, count - 1 do
+		local tall = size.Y > size.X * 3
+		for b = 0, live - 1 do
 			local r = seed * 7 + b
 			local a: Vector2, z: Vector2
 			if wide then
 				local x0 = dice(r, 1) * 0.35
 				a = Vector2.new(size.X * x0, size.Y * (0.2 + 0.6 * dice(r, 2)))
 				z = Vector2.new(size.X * (x0 + 0.35 + 0.3 * dice(r, 3)), size.Y * (0.2 + 0.6 * dice(r, 4)))
+			elseif tall then -- the wide case on its side
+				local y0 = dice(r, 1) * 0.35
+				a = Vector2.new(size.X * (0.2 + 0.6 * dice(r, 2)), size.Y * y0)
+				z = Vector2.new(size.X * (0.2 + 0.6 * dice(r, 4)), size.Y * (y0 + 0.35 + 0.3 * dice(r, 3)))
 			else
 				local x = size.X * dice(r, 1)
 				a = Vector2.new(x, 0)
 				z = Vector2.new(x + (dice(r, 3) - 0.5) * size.X * 0.3, size.Y * (0.6 + 0.4 * dice(r, 4)))
 			end
 			local d = z - a
-			local across = Vector2.new(-d.Y, d.X).Unit * math.min(d.Magnitude * 0.16, if wide then size.Y * 0.4 else 60)
+			local across = Vector2.new(-d.Y, d.X).Unit
+				* math.min(d.Magnitude * 0.16, if wide then size.Y * 0.4 elseif tall then size.X * 0.4 else 60)
 			for i = 0, SEGS do
 				local j = if i == 0 or i == SEGS then 0 else (dice(r, i + 10) * 2 - 1)
 				pts[i + 1] = a + d * (i / SEGS) + across * j
@@ -434,6 +447,15 @@ function RumbleFx.bolts(parent: GuiObject, count: number, every: number, edge: C
 		return false
 	end)
 	return {
+		set = function(n: number, e: Color3)
+			live = math.clamp(n, 0, count) -- the pool stays the size it was made: nothing is built mid-battle
+			for i, f in pool do
+				(f:FindFirstChildOfClass("UIStroke") :: UIStroke).Color = e
+				if i > live * SEGS then
+					f.Visible = false
+				end
+			end
+		end,
 		freeze = function(on: boolean)
 			frozen = on
 		end,

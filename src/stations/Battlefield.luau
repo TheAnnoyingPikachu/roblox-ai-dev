@@ -1157,7 +1157,7 @@ local function camp(parent: Instance)
 			{ -112, -110, 14, 4.5 },
 			{ -126, -172, 15, 5 },
 			{ 128, -176, 15, 5 },
-			{ -74, -64, 13, 4 },
+			{ -132, -64, 13, 4 }, -- behind Rumble's home eye (over the -112 watchtower), not in the middle of its shot
 			{ 78, -66, 13, 4 },
 		}
 	do

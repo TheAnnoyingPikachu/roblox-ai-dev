@@ -1,0 +1,34 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-262",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The score meter as a vertical tube (SHANNON, 2026-12-06: 'make the bar like a down to up bar that fills slowly and changes colour and burns brighter with each rank of score'): the Forge tube and badge down the right side where the ENEMY TEAM panel was, ten ranks at equal steps, each rank's colour and a bigger fire, slow climbs with a ghost, rank-ups bigger at S, SSS, Z and ZZZ, and losses that shake and dim the badge (decision 0164).",
+  "inputs": [
+    "docs/decisions/0163-animal-stations-rumble-score-meter-move-cards.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md"
+  ],
+  "dependencies": ["STATION-261"],
+  "files": [
+    "src/stations-client/RumbleMeter.luau",
+    "src/stations-client/RumbleFx.luau",
+    "src/stations-client/RumbleQte.luau",
+    "studio/tasks/STATION-262.json"
+  ],
+  "tests": ["Compile.spec.luau", "RumbleRules.spec.luau"],
+  "acceptance_criteria": [
+    "The meter is one column on the right: the badge with the rank letter on top, the tube under it, ticks and letters for all ten ranks at equal heights, RUMBLE! left of the badge from S; desk x 1420..1584, y 60..612 of a 1600x852 root; phone x 889..983, y 48..320 of 989x444 (Studio)",
+    "A gain climbs slowly behind a pale ghost, split at each tick it crosses, with a +N; each rank has its colour and a fire that only grows from D to ZZZ (Studio)",
+    "A rank-up flashes the tube, punches the tick's letter, bursts sparks and slams the badge letter; S, SSS, Z and ZZZ add rays, a shake, the callout and their sound; ZZZ keeps its storm and the UNLEASH screen (Studio)",
+    "A loss shows the lost part red and drains; a lost rank shakes and dims the badge; a drop to 0 drains calmly (Studio)",
+    "The Forge ids come from RumbleArt.ART; plain frames show until the pictures load; Roblox's Reduce Motion stops shakes, storm, flicker and bolts",
+    "RumbleMeter.COLOUR names all ten ranks; compact(on, height) places the meter; the presses' stage sits at 0.55 on desk",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Display only. HudRumble's five meter call sites change in STATION-264 (same PR). Build spec: the integrated plan, score meter section (workflow, 2026-12-06)."
+}

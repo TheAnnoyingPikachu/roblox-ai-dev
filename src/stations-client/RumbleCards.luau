@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RumbleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 
 local C, N = Style.C, Style.N
 local WHITE = Color3.new(1, 1, 1)
@@ -147,15 +148,10 @@ local function states(card: Frame, o: Options, grow: number)
 		inked(words)
 	end
 	if o.chosen then
-		local badge = box(card, N.gold, ROUND, 9)
-		-- on the art's top-right corner: the banner, gem and title stay readable
-		badge.Name, badge.AnchorPoint = "Chosen", Vector2.new(1, 0)
-		badge.Position, badge.Size = UDim2.new(1, -6, 0.32, 0), UDim2.fromScale(0.22, 0.22)
-		badge.SizeConstraint = Enum.SizeConstraint.RelativeXX -- a fifth of the card's width, at any size
-		Style.stroke(badge, C.ink, 2)
-		local tick = Style.icon(badge, "check", 22)
-		tick.AnchorPoint, tick.Position, tick.Size, tick.ZIndex =
-			Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.78, 0.78), 10
+		local tick = RumbleArt.tick(card, 22) -- on the art's top-right corner: the banner, gem and title stay readable
+		tick.Name, tick.AnchorPoint = "Chosen", Vector2.new(1, 0)
+		tick.Position, tick.Size = UDim2.new(1, -6, 0.32, 0), UDim2.fromScale(0.22, 0.22)
+		tick.SizeConstraint, tick.ZIndex = Enum.SizeConstraint.RelativeXX, 9 -- a fifth of the card's width, at any size
 	end
 end
 

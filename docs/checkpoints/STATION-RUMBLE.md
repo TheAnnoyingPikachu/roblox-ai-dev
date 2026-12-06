@@ -4,14 +4,32 @@ SHANNON, 2026-12-06, after the ForgeGUI play-by-play concepts of the battle menu
 stuff into the game, but redo the score meter". Built as one PR: tasks STATION-256 to STATION-260, decision 0163
 (the meter, move cards, the look) and an amendment to decision 0162 (the ★ and ★★ films pinned). Every number is a
 greybox draft. Each question has a recommendation and what happens if it is rejected; nothing below is public or
-irreversible.
+irreversible. Then (same day) the official version: tasks STATION-261 to 264, decision 0164.
+
+## The official version (2026-12-06): what SHANNON asked
+
+- "ok no more grey box, we're making the official version. ok can we do the menus to be much more like the command menu
+  playbyplay concepts? and make the bar like a down to up bar that fills slowly and changes colour and burns brighter
+  with each rank of score, dont stick to the ZZZ example exactly, do what seems right and holds true to those number
+  rating systems"
+- "oh and zoom out from the animals slightly and give them enough space between each other"
+- "also the menu should flow, so each option should take you to the next very plainly, attack item card one after the
+  other, also make it so animals attack in the order that they are in the team so you cant choose who goes first"
+- "also the choosing what enemy to hit doesnt reliably swap between their models"
+- "also get rid of the enemy team thing in the top for now as its just clutter"
+- Answers: an animal may now attack AND use an item AND carry a card in one turn ("Yes, all three");
+  rank ladder D C B A S SS SSS Z ZZ ZZZ (ten ranks); menus get ForgeGUI-painted pieces.
+
+Questions 1 (ladder), 2 (numbers), 12 (flow), 13 (Back), 14 (selling) and 15 (cream panels) are answered or replaced
+by these words; the new questions follow 20.
 
 ## Questions for SHANNON (with recommendations)
 
-1. **Ladder:** D C B A, then S, SSS, Z and ZZZ as you named them. There is no SS or ZZ, though the concept bar shows
-   ZZ. **Recommend:** keep. If you want them, SS would sit at 125 and ZZ at 250, which adds two shatters.
-2. **Numbers:** S at 100, SSS 150, Z 200, ZZZ 300. RUMBLE! is x1, x1.6, x2.2, then x3 plus the Titan's ★★★.
-   **Recommend:** play it and tune at the feel gate.
+1. (replaced, see 21-39) **Ladder:** D C B A, then S, SSS, Z and ZZZ as you named them. There is no SS or ZZ, though
+   the concept bar shows ZZ. **Recommend:** keep. If you want them, SS would sit at 125 and ZZ at 250, which adds two
+   shatters.
+2. (replaced by 24) **Numbers:** S at 100, SSS 150, Z 200, ZZZ 300. RUMBLE! is x1, x1.6, x2.2, then x3 plus the
+   Titan's ★★★. **Recommend:** play it and tune at the feel gate.
 3. **RUMBLE! spends the whole meter** (its own KOs refill a little). **Recommend:** keep, so the choice is spend now or
    bank. The alternative is dropping one rank per use.
 4. **The meter is kept across levels and empties at the stage's end or on a loss.** **Recommend:** keep.
@@ -29,13 +47,14 @@ irreversible.
     keep for now. ForgeGUI has credits, so painted card art can be made, but it has to be uploaded to Roblox to show
     in the game, and uploads wait for your go. Say yes and the art follows, one picture a card.
 11. **Card size shows its chain** (★ small, ★★★ big, move cards smallest). **Recommend:** keep.
-12. **Pokemon flow:** who → MOVES / ITEMS / YOUR CARDS / GUARD → pick. A card can go on first through YOUR CARDS, and
-    after the move you are asked only if a card fits. **Recommend:** keep.
-13. **Back goes one step back,** and Back on the review reopens the last animal. This answers STATION-255's open
-    question. **Recommend:** yes.
-14. **Selling** is through YOUR CARDS → SELL A CARD, so keys and pad can reach it. **Recommend:** yes.
-15. **Cream panels in Rumble** instead of 0114's dark glass. Wave fights stay glass. **Recommend:** yes, for Rumble
-    Turns only.
+12. (replaced, see 21-39) **Pokemon flow:** who → MOVES / ITEMS / YOUR CARDS / GUARD → pick. A card can go on first
+    through YOUR CARDS, and after the move you are asked only if a card fits. **Recommend:** keep.
+13. (replaced, see 21-39) **Back goes one step back,** and Back on the review reopens the last animal. This answers
+    STATION-255's open question. **Recommend:** yes.
+14. (replaced, see 21-39) **Selling** is through YOUR CARDS → SELL A CARD, so keys and pad can reach it.
+    **Recommend:** yes.
+15. (replaced, see 21-39) **Cream panels in Rumble** instead of 0114's dark glass. Wave fights stay glass.
+    **Recommend:** yes, for Rumble Turns only.
 16. **The camera cuts to each animal's side shot while it presses** (the CHAIN x7 concept). **Recommend:** yes.
 17. **★/★★ films play over the hidden animal from a side shot, with no blur.** The films' close-ups read as a window
     around it. **Recommend:** try it. The alternative is keeping the blur, or pinning only the wide shots.
@@ -45,6 +64,58 @@ irreversible.
     touch only.
 20. **For your information:** a pre-existing softlock is fixed. If the hand held every card, the won panel could not
     go on.
+
+The official version (STATION-261 to 264, decision 0164):
+
+21. **Team order:** animals act 1, 2, 3, then the Titan; there is no "who goes first" step. **Recommend:** keep. If
+    rejected: the who step returns and the rules take any order again.
+22. **All three in one act, the item first:** an animal attacks or Guards, uses an item and carries a card in one turn,
+    and its item takes effect before its move. **Recommend:** keep. If rejected: an item takes the attack's place again.
+23. **The War Horn counts for every card that turn,** also the cards of animals before the one that blows it.
+    **Recommend:** keep (one rule, shown on the review). If rejected: only the cards after it.
+24. **Ten ranks and RUMBLE!'s powers:** D 0, C 25, B 50, A 75, S 100, SS 125, SSS 150, Z 200, ZZ 250, ZZZ 300;
+    RUMBLE! from S at x1, x1.3, x1.6, x2.2, x2.6, then x3 plus the standing Titan's ★★★. **Recommend:** play it and tune
+    at the feel gate. If rejected: name the ranks or numbers to change; each is one line of `RumbleRules.RANKS`.
+25. **The meter falls:** a Miss press takes 7% of it off, a hit let through in the dodges 12%, a Good dodge 6%; it can
+    fall a rank. **Recommend:** keep. If a sloppy player feels punished: 5% and 9% (in the simulation the sloppy presser
+    then gets 3.7 RUMBLE!s a stage and clears 81% of stages).
+26. **Slower fill past S:** each gain counts S / the meter (two thirds at SSS, half at Z, 0.4 at ZZ). **Recommend:**
+    keep, so ZZZ is earned. If rejected: every gain counts in full at every rank, and ZZZ comes much sooner.
+27. **Gains:** a fired card 10/16/22 by its stars, a combo 6 a card, a KO 2, a Perfect press 2, a Great press 1 (new).
+    **Recommend:** as drafted. If rejected: name the numbers to change (`RumbleRules.FILL`).
+28. **The pacing,** from a bot simulation, not proof. The median turn each rank is first reached by a good presser: S 3,
+    SS 4, SSS 5, Z 9, ZZ 17, and ZZZ in 22% of 30-turn runs; a clean presser reaches ZZZ on turn 12; a sloppy one sits
+    at B to A (S on 13% of turns) and gets 1.9 RUMBLE!s a stage (9.3 before), clearing 73% of stages (83% before).
+    **Recommend:** accept: style ranks reward clean play. If rejected: the lower losses of question 25.
+29. **An item's 0.5 s beat** before its animal's move, with its ally's new health shown then. **Recommend:** keep. If
+    rejected: no beat (the item shows as the move starts).
+30. **Spacing by size and the zoom by the field of view:** 6 studs between neighbours whatever their size, the Legion's
+    second file half a lane over, and the camera widened from FOV 40 to 48 instead of moved back. **Recommend:** keep
+    (reasons as decision 0164's question 10: moving back puts the field's watchtower in the home shot). If rejected: a
+    fixed spacing, or the camera moved back with the watchtower and the banner hidden while Rumble is open.
+31. **Rank colours:** D steel, C sky, B green, A amber, S purple (kept), SS magenta, SSS crimson, Z electric cyan, ZZ
+    white-blue plasma, ZZZ gold. **Recommend:** keep. If rejected: any colour can change alone.
+32. **Steps with nothing to choose are skipped:** TARGET with one foe standing or a move on every foe, ALLY with one
+    candidate, ITEM with no use left, CARD when no card fits (except the last standing animal's while a card can still
+    be sold: the Titan's CARD step is then a sale only); the camera then never flicks to the auto-picked foe or ally.
+    **Recommend:** keep. If rejected: every step always shows.
+33. **The ITEM step's cursor starts on NO ITEM,** so a careless confirm never spends a once-a-level item; a slot used
+    this level shows greyed. **Recommend:** keep. If rejected: the cursor starts on the first item.
+34. **Selling** is on a CARD step only, one a turn, and UNSELL only on the step that sold; the last standing animal's
+    CARD step is always there while a card can be sold, so dead cards can always be sold. **Recommend:** keep. If
+    rejected: tell us where selling should be.
+35. **On a phone** the step bar shows only on ATTACK and ITEM, and in CARD the fan may cover the animal's feet.
+    **Recommend:** keep. If rejected: a smaller fan.
+36. **Reduced motion** follows Roblox's own Reduce Motion setting (no HUD option). **Recommend:** keep. If rejected: a
+    HUD option of our own.
+37. **The ENEMY TEAM panel is removed "for now"** (your words): a foe's name, rank, health and next attack are on the
+    target plaque. **Recommend:** keep it removed. If you want it back, it comes back from the git history.
+38. **Opening Rumble to players** needs the server to time the presses itself (rule 4) and your reward answers; until
+    then it stays admin only, pays and saves nothing, and the grades stay the client's. **Recommend:** a separate
+    milestone after the feel gate. If rejected: server-timed presses become the next task.
+39. **Text ink** is the HUD's own dark brown (`Style.C.ink`, #3A2412), not the concept's #3B2A1E: the same to the eye,
+    and decision 0091 keeps colours to the HUD's palette. **Recommend:** keep. If rejected: the concept's colour joins
+    `Style.C`.
 
 ## Evidence so far
 
@@ -77,10 +148,16 @@ hand of cards and menu (pass 258 has no evidence of its own yet: see "Not done")
 
 Not done or not yet true:
 
-- On a phone (`UiSize` 890x400) the team clears the GO coin and CHANGE PLAN, but the Legion's heads stand behind the
-  compact meter (its bottom is 0.39 of the screen, the heads at about 0.29; a 58 px top bar assumed). Clearing it
-  with these two numbers takes `HOME_BACK` about 154 and `HOME_DROP` -4, which shrinks the animals by another third
-  everywhere. Assumption: better solved by the phone layout (the meter's place) than by the camera.
+- The official version (STATION-261 to 264) has not been run in Studio. The lead's checks: a whole flow by keys, pad
+  and touch on desk and `UiSize` 890x400 (ATTACK -> TARGET -> ITEM -> ALLY -> CARD with sell and unsell -> next
+  animal -> REVIEW -> Back to the first ATTACK and forward; a fallen animal in the middle; one foe standing; the Titan;
+  no items left; a hand of dead cards sold on the last animal's CARD step; GO; ZZZ -> UNLEASH -> LATER); ten quick
+  left/right swaps between two foes of a kind and straight into TARGET on a fresh wave; every `Hit` box pair and corner
+  for HOME_BACK/HOME_DROP (mythics, a big Eternal team with a Sahara Tortoise in slot 1 by the summoning circle, whose
+  right edge is modelled at x 0.90, past the meter's letters at 0.88, the level 10 boss wave); the character out of the
+  home shot on a phone; a pinned film at its old size; the meter at every rank, a loss across a rank, a drop to 0,
+  Reduce Motion on, and the shimmer's direction; one fresh-cache join for the art's fallbacks; HudRumble's loadstring
+  locals probe.
 - Pass 258's whole-flow playtest has not been run: the shipped menu (RumbleMenu, RumblePlan and RumbleCards drawn
   by HudRumble) has not been played through in Studio, and no build stamp of it is recorded (visual_spec G5 step 4).
 - Balance is untested: decision 0161's run simulation is not in the repo, and this build changes the meter and the

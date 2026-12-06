@@ -1,8 +1,9 @@
 --!strict
--- Pure rules of Rumble Turns (decision 0161): the greybox of the turn-based team battle SHANNON set out on the
--- Workboard's Gameplay tab (2026-12-05). Each turn the player plans every animal in the order it acts (a
--- move, an item or Guard), may put one power card on each, may sell one card for stamina, then presses every
--- move's presses as one chain. A card fires straight after its animal's presses when the team's chain has
+-- Pure rules of Rumble Turns (decisions 0161, 0163, 0164): the turn-based team battle SHANNON set out on the
+-- Workboard's Gameplay tab (2026-12-05). Each turn the player plans every standing animal in team order (1, 2, 3,
+-- then the Titan): an attack or Guard, and on top an item and one card, may sell one card for stamina, then
+-- presses every move's presses as one chain. An animal's item takes effect first (no presses), then its move,
+-- then its card. A card fires straight after its animal's presses when the team's chain has
 -- reached its stars' number (3, 6, 9), and its own shuffled presses decide how hard it hits; a card whose
 -- number is not reached is wasted. Then the Legion attacks, one dodge a hit. A stage is ten levels of waves;
 -- the hand, the Rumble meter and health carry from level to level, and a loss starts the stage again.
@@ -50,11 +51,11 @@ export type Foe = {
 export type Press = { kind: string, keys: { string }? } -- "tap" | "stop" | "combo" | "mash" | "dir"
 export type Act = {
 	unit: number,
-	kind: string, -- "move" | "item" | "guard"
+	kind: string, -- "move" | "guard"
 	move: number?,
 	target: number?,
-	item: number?, -- a slot of `items`
-	ally: number?,
+	item: number?, -- a slot of `items`, used before the move or Guard
+	ally: number?, -- the item's animal, for the Revive Feather and the Acacia Pods
 	card: number?, -- a card's id in the hand
 }
 export type Plan = { acts: { Act }, sell: number?, rumble: boolean? }
@@ -111,10 +112,13 @@ RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4,
 
 -- The Rumble meter (gp_rumble_*): the team's, filled most by cards, kept through a stage.
 RumbleRules.FULL = 100
-RumbleRules.FILL = { card = { 15, 25, 35 }, perfect = 2, combo = 10, ko = 4, dodge = 3 }
+RumbleRules.FILL = { card = { 10, 16, 22 }, perfect = 2, great = 1, combo = 6, ko = 2, dodge = 3 }
 RumbleRules.RUMBLE_MULT, RumbleRules.RUMBLE_MASH = 1.5, 30 -- the team's damage x this on every foe, up to x2 by mashing
 -- Decision 0163 (SHANNON, 2026-12-06): the meter is a score meter. Full is S; it keeps filling past it to TOP,
 -- and each rank from S up makes RUMBLE! stronger by `power`; at ZZZ the standing Titan joins with its ★★★.
+-- Decision 0164: ten ranks, filling slower past S (`fill`), and falling on mistakes: a Miss press takes `miss` of
+-- the meter off, a hit let through in the dodges `hit` (a Good dodge half of it).
+RumbleRules.LOSE = { miss = 0.07, hit = 0.12 }
 RumbleRules.TOP = 300
 RumbleRules.RANKS = {
 	{ name = "D", at = 0 },
@@ -122,8 +126,10 @@ RumbleRules.RANKS = {
 	{ name = "B", at = 50 },
 	{ name = "A", at = 75 },
 	{ name = "S", at = 100, power = 1 },
+	{ name = "SS", at = 125, power = 1.3 },
 	{ name = "SSS", at = 150, power = 1.6 },
 	{ name = "Z", at = 200, power = 2.2 },
+	{ name = "ZZ", at = 250, power = 2.6 },
 	{ name = "ZZZ", at = 300, power = 3, titan = true },
 } :: { { name: string, at: number, power: number?, titan: boolean? } }
 
@@ -174,7 +180,8 @@ RumbleRules.MOVE_CARDS = {
 RumbleRules.MOVE_DECK = { "sweep", "double", "drain" }
 RumbleRules.DRAIN_SHARE = 0.5
 
--- Items (gp_item_*): two slots filled before a stage, one use each a level; using one takes the animal's turn.
+-- Items (gp_item_*): two slots filled before a stage, one use each a level; an animal uses one on top of its
+-- attack or Guard, before it (decision 0164: "Yes, all three").
 RumbleRules.ITEMS = {
 	feather = { name = "Revive Feather", about = "A fallen animal gets back up at half health" },
 	pods = { name = "Acacia Pods", about = "Heals an animal by 30% of its health" },
@@ -227,9 +234,10 @@ RumbleRules.WAVES = { -- foes in each wave of each level
 
 -- The plan and the grades as the client sends them: short strings the server parses strictly (the router
 -- checks only their length). A plan is tokens split by ";": "!" lets RUMBLE! go, "$<id>" sells a card, and an
--- act is its animal's slot, "m", "i" or "g" (move, item, Guard), then w<move> t<foe> s<item slot> a<ally>
--- c<card>: "!;$7;1m4t2c5;2g;3i1a2". Grades are a letter a press: p, g, o (good), m (miss).
-local KIND = { m = "move", i = "item", g = "guard" }
+-- act is its animal's slot, "m" or "g" (move, Guard), then w<move> t<foe> s<item slot> a<ally> c<card>:
+-- "!;$7;1mw4t2c5;2gs1a3;3mw1t1". Grades are a letter a press: p, g, o (good), m (miss). ("i", an item alone, went
+-- in decision 0164: an item rides on a move or Guard.)
+local KIND = { m = "move", g = "guard" }
 local FIELD = { w = "move", t = "target", s = "item", a = "ally", c = "card" }
 RumbleRules.LETTER = { perfect = "p", great = "g", good = "o", miss = "m" } :: { [string]: string }
 
@@ -263,7 +271,7 @@ function RumbleRules.decode(text: string): Plan?
 		elseif string.match(token, "^%$%d+$") then
 			plan.sell = tonumber(string.sub(token, 2))
 		else
-			local unit, kind, rest = string.match(token, "^(%d)([mig])(.*)$")
+			local unit, kind, rest = string.match(token, "^(%d)([mg])(.*)$")
 			if unit == nil or not string.match(rest :: string, "^[wtsac%d]*$") then
 				return nil
 			end
@@ -618,7 +626,7 @@ function RumbleRules.cost(c: Card): number
 end
 
 -- Why card `c` cannot ride on `act` of `u`, or nil when it can (gp_card_item: Defence and Utility cards may ride
--- on an item or Guard, an Attack card needs a move; gp_titan_suit: the Titan takes no card). A move not chosen
+-- on Guard, an Attack card needs a move; gp_titan_suit: the Titan takes no card). A move not chosen
 -- yet (`act.move` nil) is not judged, so the client can ask before the move is picked.
 function RumbleRules.fits(u: Unit, act: Act, c: Card): string?
 	if u.role == "titan" then
@@ -647,8 +655,8 @@ function RumbleRules.fits(u: Unit, act: Act, c: Card): string?
 end
 
 -- What `plan` costs in stamina after its sale, or nil and why it cannot be played. The client asks it to
--- light GO; the server asks it before resolving (gp_card_item: Defence and Utility cards may ride on an item or
--- Guard, an Attack card needs a move; gp_titan_suit: the Titan takes no card).
+-- light GO; the server asks it before resolving. Its acts go in team order (decision 0164: no choosing who goes
+-- first), each a move or Guard with at most an item and a card (`fits`).
 function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 	if b.phase ~= "plan" then
 		return nil, "phase"
@@ -665,13 +673,16 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 		return nil, "rumble"
 	end
 	local seen, cards, uses = {}, {}, {}
-	local cost = 0
+	local cost, last = 0, 0
 	for _, act in plan.acts do
 		local u = b.team[act.unit]
 		if u == nil or u.hp <= 0 or seen[act.unit] then
 			return nil, "unit"
 		end
-		seen[act.unit] = true
+		if act.unit < last then
+			return nil, "order"
+		end
+		seen[act.unit], last = true, act.unit
 		if act.kind == "move" then
 			if RumbleRules.MOVES[u.role][act.move or 0] == nil then
 				return nil, "move"
@@ -680,10 +691,13 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 			if f == nil or f.hp <= 0 then
 				return nil, "target"
 			end
-		elseif act.kind == "item" then
-			local slot = b.items[act.item or 0]
-			uses[act.item or 0] = (uses[act.item or 0] or 0) + 1
-			if slot == nil or uses[act.item or 0] > slot.left then
+		elseif act.kind ~= "guard" then
+			return nil, "kind"
+		end
+		if act.item ~= nil then
+			local slot = b.items[act.item]
+			uses[act.item] = (uses[act.item] or 0) + 1
+			if slot == nil or uses[act.item] > slot.left then
 				return nil, "item"
 			end
 			local ally = b.team[act.ally or 0]
@@ -693,8 +707,6 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 			then
 				return nil, "ally"
 			end
-		elseif act.kind ~= "guard" then
-			return nil, "kind"
 		end
 		if act.card ~= nil then
 			local _, c = cardOf(b, act.card)
@@ -726,8 +738,9 @@ end
 function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 	local r = seeded(b, 4)
 	local horn = 0
-	for _, act in plan.acts do
-		if act.kind == "item" and b.items[act.item or 0] and b.items[act.item or 0].id == "horn" then
+	for _, act in plan.acts do -- a War Horn on any act lowers every card's need this turn
+		local slot = b.items[act.item or 0]
+		if slot and slot.id == "horn" then
 			horn += RumbleRules.HORN
 		end
 	end
@@ -825,8 +838,17 @@ function RumbleRules.reach(b: Battle, plan: Plan): { presses: number, units: { [
 	return { presses = count, units = units }
 end
 
+-- A gain to the meter. Past S it fills slower, each gain times S / the meter (two thirds at SSS, half at Z, 0.4
+-- at ZZ), as a style meter does: ZZZ takes a long clean run.
 local function fill(b: Battle, amount: number)
-	b.rumble = math.min(RumbleRules.TOP, b.rumble + amount)
+	local slow = math.min(1, RumbleRules.FULL / math.max(1, b.rumble))
+	b.rumble = math.min(RumbleRules.TOP, b.rumble + amount * slow)
+end
+
+-- A slip takes `share` of the meter off, `times` over (a Good dodge lets half the hit through: half the loss), so
+-- the higher the rank, the more it costs; the meter may fall a rank.
+local function lose(b: Battle, share: number, times: number)
+	b.rumble *= 1 - share * times
 end
 
 -- Every event carries the meter as it stood once the event was done, so the client can move it at the impact.
@@ -891,8 +913,8 @@ end
 -- The turn as the player pressed it: `grades.p` holds a grade for every press run, in order (a power
 -- segment's only when it ran), `grades.mash` the RUMBLE!'s presses. Returns what happened, in order, or nil
 -- and why. Then the Legion's dodges wait in `b.dodges` (phase "dodge"), unless the wave fell.
--- shortcut: the grades are the client's own; nothing is paid for a Rumble Turns battle while it is a greybox,
--- so the server checks only the plan. Judge presses on the server's clock before it pays anything.
+-- shortcut: the grades are the client's own; nothing is paid for a Rumble Turns battle while it is admin only
+-- and pays nothing (decision 0164), so the server checks only the plan. Judge presses on the server's clock before it pays anything.
 function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }): ({ Event }?, string?)
 	local cost, why = RumbleRules.check(b, plan)
 	if cost == nil then
@@ -947,6 +969,10 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				table.insert(b.pays, RumbleRules.pay(g))
 				if g == "perfect" then
 					fill(b, RumbleRules.FILL.perfect)
+				elseif g == "great" then
+					fill(b, RumbleRules.FILL.great)
+				elseif g == "miss" and seg.kind ~= "rumble" then -- (RUMBLE!'s own mash spends the meter anyway)
+					lose(b, RumbleRules.LOSE.miss, 1)
 				end
 				if seg.kind ~= "rumble" and g ~= "miss" then
 					chain += 1
@@ -985,15 +1011,11 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 			continue
 		end
 		if seg.kind == "move" then
-			local gs = take()
-			if a.kind == "guard" then
-				u.guard = true
-				b.stamina = math.min(b.cap, b.stamina + RumbleRules.GUARD_BACK)
-				log(events, b, { t = "guard", unit = seg.unit })
-			elseif a.kind == "item" then
-				local slot = b.items[a.item :: number]
+			if a.item then -- its item first, no presses (decision 0164)
+				local slot = b.items[a.item]
 				slot.left -= 1
-				local ally = b.team[a.ally or seg.unit]
+				local e: Event = { t = "item", unit = seg.unit, item = slot.id, ally = a.ally }
+				local ally = b.team[a.ally or 0]
 				if slot.id == "feather" then
 					ally.hp = math.ceil(ally.maxHp / 2)
 				elseif slot.id == "pods" then
@@ -1001,7 +1023,14 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				elseif slot.id == "gourd" then
 					b.smoke = true
 				end
-				log(events, b, { t = "item", unit = seg.unit, item = slot.id, ally = a.ally })
+				e.hp = if slot.id == "feather" or slot.id == "pods" then ally.hp else nil -- its ally's health now
+				log(events, b, e)
+			end
+			local gs = take()
+			if a.kind == "guard" then
+				u.guard = true
+				b.stamina = math.min(b.cap, b.stamina + RumbleRules.GUARD_BACK)
+				log(events, b, { t = "guard", unit = seg.unit })
 			else
 				local m = RumbleRules.MOVES[u.role][a.move :: number]
 				local per = RumbleRules.moveDamage(u, m.weight) / m.weight
@@ -1215,6 +1244,8 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge)
 			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK)
+		elseif RumbleRules.LET[g] > 0 then -- let through (a Good half): the meter falls, on Guard too
+			lose(b, RumbleRules.LOSE.hit, RumbleRules.LET[g])
 		end
 		table.insert(b.pays, RumbleRules.pay(g))
 		log(events, b, e)
