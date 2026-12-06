@@ -1,0 +1,85 @@
+# 0162: Power-attack flipbooks in Rumble Turns
+
+Date: 2026-12-06. Status: proposed (built for SHANNON to watch in the greybox). Task: STATION-254.
+
+## Context
+
+SHANNON asked (2026-12-05) for the Lava Rhino's small, medium and huge power attacks as cutscenes that play in any
+place: on a "greenscreen" over the battle, or in "a thematic domain". From the concepts SHANNON picked the clear look for
+the small and medium and the domain for the huge, kept the sizes and lengths, and said yes to uploading them. Then:
+"can you do this for two more creatures so i can see it play it in the new combat mode". The Workboard's Gameplay
+answers already ask for this: `gp_cutscene` "all" (every power attack gets a cutscene) and `gp_speed` "yes" (x2 and
+skip while attacks play).
+
+## Facts (tried in Studio, 2026-12-05, with the rhino's 35 uploaded sheets)
+
+- `ContentProvider:PreloadAsync` with the sheets' id strings reported Failure for every one; with ImageLabels holding
+  them it reported Success.
+- An ImageLabel loads only while it is drawn: one with `Visible = false` or `ImageTransparency = 1` never loaded (319
+  blank steps of 18 sheets), and changing a label's `Image` blanked it for frames.
+- One label per sheet, the ones not on show kept as 2 x 2 px at transparency 0.99 inside the picture, the one on show
+  swapped in by size: no blank frame, and the film ended on time while Studio ran between 15 and 60 fps (the frame is
+  stepped by `os.clock()`).
+- A 1024 x 856 sheet is about 3.5 MB in memory: the 6 s film holds its 18 (about 63 MB) while it plays, and a turn
+  with a ★, a ★★ and a ★★★ card holds 35 sheets (about 120 MB) from GO until each has played.
+- In a battle (2026-12-06) a book loaded at GO showed every sheet loaded when its turn came. The HUD's root is scaled
+  (a UIScale), so the picture is sized in fractions of the screen, never in pixels.
+
+## Decision
+
+- **The books.** Three animals, the card players of the test team a fresh save gets (`WaveShow.team("mythics")`), each
+  with a ★, ★★ and ★★★ book: Lava Rhino (Cinder Gore, Magma Eruption, Caldera Crash), Sun Lion (Solar Pounce, Solar
+  Flare, Sunfall) and Phoenix Flamingo (Flame Quills, Firebird, Rebirth). 2, 3.5 and 6 s at 24 fps; the hit lands at
+  frame 19, 34 and 82 and holds there 3, 4 and 5 frames. The ★ and ★★ are clear (a see-through background), the ★★★
+  brings its domain (SHANNON's picks for the rhino, kept for all three). The ★★ of each is the animal's own spell
+  (Magma Eruption, Solar Flare, Firebird). No foe is in a film: each hits toward a point, and the battle's own bars
+  show the damage after.
+- **Made free.** Rendered in Blender from the game's own models, posed by the game's own posing code
+  (`tools/blender/stations/moves/rig.py`), by scripts outside the repo (`sahara-guardian/cutscenes`: `powers.py` and a
+  `powers_<animal>.py` each). Packed as sheets of 2 x 4 frames of 512 x 214 (a 2.39:1 picture) on 1024 x 856 (clear
+  as PNG, domain as JPEG), uploaded through Studio to SHANNON's account, one register row a book.
+- **Data.** `src/shared/PowerFlipbooks.luau` (pure, with a spec) holds every book by the model's asset name
+  (`StationRules.assetOf`), and is written by `cutscenes/gen_flipbooks.py` from the uploads' ids. Coats share their
+  animal's books.
+- **Timing, the contract between server and client.** A fired card whose animal has a book holds `impact / fps`
+  seconds, lands its hits, then holds the rest of the film and 0.35 s (`PowerFlipbooks.timing`). The server plays no
+  3D spell for it; the client plays the book and waits the same time, starting the film after the server's 0.15 s
+  lead-in to every event. A card without a book keeps its spell and its 2.2 s. The `rumble` message and the router
+  actions do not change.
+- **The play-by-play keeps the server's time.** It waited 0.15 s more than the server on every event (`TAKES` already
+  held the lead-in) and 2.35 s more on a wasted card, so it fell behind during a turn and the turn's end message cut
+  off its last lines; a turn's later films would have hit after their damage showed. It now waits exactly the server's
+  time for each event.
+- **Playback** (`stations-client/Flipbook.luau`, used by `HudRumble`). At GO the books of the plan's cards start
+  loading while the presses run. A fired card's book plays over the battle, under the play-by-play, its x2 and Skip
+  buttons and the card's title (`SUN LION · SOLAR FLARE ★★`). x2 doubles its pace, Skip ends it, leaving the battle ends it.
+  The server's holds and the play-by-play's waits count frame by frame at the current speed, so x2 pressed in the middle
+  of a film speeds both up at once and the hits stay on the impact frame (a single `task.wait(s / speed)` kept the old
+  speed to its end).
+  A clear book blurs (size 14) and darkens the battle behind it (a `BlurEffect` and a `ColorCorrectionEffect` in
+  Lighting, gone after); a domain book covers it, black bars above and below. A book is freed once it has played; a
+  wasted card's at the next GO or when the battle closes. At most one book an animal loads in a turn.
+
+## Assumptions (change any at the checkpoint)
+
+- A coat plays the base animal's book (I told SHANNON a tinted silhouette layer could cover all ten coats; not built).
+- The Titan's combo, and every animal without books, keeps its 3D spell.
+- The damage numbers float under the film; the bars show the result when it ends.
+- A ★★★ adds 6.5 s to a turn at x1. Over a turn of three fired cards that is up to 13 s of film.
+
+## Questions for SHANNON (the checkpoint)
+
+1. **Waves too?** Recommended: not yet. Wave fights run on a clock with three players; a 6 s film would stop
+   everyone's fight. If rejected: play the ★ and ★★ as clear overlays in waves, never the ★★★.
+2. **Which animals next.** Each animal is about 30 minutes of rendering and 35 uploads. Recommended: the three
+   starters (Jackal, Tortoise, Meerkat), then the Titans.
+3. **Sound.** None yet. Recommended: one whoosh, one hit and one rumble per size, reused by every animal.
+4. **The clear look's backdrop.** Built: blur 14 and 15% darker, warm. If rejected: no blur, only darker.
+5. **Phones.** A turn's books load at GO, up to about 120 MB. Recommended: try it on a phone before release. If it is
+   too much there: half-size sheets for small screens (another upload of every book).
+
+## Consequences
+
+- Rumble Turns' fired cards of these three animals last 2.5, 4 and 6.5 s at x1 (2.35 s before).
+- A new book is: render, pack, upload, `gen_flipbooks.py`, a register row. Nothing in the game's code changes.
+- Animals without books are unchanged.
