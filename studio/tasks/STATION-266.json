@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-266",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The planning screen of the HUD design board (page 'HUD design (exact)' of the Battle menu concepts canvas) (SHANNON, 2026-12-06: 'ok make this and make it all look awesome in forge with cool icons and everything'): the command box, the chain bar with BEST, new card faces and 22 ForgeGUI icons, display only.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-263",
+    "STATION-265"
+  ],
+  "files": [
+    "src/stations-client/RumbleArt.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleCards.luau",
+    "assets/stations/icons/rumble_ic_*.png",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-266.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The command box: a header tab with a dot per standing animal, MOVES as a 2x2 block (name, weight as press boxes, press kind, what it hits, damage or healing), item tiles with NO ITEM, the foe and ally pickers inside the box, YOUR CARDS as the fan with the focused card's details and NO CARD and SELL A CARD as small options (sell mode, UNSELL), GUARD as one wide tile, the tab row with icons and each tab's choice, and the GO cluster with CHANGE PLAN (the lead's Studio check, desk and phone)",
+    "While planning YOUR TEAM'S PLAN is not drawn: the chain bar under the stage pill shows each animal's presses, each card's need and BEST in the next rank's colour, never its name; the press-mode strip stays",
+    "RumbleArt.ICON holds the 22 ForgeGUI icon ids (assets/stations/icons/rumble_ic_*.png, registered in docs/assets/register.md), each drawn over a plain fallback until it loads",
+    "No text under Style.MIN_TEXT on a phone; nothing covers the meter column or the Admin button",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Display only; HudRumble (STATION-267) drives these modules. The 22 icons were made on SHANNON's ForgeGUI account (3 takes each, the lead's picks) and uploaded 2026-12-06 (register row). Build spec: scratchpad official/menu3_spec.md."
+}

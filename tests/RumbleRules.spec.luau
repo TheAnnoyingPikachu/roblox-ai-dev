@@ -221,7 +221,7 @@ describe("RumbleRules: the plan", function()
 		b.team[1].hp = 1
 		local plan = light(b)
 		plan.acts[3].item, plan.acts[3].ally = 1, 1 -- the Flamingo heals the Lion
-		plan.acts[3].card = give(b, "utility", 1) -- 3 presses by then: fires
+		plan.acts[3].card = give(b, "utility", 1) -- 4 presses by then: fires
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
 		local at = {}
 		for k, e in events do
@@ -255,7 +255,7 @@ end)
 describe("RumbleRules: the chain and the cards", function()
 	it("fires a card once the team's chain has reached its number", function()
 		local b = battle()
-		local plan = light(b) -- one press each: the Flamingo's card comes after 3 presses
+		local plan = light(b) -- one press each: the Flamingo's card comes after all 4
 		local id = give(b, "utility", 1)
 		plan.acts[3].card = id
 		local hp = 0
@@ -281,7 +281,7 @@ describe("RumbleRules: the chain and the cards", function()
 	it("wastes a card whose number the chain has not reached; a Miss adds nothing and breaks nothing", function()
 		local b = battle()
 		local plan = light(b)
-		plan.acts[2].card = give(b, "defense", 1) -- after 2 presses: never 3
+		plan.acts[2].card = give(b, "defense", 2) -- 4 move presses before the cards: never 6
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
 		local wasted = false
 		for _, e in events do
@@ -294,10 +294,10 @@ describe("RumbleRules: the chain and the cards", function()
 		local c = battle()
 		local p2 = light(c)
 		p2.acts[4].card = nil
-		p2.acts[1].move, p2.acts[2].move = 4, 4 -- 8 presses before the Flamingo
+		p2.acts[1].move, p2.acts[2].move = 4, 4 -- 10 presses before the cards (4 + 4 + 1 + 1)
 		p2.acts[3].card = give(c, "utility", 2) -- needs 6
 		local grades = pressAll(c, p2, "good")
-		grades[1], grades[5] = "miss", "miss" -- 6 still land
+		grades[1], grades[5] = "miss", "miss" -- 8 still land
 		local ev = RumbleRules.resolve(c, p2, { p = grades }) :: { any }
 		local fired = false
 		for _, e in ev do
@@ -311,8 +311,8 @@ describe("RumbleRules: the chain and the cards", function()
 	it("lets the War Horn, on any animal's act, cut every card's number by 2", function()
 		local b = battle({ "horn" })
 		local plan = light(b)
-		plan.acts[3].item = 1 -- the Flamingo blows it, after the Rhino's card: it still counts
-		plan.acts[2].card = give(b, "defense", 1) -- 2 presses before it: needs 3 - 2
+		plan.acts[3].item = 1 -- the Flamingo blows it: on any act it counts for every card
+		plan.acts[2].card = give(b, "defense", 1) -- 4 presses before it: needs 3 - 2
 		expect(RumbleRules.check(b, plan)).toBe(2)
 		local segs = RumbleRules.presses(b, plan)
 		local need = nil
@@ -322,6 +322,14 @@ describe("RumbleRules: the chain and the cards", function()
 			end
 		end
 		expect(need).toBe(1)
+		local c = battle({ "horn" })
+		tough(c)
+		c.stamina = 10
+		local p2 = light(c)
+		p2.acts[4].item = 1 -- the Titan blows it, last of all
+		p2.acts[1].card = give(c, "attack", 2) -- needs 6 - 2: the 4 moves make it
+		local ev = RumbleRules.resolve(c, p2, { p = pressAll(c, p2, "perfect") }) :: { any }
+		expect(firstOf(ev, "card").fired).toBe(true)
 	end)
 
 	it("refuses grades that do not fit the presses, and changes nothing", function()
@@ -617,7 +625,7 @@ describe("RumbleRules: the score meter", function()
 		b.rumble, b.stamina = 295, 10
 		local plan = light(b)
 		for i = 1, 3 do
-			plan.acts[i].move = 4 -- 12 presses before the Flamingo's card
+			plan.acts[i].move = 4 -- 13 presses before the Flamingo's card (the Titan's move comes first too)
 		end
 		plan.acts[3].card = give(b, "utility", 3)
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
@@ -905,18 +913,18 @@ describe("RumbleRules: move cards", function()
 		local plan = light(b)
 		plan.rumble = true
 		plan.acts[1].card = giveMove(b, "double") -- 3 presses
-		plan.acts[2].card = give(b, "defense", 1) -- 4 by then: fires, 2 presses
-		plan.acts[3].card = give(b, "utility", 3) -- 7 by then: needs 9, wasted
+		plan.acts[2].card = give(b, "defense", 1) -- 3 + 1 + 1 + 1 = 6 by then: fires, 2 presses
+		plan.acts[3].card = give(b, "utility", 3) -- 8 by then: needs 9, wasted
 		local r = RumbleRules.reach(b, plan)
 		expect(r.presses).toBe(#pressAll(b, plan, "perfect"))
 		expect(r.units[1].extra).toBe(2)
 		expect(#r.units[1].move).toBe(3)
 		expect(r.units[2].wasted).toBe(false)
-		expect(r.units[2].most).toBe(4)
+		expect(r.units[2].most).toBe(6)
 		expect(#r.units[2].power).toBe(2)
 		expect(r.units[3].wasted).toBe(true)
 		expect(r.units[3].need).toBe(9)
-		expect(r.units[3].most).toBe(7)
+		expect(r.units[3].most).toBe(8)
 		expect(#r.units[3].power).toBe(4)
 	end)
 
@@ -929,5 +937,216 @@ describe("RumbleRules: move cards", function()
 		b.offer = {}
 		expect(RumbleRules.pick(b, {})).toBe(true)
 		expect(b.level).toBe(2)
+	end)
+end)
+
+describe("RumbleRules: the finishers and BEST", function()
+	local function deep(t: any): any -- a Battle has no cycles
+		if type(t) ~= "table" then
+			return t
+		end
+		local out = {}
+		for k, v in t do
+			out[k] = deep(v)
+		end
+		return out
+	end
+
+	local function frozen(value: any): any
+		if type(value) == "table" and not table.isfrozen(value) then
+			table.freeze(value)
+			for _, child in value do
+				frozen(child)
+			end
+		end
+		return value
+	end
+
+	-- A real all-Perfect resolve of a copy of `b`: the meter's gain as `best` counts it, the events and the copy.
+	local function real(b: RumbleRules.Battle, plan: RumbleRules.Plan): (number, { any }, RumbleRules.Battle)
+		local copy = deep(b)
+		local grades = { p = pressAll(copy, plan, "perfect"), mash = RumbleRules.RUMBLE_MASH }
+		local events = RumbleRules.resolve(copy, plan, grades) :: { any }
+		return events[#events].meter - (if plan.rumble then 0 else b.rumble), events, copy
+	end
+
+	it("fires every card after all the moves, in team order, so going first wastes none", function()
+		local b = battle()
+		tough(b)
+		local plan = light(b)
+		plan.acts[1].card = give(b, "attack", 1)
+		plan.acts[2].card = give(b, "defense", 1)
+		local power, units = false, {}
+		for _, seg in RumbleRules.presses(b, plan) do
+			if seg.kind == "power" then
+				power = true
+				table.insert(units, seg.unit)
+			else
+				expect(power).toBe(false) -- no move after the first card
+			end
+		end
+		expect(table.concat(units, ",")).toBe("1,2")
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		local lastMove, lion = 0, nil
+		for k, e in events do
+			if e.t == "move" then
+				lastMove = k
+			elseif e.t == "card" and e.unit == 1 then
+				lion = e
+				expect(k > lastMove).toBe(true)
+			end
+		end
+		expect(lion.fired).toBe(true) -- the old order wasted it after the Lion's 1 press
+		expect(lion.chain).toBe(4 + 2) -- every move's press, then its own 2
+	end)
+
+	it("passes a card on to the nearest standing foe when the moves felled its own", function()
+		local b = battle()
+		tough(b)
+		b.foes[1].hp = 1 -- the Lion's own move fells it
+		local plan = light(b)
+		plan.acts[1].card = give(b, "attack", 1)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		local card = firstOf(events, "card")
+		expect(card.fired).toBe(true)
+		expect(card.hits[1].foe).toBe(2)
+	end)
+
+	it("keeps a card that comes up after the moves cleared the field: its stamina back, no card fill", function()
+		local b = battle()
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		local plan = light(b)
+		plan.acts[2].move = 4 -- the Rhino's Quake fells every foe before the cards
+		local bare = RumbleRules.best(b, plan)
+		local _, _, plain = real(b, plan)
+		local id = give(b, "attack", 1)
+		plan.acts[1].card = id
+		local best = RumbleRules.best(b, plan)
+		local gain, events, copy = real(b, plan)
+		local card = firstOf(events, "card")
+		expect(card.fired).toBe(false)
+		expect(card.kept).toBe(true)
+		expect(#card.grades).toBe(2) -- its presses still ran (the client asked for them)
+		expect(firstOf(events, "wave") ~= nil).toBe(true)
+		local held = false
+		for _, c in copy.hand do
+			held = held or c.id == id
+		end
+		expect(held).toBe(true)
+		expect(copy.stamina).toBe(plain.stamina) -- as if no card was planned
+		expect(best).toBe(gain)
+		expect(best).toBe(bare + 2 * RumbleRules.FILL.perfect) -- its two presses, not FILL.card
+	end)
+
+	it("checks a part-planned turn with `partial`, refusing all but the unplanned", function()
+		local b = battle()
+		local plan: RumbleRules.Plan =
+			{ acts = { { unit = 1, kind = "move", move = 1, target = 1, card = give(b, "attack", 1) } } }
+		local _, why = RumbleRules.check(b, plan)
+		expect(why).toBe("unplanned")
+		expect(RumbleRules.check(b, plan, true)).toBe(2)
+		expect(RumbleRules.best(b, plan) > 0).toBe(true) -- a part-planned turn counts its acts
+		plan.acts[1].card = give(b, "attack", 3) -- 6 with 4 in the pool
+		_, why = RumbleRules.check(b, plan, true)
+		expect(why).toBe("stamina")
+		expect(RumbleRules.best(b, plan)).toBe(0) -- refused: 0
+	end)
+
+	it("best never changes the battle", function()
+		local b = battle()
+		b.stamina, b.rumble = 10, RumbleRules.FULL
+		local plan = light(b)
+		plan.rumble = true
+		plan.acts[1].card = give(b, "attack", 1)
+		plan.acts[2].card = give(b, "defense", 1) -- a ★ combo
+		plan.acts[3].item, plan.acts[3].ally = 2, 1 -- Acacia Pods on the Lion
+		plan.acts[4].item = 1 -- the War Horn
+		frozen(b)
+		frozen(plan)
+		local best = RumbleRules.best(b, plan) -- (a write would throw)
+		expect(best > 0).toBe(true)
+		expect(RumbleRules.best(b, plan)).toBe(best)
+	end)
+
+	it("best is exactly the gain an all-Perfect resolve makes, with RUMBLE! or without", function()
+		for _, rumble in { false, true } do
+			local b = battle()
+			b.stamina = 10
+			tough(b) -- (a cleared field would keep the card, not fire it)
+			if rumble then
+				b.rumble = RumbleRules.FULL
+			end
+			local plan = light(b)
+			plan.rumble = rumble
+			for i = 1, 3 do
+				plan.acts[i].move = 4 -- 13 presses before the card: it fires
+			end
+			plan.acts[3].card = give(b, "utility", 3)
+			local best = RumbleRules.best(b, plan)
+			local gain, events = real(b, plan)
+			expect(firstOf(events, "card").fired).toBe(true)
+			expect(best > 0).toBe(true)
+			expect(best).toBe(gain)
+		end
+	end)
+
+	it("best is 0 with no presses, and on an empty plan", function()
+		local b = battle()
+		b.stamina, b.rumble = 10, 40
+		local plan: RumbleRules.Plan = { acts = {} }
+		expect(RumbleRules.best(b, plan)).toBe(0)
+		for i in b.team do
+			table.insert(plan.acts, { unit = i, kind = "guard" })
+		end
+		expect(RumbleRules.best(b, plan)).toBe(0)
+	end)
+
+	it("best never passes TOP", function()
+		local b = battle()
+		b.stamina, b.rumble = 10, RumbleRules.TOP - 5
+		local plan = light(b)
+		for i = 1, 3 do
+			plan.acts[i].move = 4
+		end
+		plan.acts[1].card = give(b, "attack", 1)
+		plan.acts[2].card = give(b, "defense", 2)
+		local best = RumbleRules.best(b, plan)
+		expect(best > 0 and best <= 5).toBe(true)
+		b.rumble = RumbleRules.TOP
+		expect(RumbleRules.best(b, plan)).toBe(0)
+	end)
+
+	it("best counts a turn that clears the wave", function()
+		local b = battle()
+		b.stamina = 10
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		local plan = light(b)
+		plan.acts[2].move = 4 -- the Rhino's Quake: every foe
+		local best = RumbleRules.best(b, plan)
+		local gain, events = real(b, plan)
+		expect(events[#events].t).toBe("wave")
+		expect(best > 0).toBe(true)
+		expect(best).toBe(gain)
+	end)
+
+	it("best counts a turn that clears the stage, though the meter empties after it", function()
+		local b = battle()
+		b.stamina = 10
+		b.level, b.wave = RumbleRules.LEVELS, #b.waves
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		local plan = light(b)
+		plan.acts[2].move = 4
+		local best = RumbleRules.best(b, plan)
+		local gain, events, copy = real(b, plan)
+		expect(events[#events].t).toBe("won")
+		expect(copy.rumble).toBe(0) -- (why `best` reads the last event's meter)
+		expect(best > 0).toBe(true)
+		expect(best).toBe(gain)
 	end)
 end)

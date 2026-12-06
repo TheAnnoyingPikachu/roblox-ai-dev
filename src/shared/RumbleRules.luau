@@ -1,14 +1,16 @@
 --!strict
 -- Pure rules of Rumble Turns (decisions 0161, 0163, 0164): the turn-based team battle SHANNON set out on the
--- Workboard's Gameplay tab (2026-12-05). Each turn the player plans every standing animal in team order (1, 2, 3,
--- then the Titan): an attack or Guard, and on top an item and one card, may sell one card for stamina, then
--- presses every move's presses as one chain. An animal's item takes effect first (no presses), then its move,
--- then its card. A card fires straight after its animal's presses when the team's chain has
--- reached its stars' number (3, 6, 9), and its own shuffled presses decide how hard it hits; a card whose
--- number is not reached is wasted. Then the Legion attacks, one dodge a hit. A stage is ten levels of waves;
--- the hand, the Rumble meter and health carry from level to level, and a loss starts the stage again.
+-- Workboard's Gameplay tab (2026-12-05). Each turn the player plans every standing animal: an attack or Guard,
+-- and on top an item and one card, may sell one card for stamina, then presses every move's presses as one
+-- chain. The acts play in team order (1, 2, 3, then the Titan). Each animal's item takes effect first (no
+-- presses), then its move; the items and moves go in team order, then the cards in team order as finishers
+-- (decision 0164), each firing when the team's chain so far has reached its stars' number (3, 6, 9), then the
+-- combos. A card's own shuffled presses decide how hard it hits; a card whose number is not reached is wasted,
+-- and one that comes up with no foe left stays in the hand, its stamina back. Then the Legion attacks, one
+-- dodge a hit. A stage is ten levels of waves; the hand, the Rumble meter and health carry from level to level,
+-- and a loss starts the stage again.
 -- The server keeps a battle and calls `resolve` and `dodge` with the player's grades; the client calls
--- `check`, `presses` and `combos` to draw the plan. Deterministic from `seed`. Every number is a draft.
+-- `check`, `presses`, `combos`, `reach` and `best` to draw the plan. Deterministic from `seed`. Every number is a draft.
 
 local BattleRules = require("./BattleRules")
 local StationConfig = require("./StationConfig")
@@ -669,8 +671,9 @@ end
 
 -- What `plan` costs in stamina after its sale, or nil and why it cannot be played. The client asks it to
 -- light GO; the server asks it before resolving. Its acts go in team order (decision 0164: no choosing who goes
--- first), each a move or Guard with at most an item and a card (`fits`).
-function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
+-- first), each a move or Guard with at most an item and a card (`fits`). `partial`: a part-planned turn, so an
+-- animal with no act is not refused (`best` on the plan so far); everything else is.
+function RumbleRules.check(b: Battle, plan: Plan, partial: boolean?): (number?, string?)
 	if b.phase ~= "plan" then
 		return nil, "phase"
 	end
@@ -735,7 +738,7 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 		end
 	end
 	for i, u in b.team do
-		if u.hp > 0 and not seen[i] then
+		if u.hp > 0 and not seen[i] and not partial then
 			return nil, "unplanned"
 		end
 	end
@@ -746,8 +749,10 @@ function RumbleRules.check(b: Battle, plan: Plan): (number?, string?)
 end
 
 -- The presses `plan` asks for, in order (gp_pattern: a move's are always its class's; a card's are shuffled,
--- its stars + 1 of them). A "power" segment is pressed only when the chain has reached its `need` by then.
--- A "rumble" segment (one mash) comes first when the plan lets RUMBLE! go.
+-- its stars + 1 of them): a "rumble" segment (one mash) first when the plan lets RUMBLE! go, then every act's
+-- "move" segment in team order (a move card's extras ride on it), then every power card's "power" segment in
+-- team order: the finishers (decision 0164, cards after every move). A "power" segment is pressed only when the
+-- chain has reached its `need` by then.
 function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 	local r = seeded(b, 4)
 	local horn = 0
@@ -768,6 +773,7 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 	if plan.rumble then
 		table.insert(out, { unit = 0, kind = "rumble", presses = { { kind = "mash" } } })
 	end
+	local cards: { { act: Act, c: Card } } = {}
 	for _, act in plan.acts do
 		local u = b.team[act.unit]
 		local _, c = cardOf(b, act.card)
@@ -783,14 +789,17 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 		end
 		table.insert(out, { unit = act.unit, kind = "move", presses = list, extra = extra })
 		if c and c.suit ~= "move" then
-			local power = {}
-			for _ = 1, c.stars + 1 do
-				local kind = ({ "tap", "stop", "combo" })[roll(r, 3)]
-				table.insert(power, { kind = kind, keys = if kind == "combo" then combo() else nil })
-			end
-			local need = math.max(0, RumbleRules.CHAIN[c.stars] - horn)
-			table.insert(out, { unit = act.unit, kind = "power", presses = power, need = need, card = c })
+			table.insert(cards, { act = act, c = c })
 		end
+	end
+	for _, x in cards do -- the finishers (decision 0164, cards after every move), in team order
+		local power = {}
+		for _ = 1, x.c.stars + 1 do
+			local kind = ({ "tap", "stop", "combo" })[roll(r, 3)]
+			table.insert(power, { kind = kind, keys = if kind == "combo" then combo() else nil })
+		end
+		local need = math.max(0, RumbleRules.CHAIN[x.c.stars] - horn)
+		table.insert(out, { unit = x.act.unit, kind = "power", presses = power, need = need, card = x.c })
 	end
 	return out
 end
@@ -818,11 +827,11 @@ export type ReachRow = {
 	extra: number,
 	power: { string },
 	need: number?, -- the chain its power card needs
-	most: number?, -- the chain by then
+	most: number?, -- the chain when its card comes up (after every move and every earlier card)
 	wasted: boolean,
 }
 -- The plan's presses if none is missed, walked as `resolve` walks the grades: each animal's press kinds, its
--- power card's need, the chain by then, and whether the card is wasted (its presses then do not run).
+-- power card's need, the chain when the card comes up, and whether it is wasted (its presses then do not run).
 function RumbleRules.reach(b: Battle, plan: Plan): { presses: number, units: { [number]: ReachRow } }
 	local units: { [number]: ReachRow } = {}
 	local count, chain = 0, 0
@@ -923,16 +932,8 @@ local function onward(b: Battle, events: { Event })
 	b.phase = "pick"
 end
 
--- The turn as the player pressed it: `grades.p` holds a grade for every press run, in order (a power
--- segment's only when it ran), `grades.mash` the RUMBLE!'s presses. Returns what happened, in order, or nil
--- and why. Then the Legion's dodges wait in `b.dodges` (phase "dodge"), unless the wave fell.
--- shortcut: the grades are the client's own; nothing is paid for a Rumble Turns battle while it is admin only
--- and pays nothing (decision 0164), so the server checks only the plan. Judge presses on the server's clock before it pays anything.
-function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }): ({ Event }?, string?)
-	local cost, why = RumbleRules.check(b, plan)
-	if cost == nil then
-		return nil, why
-	end
+-- `resolve` once `check` has passed the plan at `cost` (and `best` on a copy): the grades' fit, then the turn.
+local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }, cost: number): ({ Event }?, string?)
 	local segments = RumbleRules.presses(b, plan)
 	-- walk the grades once to check they fit the presses before anything changes
 	local chain, at = 0, 0
@@ -1106,31 +1107,42 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 				end
 				log(events, b, e)
 			end
-		else -- a card
+		else -- a card, a finisher after every move
 			local c = seg.card :: Card
-			local k = cardOf(b, c.id)
-			table.remove(b.hand, k :: number) -- played or wasted, it is back in the deck next battle (gp_keep)
+			local k = cardOf(b, c.id) :: number
 			if chain < (seg.need :: number) then
+				table.remove(b.hand, k) -- wasted, it is back in the deck next battle (gp_keep)
 				log(events, b, { t = "card", unit = seg.unit, card = c, fired = false, chain = chain, need = seg.need })
 				continue
 			end
-			local gs = take()
+			local gs = take() -- (asked for before anyone knew the field was clear: they count, as a move's do)
+			local j = nearest(b, a.target) -- the moves came first: a felled foe passes it on, as a move does
+			if j == nil then -- the moves cleared the field: no fill, no combo; the card and its stamina come back
+				b.stamina = math.min(b.cap, b.stamina + RumbleRules.cost(c))
+				log(events, b, {
+					t = "card",
+					unit = seg.unit,
+					card = c,
+					fired = false,
+					kept = true,
+					chain = chain,
+					need = seg.need,
+					grades = gs,
+				})
+				continue
+			end
+			table.remove(b.hand, k) -- played, it is back in the deck next battle (gp_keep)
 			local sum = 0
 			for _, g in gs do
 				sum += RumbleRules.pay(g)
 			end
 			local quality = math.max(RumbleRules.POWER_FLOOR, sum / #gs)
 			local raw = RumbleRules.moveDamage(u, 4) * RumbleRules.POWER[c.stars] * u.mana * quality
-			local hits = {}
-			local j = nearest(b, a.target)
+			local hits: { Strike }
 			if c.stars == 1 then -- gp_attack: one foe, then every foe, then every foe and harder
-				if j then
-					hits = { strike(b, j, raw) }
-				end
+				hits = { strike(b, j, raw) }
 			elseif c.stars == 2 then
-				if j then
-					hits = { strike(b, j, raw) }
-				end
+				hits = { strike(b, j, raw) }
 				for _, o in alive(b.foes) do
 					if o ~= j then
 						table.insert(hits, strike(b, o, raw * 0.5))
@@ -1192,6 +1204,48 @@ function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash
 		end
 	end
 	return events, nil
+end
+
+-- The turn as the player pressed it: `grades.p` holds a grade for every press run, in order (a power
+-- segment's only when it ran), `grades.mash` the RUMBLE!'s presses. Returns what happened, in order, or nil
+-- and why. Then the Legion's dodges wait in `b.dodges` (phase "dodge"), unless the wave fell.
+-- shortcut: the grades are the client's own; nothing is paid for a Rumble Turns battle while it is admin only
+-- and pays nothing (decision 0164), so the server checks only the plan. Judge presses on the server's clock before it pays anything.
+function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }): ({ Event }?, string?)
+	local cost, why = RumbleRules.check(b, plan)
+	if cost == nil then
+		return nil, why
+	end
+	return play(b, plan, grades, cost)
+end
+
+local function clone(t: any): any -- a Battle has no cycles
+	if type(t) ~= "table" then
+		return t
+	end
+	local out = {}
+	for k, v in t do
+		out[k] = clone(v)
+	end
+	return out
+end
+
+-- The meter's gain if every press of `plan` were Perfect and RUMBLE!'s mash maxed: the turn resolved on a copy (KOs,
+-- combos, fired cards and the slowdown past S all count). `b` is never touched. A part-planned turn counts its acts;
+-- a plan the rules refuse otherwise is 0. RUMBLE! spends the meter first, so its gain counts from 0.
+function RumbleRules.best(b: Battle, plan: Plan): number
+	local cost = RumbleRules.check(b, plan, true)
+	if cost == nil then
+		return 0
+	end
+	local p = table.create(RumbleRules.reach(b, plan).presses, "perfect")
+	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost)
+	local last = events and events[#events]
+	if last == nil then -- nothing happened: no gain
+		return 0
+	end
+	-- the last event's meter, not the copy's: `onward` empties the meter after a cleared stage's "won"
+	return math.max(0, last.meter - (if plan.rumble then 0 else b.rumble))
 end
 
 -- The Legion's turn: each standing foe's hits on its target, one dodge each (gp_dodge_length), a direction for

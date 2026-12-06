@@ -123,6 +123,23 @@ The official version (STATION-261 to 264, decision 0164):
     of "?").
 41. **For your information:** one of the field camp's banners stood in the middle of Rumble's home shot, in front of
     the team; it now stands 58 studs back, behind the camera (`Battlefield.luau`). The wave fights see the same field.
+42. **Cards are finishers** (your "dont worry about that left to right rule as well, just make it as good as you
+    can", read as the rule that animals act in team order): the moves still play in team order, then every card fires
+    at the end of the chain, so a card is never wasted just because its animal goes first. **Recommend:** keep. If
+    rejected: tell us which rule you meant, and cards go back to firing straight after their own animal's move.
+    With finishers, the moves often clear the wave before the cards come up: such a card now stays in your hand with
+    its stamina back (its presses still fill the meter). **Recommend:** keep. If rejected: the card is spent as before.
+43. **Your best this turn** (the bar of your potential max score) is the chain bar under the top pill, option B of the
+    board: each animal's presses, each card's need and "BEST +n" in the next rank's colour. **Recommend:** keep. If
+    rejected: option A (a striped ghost on the meter) or C (a tag on the command box).
+44. **Moves cost no stamina** (cards cost 2 / 4 / 6, Guard gives 1 back), as the rules have it. **Recommend:** keep. If
+    rejected: give each move weight a stamina cost.
+45. **Each tab shows its choice on a second line** ("Maul", "Pods → Lion"), now that YOUR TEAM'S PLAN is gone while
+    planning. **Recommend:** keep. If rejected: ticks only.
+46. **The card fan warns when a card would be wasted** (the chain cannot reach its need by then). **Recommend:** keep.
+    If rejected: no warning, the card just fizzles.
+47. **The 22 new icons** (ForgeGUI, Claude's picks of three versions each; the contact sheets are on the board).
+    **Recommend:** keep. If rejected: name the ones to redo.
 
 ## Evidence so far
 
