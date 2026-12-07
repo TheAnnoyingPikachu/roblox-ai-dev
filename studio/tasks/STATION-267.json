@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "HudRumble drives the HUD design board (page 'HUD design (exact)' of the Battle menu concepts canvas): the animals are planned in any order through free tabs and the ‹ › arrows (SHANNON, 2026-12-06: 'dont make it linear anymore'; 'Arrows switch animal'), GO once every standing animal has a move or Guard, the play-by-play follows the finisher order.",
+  "objective": "HudRumble drives SHANNON's general menu (SHANNON, 2026-12-07: \"i want a general menu that youre going to start and end each turn on ... when choosing attack it will move you to a new menu that houses the 2x2 block\"): every turn starts on HOME; ATTACK, ITEMS and CARDS open their menus, where ‹ › flip between the animals; GUARD toggles; Back returns HOME; GO is on HOME; the play-by-play follows the finisher order and scores each attack on the meter.",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0164-animal-stations-rumble-official.md"
@@ -23,15 +23,15 @@
     "RumbleRules.spec.luau"
   ],
   "acceptance_criteria": [
-    "The animals are planned in any order: free tabs (MOVES, ITEMS, YOUR CARDS, GUARD), ‹ › / Q / E / L1 / R1 switch to the previous or next standing animal keeping its choices, nothing jumps on by itself, GO shows once every standing animal has a move or Guard, and acts are sent in ascending unit order (Studio; RumbleRules.check accepts them)",
-    "Back closes a picker or sell mode; a sale is undone with UNSELL; one sale a turn; CHANGE PLAN clears the plan; keyboard, gamepad and touch reach every option",
-    "The foe and ally pickers keep the camera on the foe or ally under the cursor",
-    "The presses and films follow RumbleRules.presses (cards after all the moves); a kept card is told as going back to the hand",
+    "Every turn starts on HOME; ATTACK, ITEMS and CARDS open their menus on the selected animal, ‹ › / Q / E / L1 / R1 switch animal there and on HOME (skipping fallen ones), GUARD toggles Guard on the selected animal, Back returns HOME (a picker or sell mode first to its menu), nothing jumps on by itself, and acts are sent in ascending unit order (Studio; RumbleRules.check accepts them)",
+    "GO is on HOME once every standing animal has an attack or Guard; CHANGE PLAN clears the plan; a sale is undone with UNSELL; one sale a turn; keyboard, gamepad and touch reach every option",
+    "YOUR CHAIN and the meter's per-attack segments follow every plan change (RumbleRules.presses and forecast); the play-by-play scores each attack on the meter",
+    "The foe and ally pickers keep the camera on the foe or ally under the cursor, else on the selected animal",
     "HudRumble stays under 200 top-level locals; lune run tests/run passes, selene reports no warnings, stylua --check is clean"
   ],
   "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_progress",
-  "notes": "Ships with STATION-265 and 266. Build spec: scratchpad official/menu3_spec.md (workflow, 2026-12-06)."
+  "notes": "Ships with STATION-265 and 266. Build brief: scratchpad official/menu4_brief.md (2026-12-07)."
 }

@@ -1149,4 +1149,58 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(best > 0).toBe(true)
 		expect(best).toBe(gain)
 	end)
+
+	it("forecasts each attack's score and damage: rows that add up to the real all-Perfect turn", function()
+		local b = battle()
+		tough(b)
+		b.stamina = 10
+		b.team[3].hp = 1 -- for the Pods
+		local plan = light(b)
+		plan.acts[1].card = give(b, "attack", 1)
+		plan.acts[2].item, plan.acts[2].ally = 2, 3 -- slot 2: the Pods
+		frozen(b)
+		local f = RumbleRules.forecast(b, plan)
+		local gain, events = real(b, plan)
+		expect(f.gain).toBe(gain)
+		expect(RumbleRules.best(b, plan)).toBe(f.gain)
+		local score, damage, moves, cards, items = 0, 0, 0, 0, 0
+		for _, row in f.rows do
+			score += row.score
+			damage += row.damage
+			moves += if row.t == "move" then 1 else 0
+			cards += if row.t == "card" then 1 else 0
+			items += if row.t == "item" then 1 else 0
+		end
+		expect(math.abs(score - f.gain) < 1e-9).toBe(true)
+		expect(damage).toBe(f.damage)
+		expect(moves).toBe(#plan.acts)
+		expect(cards).toBe(1)
+		expect(items).toBe(1)
+		local dealt = 0 -- the real turn's damage, every hit counted once
+		for _, e in events do
+			for _, list in { e.hits or {}, e.again or {} } do
+				for _, h in list do
+					dealt += h.dmg
+				end
+			end
+		end
+		expect(f.damage).toBe(dealt)
+		expect(f.heal > 0).toBe(true) -- the Pods' heal on the hurt Flamingo
+		for _, row in f.rows do
+			if row.t == "move" then
+				expect(row.score > 0).toBe(true) -- its Perfect presses
+			end
+		end
+	end)
+
+	it("forecasts nothing for a plan the rules refuse", function()
+		local b = battle()
+		b.stamina = 0
+		local plan = light(b)
+		plan.acts[1].card = give(b, "attack", 3) -- 6 stamina it does not have
+		local f = RumbleRules.forecast(b, plan)
+		expect(f.gain).toBe(0)
+		expect(f.damage).toBe(0)
+		expect(#f.rows).toBe(0)
+	end)
 end)

@@ -1230,22 +1230,88 @@ local function clone(t: any): any -- a Battle has no cycles
 	return out
 end
 
--- The meter's gain if every press of `plan` were Perfect and RUMBLE!'s mash maxed: the turn resolved on a copy (KOs,
--- combos, fired cards and the slowdown past S all count). `b` is never touched. A part-planned turn counts its acts;
--- a plan the rules refuse otherwise is 0. RUMBLE! spends the meter first, so its gain counts from 0.
-function RumbleRules.best(b: Battle, plan: Plan): number
+-- One row of a forecast: a turn event that scores (rumble, item, guard, move, card or combo), what it adds to the
+-- meter and the damage and healing it does.
+export type Row = {
+	t: string,
+	unit: number?, -- the animal's (a combo's: nil)
+	card: Card?, -- a card row's card
+	fired: boolean?, -- a card row: fired; false and `kept`: it comes back to the hand
+	kept: boolean?,
+	stars: number?, -- a combo's
+	score: number,
+	damage: number,
+	heal: number,
+	ko: number, -- foes it fells
+}
+export type Forecast = { gain: number, damage: number, heal: number, rows: { Row } }
+
+-- The turn `plan` would play if every press were Perfect and RUMBLE!'s mash maxed (SHANNON 2026-12-07: "the
+-- predicted score and damage youll get"): resolved on a copy, so KOs, combos, fired cards and the slowdown past S
+-- all count, and `b` is never touched. Each scoring event is a row with its meter gain; `gain` is their sum. A
+-- part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing. RUMBLE! spends the meter
+-- first, so its gain counts from 0.
+function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
+	local out: Forecast = { gain = 0, damage = 0, heal = 0, rows = {} }
 	local cost = RumbleRules.check(b, plan, true)
 	if cost == nil then
-		return 0
+		return out
 	end
 	local p = table.create(RumbleRules.reach(b, plan).presses, "perfect")
-	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost)
-	local last = events and events[#events]
-	if last == nil then -- nothing happened: no gain
-		return 0
+	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost) or {}
+	local before = if plan.rumble then 0 else b.rumble
+	local hp = {} -- the team's health through the turn: an item's event says its ally's health after, not the amount
+	for i, u in b.team do
+		hp[i] = u.hp
 	end
-	-- the last event's meter, not the copy's: `onward` empties the meter after a cleared stage's "won"
-	return math.max(0, last.meter - (if plan.rumble then 0 else b.rumble))
+	for _, e in events do
+		local gained = e.meter - before -- (a "won" event's meter is the meter before `onward` empties it)
+		before = e.meter
+		if e.t == "wave" or e.t == "won" then
+			continue
+		end
+		local row: Row = {
+			t = e.t,
+			unit = e.unit,
+			card = e.card,
+			fired = e.fired,
+			kept = e.kept,
+			stars = e.stars,
+			score = gained,
+			damage = 0,
+			heal = 0,
+			ko = 0,
+		}
+		for _, list in { e.hits or {}, e.again or {} } do
+			for _, h in list do
+				row.damage += h.dmg
+				row.ko += if h.ko then 1 else 0
+			end
+		end
+		if e.t == "item" and e.hp and e.ally then
+			row.heal = e.hp - hp[e.ally]
+			hp[e.ally] = e.hp
+		end
+		if e.heal then
+			row.heal += e.heal.amount
+			hp[e.heal.unit] += e.heal.amount
+		end
+		for _, d in e.drain or {} do
+			row.heal += d.amount
+			hp[d.unit] += d.amount
+		end
+		table.insert(out.rows, row)
+		out.gain += gained
+		out.damage += row.damage
+		out.heal += row.heal
+	end
+	out.gain = math.max(0, out.gain)
+	return out
+end
+
+-- The meter's gain if every press of `plan` were Perfect (the forecast's `gain`).
+function RumbleRules.best(b: Battle, plan: Plan): number
+	return RumbleRules.forecast(b, plan).gain
 end
 
 -- The Legion's turn: each standing foe's hits on its target, one dodge each (gp_dodge_length), a direction for

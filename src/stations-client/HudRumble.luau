@@ -1,21 +1,24 @@
 --!strict
 -- Rumble Turns (decisions 0161, 0163 and 0164, the official version): the battle's screens over a view from behind
 -- the team of the arena the server (Rumble.luau) stands it in, flicking to a frontal close-up of whatever the
--- planning cursor is on. Planning is one command box (the HUD design board): ‹ › (Q / E, LB / RB) switch the animal
--- it shows, and that animal's free tabs are chosen in any order: MOVES (a block of four; a one-foe move opens the foe
--- picker in the box), ITEMS (an item, and the ally picker for one that goes to an animal), YOUR CARDS (the fan: a
--- power card of its suit or a move card, NO CARD, and SELL A CARD, one a turn, or UNSELL) and GUARD. Nothing jumps on
--- by itself; Back closes a picker or sell mode and nothing else; the plan's acts stay in team order whatever order
--- they are planned in. GO shows once every standing animal has a move or Guard, CHANGE PLAN under it. The chain bar
--- under the stage pill shows the presses planned and BEST (RumbleRules.best: the meter's gain if all are Perfect).
+-- planning cursor is on. Planning starts and ends on HOME (SHANNON 2026-12-07: "a general menu that youre going to
+-- start and end each turn on"): YOUR TEAM (each animal's health, attack, item and card; a tap selects it) and the
+-- command panel's side bar: ATTACK (a block of four; a one-foe move opens the foe picker in the box), ITEMS (an item,
+-- and the ally picker for one that goes to an animal) and CARDS (the fan: a power card of its suit or a move card, NO
+-- CARD, and SELL A CARD, one a turn, or UNSELL) open their submenu, GUARD toggles; ‹ › (Q / E, LB / RB) switch the
+-- animal on HOME and in a submenu alike. Nothing jumps on by itself; Back closes a picker or sell mode, then a
+-- submenu; the plan's acts stay in team order whatever order they are planned in. GO, on HOME, shows once every
+-- standing animal has an attack or Guard, CHANGE PLAN under it. YOUR CHAIN shows the turn's presses step by step and
+-- RumbleRules.forecast's score and damage (all Perfect), and the meter stacks the forecast on its tube.
 -- RUMBLE! from S on the score meter (RumbleMeter: a tube down the right side), stronger at each rank past it, and at
--- ZZZ the plan opens on its UNLEASH screen. RumblePlan draws the stage pill, the chain bar and the press strip,
--- RumbleMenu the command box, GO and the won panel, RumbleArt the Forge pieces and icons: this file decides every
+-- ZZZ the plan opens on its UNLEASH screen. RumblePlan draws the stage pill, YOUR CHAIN and the press strip,
+-- RumbleMenu HOME, the submenus, GO and the won panel, RumbleArt the Forge pieces and icons: this file decides every
 -- option, they only draw. GO runs the presses (RumbleQte draws them: Tap for Attack, Stop for Defence, Combo for
 -- Utility, Mash for the Titan; a card's are shuffled): every move's in team order, then the cards' as finishers
 -- (decision 0164), each animal's seen from its side. Then the play-by-play while the server plays the turn (a ★ or
--- ★★ card's film pinned over its hidden animal, a ★★★ one full screen), the Legion's dodges, the cards to pick after
--- a won level, and the end of a stage. Keys: Space or Enter to press, WASD or the arrows for a direction; the
+-- ★★ card's film pinned over its hidden animal, a ★★★ one full screen; each step's score floats off the meter), the
+-- Legion's dodges, the cards to pick after a won level, and the end of a stage. Keys: Space or Enter to press, WASD
+-- or the arrows for a direction; the
 -- planning menu by the arrows (d-pad, stick: to the nearest option that way), Space/Enter/A to choose, Backspace/B
 -- back; on a touch screen the box itself. Admins open it from the admin menu's Spawn tab.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
@@ -103,8 +106,8 @@ local R = {
 	folder = "",
 	plan = { acts = {} } :: RumbleRules.Plan, -- its acts always in ascending unit order (act() inserts sorted)
 	step = "plan", -- unleash, plan, pressing, dodging, watching, over
-	unit = 0, -- the animal the command box shows, by team slot (0: none)
-	tab = "moves", -- the open tab: moves, items, cards, guard (kept across animals unless it is off there)
+	unit = 0, -- the animal selected, by team slot (0: none)
+	tab = "home", -- the menu shown: home, or a submenu (moves: ATTACK; items; cards), kept across animals
 	pick = nil :: string?, -- the tile whose picker is open ("move:k" the foes, "item:k" the allies): the act waits
 	selling = false, -- the cards tab's sell mode: its cards are for sale (Back leaves it)
 	at = "", -- the id of the option under the cursor (RumbleMenu's ids)
@@ -247,7 +250,8 @@ blur.Name, blur.Size = "RumbleWhip", 0
 -- close-up's between the two sides. Rumble.luau stands the player's character out of it. HOME_BACK and HOME_DROP
 -- keep the whole team above the command box's header tab (at its tallest, YOUR CARDS open), the Legion's heads under
 -- the chain bar and every model left of the meter's column (x about 0.88) at 1920x1080: tune those two, not the
--- formula. (Not yet retuned for the taller top and bottom of menu 3: probe every Hit corner in Studio.)
+-- formula. (Not yet retuned for menu 3 nor for the general menu's panels, YOUR CHAIN top left and the team and
+-- command panels along the bottom: probe every Hit corner in Studio.)
 local HOME_BACK, HOME_DROP = 112, 5
 local function view(): CFrame?
 	local c = R.centre
@@ -665,10 +669,11 @@ local function playable(c: RumbleRules.Card, a: Act): (boolean, string, string)
 	return true, "", ""
 end
 
--- A fresh plan on the first standing animal's MOVES, or the UNLEASH screen before it. The fan's mark stays, as
--- RumbleMenu's raised card does while it is listed (both fall back by the same rule), so keys enter the fan on it.
+-- A fresh plan on HOME with the first standing animal selected, or the UNLEASH screen before it. The fan's mark
+-- stays, as RumbleMenu's raised card does while it is listed (both fall back by the same rule), so keys enter the fan
+-- on it.
 local function fresh(unleash: boolean?)
-	R.plan, R.selling, R.pick, R.at, R.slide, R.tab = { acts = {} }, false, nil, "", 0, "moves"
+	R.plan, R.selling, R.pick, R.at, R.slide, R.tab = { acts = {} }, false, nil, "", 0, "home"
 	R.marks = { fan = R.marks.fan }
 	R.unit = 0
 	for i, u in R.b.team do
@@ -770,7 +775,8 @@ nav = function(k: string)
 end
 
 -- Back: LATER on the UNLEASH screen, else out of sell mode, else the picker closed (the act as it was before it
--- opened, the cursor on the tile that opened it), else nothing. A sale goes only with UNSELL.
+-- opened, the cursor on the tile that opened it), else a submenu back to HOME (the cursor on its side bar button),
+-- else nothing. A sale goes only with UNSELL.
 back = function(quiet: boolean?)
 	if not menu.Visible then -- (the won panel's keys come here too: it has no Back)
 		return
@@ -783,6 +789,8 @@ back = function(quiet: boolean?)
 			R.at = R.pick :: string
 		end
 		R.pick = nil
+	elseif R.tab ~= "home" then
+		R.at, R.tab = `tab:{R.tab}`, "home"
 	else
 		return
 	end
@@ -794,9 +802,9 @@ end
 
 local runTurn, runDodges -- (set below)
 
--- The planning view (the HUD design board), which RumbleMenu and RumblePlan draw: the command box of animal R.unit
--- (header and dots, its four tabs, the open tab's options or a picker, ‹ ›), the GO cluster and the chain bar with
--- BEST. Only an option's fn changes the plan (the view never makes an act), each ending in a redraw. Its helpers
+-- The planning view, which RumbleMenu and RumblePlan draw: HOME (YOUR TEAM, the side bar of animal R.unit, ‹ ›, the
+-- GO cluster) or a submenu (header and dots, its options or a picker, ‹ ›, BACK), and YOUR CHAIN with the meter's
+-- forecast. Only an option's fn changes the plan (the view never makes an act), each ending in a redraw. Its helpers
 -- live in here (the chunk's 200 locals). Returns the id the cursor starts on when R.at is not listed.
 local function options(): string?
 	local b = R.b
@@ -893,6 +901,7 @@ local function options(): string?
 	local u = b.team[R.unit]
 	if u == nil then -- (nobody standing: the battle is lost, its panel comes next)
 		board.chain(nil)
+		meter.forecast(nil)
 		ui.draw(nil, opt)
 		return nil
 	end
@@ -935,44 +944,106 @@ local function options(): string?
 		sorted(prov.acts, { unit = R.unit, kind = "move", move = pickMove, target = pickFoe })
 	end
 
-	-- the chain bar: the turn's presses in RumbleRules.presses' order (moves, then the cards as finishers), what
-	-- reach wastes, and BEST in the colour of the meter's next rank (never its name)
+	-- YOUR CHAIN: the turn's steps as RumbleRules.forecast plays them (all Perfect), each with its presses from
+	-- RumbleRules.presses; a plan the rules refuse (no stamina) lists its presses' steps with no score. The meter stacks
+	-- each scoring row (not while RUMBLE! is armed: it pours the meter out first). PREDICTED in the colour of the meter's
+	-- next rank (never its name).
 	local rr = RumbleRules.reach(b, prov)
-	local segs: { RumblePlan.ChainSeg } = {}
-	for _, seg in RumbleRules.presses(b, prov) do
-		if seg.kind == "rumble" then
-			table.insert(segs, { kind = "rumble", n = 0, boxes = 1 })
-		elseif seg.kind == "move" then
-			local x = b.team[seg.unit]
-			table.insert(segs, {
-				kind = "move",
-				n = seg.unit,
-				colour = SUIT[x.role].colour,
-				boxes = #seg.presses,
-				extra = seg.extra,
-			})
-		else
-			table.insert(segs, {
-				kind = "power",
-				n = seg.unit,
-				boxes = #seg.presses,
-				need = seg.need,
-				wasted = rr.units[seg.unit].wasted,
+	local fc = RumbleRules.forecast(b, prov)
+	local segs = RumbleRules.presses(b, prov)
+	local segOf: { [string]: RumbleRules.Segment } = {}
+	for _, seg in segs do
+		segOf[seg.kind .. seg.unit] = seg
+	end
+	local steps: { any } = fc.rows
+	if #steps == 0 then
+		steps = {}
+		for _, seg in segs do
+			local t = if seg.kind == "power" then "card" elseif seg.kind == "rumble" then "rumble" else "move"
+			table.insert(steps, {
+				t = if t == "move" and #seg.presses == 0 then "guard" else t,
+				unit = seg.unit,
+				card = seg.card,
+				fired = seg.unit > 0 and not rr.units[seg.unit].wasted,
 			})
 		end
 	end
-	local total = rr.presses - (if prov.rumble then 1 else 0)
+	local provOf: { [number]: Act } = {}
+	for _, x in prov.acts do
+		provOf[x.unit] = x
+	end
+	local rows: { RumblePlan.ChainRow } = {}
+	local ahead: { RumbleMeter.Ahead } = {}
+	for _, x in steps do
+		local i: number, t: string = x.unit or 0, x.t
+		local who, act_ = b.team[i], provOf[x.unit or 0]
+		if t == "sell" or (who == nil and t ~= "rumble" and t ~= "combo") then
+			continue
+		end
+		local seg = if t == "card"
+			then segOf["power" .. i]
+			elseif t == "rumble" then segOf.rumble0
+			else segOf["move" .. i]
+		local kinds: { string } = {}
+		if seg and t ~= "item" then
+			for _, q in seg.presses do
+				table.insert(kinds, q.kind)
+			end
+		end
+		local what = t == "rumble" and "RUMBLE!" or "GUARD"
+		if t == "move" and act_ and act_.move then
+			local c = cardById(act_.card)
+			local mc = if c then RumbleRules.MOVE_CARDS[c.move or ""] else nil
+			what = RumbleRules.MOVES[who.role][act_.move].name .. (if mc then ` + {mc.name}` else "")
+		elseif t == "item" and act_ then
+			local ally = b.team[act_.ally or 0]
+			what = (string.match(RumbleRules.ITEMS[b.items[act_.item or 0].id].name, "%S+$") or "")
+				.. (if ally then ` → {ally.name}` else "")
+		elseif t == "card" and x.card then
+			local _, filmTitle = art(x.card)
+			what = `{STARS[x.card.stars]} {filmTitle or cardText(x.card)}`
+		elseif t == "combo" then
+			local names = {}
+			for _, y in steps do
+				if y.t == "card" and y.fired and y.card and y.card.stars == x.stars then
+					table.insert(names, b.team[y.unit].name)
+				end
+			end
+			what = `COMBO {STARS[x.stars] or ""} ({table.concat(names, ", ")})`
+		end
+		local colour = if t == "combo" then C.gold elseif t == "rumble" then N.main else SUIT[who.role].colour
+		local score = if #fc.rows > 0 then x.score else nil
+		table.insert(rows, {
+			kind = x.t, -- (x.t, not t: the checker narrows t to its compared words)
+			n = if who then i else 0,
+			name = if who then who.name else nil,
+			colour = colour,
+			what = what,
+			presses = kinds,
+			extra = if seg then seg.extra else nil,
+			need = if t == "card" and seg then seg.need else nil,
+			state = if t ~= "card" then nil elseif x.fired then "fires" elseif x.kept then "comes back" else "wasted",
+			score = score,
+			damage = x.damage or 0,
+			heal = x.heal or 0,
+		})
+		if score and score > 0 then
+			table.insert(ahead, { n = score, colour = colour })
+		end
+	end
 	local _, tier = RumbleRules.rank(b.rumble)
+	local pressN, secs = RumbleMenu.time(rr)
 	board.chain({
-		segs = segs,
-		total = total,
-		best = RumbleRules.best(b, prov),
+		rows = rows,
+		presses = pressN,
+		seconds = secs,
+		gain = fc.gain,
+		damage = fc.damage,
+		heal = fc.heal,
 		colour = RumbleMeter.COLOUR[RumbleRules.RANKS[math.min(tier + 1, #RumbleRules.RANKS)].name],
-		note = if #prov.acts == 0
-			then "pick moves to build your chain"
-			elseif total == 0 then "Guard: no presses"
-			else nil,
+		note = if #rows == 0 then "Pick an attack for each animal" else nil,
 	})
+	meter.forecast(if prov.rumble then nil else ahead)
 
 	-- the cards: what can be sold, and when the cards tab is off
 	local free = {} -- cards on no act and not sold: the ones that can be sold
@@ -996,61 +1067,119 @@ local function options(): string?
 		R.tab, R.selling = "moves", false
 	end
 
-	-- the tabs: each one's second line is its choice ("Maul", "Pods → Lion", "Solar Pounce", "on")
-	local function tab(
-		key: string,
-		text: string,
-		icon: string,
-		sub: string?,
-		done: boolean,
-		off: string?
-	): RumbleMenu.Tab
-		return {
-			key = key,
-			text = text,
-			icon = icon,
-			sub = if off then "no cards" else sub,
-			open = R.tab == key,
-			done = done,
-			off = off ~= nil,
+	-- HOME's side bar: ATTACK, ITEMS and CARDS open their submenu; GUARD toggles (in place of the attack: pressed
+	-- again, the animal needs an attack again)
+	local function opener(key: string, off: string?): () -> ()
+		return function()
+			if off then
+				say(off)
+				return
+			end
+			closePick()
+			R.selling, R.tab, R.at = false, key, `tab:{key}`
+			App.rumbleDraw()
+		end
+	end
+	local guarding = a ~= nil and a.kind == "guard"
+	local cardsWhy = cardsOff(R.unit)
+	local tabs: { RumbleMenu.Tab } = {
+		{
+			key = "moves",
+			text = "ATTACK",
+			icon = "moves",
+			open = false,
+			done = a ~= nil and a.kind == "move" and complete(a),
+			fn = opener("moves"),
+		},
+		{
+			key = "items",
+			text = "ITEMS",
+			icon = "items",
+			open = false,
+			done = a ~= nil and a.item ~= nil,
+			fn = opener("items"),
+		},
+		{
+			key = "guard",
+			text = "GUARD",
+			icon = "shield",
+			open = guarding,
+			done = false,
 			fn = function()
-				if off then
-					say(off)
-					return
+				local x = act()
+				if x.kind == "guard" then
+					x.kind = "move"
+				else
+					x.kind, x.move, x.target = "guard", nil, nil
+					settle(x)
 				end
-				closePick()
-				R.selling, R.tab, R.at = false, key, `tab:{key}`
+				choose("tab:guard")
+			end,
+		},
+		{
+			key = "cards",
+			text = "CARDS",
+			icon = "cards",
+			sub = if cardsWhy then "no cards" else nil,
+			open = false,
+			done = a ~= nil and a.card ~= nil,
+			off = cardsWhy ~= nil,
+			fn = opener("cards", cardsWhy),
+		},
+	}
+
+	-- YOUR TEAM: a card an animal in team order (a fallen one "DOWN", no option); a tap selects it
+	local team: { RumbleMenu.Option } = {}
+	for i, x in b.team do
+		local y = actOf(i)
+		local attack: RumbleMenu.Line = { text = "No attack yet", colour = C.bad }
+		if y and y.kind == "guard" then
+			attack = { icon = "shield", text = "GUARD", cost = `+{RumbleRules.GUARD_BACK}` }
+		elseif y and complete(y) then
+			local m = RumbleRules.MOVES[x.role][y.move :: number]
+			local f = b.foes[y.target or 0]
+			local to = if m.heal then "most hurt" elseif m.all then "every foe" elseif f then f.name else "?"
+			attack = { icon = RumbleRules.PRESS[x.role], text = `{m.name} → {to}` }
+		end
+		local slot = if y then b.items[y.item or 0] else nil
+		local ally = if y then b.team[y.ally or 0] else nil
+		local c = if y then cardById(y.card) else nil
+		local filmTitle = if c then select(2, art(c)) else nil
+		local asset, rainbow = look(x)
+		table.insert(team, {
+			id = `team:{i}`,
+			kind = "team",
+			text = x.name,
+			art = asset,
+			rainbow = rainbow,
+			hp = { x.hp, x.maxHp },
+			lines = {
+				attack,
+				if slot
+					then {
+						icon = slot.id,
+						text = (string.match(RumbleRules.ITEMS[slot.id].name, "%S+$") or "")
+							.. (if ally then ` → {ally.name}` else ""),
+					}
+					else { text = "—", faint = true },
+				if x.role == "titan"
+					then { text = "no cards", faint = true }
+					elseif c then {
+						icon = "cards",
+						text = `{STARS[c.stars]} {filmTitle or cardText(c)}`,
+						cost = `−{RumbleRules.cost(c)}`,
+					}
+					else { text = "—", faint = true },
+			},
+			off = if x.hp <= 0 then "DOWN" else nil,
+			chosen = i == R.unit,
+			fn = function()
+				R.unit, R.at = i, `team:{i}`
+				Style.sound("hover")
 				App.rumbleDraw()
 			end,
-		}
+		})
 	end
-	local moveName = if a and a.kind == "move" and a.move then RumbleRules.MOVES[role][a.move].name else nil
-	local itemSlot = if a then b.items[a.item or 0] else nil
-	local itemSub: string? = nil
-	if a and itemSlot then
-		local ally = b.team[a.ally or 0]
-		itemSub = (string.match(RumbleRules.ITEMS[itemSlot.id].name, "%S+$") or "")
-			.. (if ally then ` → {ally.name}` else "")
-	end
-	local held = if a then cardById(a.card) else nil
-	local cardSub: string? = nil
-	if held then
-		local _, filmTitle = art(held)
-		cardSub = filmTitle or cardText(held)
-	end
-	local tabs = {
-		tab("moves", "MOVES", "moves", moveName, a ~= nil and a.kind == "move" and complete(a)),
-		tab("items", "ITEMS", "items", itemSub, a ~= nil and a.item ~= nil),
-		tab(
-			"cards",
-			if R.phone then "CARDS" else "YOUR CARDS",
-			"cards",
-			if R.selling then "selling" else cardSub,
-			a ~= nil and a.card ~= nil,
-			cardsOff(R.unit)
-		),
-		tab("guard", "GUARD", "shield", if a and a.kind == "guard" then "on" else nil, a ~= nil and a.kind == "guard"),
-	}
 
 	local content = if pickMove then "foe" elseif pickItem then "ally" elseif R.selling then "sell" else R.tab
 	local list: { RumbleMenu.Option } = {}
@@ -1111,31 +1240,7 @@ local function options(): string?
 				end,
 			})
 		end
-		start = if moveName and a then `move:{a.move}` else "move:1"
-	elseif content == "guard" then
-		local cut = RumbleRules.GUARD_CUT
-		table.insert(list, {
-			id = "guard",
-			kind = "guard",
-			text = "GUARD",
-			sub = if cut == 0.5
-				then "Half damage this turn"
-				else `{math.floor((1 - cut) * 100 + 0.5)}% less damage this turn`,
-			stat = `+{RumbleRules.GUARD_BACK}`,
-			line = ({
-				defense = "In place of the move. It takes the Legion's hits for the team; its Defence card can still ride on it.",
-				utility = "In place of the move. Its Utility card can still ride on it.",
-				attack = "In place of the move. An Attack card needs a move: it comes off.",
-			})[role] or "In place of the move.",
-			chosen = a ~= nil and a.kind == "guard",
-			fn = function()
-				local x = act()
-				x.kind, x.move, x.target = "guard", nil, nil
-				settle(x)
-				choose("guard")
-			end,
-		})
-		start = "guard"
+		start = if a and a.kind == "move" and a.move then `move:{a.move}` else "move:1"
 	elseif content == "items" then
 		for k, slot in b.items do
 			local n = left(k)
@@ -1469,7 +1574,7 @@ local function options(): string?
 			table.insert(chips, "TITAN JOINS!")
 		end
 	end
-	-- ‹ ›: the animal before or after, wrapping; the open tab and the cursor stay (the same tile is there)
+	-- ‹ ›: the animal before or after, wrapping; HOME or the open submenu and the cursor stay (the same tile is there)
 	local function switch(d: number): () -> ()
 		return function()
 			closePick()
@@ -1483,16 +1588,30 @@ local function options(): string?
 			App.rumbleDraw()
 		end
 	end
+	if content == "home" then
+		start = if ready then "go" else "tab:moves"
+	end
+	local word = ({ moves = "ATTACK", items = "ITEMS", cards = "CARDS" })[R.tab]
 	ui.draw({
-		head = `{R.unit} · {string.upper(u.name)}`,
+		head = string.upper(u.name) .. (if word then ` · {word}` else ""),
 		dots = dots,
 		tabs = tabs,
+		team = team,
+		stamina = `{select(3, costs())} / {b.cap}`,
 		content = content,
 		title = title,
 		options = list,
 		side = side,
 		prev = if #stand > 1 then switch(-1) else nil,
 		next = if #stand > 1 then switch(1) else nil,
+		home = function() -- BACK (DONE): the cursor on GO once it is ready, else on the submenu's side bar button
+			closePick()
+			R.selling = false
+			R.at, R.tab = if ready then "go" else `tab:{R.tab}`, "home"
+			Style.sound("close")
+			App.rumbleDraw()
+		end,
+		done = ready,
 		go = {
 			ready = ready,
 			left = leftN,
@@ -1558,7 +1677,7 @@ App.rumbleDraw = function()
 	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging"
 
 	if planning then
-		board.plan(nil) -- no YOUR TEAM'S PLAN while planning: the chain bar says it
+		board.plan(nil) -- no press strip while planning: YOUR TEAM and YOUR CHAIN say it
 	else -- the press strip: whose presses are up, or who is hit
 		local rows: { RumblePlan.PlanRow } = {}
 		for i, u in b.team do
@@ -1589,7 +1708,8 @@ App.rumbleDraw = function()
 		local start: string? = nil
 		if s == "unleash" then
 			-- the meter's ZZZ screen holds the two choices; the camera is on the Titan that would join
-			board.chain(nil) -- (no chain bar over UNLEASH)
+			board.chain(nil) -- (no YOUR CHAIN over UNLEASH)
+			meter.forecast(nil)
 			ui.draw(nil, opt)
 			local function later()
 				R.step = "plan"
@@ -1622,7 +1742,8 @@ App.rumbleDraw = function()
 		end
 		point(at or from or 1)
 	else
-		board.chain(nil) -- pressing, dodging, watching, over
+		board.chain(nil) -- pressing (GO), dodging, watching, over
+		meter.forecast(nil)
 	end
 end
 
@@ -1969,6 +2090,7 @@ local function narrate(events: { any })
 	feedText.Text = ""
 	local token = {}
 	R.narrating = token
+	local was = b.rumble -- the meter before each event: its score is the difference
 	for _, e in events do
 		if R.narrating ~= token then
 			return
@@ -2034,6 +2156,19 @@ local function narrate(events: { any })
 		elseif e.t == "lost" then
 			say("Your team is down.")
 		end
+		local tag = if e.t == "move" or e.t == "hit"
+			then e.name
+			elseif e.t == "rumble" then "RUMBLE!"
+			elseif e.t == "combo" then `COMBO {STARS[e.stars] or ""}`
+			elseif e.t == "card" and e.fired then `{STARS[e.card.stars]} POWER`
+			elseif e.t == "guard" then "GUARD"
+			elseif e.t == "item" then RumbleRules.ITEMS[e.item].name
+			else nil
+		local tint = if e.t == "combo"
+			then C.gold
+			elseif e.t == "rumble" then N.main
+			elseif u then SUIT[u.role].colour
+			else C.ink
 		-- frame by frame at the speed, like the server's holds, so x2 keeps the two together; no delay, so a skip or
 		-- a closed battle can never move the meter late
 		local t, bump = 0, e.meter ~= nil
@@ -2044,6 +2179,11 @@ local function narrate(events: { any })
 					meter.set(0, true) -- RUMBLE! pours the whole meter out; its own KOs refill it
 				end
 				meter.set(e.meter, true)
+				local d = e.meter - (if e.t == "rumble" then 0 else was)
+				was = e.meter
+				if tag then -- (a loss floats in berry; under 1 floats nothing)
+					meter.score(tag, d, tint)
+				end
 			end
 			if t >= lasts then
 				break
@@ -2267,7 +2407,7 @@ local function close()
 	RumbleArt.set(fastBtn, "tab")
 	R.zzz, R.active, S.rumbleOver = false, 0, nil
 	R.plan, R.step, R.selling, R.marks = { acts = {} }, "plan", false, { fan = R.marks.fan } -- (as fresh: ids recur)
-	R.unit, R.tab, R.pick, R.at, R.slide = 0, "moves", nil, "", 0 -- (no fresh(): it needs R.b)
+	R.unit, R.tab, R.pick, R.at, R.slide = 0, "home", nil, "", 0 -- (no fresh(): it needs R.b)
 	ui.point(nil, nil) -- before the meter's UNLEASH screen goes: the cursor ring may be in it
 	meter.stop()
 	board.reset()

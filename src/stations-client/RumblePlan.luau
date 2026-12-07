@@ -1,11 +1,13 @@
 --!strict
--- Rumble Turns' boards (STATION-258 and 263, decisions 0163 and 0164; the HUD design board, P2): the stage pill at the
--- top, the chain bar under it while planning (SHANNON's "bar that shows you your potential max score": the turn's
--- presses as planned and BEST, the most the meter can gain), and the press strip down the left while a turn plays (a
--- tile a team animal, the one pressing lit). YOUR TEAM'S PLAN is gone while planning: the command box shows the plan.
--- The pill and the bar are drawn in board px in a scaled frame of their own (as RumbleMenu's), the strip in design
--- units. A strip tile is made once a team slot for the battle, with its portrait, and only re-laid after, so a redraw
--- makes no ViewportFrame. Display only: HudRumble decides.
+-- Rumble Turns' boards (STATION-258 and 263, decisions 0163 and 0164; SHANNON 2026-12-07's general menu): the stage
+-- pill at the top, YOUR CHAIN while planning (SHANNON: "your projected chain as a breakdown of each QTE and the
+-- predicted score and damage youll get"), and the press strip down the left while a turn plays (a tile a team
+-- animal, the one pressing lit). YOUR CHAIN is a panel top-left on a desk: the turn's steps in play order, each with
+-- its presses' kinds, a card's need and whether it fires, and the forecast's score and damage or healing, then
+-- PREDICTED; on a phone it is one line under the pill (each step's presses as boxes in its suit, the score and the
+-- damage). The pill and YOUR CHAIN are drawn in board px in a scaled frame of their own (as RumbleMenu's), the strip
+-- in design units. A strip tile is made once a team slot for the battle, with its portrait, and only re-laid after,
+-- so a redraw makes no ViewportFrame. Display only: HudRumble decides.
 --
 -- API (side 1 is the team):
 --   RumblePlan.new(layer): Board
@@ -17,14 +19,15 @@
 --                                "Level 1 · Wave 1/2 · Turn 1" (no "Level" when it would pass 340) and no pips or "/cap"
 --   board.plan(rows?)            the press strip (rows in team order, the `active` one lit, `hitBy` ringed berry, a
 --                                fallen one faded); nil hides it (planning)
---   board.chain(v?)              the chain bar: "CHAIN n", a segment a RumbleRules.presses segment (RUMBLE!'s icon; a
---                                move's numbered disc and a box a press in its suit, a move card's extras gold-edged,
---                                Guard a shield; a card's gold disc, sand boxes and its "★need" flag, faded and berry
---                                when wasted), then BEST "+n" in `v.colour` (the meter's next rank's colour, never its
---                                name). New boxes pop in, BEST counts to its new value. nil hides it and forgets the
---                                count, so a new turn's boxes pop again and BEST counts from 0
+--   board.chain(v?)              YOUR CHAIN: "n presses · about s", a row a ChainRow (its disc, RUMBLE!'s or a
+--                                combo's icon; the name in its suit and what it is; a box a press with its kind's
+--                                icon, a move card's extras and a card's gold-edged; a card's "★need" and whether it
+--                                fires; "+score", damage or healing), then PREDICTED "+gain" in `v.colour` (the meter's
+--                                next rank's colour, never its name), the damage and the healing; `v.note` alone for an
+--                                empty plan. Rows shrink to fit, never scroll. New boxes pop in, the gain counts to its
+--                                new value. nil hides it and forgets the count, so a new turn pops again from 0
 --   board.compact(phone, k, W, H)   the layout: k board px a design unit (the scaled frame), W x H the HUD root
---   board.reset()                the battle closed: every tile gone, the bar hidden
+--   board.reset()                the battle closed: every tile gone, YOUR CHAIN hidden
 
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
@@ -39,8 +42,7 @@ local PIP_OFF = Color3.fromRGB(233, 214, 174)
 local CENTRE_Y = Enum.VerticalAlignment.Center
 local POP = TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local COUNT = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local SIZES: { number } = { 13, 11, 9, 7 } -- a chain box, shrinking until the bar fits
-local SIZES_PHONE: { number } = { 10, 8, 6 }
+local SIZES_PHONE: { number } = { 10, 8, 6 } -- the phone line's box, shrinking until the line fits
 
 export type PlanRow = {
 	slot: number,
@@ -64,16 +66,31 @@ export type Stage = {
 	spent: number,
 	back: number,
 }
-export type ChainSeg = {
-	kind: string, -- "rumble" | "move" | "power"
-	n: number, -- the animal's team slot (its disc); 0 for RUMBLE!
-	colour: Color3?, -- a move's suit colour (nil for power and rumble)
-	boxes: number, -- presses (a move's own, plus `extra`)
-	extra: number?, -- of `boxes`, a move card's extra presses (gold edge)
-	need: number?, -- a power card's need
-	wasted: boolean?, -- a power card the all-Perfect chain does not reach
+-- A step of the turn as it would play (RumbleRules.forecast's row and its RumbleRules.presses segment).
+export type ChainRow = {
+	kind: string, -- "rumble" | "item" | "move" | "guard" | "card" | "combo"
+	n: number, -- its animal's team slot (the order disc); 0 for RUMBLE! and a combo
+	name: string?, -- the animal's name, in `colour`
+	colour: Color3, -- its suit's (a combo gold, RUMBLE! purple)
+	what: string, -- "Maul", "★★ Solar Pounce", "RUMBLE!", "Pods → Flamingo", "COMBO ★★ (Lion, Rhino)"
+	presses: { string }, -- its press kinds in order: "tap" | "stop" | "combo" | "mash"
+	extra: number?, -- of `presses`, the last ones a move card adds (gold-edged)
+	need: number?, -- a card's need
+	state: string?, -- a card's "fires" | "wasted" | "comes back"
+	score: number?, -- its meter gain (nil: no forecast, as when the rules refuse the plan)
+	damage: number,
+	heal: number,
 }
-export type Chain = { segs: { ChainSeg }, total: number, best: number, colour: Color3, note: string? }
+export type Chain = {
+	rows: { ChainRow },
+	presses: number,
+	seconds: number,
+	gain: number,
+	damage: number,
+	heal: number,
+	colour: Color3, -- the meter's next rank's
+	note: string?,
+}
 export type Board = {
 	pill: Frame,
 	team: Frame,
@@ -162,7 +179,7 @@ end
 function RumblePlan.new(layer: Frame): Board
 	local small = false
 	local k, W = 1, 1280
-	local F = W / k
+	local F, Fh = W / k, 720
 
 	-- the board's own scaled frame: board px inside, k design units a px
 	local root = frame(layer, "RumbleBoard")
@@ -193,42 +210,74 @@ function RumblePlan.new(layer: Frame): Board
 	local pips: { Frame } = {}
 	local lastStage: Stage? = nil
 
-	-- the chain bar
-	local bar = frame(root, "RumbleChain")
-	bar.Visible = false
-	RumbleArt.piece(bar, "tab")
-	local chainWord = words(bar, 13, C.ink)
-	chainWord.AnchorPoint, chainWord.Position, chainWord.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, -1), 1
-	local chainPhone = strip(bar, 2)
-	chainPhone.AnchorPoint, chainPhone.Position = Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, -1)
-	chainPhone.Size, chainPhone.ZIndex = UDim2.fromOffset(0, 16), 1
-	local chainIcon = Style.icon(chainPhone, "boon_chain", 14)
-	chainIcon.LayoutOrder = 1
-	local chainN = words(chainPhone, 12, C.ink)
-	chainN.LayoutOrder = 2
-	local segs = frame(bar, "Segments")
-	-- (a chain too long even for the "×n" form is cut 18 short of BEST, never drawn over it)
-	segs.ZIndex, segs.ClipsDescendants = 1, true
-	Style.list(segs, 8, true).VerticalAlignment = CENTRE_Y
-	local note = words(bar, 12, C.muted, true)
-	note.AnchorPoint, note.ZIndex = Vector2.new(0, 0.5), 1
-	local best = strip(bar, 4)
-	best.AnchorPoint, best.Position, best.Size =
-		Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, -1), UDim2.fromOffset(0, 24)
-	local bestIcon = RumbleArt.icon(best, "best", 18)
+	-- YOUR CHAIN on a desk: a cream panel top-left, a row a step, PREDICTED at its foot
+	local panel = frame(root, "RumbleChain")
+	panel.Visible, panel.Position = false, UDim2.fromOffset(16, 76)
+	RumbleArt.piece(panel, "panel")
+	local head = words(panel, 18, C.ink)
+	head.Text, head.Position, head.ZIndex = "YOUR CHAIN", UDim2.fromOffset(14, 9), 1
+	local timeLine = words(panel, 13, C.muted, true)
+	timeLine.AnchorPoint, timeLine.Position, timeLine.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 12), 1
+	local rowsFrame = frame(panel, "Rows")
+	rowsFrame.Position = UDim2.fromOffset(12, 38)
+	Style.list(rowsFrame, 3)
+	local note = words(panel, 14, C.muted, true)
+	note.Position, note.ZIndex = UDim2.fromOffset(14, 40), 1
+	local foot = frame(panel, "Foot")
+	foot.AnchorPoint, foot.Position, foot.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -8), UDim2.new(1, -28, 0, 30)
+	local footWords = strip(foot, 6)
+	footWords.Size = UDim2.fromOffset(0, 30)
+	local predicted = words(footWords, 15, C.ink)
+	predicted.Text, predicted.LayoutOrder, predicted.ZIndex = "PREDICTED", 1, 1
+	local perfect = words(footWords, 12, C.muted, true)
+	perfect.Text, perfect.LayoutOrder, perfect.ZIndex = "if every press is Perfect", 2, 1
+	local totals = strip(foot, 4)
+	totals.AnchorPoint, totals.Position, totals.Size = Vector2.new(1, 0), UDim2.fromScale(1, 0), UDim2.fromOffset(0, 30)
+	local bestIcon = RumbleArt.icon(totals, "best", 18)
 	bestIcon.LayoutOrder = 1
-	local bestWord = words(best, 12, C.muted, true)
-	bestWord.Text, bestWord.LayoutOrder = "BEST", 2
-	local bestN = words(best, 17, C.gold)
-	bestN.Text, bestN.LayoutOrder = "+0", 3
+	local bestN = words(totals, 20, C.gold)
+	bestN.Text, bestN.LayoutOrder, bestN.ZIndex = "+0", 2, 1
 	Style.stroke(bestN, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	local dmgIcon = RumbleArt.icon(totals, "damage", 16)
+	dmgIcon.LayoutOrder = 3
+	local dmgN = words(totals, 15, C.ink)
+	dmgN.LayoutOrder, dmgN.ZIndex = 4, 1
+	local healIcon = RumbleArt.icon(totals, "heal", 16)
+	healIcon.LayoutOrder = 5
+	local healN = words(totals, 15, C.ink)
+	healN.LayoutOrder, healN.ZIndex = 6, 1
+
+	-- YOUR CHAIN on a phone: one line under the pill, each step's presses as boxes in its suit, the score, the damage
+	local line = frame(root, "RumbleChainLine")
+	line.Visible = false
+	RumbleArt.piece(line, "tab")
+	local segs = frame(line, "Segments")
+	-- (a chain too long even for the "×n" form is cut short of the score, never drawn over it)
+	segs.ZIndex, segs.ClipsDescendants = 1, true
+	Style.list(segs, 6, true).VerticalAlignment = CENTRE_Y
+	local lineNote = words(line, 12, C.muted, true)
+	lineNote.AnchorPoint, lineNote.Position, lineNote.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, 10, 0.5, -1), 1
+	local lineEnd = strip(line, 3)
+	lineEnd.AnchorPoint, lineEnd.Position, lineEnd.Size =
+		Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, -1), UDim2.fromOffset(0, 20)
+	local lineBest = RumbleArt.icon(lineEnd, "best", 14)
+	lineBest.LayoutOrder = 1
+	local lineN = words(lineEnd, 14, C.gold)
+	lineN.Text, lineN.LayoutOrder, lineN.ZIndex = "+0", 2, 1
+	Style.stroke(lineN, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	local lineDmgIcon = RumbleArt.icon(lineEnd, "damage", 14)
+	lineDmgIcon.LayoutOrder = 3
+	local lineDmg = words(lineEnd, 13, C.ink)
+	lineDmg.LayoutOrder, lineDmg.ZIndex = 4, 1
+
 	local counter = Instance.new("NumberValue")
 	local counting: Tween? = nil
-	local shown, count = 0, 0 -- BEST on screen (the count's start), pieces drawn last time (the pops)
+	local shown, count = 0, 0 -- the gain on screen (the count's start), pieces drawn last time (the pops)
 	local lastChain: Chain? = nil
 	counter.Changed:Connect(function(v: number)
 		shown = v
 		bestN.Text = `+{math.floor(v + 0.5)}`
+		lineN.Text = bestN.Text
 	end)
 
 	-- the press strip
@@ -362,72 +411,21 @@ function RumblePlan.new(layer: Frame): Board
 	local function chain(v: Chain?)
 		lastChain = v
 		if v == nil then
-			bar.Visible, shown, count = false, 0, 0
+			panel.Visible, line.Visible, shown, count = false, false, 0, 0
 			if counting then
 				(counting :: Tween):Cancel()
 			end
 			counter.Value = 0
 			return
 		end
-		bar.Visible = true
+		panel.Visible, line.Visible = not small, small
+		Style.clear(rowsFrame)
 		Style.clear(segs)
-		local any = false
-		for _, s in v.segs do
-			any = any or s.boxes > 0
-		end
-		-- the room the segments get: the bar's widest less its words
-		local h = if small then 30 else 38
-		local most = if small then W - 372 else math.min(860, 2 * ((W - 292) / k - F / 2))
-		local least = math.min(if small then 340 else 520, most)
-		local target = math.floor(v.best + 0.5)
-		local leftW = if small then 16 + width(tostring(v.total), 12) else width(`CHAIN {v.total}`, 13)
-		local rightW = if small
-			then 18 + width(`+{target}`, 14) + 8
-			else 22 + width("BEST", 12) + 4 + width(`+{target}`, 17) + 8
-		local room = most - (10 + leftW + 8 + 8 + rightW + 10)
-		local function need(size: number, short: boolean): number
-			local total = 0
-			for i, s in v.segs do
-				local w = 16
-				if s.kind ~= "rumble" then
-					if s.boxes == 0 then
-						w += 14
-					elseif short then
-						w += 4 + size + width(`×{s.boxes}`, 12)
-					else
-						w += 2 + s.boxes * (size + 2)
-						if s.kind == "power" and s.need then
-							w += 2 + width(`★{s.need}`, 12)
-						end
-					end
-				end
-				total += w + (if i > 1 then 8 else 0)
-			end
-			return total
-		end
-		local sizes: { number } = if small then SIZES_PHONE else SIZES
-		local size, short = sizes[#sizes], true
-		for _, s in sizes do
-			if need(s, false) <= room then
-				size, short = s, false
-				break
-			end
-		end
-		local used = if any then need(size, short) else width(v.note or "", 12)
-		local w = math.clamp(10 + leftW + 8 + used + 8 + rightW + 10, least, math.max(least, most))
-		bar.Size, bar.Position = UDim2.fromOffset(w, h), UDim2.fromOffset(F / 2 - w / 2, if small then 56 else 62)
-		chainWord.Visible, chainPhone.Visible = not small, small
-		chainWord.Text, chainN.Text = `CHAIN {v.total}`, tostring(v.total)
-		local x = 10 + leftW + 8
-		segs.Position, segs.Size = UDim2.fromOffset(x, 0), UDim2.new(0, math.max(0, w - x - rightW - 18), 1, -2)
-		segs.Visible, note.Visible = any, not any
-		note.Text, note.Position = v.note or "", UDim2.new(0, x, 0.5, -1)
-		bestWord.Visible = not small
-		bestIcon.Size = if small then UDim2.fromOffset(14, 14) else UDim2.fromOffset(18, 18)
-		bestN.TextSize, bestN.Size = if small then 14 else 17, UDim2.fromOffset(0, (if small then 14 else 17) + 4)
-		bestN.TextColor3 = v.colour
+		local target = math.floor(v.gain + 0.5)
+		local dmg, heal = math.floor(v.damage + 0.5), math.floor(v.heal + 0.5)
+		bestN.TextColor3, lineN.TextColor3 = v.colour, v.colour
 
-		-- the segments, popping in each piece past last time's count
+		-- the pieces, popping in past last time's count
 		local pieces = 0
 		local function piece(parent: Instance, s: number, order: number): Frame
 			pieces += 1
@@ -442,42 +440,138 @@ function RumblePlan.new(layer: Frame): Board
 			end
 			return inner
 		end
-		if any then
-			for i, s in v.segs do
+
+		if not small then
+			local n = #v.rows
+			-- at most 280 tall: clear of the keys hint over the team panel and of the submenus' box (HudRumble's
+			-- layout), shrinking its rows rather than scrolling
+			local most = math.max(160, math.min(280, Fh - 440))
+			local h = if n > 0 then math.clamp(math.floor((most - 84 - (n - 1) * 3) / n), 18, 30) else 0
+			local s, ts = math.max(12, h - 8), if h >= 24 then 14 else 12
+			local pw = math.min(560, F - 32)
+			local who = if pw >= 500 then 176 else 140
+			for i, r in v.rows do
+				local f = frame(rowsFrame, "Row")
+				f.LayoutOrder, f.Size = i, UDim2.new(1, 0, 0, h)
+				local d = math.min(h - 4, 22)
+				local mark = frame(f, "Mark")
+				mark.AnchorPoint, mark.Position, mark.Size =
+					Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), UDim2.fromOffset(d, d)
+				if r.kind == "rumble" or r.kind == "combo" then
+					RumbleArt.icon(mark, if r.kind == "rumble" then "rumble" else "combostars", d).Size =
+						UDim2.fromScale(1, 1)
+				else
+					disc(mark, r.n, r.kind == "card")
+				end
+				-- the name in its suit (a shade darker: gold and sky are pale on the cream), then what it is
+				local tint = `<font color="#{r.colour:Lerp(C.ink, 0.25):ToHex()}">`
+				local what = (string.gsub(r.what, "[<>&]", { ["<"] = "&lt;", [">"] = "&gt;", ["&"] = "&amp;" }))
+				local l = Style.text(f, "", ts, C.ink, UDim2.fromOffset(who, h))
+				l.Position, l.RichText, l.TextWrapped, l.TextTruncate =
+					UDim2.fromOffset(d + 6, 0), true, false, Enum.TextTruncate.AtEnd
+				l.Text = if r.name then `{tint}{r.name}</font> · {what}` else `{tint}{what}</font>`
+				local boxes = strip(f, 3)
+				boxes.AnchorPoint, boxes.Position, boxes.Size =
+					Vector2.new(0, 0.5), UDim2.new(0, d + 12 + who, 0.5, 0), UDim2.fromOffset(0, h)
+				local extra, faded = r.extra or 0, r.state == "wasted" or r.state == "comes back"
+				for b, kind in r.presses do
+					local inner = piece(boxes, s, b)
+					pressBox(
+						inner,
+						s,
+						WHITE,
+						if r.kind == "card" or b > #r.presses - extra then C.gold else C.ink,
+						faded
+					)
+					local ic = RumbleArt.icon(inner, kind, s - 6)
+					ic.AnchorPoint, ic.Position, ic.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 2
+					ic.ImageTransparency = if faded then 0.5 else 0
+				end
+				if r.need then
+					local flag = words(boxes, 12, if r.state == "wasted" then C.bad else C.muted, true)
+					flag.Text, flag.LayoutOrder = `★{r.need} · {r.state or ""}`, 99
+				end
+				-- its score, then its damage or healing
+				local right = strip(f, 4)
+				right.AnchorPoint, right.Position, right.Size =
+					Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5), UDim2.fromOffset(0, h)
+				local score = if r.score then math.floor(r.score + 0.5) else 0
+				local amount = math.floor((if r.heal >= 0.5 then r.heal else r.damage) + 0.5)
+				local function pair(key: string, text: string, colour: Color3, order: number)
+					RumbleArt.icon(right, key, ts + 2).LayoutOrder = order
+					local t = words(right, ts, colour)
+					t.Text, t.LayoutOrder, t.ZIndex = text, order + 1, 1
+				end
+				if score ~= 0 then
+					pair("best", if score < 0 then `−{-score}` else `+{score}`, C.ink, 1)
+				end
+				if amount > 0 then
+					local healing = r.heal >= 0.5
+					pair(if healing then "heal" else "damage", (if healing then "+" else "") .. amount, C.muted, 3)
+				end
+			end
+			local listH = if n > 0 then n * h + (n - 1) * 3 else 0
+			rowsFrame.Size = UDim2.new(1, -24, 0, listH)
+			note.Text, note.Visible, foot.Visible = v.note or "", n == 0, n > 0
+			local secs = math.floor(v.seconds + 0.5)
+			timeLine.Text = if v.presses > 0
+				then `{v.presses} {if v.presses == 1 then "press" else "presses"} · about {secs} s`
+				else ""
+			dmgN.Text, healN.Text = tostring(dmg), `+{heal}`
+			dmgIcon.Visible, dmgN.Visible, healIcon.Visible, healN.Visible = dmg > 0, dmg > 0, heal > 0, heal > 0
+			panel.Size = UDim2.fromOffset(pw, if n > 0 then 38 + listH + 46 else 70)
+		else
+			local list: { ChainRow } = {} -- the steps with presses
+			for _, r in v.rows do
+				if #r.presses > 0 then
+					table.insert(list, r)
+				end
+			end
+			local rightW = 17 + width(`+{target}`, 14) + (if dmg > 0 then 20 + width(tostring(dmg), 13) else 0)
+			local most = W - 372 -- (clear of the phone's top Admin and LEAVE)
+			local least = math.min(340, most)
+			local room = most - (10 + 8 + rightW + 10)
+			local function need(size: number, short: boolean): number
+				local total = 0
+				for i, r in list do
+					total += (if short then size + 2 + width(`×{#r.presses}`, 12) else #r.presses * (size + 2)) + (if i
+							> 1
+						then 6
+						else 0)
+				end
+				return total
+			end
+			local size, short = SIZES_PHONE[#SIZES_PHONE], true
+			for _, s in SIZES_PHONE do
+				if need(s, false) <= room then
+					size, short = s, false
+					break
+				end
+			end
+			lineNote.Text = v.note or "no presses"
+			local used = if #list > 0 then need(size, short) else width(lineNote.Text, 12)
+			local w = math.clamp(10 + used + 8 + rightW + 10, least, math.max(least, most))
+			line.Size, line.Position = UDim2.fromOffset(w, 30), UDim2.fromOffset(F / 2 - w / 2, 56)
+			segs.Position, segs.Size = UDim2.fromOffset(10, 0), UDim2.new(0, math.max(0, w - rightW - 28), 1, -2)
+			segs.Visible, lineNote.Visible = #list > 0, #list == 0
+			lineDmgIcon.Visible, lineDmg.Visible, lineDmg.Text = dmg > 0, dmg > 0, tostring(dmg)
+			for i, r in list do
 				local seg = strip(segs, 2)
 				seg.LayoutOrder, seg.Size = i, UDim2.fromOffset(0, 16)
-				if s.kind == "rumble" then
-					local holder = piece(seg, 16, 1)
-					local icon = RumbleArt.icon(holder, "rumble", 16)
-					icon.Size = UDim2.fromScale(1, 1)
-					continue
-				end
-				local power = s.kind == "power"
-				disc(piece(seg, 16, 1), s.n, power)
-				if s.boxes == 0 then -- Guard: no presses
-					local holder = piece(seg, 12, 2)
-					local shield = Style.icon(holder, "shield", 12)
-					shield.Size = UDim2.fromScale(1, 1)
-					continue
-				end
-				local fill = if power then C.sand else s.colour or C.accent
-				local extra = s.extra or 0
-				for b = 1, if short then 1 else s.boxes do
-					local gold = power or b > s.boxes - extra
-					pressBox(piece(seg, size, b + 1), size, fill, if gold then C.gold else C.ink, s.wasted == true)
+				local extra, faded = r.extra or 0, r.state == "wasted" or r.state == "comes back"
+				for b = 1, if short then 1 else #r.presses do
+					local gold = r.kind == "card" or b > #r.presses - extra
+					pressBox(piece(seg, size, b), size, r.colour, if gold then C.gold else C.ink, faded)
 				end
 				if short then
 					local times = words(seg, 12, C.ink, true)
-					times.Text, times.LayoutOrder = `×{s.boxes}`, 999
-				elseif power and s.need then
-					local flag = words(seg, 12, if s.wasted then C.bad else C.ink, true)
-					flag.Text, flag.LayoutOrder = `★{s.need}`, 999
+					times.Text, times.LayoutOrder = `×{#r.presses}`, 999
 				end
 			end
 		end
 		count = pieces
 
-		-- BEST counts to its new value
+		-- the predicted gain counts to its new value
 		if counting then
 			(counting :: Tween):Cancel()
 		end
@@ -500,11 +594,10 @@ function RumblePlan.new(layer: Frame): Board
 		chain(nil)
 	end
 
-	local function compact(phone: boolean, scaleBy: number, w: number, _h: number)
+	local function compact(phone: boolean, scaleBy: number, w: number, h: number)
 		small, k, W = phone, scaleBy, w
-		F = W / k
+		F, Fh = W / k, h / k
 		root.Size, scale.Scale = UDim2.fromScale(1 / k, 1 / k), k
-		bestIcon.Size = if small then UDim2.fromOffset(14, 14) else UDim2.fromOffset(18, 18)
 		plan(if team.Visible then listed else nil)
 		if lastStage then
 			stage(lastStage :: Stage)

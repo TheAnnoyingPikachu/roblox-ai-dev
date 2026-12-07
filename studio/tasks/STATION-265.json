@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "Cards as finishers and BEST (SHANNON, 2026-12-06: 'dont worry about that left to right rule as well, just make it as good as you can'; 'add the bar that shows you your potential max score'): every power card fires after all the moves in team order, each needing the chain so far; RumbleRules.best gives the meter's gain if every press is Perfect; a finisher with no foe left stays in the hand with its stamina back.",
+  "objective": "Cards as finishers and BEST (SHANNON, 2026-12-06: 'dont worry about that left to right rule as well, just make it as good as you can'; 'add the bar that shows you your potential max score'): every power card fires after all the moves in team order, each needing the chain so far; RumbleRules.best gives the meter's gain if every press is Perfect; a finisher with no foe left stays in the hand with its stamina back; RumbleRules.forecast gives the predicted score, damage and healing of each attack (SHANNON, 2026-12-07: \"the predicted score and damage youll get\").",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0164-animal-stations-rumble-official.md"
@@ -28,6 +28,7 @@
     "Every power card fires after all the moves, in team order, each needing the chain built so far; move cards ride on their move, combos come after all the cards, RUMBLE! first; presses, resolve and reach agree (RumbleRules.spec: 'the finishers and BEST')",
     "A finisher that comes up with no foe left stays in the hand with its stamina back (capped), gets no card fill and joins no combo (RumbleRules.spec)",
     "RumbleRules.best(b, plan) equals the meter gain of a real all-Perfect resolve of a copy, never changes b, is 0 for an all-Guard or empty plan and is capped by TOP (RumbleRules.spec)",
+    "RumbleRules.forecast(b, plan) has a row per scoring event in play order whose scores add up to the real all-Perfect turn's meter gain and whose damage is every hit's; best is its gain; a refused plan forecasts nothing (RumbleRules.spec)",
     "check(b, plan, true) skips only 'unplanned', so BEST shows on a part-planned turn (RumbleRules.spec)",
     "Decision 0164 and checkpoint items 42 to 47 record the finisher order, the kept card, BEST and the board picks; src/stations/CLAUDE.md describes the command box",
     "lune run tests/run passes, selene reports no warnings, stylua --check is clean"

@@ -88,21 +88,35 @@ RUMBLE! still needs S, fires at the rank armed and spends the whole meter.
 - A Miss press takes 7% of the meter off; a hit let through in the dodges 12% (a Good dodge, half the hit, 6%), on
   Guard too. The meter can fall a rank. RUMBLE!'s own mash press is not counted (it spends the meter anyway).
 
-**The look** (STATION-262 to 264, display only): the HUD design board SHANNON asked for ("can we get it all on a concept
-board so we can get the huds design down exactly", then "ok make this and make it all look awesome in forge with cool
-icons and everything"; page "HUD design (exact)" of the Battle menu concepts canvas). One command box at the bottom (the
-ForgeGUI art of `RumbleArt`, and 22 ForgeGUI icons `rumble_ic_*`): a header tab naming the animal being planned with a
-dot per standing animal; the content area; and the tab row ‹ MOVES · ITEMS · YOUR CARDS · GUARD ›, each tab showing its
-choice on a second line. The animals are planned in any order: the tabs switch freely and ‹ › (Q / E, L1 / R1) go to the
-previous or next standing animal; nothing jumps on by itself. MOVES is a 2x2 block of the four moves (name, weight as
-press boxes, press kind, what it hits, its damage or healing); a one-foe move opens the foe picker inside the box. ITEMS
-are tiles with their uses left and a NO ITEM tile; YOUR CARDS is the fanned hand with the focused card's details, NO CARD
-and SELL A CARD (sell mode, UNSELL) as small options; GUARD is one wide tile. GO shows bottom right once every standing
-animal has a move or Guard, with the turn's presses and time, the combo chips and CHANGE PLAN; there is no REVIEW step.
-YOUR TEAM'S PLAN is gone while planning: the chain bar under the top pill shows the plan's presses per animal, each
-card's need, and "BEST +n", the most the meter can gain this turn if every press is Perfect (`RumbleRules.best`, a
-resolve of a copy of the battle), in the colour of the next rank, never its name. No ENEMY TEAM panel (a foe's details
-are on the foe picker). The score meter is a vertical tube down the right side that never shows a rank above the one reached
+**The look** (STATION-262 to 267, display only). SHANNON, 2026-12-07: "i want a general menu that youre going to start
+and end each turn on, this menu is going to include your team and their current stamina and chosen attacks and attached
+items and such with the little menu bar down the side like in the lion choose a move it attack and items and guard and
+cards asw well as your projected chain as a breakdown of each QTE and the predicted score and damage youll get, when
+choosing attack it will move you to a new menu that houses the 2x2 block with the information about the attack, this is
+where youll flip left and right to choose your animals and their attacks". So planning has a HOME screen and three
+submenus:
+- HOME, where every turn starts and GO is pressed: YOUR CHAIN top left (one row per press segment in play order, its
+  press boxes with their kind icons, a card's need and whether it fires, and each row's forecast score and damage or
+  healing; the footer's PREDICTED score in the next rank's colour, never its name, and the total damage and healing);
+  YOUR TEAM bottom left (the team's one stamina pool, and per animal its health, attack and target, item and ally, and
+  card with its stamina; the selected animal ringed in gold); the command panel bottom right, its side bar of ATTACK,
+  ITEMS, GUARD and CARDS down its left side as in the play-by-play board "Tap the Lion, then a move", ‹ name › and the
+  GO cluster (the GO coin once every standing animal has an attack or Guard, the presses and time, the combo chips,
+  CHANGE PLAN).
+- ATTACK opens the attack menu: the 2x2 block of the selected animal's moves (name, weight as press boxes, press kind,
+  what it hits, its damage or healing), the foe picker inside the box for a one-foe move, ‹ › to flip between animals
+  in the menu, BACK (DONE once every animal is planned) to HOME. ITEMS and CARDS open the same box with the item tiles
+  and NO ITEM (and the ally picker), or the card fan with NO CARD and SELL A CARD (sell mode, UNSELL). GUARD toggles
+  Guard on the selected animal.
+- The forecast is `RumbleRules.forecast` (a resolve of a copy of the battle with every press Perfect: rows of score,
+  damage, healing and KOs per scoring event); `RumbleRules.best` is its gain.
+The ForgeGUI art of `RumbleArt` and the 22 ForgeGUI icons `rumble_ic_*` dress it. No ENEMY TEAM panel (a foe's details
+are on the foe picker). The score meter is a tapered tube down the right side, thinner at the bottom and wider at the top, its rank letter in
+a badge at the very bottom (SHANNON, 2026-12-07: "it should have the letter at the very bottom of the bar and it should
+fill bottom to top as it does now except make it thinner at the bottom and a bit wider at the top"); it gives a score
+for each attack ("the escore tracking bar should give you a score for each attack"): while planning, each forecast
+row's score stacks on the tube above the fill in its animal's colour with its "+n"; in the turn, "Maul +6" floats off it
+as each attack lands. It never shows a rank above the one reached
 (SHANNON, 2026-12-06: "with the rating bar it shouldnt tell you the highest score and when it reaches like S it should
 do a cool little animation and stuff of it breaking through the limit each time it goes past S and SS and so on"): under
 S it reads D, C, B, A and S in four equal steps with S at the top as if it were the limit; each climb past S, SS, SSS, Z,
