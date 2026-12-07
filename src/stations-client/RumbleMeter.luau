@@ -440,10 +440,11 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		m.Image = RumbleArt.ART.taper_mask.id
 		m.ScaleType, m.SliceCenter = Enum.ScaleType.Slice, RumbleArt.ART.taper_mask.slice :: Rect
 		m.SliceScale = L.k
-		Style.round(m, 999) -- its background is its plain pill until the mask loads (the mask lies inside the pill)
-		m:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+		local pill = Style.round(m, 999) -- its background is its plain pill until the mask loads (the mask lies inside)
+		RumbleArt.loaded(m, function()
 			if m.IsLoaded then
 				m.BackgroundTransparency = 1
+				pill:Destroy() -- a UICorner on a sliced image rounds every slice: tongues, not a taper (Studio 2026-12-07)
 			end
 		end)
 		m.Parent = parent
@@ -489,10 +490,9 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	tube.ScaleType = Enum.ScaleType.Slice
 	tube.SliceCenter = RumbleArt.ART.taper_frame.slice :: Rect
 	tube.ZIndex = 5
-	tube:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+	RumbleArt.loaded(tube, function()
 		tubeBack.Visible = not tube.IsLoaded
 	end)
-	tubeBack.Visible = not tube.IsLoaded
 	tube.Parent = body
 
 	-- over the tube: the crown's licks out of the surface, free of the channel and wider than the tube

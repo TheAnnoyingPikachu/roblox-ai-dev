@@ -940,7 +940,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		goList.Padding = UDim.new(0, if small then 3 else 4)
 	end
 
-	-- The keys hint (desk, not on touch): over the team panel on HOME, top left in a submenu (the box is there).
+	-- The keys hint (desk, not on touch): over the team panel on HOME, over the box's right end in a submenu.
 	local function placeHint()
 		local v = view
 		local show = v ~= nil and not small and not Style.touch()
@@ -951,11 +951,16 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 		hint.Text = if pad
 			then "D-pad move · A picks · B back\nLB / RB: the next animal"
-			else "Arrows move · Enter picks · Backspace back\n‹ › or Q / E: the next animal"
+			else "Arrows move · Enter picks · Backspace back\nQ / E or the side arrows: the next animal"
 		hint.Size = UDim2.fromOffset(300, 42)
-		hint.Position = if (v :: MenuView).content == "home"
+		local shown = (v :: MenuView).content
+		-- in a submenu, over the box's right end, clear of its header tab (the HUD's own pills are top left)
+		hint.Position = if shown == "home"
 			then UDim2.fromOffset(16, teamPanel.Position.Y.Offset - 8 - 42)
-			else UDim2.fromOffset(16, 16)
+			else UDim2.fromOffset(
+				holder.Position.X.Offset + bw - 300,
+				holder.Position.Y.Offset - boxH(shown) - L().headUp - 8 - 42
+			)
 	end
 
 	-- A tick pops when its option turns chosen (false or nil to true), keyed by the animal so returning re-pops none.

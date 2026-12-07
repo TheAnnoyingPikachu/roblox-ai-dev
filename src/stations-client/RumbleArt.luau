@@ -12,8 +12,9 @@
 --                                      combo, mash (presses), one, all, heal (what a move hits), stamina, damage,
 --                                      pods, feather, gourd, horn (the items), sell, nocard, change, best,
 --                                      combostars, rumble, star (hud_star)
---   RumbleArt.icon(parent, key, size)  an ImageLabel "Icon" of ICON[key]; a plain rounded square in the icon's main
---                                      colour (no emoji, no words) until the picture has loaded
+--   RumbleArt.icon(parent, key, size)  an ImageLabel "Icon" of ICON[key] on an ink-edged rounded tile in the icon's
+--                                      main colour (no emoji, no words)
+--   RumbleArt.loaded(img, fn)          fn now and again once img has loaded (polled: IsLoaded's signal never fires)
 --   RumbleArt.piece(parent, key)       the art filling `parent` ("Art", ZIndex 0) over its fallback ("Plain",
 --                                      ZIndex -1); put content at ZIndex 1 or more
 --   RumbleArt.set(gui, key)            swap a piece's art (a tile's slot to the gold tab once it is chosen)
@@ -162,19 +163,36 @@ task.spawn(function() -- fetch them all at once, so a menu's first draw rarely s
 	pcall(ContentProvider.PreloadAsync, ContentProvider, ids)
 end)
 
+-- Runs `fn` now and again once `img` has loaded. IsLoaded's change signal never fires (Studio, 2026-12-07: a fresh
+-- label's IsLoaded turned true with no signal), so it is polled while the image is in the game.
+function RumbleArt.loaded(img: ImageLabel, fn: () -> ())
+	fn()
+	if img.IsLoaded then
+		return
+	end
+	task.spawn(function()
+		local seen, waited = false, 0
+		while not img.IsLoaded do
+			waited += task.wait(0.25)
+			if img:IsDescendantOf(game) then
+				seen = true
+			elseif seen or waited > 30 then -- destroyed, or never shown
+				return
+			end
+		end
+		fn()
+	end)
+end
+
 function RumbleArt.icon(parent: Instance, key: string, size: number): ImageLabel
 	local i = Instance.new("ImageLabel")
 	i.Name, i.Size, i.ScaleType = "Icon", UDim2.fromOffset(size, size), Enum.ScaleType.Fit
 	i.Image = RumbleArt.ICON[key] or ""
+	-- on its tile for good: the look SHANNON playtested and called great (the tile was meant to go once the picture
+	-- loaded, but that signal never fired)
 	i.BackgroundColor3, i.BackgroundTransparency, i.BorderSizePixel = PLAIN[key] or C.muted, 0, 0
 	Style.round(i, size // 4)
-	local edge = Style.stroke(i, C.ink, 2)
-	local function shown()
-		local ok = i.IsLoaded and i.Image ~= ""
-		i.BackgroundTransparency, edge.Enabled = if ok then 1 else 0, not ok
-	end
-	i:GetPropertyChangedSignal("IsLoaded"):Connect(shown)
-	shown()
+	Style.stroke(i, C.ink, 2)
 	i.Parent = parent
 	return i
 end
@@ -199,10 +217,9 @@ function RumbleArt.piece(parent: GuiObject, key: string): ImageLabel
 	local img = Instance.new("ImageLabel")
 	img.Name, img.BackgroundTransparency, img.Size, img.ZIndex = "Art", 1, UDim2.fromScale(1, 1), 0
 	dress(img, plain, key)
-	img:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+	RumbleArt.loaded(img, function()
 		plain.Visible = img.Visible and not img.IsLoaded
 	end)
-	plain.Visible = not img.IsLoaded
 	img.Parent = parent
 	return img
 end
@@ -281,8 +298,7 @@ function RumbleArt.chevron(parent: Instance, dir: string, size: UDim2, fn: () ->
 	local function glyph() -- the arrow in words until the picture shows
 		b.Text = if img.IsLoaded then "" elseif dir == "left" then "‹" else "›"
 	end
-	img:GetPropertyChangedSignal("IsLoaded"):Connect(glyph)
-	glyph()
+	RumbleArt.loaded(img, glyph)
 	return b
 end
 
