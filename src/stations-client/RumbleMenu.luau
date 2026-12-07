@@ -177,7 +177,7 @@ export type MenuView = {
 	go: Go,
 	chain: Chain?,
 }
-export type Panel = { title: string, line: string, chip: string?, options: { Option } }
+export type Panel = { title: string, line: string, chip: string?, chipColour: Color3?, options: { Option } }
 export type Reg = {
 	id: string,
 	gui: GuiObject,
@@ -2155,6 +2155,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		over.Visible = true
 		title.Text, panelLine.Text = v.title, v.line
 		grade.Visible, grade.Text = v.chip ~= nil, v.chip or ""
+		grade.BackgroundColor3 = v.chipColour or C.gold
 		for k, o in v.options do
 			local gui: GuiObject
 			local id, fn = o.id, o.fn

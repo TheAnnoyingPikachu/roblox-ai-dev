@@ -521,8 +521,8 @@ describe("RumbleRules: what the client sends", function()
 	end)
 end)
 
-describe("RumbleRules: the score meter", function()
-	it("names the rank at its edges, with the progress to the next", function()
+describe("RumbleRules: the score gauge", function()
+	it("names a set's rank at its edges, with the progress to the next", function()
 		local function is(v: number, name: string, tier: number?, progress: number?)
 			local n, t, p = RumbleRules.rank(v)
 			expect(n).toBe(name)
@@ -534,108 +534,117 @@ describe("RumbleRules: the score meter", function()
 			end
 		end
 		is(0, "D", 1, 0)
-		is(24, "D")
-		is(25, "C")
-		is(50, "B", 3, 0)
-		is(99, "A", 4, 0.96)
-		is(100, "S", 5, 0)
-		is(124, "S")
-		is(125, "SS", 6, 0)
-		is(150, "SSS", 7, 0)
-		is(199, "SSS")
-		is(200, "Z", 8, 0)
-		is(225, "Z", 8, 0.5)
-		is(250, "ZZ", 9, 0)
-		is(299, "ZZ")
-		is(300, "ZZZ", 10, 1)
+		is(5.9, "D")
+		is(6, "C")
+		is(12, "B", 3, 0)
+		is(29, "A", 4, 0.9)
+		is(30, "S", 5, 0)
+		is(41, "S")
+		is(42, "SS", 6, 0)
+		is(56, "SSS", 7, 0)
+		is(73, "SSS")
+		is(74, "Z", 8, 0)
+		is(85, "Z", 8, 0.5)
+		is(96, "ZZ", 9, 0)
+		is(119, "ZZ")
+		is(120, "ZZZ", 10, 1)
 		is(1e9, "ZZZ", 10, 1)
 		expect(#RumbleRules.RANKS).toBe(10)
 		expect(RumbleRules.RANKS[#RumbleRules.RANKS].at).toBe(RumbleRules.TOP)
+		expect(RumbleRules.RANKS[RumbleRules.S_TIER].name).toBe("S")
 	end)
 
-	it("stages the tube: a D-to-S ladder under S, then a layer a rank with the next one hidden above", function()
-		local function is(v: number, view: string, bottom: number, top: number?, f: number)
-			local a, b, c, d = RumbleRules.stage(v)
-			expect(a).toBe(view)
-			expect(b).toBe(bottom)
-			expect(c).toBe(top)
-			expect(near(d, f, 1e-9)).toBe(true)
-		end
-		is(0, "ladder", 1, 5, 0)
-		is(60, "ladder", 1, 5, 0.6) -- B and 10 of its 25 points: 2.4 of the 4 steps
-		is(99.9, "ladder", 1, 5, 0.999)
-		is(100, "layer", 5, 6, 0) -- S: its layer starts empty
-		is(112.5, "layer", 5, 6, 0.5)
-		is(150, "layer", 7, 8, 0)
-		is(299, "layer", 9, 10, 0.98)
-		is(300, "layer", 10, nil, 1) -- ZZZ: full, nothing above
-		is(310, "layer", 10, nil, 1)
-	end)
-
-	-- A turn of the lightest moves on tough foes from meter `value`, every press `g` (the Lion's `first`): its events.
-	local function turnAt(value: number, g: string, first: string?): ({ any }, RumbleRules.Battle)
+	-- A turn of the lightest moves (one press each) on tough foes with RUMBLE!'s charge at `charge`, press k graded
+	-- `grades[k]` (the last one given for the rest): its events.
+	local function turnAt(charge: number, grades: { string }): ({ any }, RumbleRules.Battle)
 		local b = battle()
 		tough(b)
-		b.rumble = value
+		b.rumble = charge
 		local plan = light(b)
-		local grades = pressAll(b, plan, g)
-		grades[1] = first or g
-		return RumbleRules.resolve(b, plan, { p = grades }) :: { any }, b
+		local p = pressAll(b, plan, grades[#grades])
+		for k, g in grades do
+			p[k] = g
+		end
+		return RumbleRules.resolve(b, plan, { p = p }) :: { any }, b
 	end
 
-	it("fills slower past S: a gain counts S / the meter; a Great press adds FILL.great", function()
-		expect(firstOf(turnAt(50, "perfect"), "move").meter).toBe(50 + RumbleRules.FILL.perfect)
-		local at = 200
-		expect(near(firstOf(turnAt(at, "perfect"), "move").meter, at + RumbleRules.FILL.perfect * 100 / at, 1e-9)).toBe(
-			true
-		)
-		local _, b = turnAt(0, "great")
-		expect(b.rumble).toBe(4 * RumbleRules.FILL.great) -- one press each
+	it("rates each set from nothing: its points count whole, onto the stage's points and the charge", function()
+		local events, b = turnAt(250, { "perfect" })
+		expect(firstOf(events, "move").meter).toBe(RumbleRules.FILL.perfect)
+		expect(b.set).toBe(4 * RumbleRules.FILL.perfect)
+		expect(b.points).toBe(b.set)
+		expect(b.rumble).toBe(250 + b.set)
+		expect(b.sets).toBe(1)
+		local _, great = turnAt(0, { "great" })
+		expect(great.set).toBe(4 * RumbleRules.FILL.great)
+		-- the next set starts at 0 again; the points go on
+		local dodges = {}
+		for k = 1, #b.dodges do
+			dodges[k] = "great"
+		end
+		RumbleRules.dodge(b, dodges)
+		local plan = light(b)
+		local again = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "great") }) :: { any }
+		expect(firstOf(again, "move").meter).toBe(RumbleRules.FILL.great)
+		expect(b.sets).toBe(2)
+		expect(b.points).toBe(4 * RumbleRules.FILL.perfect + 4 * RumbleRules.FILL.great)
 	end)
 
-	it("falls on a Miss press, a share of the meter, and may lose its rank", function()
-		local events, b = turnAt(100, "good", "miss")
-		local lion = firstOf(events, "move")
-		expect(near(lion.meter, 100 * (1 - RumbleRules.LOSE.miss), 1e-9)).toBe(true)
-		expect((RumbleRules.rank(lion.meter))).toBe("A")
-		expect(near(b.rumble, lion.meter, 1e-9)).toBe(true) -- Goods add nothing
-		local _, clean = turnAt(0, "miss")
-		expect(clean.rumble).toBe(0) -- never under 0
+	it("falls on a Miss press, a share of the set, the points and the charge with it", function()
+		local events, b = turnAt(50, { "perfect", "miss", "good" })
+		local keep = RumbleRules.FILL.perfect * (1 - RumbleRules.LOSE.miss)
+		expect(near(events[2].meter, keep, 1e-9)).toBe(true)
+		expect(near(b.set, keep, 1e-9)).toBe(true) -- Goods add nothing
+		expect(near(b.points, keep, 1e-9)).toBe(true)
+		expect(near(b.rumble, 50 + keep, 1e-9)).toBe(true)
+		local _, clean = turnAt(0, { "miss" })
+		expect(clean.set).toBe(0) -- never under 0
+		expect(clean.rumble).toBe(0)
 	end)
 
-	it("falls on a hit let through in the dodges, a Good half as much, a Great not at all", function()
-		local _, b = turnAt(200, "good")
+	it("a hit let through in the dodges costs RUMBLE!'s charge, a Good half as much, a Great nothing", function()
+		local _, b = turnAt(200, { "good" })
 		expect(b.phase).toBe("dodge")
 		local grades = {}
 		for k = 1, #b.dodges do
 			grades[k] = if k == 1 then "miss" elseif k == 2 then "good" else "great"
 		end
 		local hits = RumbleRules.dodge(b, grades) :: { any }
-		expect(near(hits[1].meter, 200 * (1 - RumbleRules.LOSE.hit), 1e-9)).toBe(true)
+		expect(near(hits[1].charge, 200 * (1 - RumbleRules.LOSE.hit), 1e-9)).toBe(true)
 		expect(hits[2].grade).toBe("good")
-		expect(near(hits[2].meter, hits[1].meter * (1 - RumbleRules.LOSE.hit / 2), 1e-9)).toBe(true)
+		expect(near(hits[2].charge, hits[1].charge * (1 - RumbleRules.LOSE.hit / 2), 1e-9)).toBe(true)
 		expect(#hits).toBe(3)
 		expect(hits[3].grade).toBe("great")
-		expect(near(hits[3].meter, hits[2].meter, 1e-9)).toBe(true) -- a Great lets nothing through: no loss
-	end)
-
-	it("fills past S and stops at TOP", function()
-		local b = battle()
-		tough(b)
-		b.rumble, b.stamina = 295, 10
-		local plan = light(b)
-		for i = 1, 3 do
-			plan.acts[i].move = 4 -- 13 presses before the Flamingo's card (the Titan's move comes first too)
+		expect(near(hits[3].charge, hits[2].charge, 1e-9)).toBe(true) -- a Great lets nothing through: no loss
+		for _, e in hits do -- the set and the points are the attacks': a hit takes neither
+			expect(e.meter).toBe(0)
+			expect(e.points).toBe(0)
 		end
-		plan.acts[3].card = give(b, "utility", 3)
-		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
-		local card = firstOf(events, "card")
-		expect(card.fired).toBe(true)
-		expect(card.meter).toBe(RumbleRules.TOP)
-		expect(b.rumble).toBe(RumbleRules.TOP)
 	end)
 
-	-- RUMBLE! at the meter `value`, with 20 mashes on tough foes: its event.
+	it("a Perfect dodge scores for the stage and the charge, not for the set", function()
+		local _, b = turnAt(0, { "perfect" })
+		local set, points = b.set, b.points
+		local grades = {}
+		for k = 1, #b.dodges do
+			grades[k] = "perfect"
+		end
+		local hits = RumbleRules.dodge(b, grades) :: { any }
+		expect(#hits > 0).toBe(true)
+		expect(b.set).toBe(set)
+		expect(b.points).toBe(points + #hits * RumbleRules.FILL.dodge)
+		expect(hits[#hits].meter).toBe(set)
+		expect(hits[#hits].points).toBe(b.points)
+	end)
+
+	it("keeps the charge up to its last step while the points go on", function()
+		local top = RumbleRules.CHARGE[#RumbleRules.CHARGE].at
+		local _, b = turnAt(top - 3, { "perfect" })
+		expect(b.rumble).toBe(top)
+		expect(b.points).toBe(4 * RumbleRules.FILL.perfect)
+	end)
+
+	-- RUMBLE! at the charge `value`, with 20 mashes on tough foes: its event.
 	local function rumbleAt(value: number, fallenTitan: boolean?, grade: string?): (any, RumbleRules.Battle)
 		local b = battle()
 		tough(b)
@@ -648,7 +657,7 @@ describe("RumbleRules: the score meter", function()
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 20 }) :: { any }
 		return events[1], b
 	end
-	-- RUMBLE!'s hit on each foe before its rank's power, as the rules add it up.
+	-- RUMBLE!'s hit on each foe before its charge's power, as the rules add it up.
 	local function base(b: RumbleRules.Battle): number
 		local team = 0
 		for _, x in b.team do
@@ -659,40 +668,47 @@ describe("RumbleRules: the score meter", function()
 		return team * RumbleRules.RUMBLE_MULT * (1 + 20 / RumbleRules.RUMBLE_MASH)
 	end
 
-	it("hits 1.3, 1.6, 2.2 and 2.6 times as hard at SS, SSS, Z and ZZ as at S", function()
-		local s = rumbleAt(100)
-		expect(s.rank).toBe("S")
-		for _, x in { { 125, "SS", 1.3 }, { 150, "SSS", 1.6 }, { 200, "Z", 2.2 }, { 250, "ZZ", 2.6 } } do
-			local e = rumbleAt(x[1] :: number)
-			expect(e.rank).toBe(x[2])
+	it("is ready at FULL and hits 1.3, 1.6, 2.2 and 2.6 times as hard at the steps past it", function()
+		local b = battle()
+		b.rumble = RumbleRules.FULL - 1
+		expect((RumbleRules.charge(b.rumble))).toBe(0)
+		local plan = light(b)
+		plan.rumble = true
+		local _, why = RumbleRules.check(b, plan)
+		expect(why).toBe("rumble")
+		local s = rumbleAt(RumbleRules.FULL)
+		expect(s.power).toBe(1)
+		for _, x in { { 130, 1.3 }, { 165, 1.6 }, { 250, 2.2 }, { 365, 2.6 } } do
+			local e = rumbleAt(x[1])
+			expect(e.power).toBe(x[2])
 			expect(e.titan).toBeNil()
-			expect(near(e.hits[1].dmg / s.hits[1].dmg, x[3] :: number, 0.01)).toBe(true)
+			expect(near(e.hits[1].dmg / s.hits[1].dmg, x[2], 0.01)).toBe(true)
 		end
 	end)
 
-	it("brings the standing Titan's ★★★ in at ZZZ, and is exactly x3 when the Titan is down", function()
-		local e, b = rumbleAt(300)
-		expect(e.rank).toBe("ZZZ")
+	it("brings the standing Titan's ★★★ in at the last step, and is exactly x3 when the Titan is down", function()
+		local e, b = rumbleAt(500)
+		expect(e.power).toBe(3)
 		expect(e.titan).toBe(4)
 		expect(RumbleRules.titan(b)).toBe(4) -- (the HUD's labels ask this)
 		local t = b.team[4]
 		local titan = RumbleRules.moveDamage(t, 4) * RumbleRules.POWER[3] * t.mana
 		expect(near(e.hits[1].dmg, math.floor(base(b) * 3 + titan), 1)).toBe(true)
-		local down, c = rumbleAt(300, true)
+		local down, c = rumbleAt(500, true)
 		expect(down.titan).toBeNil()
 		expect(RumbleRules.titan(c)).toBeNil()
 		expect(down.hits[1].dmg).toBe(math.floor(base(c) * 3))
 	end)
 
-	it("fires at the rank armed, not one its own Perfect mash press fills it to", function()
-		local e = rumbleAt(299.5, nil, "perfect") -- its Perfect would make it 300
-		expect(e.rank).toBe("ZZ")
+	it("fires at the charge armed, not one its own Perfect mash press brings it to", function()
+		local e = rumbleAt(499.5, nil, "perfect") -- its Perfect would make it 500
+		expect(e.power).toBe(2.6)
 		expect(e.titan).toBeNil()
 	end)
 
-	it("empties the meter, its own KOs refilling FILL.ko each", function()
+	it("spends the whole charge, its own KOs charging FILL.ko each", function()
 		local e = rumbleAt(260)
-		expect(e.meter).toBe(0)
+		expect(e.charge).toBe(0)
 		local b = battle()
 		for _, f in b.foes do
 			f.hp = 1
@@ -701,10 +717,11 @@ describe("RumbleRules: the score meter", function()
 		local plan = light(b)
 		plan.rumble = true
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good"), mash = 0 }) :: { any }
-		expect(events[1].meter).toBe(RumbleRules.FILL.ko * #events[1].hits)
+		expect(events[1].charge).toBe(RumbleRules.FILL.ko * #events[1].hits)
+		expect(events[1].meter).toBe(events[1].charge) -- the set scores them too
 	end)
 
-	it("stamps the meter on every event; the last one is the battle's", function()
+	it("stamps the set, the points and the charge on every event; the last one is the battle's", function()
 		local b = battle()
 		tough(b)
 		local plan = light(b)
@@ -713,28 +730,51 @@ describe("RumbleRules: the score meter", function()
 		expect(firstOf(events, "card").fired).toBe(true)
 		for _, e in events do
 			expect(type(e.meter)).toBe("number")
+			expect(type(e.points)).toBe("number")
+			expect(type(e.charge)).toBe("number")
 		end
-		expect(events[#events].meter).toBe(b.rumble)
-		local grades = {}
-		for k = 1, #b.dodges do
-			grades[k] = "perfect"
-		end
-		local hits = RumbleRules.dodge(b, grades) :: { any }
-		expect(#hits > 0).toBe(true)
-		for _, e in hits do
-			expect(type(e.meter)).toBe("number")
-		end
-		expect(hits[#hits].meter).toBe(b.rumble)
+		expect(events[#events].meter).toBe(b.set)
+		expect(events[#events].points).toBe(b.points)
+		expect(events[#events].charge).toBe(b.rumble)
 	end)
 
-	it("keeps the meter from level to level and empties it on a restart", function()
+	it("keeps the points and the charge from level to level and empties them on a restart", function()
 		local b = battle()
-		b.rumble, b.phase, b.offer = 180, "pick", { b.deck[1] }
+		b.rumble, b.points, b.sets, b.phase, b.offer = 180, 240, 9, "pick", { b.deck[1] }
 		expect(RumbleRules.pick(b, { b.deck[1].id })).toBe(true)
 		expect(b.rumble).toBe(180)
+		expect(b.points).toBe(240)
+		expect(b.mark.points).toBe(240) -- the new level's overall counts from here
+		expect(b.mark.sets).toBe(9)
 		b.phase = "lost"
 		expect(RumbleRules.restart(b)).toBe(true)
-		expect(b.rumble).toBe(0)
+		expect(b.rumble + b.points + b.sets + b.set).toBe(0)
+	end)
+
+	it("rates a level and the stage overall by their average set", function()
+		local b = battle()
+		b.points, b.sets, b.mark = 100, 4, { points = 40, sets = 2 }
+		local level, stage = RumbleRules.overall(b)
+		expect(level.points).toBe(60)
+		expect(level.sets).toBe(2)
+		expect(level.rank).toBe("S") -- 30 a set
+		expect(stage.points).toBe(100)
+		expect(stage.rank).toBe("A") -- 25 a set
+		-- a won level says its own
+		local w = battle()
+		w.wave = #w.waves
+		for _, f in w.foes do
+			f.hp = 1
+		end
+		for i, f in w.foes do
+			f.hp = if i == 1 then 1 else 0
+		end
+		local plan = light(w)
+		local events = RumbleRules.resolve(w, plan, { p = pressAll(w, plan, "perfect") }) :: { any }
+		local won = firstOf(events, "won")
+		expect(won.overall.sets).toBe(1)
+		expect(won.overall.points).toBe(won.points)
+		expect(won.overall.rank).toBe((RumbleRules.rank(won.points)))
 	end)
 end)
 
@@ -967,7 +1007,7 @@ describe("RumbleRules: the finishers and BEST", function()
 		local copy = deep(b)
 		local grades = { p = pressAll(copy, plan, "perfect"), mash = RumbleRules.RUMBLE_MASH }
 		local events = RumbleRules.resolve(copy, plan, grades) :: { any }
-		return events[#events].meter - (if plan.rumble then 0 else b.rumble), events, copy
+		return events[#events].meter, events, copy -- (a set starts from nothing)
 	end
 
 	it("fires every card after all the moves, in team order, so going first wastes none", function()
@@ -1103,9 +1143,9 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(RumbleRules.best(b, plan)).toBe(0)
 	end)
 
-	it("best never passes TOP", function()
+	it("best is the set's points whatever the charge", function()
 		local b = battle()
-		b.stamina, b.rumble = 10, RumbleRules.TOP - 5
+		b.stamina = 10
 		local plan = light(b)
 		for i = 1, 3 do
 			plan.acts[i].move = 4
@@ -1113,9 +1153,9 @@ describe("RumbleRules: the finishers and BEST", function()
 		plan.acts[1].card = give(b, "attack", 1)
 		plan.acts[2].card = give(b, "defense", 2)
 		local best = RumbleRules.best(b, plan)
-		expect(best > 0 and best <= 5).toBe(true)
-		b.rumble = RumbleRules.TOP
-		expect(RumbleRules.best(b, plan)).toBe(0)
+		expect(best > 0).toBe(true)
+		b.rumble = RumbleRules.CHARGE[#RumbleRules.CHARGE].at
+		expect(RumbleRules.best(b, plan)).toBe(best)
 	end)
 
 	it("best counts a turn that clears the wave", function()

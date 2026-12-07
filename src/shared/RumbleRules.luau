@@ -7,8 +7,9 @@
 -- (decision 0164), each firing when the team's chain so far has reached its stars' number (3, 6, 9), then the
 -- combos. A card's own shuffled presses decide how hard it hits; a card whose number is not reached is wasted,
 -- and one that comes up with no foe left stays in the hand, its stamina back. Then the Legion attacks, one
--- dodge a hit. A stage is ten levels of waves; the hand, the Rumble meter and health carry from level to level,
--- and a loss starts the stage again.
+-- dodge a hit. A stage is ten levels of waves; the hand, the points, RUMBLE!'s charge and health carry from level
+-- to level, and a loss starts the stage again. Decision 0165: the score gauge rates each set (a turn's attacks)
+-- from nothing; the points add up to an overall rating at a level's end, and RUMBLE! charges from them.
 -- The server keeps a battle and calls `resolve` and `dodge` with the player's grades; the client calls
 -- `check`, `presses`, `combos`, `reach` and `best` to draw the plan. Deterministic from `seed`. Every number is a draft.
 
@@ -78,7 +79,11 @@ export type Battle = {
 	hand: { Card },
 	stamina: number,
 	cap: number,
-	rumble: number,
+	set: number, -- this set's points (the turn's attacks): what the gauge rates, from 0 each turn (decision 0165)
+	points: number, -- every point of the stage so far: the overall rating's
+	sets: number, -- sets played this stage
+	mark: { points: number, sets: number }, -- `points` and `sets` as this level began
+	rumble: number, -- RUMBLE!'s charge: the points since the last RUMBLE!, less what hits let through cost
 	items: { { id: string, left: number } },
 	smoke: boolean, -- Smoke Gourd: wider dodges this turn
 	sold: boolean, -- a card sold this turn
@@ -112,28 +117,40 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 10
 RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4, 1
 
--- The Rumble meter (gp_rumble_*): the team's, filled most by cards, kept through a stage.
+-- Points (gp_rumble_*): scored most by cards. FULL is the charge RUMBLE! needs.
 RumbleRules.FULL = 100
 RumbleRules.FILL = { card = { 10, 16, 22 }, perfect = 2, great = 1, combo = 6, ko = 2, dodge = 3 }
 RumbleRules.RUMBLE_MULT, RumbleRules.RUMBLE_MASH = 1.5, 30 -- the team's damage x this on every foe, up to x2 by mashing
--- Decision 0163 (SHANNON, 2026-12-06): the meter is a score meter. Full is S; it keeps filling past it to TOP,
--- and each rank from S up makes RUMBLE! stronger by `power`; at ZZZ the standing Titan joins with its ★★★.
--- Decision 0164: ten ranks, filling slower past S (`fill`), and falling on mistakes: a Miss press takes `miss` of
--- the meter off, a hit let through in the dodges `hit` (a Good dodge half of it).
+-- Decision 0165 (SHANNON, 2026-12-07: "the rating is for each set of 4 attacks you do not your overall score, but
+-- at the end give an overall score based on your points"): a set's points rate it, D to ZZZ (ten ranks, decision
+-- 0164), each set from nothing. A Miss press takes `miss` of the set's points off; a hit let through in the dodges
+-- takes `hit` of RUMBLE!'s charge (a Good dodge half of it).
 RumbleRules.LOSE = { miss = 0.07, hit = 0.12 }
-RumbleRules.TOP = 300
+RumbleRules.TOP = 120
 RumbleRules.RANKS = {
 	{ name = "D", at = 0 },
-	{ name = "C", at = 25 },
-	{ name = "B", at = 50 },
-	{ name = "A", at = 75 },
-	{ name = "S", at = 100, power = 1 },
-	{ name = "SS", at = 125, power = 1.3 },
-	{ name = "SSS", at = 150, power = 1.6 },
-	{ name = "Z", at = 200, power = 2.2 },
-	{ name = "ZZ", at = 250, power = 2.6 },
-	{ name = "ZZZ", at = 300, power = 3, titan = true },
-} :: { { name: string, at: number, power: number?, titan: boolean? } }
+	{ name = "C", at = 6 },
+	{ name = "B", at = 12 },
+	{ name = "A", at = 20 },
+	{ name = "S", at = 30 },
+	{ name = "SS", at = 42 },
+	{ name = "SSS", at = 56 },
+	{ name = "Z", at = 74 },
+	{ name = "ZZ", at = 96 },
+	{ name = "ZZZ", at = 120 },
+} :: { { name: string, at: number } }
+-- RUMBLE! (SHANNON, 2026-12-07: it unlocks from the running points): ready at FULL charge, and a charge kept
+-- past it makes RUMBLE! stronger by `power`; at the last the standing Titan joins with its ★★★. The steps ask the
+-- points decision 0164's slower meter did (S 100, SS 128 ... ZZZ 500).
+RumbleRules.CHARGE = {
+	{ at = 100, power = 1 },
+	{ at = 130, power = 1.3 },
+	{ at = 165, power = 1.6 },
+	{ at = 250, power = 2.2 },
+	{ at = 365, power = 2.6 },
+	{ at = 500, power = 3, titan = true },
+} :: { { at: number, power: number, titan: boolean? } }
+RumbleRules.S_TIER = 5 -- S: the gauge's last named block, and the first limit break
 
 -- Combos (gp_combo_*; SHANNON: for now the same stars on two or more animals): after all the cards, a joint
 -- hit on every foe, COMBO_SHARE of the fired cards' damage for each card in it; three or more and the Titan
@@ -520,6 +537,7 @@ local function level(b: Battle, L: number)
 	b.waves = wavesOf(b, L)
 	b.foes = foesOf(b, 1)
 	b.stamina, b.pays, b.offer = RumbleRules.STAMINA_START, {}, {}
+	b.mark = { points = b.points, sets = b.sets }
 	for _, it in b.items do
 		it.left = 1
 	end
@@ -529,7 +547,7 @@ local function level(b: Battle, L: number)
 	begin(b)
 end
 
--- A stage from its first level: the team fresh, a hand of HAND_START from the deck, the meter empty.
+-- A stage from its first level: the team fresh, a hand of HAND_START from the deck, no points, no charge.
 local function stage(b: Battle)
 	b.team = {}
 	for _, u in b.start do
@@ -540,7 +558,7 @@ local function stage(b: Battle)
 	for _ = 1, math.min(RumbleRules.HAND_START, #pile) do
 		table.insert(b.hand, table.remove(pile, roll(r, #pile)) :: Card)
 	end
-	b.rumble = 0
+	b.rumble, b.set, b.points, b.sets = 0, 0, 0, 0
 	level(b, 1)
 end
 
@@ -583,6 +601,10 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		hand = {},
 		stamina = 0,
 		cap = RumbleRules.CAP + math.min(RumbleRules.ROOM_MAX, roomFrom // RumbleRules.STAMINA_ROOM),
+		set = 0,
+		points = 0,
+		sets = 0,
+		mark = { points = 0, sets = 0 },
 		rumble = 0,
 		items = slots,
 		smoke = false,
@@ -596,7 +618,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 	return b
 end
 
--- The meter's rank at `value`: its name, its tier (1 to #RANKS) and how far it is from this rank to the next
+-- A set's rank at `value` points: its name, its tier (1 to #RANKS) and how far it is from this rank to the next
 -- (0 to 1; 1 at the top rank).
 function RumbleRules.rank(value: number): (string, number, number)
 	local ranks = RumbleRules.RANKS
@@ -611,20 +633,31 @@ function RumbleRules.rank(value: number): (string, number, number)
 	return ranks[tier].name, tier, if nxt then (v - ranks[tier].at) / (nxt.at - ranks[tier].at) else 1
 end
 
--- How the meter's tube shows `value` (SHANNON: it never tells the highest rank). Under S a "ladder", D to S in
--- equal steps with S on top as if it were the limit; from S a "layer" per rank, the rank full and the next one's
--- charge rising. Returns the view, the rank index at the tube's bottom, the one at its top (nil at the top rank)
--- and how full the tube is (0 to 1).
-function RumbleRules.stage(value: number): (string, number, number?, number)
-	local _, tier, p = RumbleRules.rank(value)
-	local _, s = RumbleRules.rank(RumbleRules.FULL)
-	if tier < s then
-		return "ladder", 1, s, (tier - 1 + p) / (s - 1)
+-- RUMBLE!'s strength at a charge of `value` (a battle's `rumble`): its step in CHARGE (0 under FULL: not ready),
+-- its power and whether the Titan joins.
+function RumbleRules.charge(value: number): (number, number, boolean)
+	local step = 0
+	for i, c in RumbleRules.CHARGE do
+		if value >= c.at then
+			step = i
+		end
 	end
-	return "layer", tier, if tier < #RumbleRules.RANKS then tier + 1 else nil, p
+	local c = RumbleRules.CHARGE[step]
+	return step, if c then c.power else 0, c ~= nil and c.titan == true
 end
 
--- The standing Titan's slot, the one a ZZZ RUMBLE! or a combo of three brings in (nil when it is down or absent).
+-- The level's and the stage's overall rating (decision 0165): their points, their sets and the rank their
+-- average set earns.
+export type Overall = { points: number, sets: number, rank: string }
+function RumbleRules.overall(b: Battle): (Overall, Overall)
+	local function of(points: number, sets: number): Overall
+		return { points = points, sets = sets, rank = (RumbleRules.rank(points / math.max(1, sets))) }
+	end
+	return of(b.points - b.mark.points, b.sets - b.mark.sets), of(b.points, b.sets)
+end
+
+-- The standing Titan's slot, the one a full-charge RUMBLE! or a combo of three brings in (nil when it is down or
+-- absent).
 function RumbleRules.titan(b: Battle): number?
 	for i, x in b.team do
 		if x.role == "titan" and x.hp > 0 then
@@ -860,32 +893,39 @@ function RumbleRules.reach(b: Battle, plan: Plan): { presses: number, units: { [
 	return { presses = count, units = units }
 end
 
--- A gain to the meter. Past S it fills slower, each gain times S / the meter (two thirds at SSS, half at Z, 0.4
--- at ZZ), as a style meter does: ZZZ takes a long clean run.
-local function fill(b: Battle, amount: number)
-	local slow = math.min(1, RumbleRules.FULL / math.max(1, b.rumble))
-	b.rumble = math.min(RumbleRules.TOP, b.rumble + amount * slow)
+-- Points scored: onto the stage's points and RUMBLE!'s charge (kept up to the last CHARGE step), and onto the
+-- set unless `bonus` (a dodge's: the set is the attacks').
+local function fill(b: Battle, amount: number, bonus: boolean?)
+	if not bonus then
+		b.set += amount
+	end
+	b.points += amount
+	b.rumble = math.min(RumbleRules.CHARGE[#RumbleRules.CHARGE].at, b.rumble + amount)
 end
 
--- A slip takes `share` of the meter off, `times` over (a Good dodge lets half the hit through: half the loss), so
--- the higher the rank, the more it costs; the meter may fall a rank.
-local function lose(b: Battle, share: number, times: number)
-	b.rumble *= 1 - share * times
+-- A Miss press takes `share` of the set's points off (the set may fall a rank), the stage's and the charge's with
+-- them.
+local function lose(b: Battle, share: number)
+	local d = b.set * share
+	b.set -= d
+	b.points -= d
+	b.rumble = math.max(0, b.rumble - d)
 end
 
--- Every event carries the meter as it stood once the event was done, so the client can move it at the impact.
+-- Every event carries the set's points (`meter`: what the gauge shows), the stage's and the charge as they stood
+-- once the event was done, so the client can move them at the impact.
 local function log(events: { Event }, b: Battle, e: Event)
-	e.meter = b.rumble
+	e.meter, e.points, e.charge = b.set, b.points, b.rumble
 	table.insert(events, e)
 end
 
--- `raw` on foe `j`: what it took and whether it fell.
-local function strike(b: Battle, j: number, raw: number): Strike
+-- `raw` on foe `j`: what it took and whether it fell (`bonus`: a dodge's hit back, whose KO is off the set).
+local function strike(b: Battle, j: number, raw: number, bonus: boolean?): Strike
 	local f = b.foes[j]
 	local dmg = math.min(f.hp, math.max(1, math.floor(raw)))
 	f.hp -= dmg
 	if f.hp <= 0 then
-		fill(b, RumbleRules.FILL.ko)
+		fill(b, RumbleRules.FILL.ko, bonus)
 	end
 	return { foe = j, dmg = dmg, ko = f.hp <= 0 or nil }
 end
@@ -910,8 +950,10 @@ local function onward(b: Battle, events: { Event })
 		log(events, b, { t = "wave", wave = b.wave })
 		return
 	end
-	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays) })
+	local won, all = RumbleRules.overall(b)
+	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won })
 	if b.level >= RumbleRules.LEVELS then
+		events[#events].stage = all
 		b.phase, b.rumble = "cleared", 0
 		return
 	end
@@ -956,6 +998,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 	end
 
 	local events: { Event } = {}
+	b.set = 0 -- a new set: the gauge rates it from nothing
+	b.sets += 1
 	if plan.sell then
 		local k, c = cardOf(b, plan.sell)
 		table.remove(b.hand, k :: number)
@@ -985,8 +1029,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 					fill(b, RumbleRules.FILL.perfect)
 				elseif g == "great" then
 					fill(b, RumbleRules.FILL.great)
-				elseif g == "miss" and seg.kind ~= "rumble" then -- (RUMBLE!'s own mash spends the meter anyway)
-					lose(b, RumbleRules.LOSE.miss, 1)
+				elseif g == "miss" and seg.kind ~= "rumble" then
+					lose(b, RumbleRules.LOSE.miss)
 				end
 				if seg.kind ~= "rumble" and g ~= "miss" then
 					chain += 1
@@ -995,9 +1039,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			return gs
 		end
 		if seg.kind == "rumble" then
-			-- ranked before its own mash press fills the meter: the rank the player armed
-			local name, tier = RumbleRules.rank(b.rumble)
-			local r = RumbleRules.RANKS[tier]
+			-- read before its own mash press scores: the charge the player armed
+			local _, power, joins = RumbleRules.charge(b.rumble)
 			take()
 			local team = 0
 			for _, x in b.team do
@@ -1006,9 +1049,9 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				end
 			end
 			local mash = math.clamp(grades.mash or 0, 0, RumbleRules.RUMBLE_MASH)
-			local raw = team * RumbleRules.RUMBLE_MULT * (1 + mash / RumbleRules.RUMBLE_MASH) * (r.power or 1)
+			local raw = team * RumbleRules.RUMBLE_MULT * (1 + mash / RumbleRules.RUMBLE_MASH) * power
 			local titan = nil
-			if r.titan then -- the standing Titan joins with its ★★★, as in a combo of three
+			if joins then -- the standing Titan joins with its ★★★, as in a combo of three
 				for i, x in b.team do
 					if x.role == "titan" and x.hp > 0 then
 						titan = i
@@ -1016,8 +1059,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 					end
 				end
 			end
-			b.rumble = 0 -- spent whole before the sweep, so its own KOs refill the meter a little
-			log(events, b, { t = "rumble", mash = mash, rank = name, titan = titan, hits = sweep(b, raw) })
+			b.rumble = 0 -- spent whole before the sweep, so its own KOs charge the next a little
+			log(events, b, { t = "rumble", mash = mash, power = power, titan = titan, hits = sweep(b, raw) })
 			continue
 		end
 		local a = act :: Act
@@ -1247,10 +1290,9 @@ export type Row = {
 export type Forecast = { gain: number, damage: number, heal: number, rows: { Row } }
 
 -- The turn `plan` would play if every press were Perfect and RUMBLE!'s mash maxed (SHANNON 2026-12-07: "the
--- predicted score and damage youll get"): resolved on a copy, so KOs, combos, fired cards and the slowdown past S
--- all count, and `b` is never touched. Each scoring event is a row with its meter gain; `gain` is their sum. A
--- part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing. RUMBLE! spends the meter
--- first, so its gain counts from 0.
+-- predicted score and damage youll get"): resolved on a copy, so KOs, combos and fired cards all count, and `b`
+-- is never touched. Each scoring event is a row with the points it adds to the set; `gain` is their sum, the set's
+-- predicted points. A part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing.
 function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
 	local out: Forecast = { gain = 0, damage = 0, heal = 0, rows = {} }
 	local cost = RumbleRules.check(b, plan, true)
@@ -1259,13 +1301,13 @@ function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
 	end
 	local p = table.create(RumbleRules.reach(b, plan).presses, "perfect")
 	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost) or {}
-	local before = if plan.rumble then 0 else b.rumble
+	local before = 0 -- (a set starts from nothing)
 	local hp = {} -- the team's health through the turn: an item's event says its ally's health after, not the amount
 	for i, u in b.team do
 		hp[i] = u.hp
 	end
 	for _, e in events do
-		local gained = e.meter - before -- (a "won" event's meter is the meter before `onward` empties it)
+		local gained = e.meter - before
 		before = e.meter
 		if e.t == "wave" or e.t == "won" then
 			continue
@@ -1375,10 +1417,10 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
 		u.hp -= dmg
 		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name }
 		if g == "perfect" then
-			fill(b, RumbleRules.FILL.dodge)
-			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK)
-		elseif RumbleRules.LET[g] > 0 then -- let through (a Good half): the meter falls, on Guard too
-			lose(b, RumbleRules.LOSE.hit, RumbleRules.LET[g])
+			fill(b, RumbleRules.FILL.dodge, true)
+			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK, true)
+		elseif RumbleRules.LET[g] > 0 then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
+			b.rumble *= 1 - RumbleRules.LOSE.hit * RumbleRules.LET[g]
 		end
 		table.insert(b.pays, RumbleRules.pay(g))
 		log(events, b, e)

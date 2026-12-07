@@ -10,8 +10,10 @@
 -- goes to an animal), Guard, the hand (a power card of its suit or a move card, NO CARD, SELL A CARD one a turn, or
 -- UNSELL). ‹ › (Q / E, LB / RB) switch the animal anywhere. Nothing jumps on by itself; Back closes a pop-up or sell
 -- mode, then a submenu; the plan's acts stay in team order whatever order they are planned in. Whatever the cursor
--- is on that costs or gives stamina shows on the bar first. RUMBLE! from S on the score meter (RumbleMeter, which
--- shows the forecast as a ghost), stronger at each rank past it, and at ZZZ the plan opens on its UNLEASH screen.
+-- is on that costs or gives stamina shows on the bar first. The score gauge (RumbleMeter, decision 0165) rates each
+-- set, a turn's attacks, from nothing, with the forecast as a ghost pin; RUMBLE! is ready once its charge (the
+-- points since the last one) is FULL, stronger at each mark past it, and at the last the plan opens on its UNLEASH
+-- screen. A won level and the stage's end show the overall rating.
 -- RumblePlan draws the stage pill and the press strip, RumbleMenu the planning menu and the won panel, RumbleArt the
 -- Forge pieces and icons: this file decides every option, they only draw. GO runs the presses (RumbleQte draws them: Tap for Attack, Stop for Defence, Combo for
 -- Utility, Mash for the Titan; a card's are shuffled): every move's in team order, then the cards' as finishers
@@ -177,7 +179,7 @@ local menu = ui.root -- shown while planning; it and the won panel are the keys'
 -- the stage pill, the chain bar while planning and the press strip (RumblePlan)
 local board = RumblePlan.new(layer)
 
--- the score meter (decision 0163): a tube down the right side; its RUMBLE! button by the badge arms the plan's RUMBLE!
+-- the score gauge (decision 0165) at the right; the RUMBLE! button under it arms the plan's RUMBLE!
 local function toggleRumble()
 	R.plan.rumble = not R.plan.rumble
 	App.rumbleDraw()
@@ -253,7 +255,7 @@ blur.Name, blur.Size = "RumbleWhip", 0
 -- a tall team, a long Legion or another screen shape fits by itself: tune those, not the fit. FOV 48 (SHANNON,
 -- 2026-12-06: "zoom out from the animals slightly"). Rumble.luau stands the player's character out of it.
 local HOME_YAW, HOME_PITCH = math.rad(24), math.rad(24)
-local HOME_RECT = { 0.04, 0.86, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
+local HOME_RECT = { 0.04, 0.8, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
 -- shortcut: one rect for every screen, measured at 1736x753 and 1920x1080; a phone's own panels may want their own.
 local function view(): CFrame?
 	local c, cam = R.centre, Workspace.CurrentCamera
@@ -1278,14 +1280,13 @@ local function options(): string?
 		extras[seg.unit] = if power then extras[seg.unit] else seg.extra
 	end
 	local rows: { RumbleMenu.ChainRow } = {}
-	local _, tier = RumbleRules.rank(b.rumble)
 	if prov.rumble then
-		local r = RumbleRules.RANKS[tier]
+		local _, power, joins = RumbleRules.charge(b.rumble)
 		table.insert(rows, {
 			n = 0,
 			name = "RUMBLE!",
 			colour = N.main,
-			what = `×{r.power or 1}` .. (if r.titan and RumbleRules.titan(b) then " + Titan" else ""),
+			what = `×{power}` .. (if joins and RumbleRules.titan(b) then " + Titan" else ""),
 			presses = kinds[0] or {},
 			amount = dealt[0],
 		})
@@ -1317,18 +1318,18 @@ local function options(): string?
 		table.insert(rows, line)
 	end
 	local pressN, secs = RumbleMenu.time(rr)
-	local nextColour = RumbleMeter.COLOUR[RumbleRules.RANKS[math.min(tier + 1, #RumbleRules.RANKS)].name]
+	local setColour = RumbleMeter.COLOUR[(RumbleRules.rank(fc.gain))] -- the rank the set would earn
 	local chain: RumbleMenu.Chain = {
 		rows = rows,
 		cells = cells,
 		presses = pressN,
 		seconds = secs,
 		score = if #fc.rows > 0 then fc.gain else nil,
-		colour = nextColour,
+		colour = setColour,
 		damage = fc.damage,
 		heal = fc.heal,
 	}
-	meter.forecast(if prov.rumble or fc.gain <= 0 then nil else { { n = fc.gain, colour = nextColour } })
+	meter.forecast(fc.gain)
 
 	-- the cards: what can be sold, and when the cards tab is off
 	local free = {} -- cards on no act and not sold: the ones that can be sold
@@ -1938,8 +1939,10 @@ App.rumbleDraw = function()
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
 	board.stage({ level = b.level, levels = RumbleRules.LEVELS, wave = b.wave, waves = #b.waves, turn = b.turn })
-	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the meter)
-		meter.set(b.rumble, true)
+	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
+		-- a new set starts from nothing: the last one's points stay up only through its dodges and a won panel
+		meter.set(if planning or s == "pressing" then 0 else b.set, true)
+		meter.charge(b.rumble, b.points, true)
 	end
 	meter.button.Visible = planning and b.rumble >= RumbleRules.FULL
 	meter.armed(R.plan.rumble == true, RumbleRules.titan(b) ~= nil)
@@ -2206,14 +2209,15 @@ runTurn = function()
 			end
 			local g
 			if seg.kind == "rumble" then
-				local rank = RumbleRules.rank(b.rumble)
-				-- ZZZ: the standing Titan joins (none standing: the rules leave it out)
-				local titan = rank == RumbleRules.RANKS[#RumbleRules.RANKS].name and RumbleRules.titan(b) ~= nil
-				qte.title(`{if titan then "TITAN" else rank} RUMBLE! THE WHOLE TEAM CHARGES`)
+				local step, power, joins = RumbleRules.charge(b.rumble)
+				-- a full charge: the standing Titan joins (none standing: the rules leave it out)
+				local titan = joins and RumbleRules.titan(b) ~= nil
+				qte.title(`{if titan then "TITAN" else `×{power}`} RUMBLE! THE WHOLE TEAM CHARGES`)
 				mash = mashPress(
 					if titan then "TITAN RUMBLE!" else "RUMBLE!",
 					RumbleRules.RUMBLE_MASH,
-					RumbleMeter.COLOUR[rank],
+					-- a colour a step, S's to the top rank's
+					RumbleMeter.COLOUR[RumbleRules.RANKS[RumbleRules.S_TIER + math.max(step, 1) - 1].name],
 					titan
 				)
 				g = RumbleRules.mashGrade(mash)
@@ -2365,7 +2369,9 @@ local function narrate(events: { any })
 	feedText.Text = ""
 	local token = {}
 	R.narrating = token
-	local was = b.rumble -- the meter before each event: its score is the difference
+	-- the set's points before each event (its score is the difference): a turn's attacks start a set from nothing
+	local set = b.phase == "plan"
+	local was = if set then 0 else b.set
 	for _, e in events do
 		if R.narrating ~= token then
 			return
@@ -2378,7 +2384,7 @@ local function narrate(events: { any })
 			say(`Sold a {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
 		elseif e.t == "rumble" then
 			at = if e.titan then 1.07 else at -- a ZZZ's blows land with the Titan's spell (Rumble.luau)
-			say(`{if e.titan then "TITAN" else e.rank} RUMBLE! {e.mash} mashes: {hitText(e.hits)}`)
+			say(`{if e.titan then "TITAN" else `×{e.power}`} RUMBLE! {e.mash} mashes: {hitText(e.hits)}`)
 		elseif e.t == "move" then
 			local mc = e.card and RumbleRules.MOVE_CARDS[e.card.move]
 			local drained = 0
@@ -2427,7 +2433,7 @@ local function narrate(events: { any })
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
-			say(`Level {e.level} won! Grade {e.grade}`)
+			say(`Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`)
 		elseif e.t == "lost" then
 			say("Your team is down.")
 		end
@@ -2450,11 +2456,9 @@ local function narrate(events: { any })
 		while R.narrating == token do
 			if bump and t >= math.min(at, lasts) then
 				bump = false
-				if e.t == "rumble" then
-					meter.set(0, true) -- RUMBLE! pours the whole meter out; its own KOs refill it
-				end
 				meter.set(e.meter, true)
-				local d = e.meter - (if e.t == "rumble" then 0 else was)
+				meter.charge(e.charge, e.points, true)
+				local d = e.meter - was
 				was = e.meter
 				if tag then -- (a loss floats in berry; under 1 floats nothing)
 					meter.score(tag, d, tint)
@@ -2466,12 +2470,19 @@ local function narrate(events: { any })
 			t += task.wait() * R.speed
 		end
 	end
+	if set and R.narrating == token then -- the set is over: its rank
+		meter.rated()
+	end
 end
 
 -- A won level's cards, or the end of a stage: RumbleMenu's panel, whose options the keys and pad reach too (the
 -- offer, then NEXT LEVEL or AGAIN, then LEAVE).
+local function overallChip(o: RumbleRules.Overall): string
+	return `OVERALL {o.rank} · {math.floor(o.points + 0.5)} PTS`
+end
 local function drawPanel()
 	local b = R.b
+	local level, all = RumbleRules.overall(b) -- (decision 0165: each rated by its average set)
 	local list: { RumbleMenu.Option } = {}
 	local v: RumbleMenu.Panel
 	if b.phase == "pick" then
@@ -2516,7 +2527,8 @@ local function drawPanel()
 		})
 		v = {
 			title = `LEVEL {b.level} WON!`,
-			chip = `Presses: {RumbleRules.letter(b.pays)}`,
+			chip = overallChip(level),
+			chipColour = RumbleMeter.COLOUR[level.rank],
 			line = if free
 				then `Your hand holds every card: on to level {b.level + 1}`
 				else `Pick one or two cards for your hand (it carries to level {b.level + 1})`,
@@ -2534,8 +2546,10 @@ local function drawPanel()
 		})
 		v = {
 			title = if won then "STAGE CLEARED!" else "THE LEGION WON",
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
 			line = if won
-				then "All ten levels. The meter empties for the next stage."
+				then "All ten levels. The points start again for the next stage."
 				else `At level {b.level}: back to level 1 of the stage, with a fresh hand.`,
 			options = list,
 		}
@@ -2742,10 +2756,10 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	camHome(0.4)
 	local phase = R.b.phase
 	if phase == "plan" then
-		-- at ZZZ the plan opens on the UNLEASH screen, once each time the meter gets there
-		local _, tier = RumbleRules.rank(R.b.rumble)
-		local offer = tier == #RumbleRules.RANKS and not R.zzz
-		R.zzz = tier == #RumbleRules.RANKS
+		-- at a full charge the plan opens on the UNLEASH screen, once each time the charge gets there
+		local full = RumbleRules.charge(R.b.rumble) == #RumbleRules.CHARGE
+		local offer = full and not R.zzz
+		R.zzz = full
 		fresh(offer)
 	elseif phase == "dodge" then
 		task.spawn(runDodges)
