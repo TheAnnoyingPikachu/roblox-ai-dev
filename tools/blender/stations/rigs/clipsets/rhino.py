@@ -230,3 +230,94 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- the Lava Rhino's Caldera Crash, a staged power attack (STATION-271) ---------------------------------------------
+# HudRumble plays it over the battle in place of the ★★★ flipbook, at the film's beats: 6 s, the crash at 3.417 s
+# (frame 82 of 144 at 24 a second), so the server's timing (PowerFlipbooks.timing) holds. The clip stays on its spot:
+# the game moves the animal (the charge from 1.45 s, the leap from 2.9 s, the hop home from 5.06 s), so the clip only
+# winds up, gallops, tucks, crashes and braces. Its spell (Spells/Rhino.luau, creature_rhino_lava_forge@caldera) is
+# the fire round it.
+CALDERA = 6.0
+CALDERA_A = [  # head low, a scrape, the rear with a bellow, both forefeet stamped down
+    (0.0, {}),
+    (0.30, {"body": [-0.01, -0.012, -3], "neck": [-10], "head": [-13], "tail": [10]}, "out"),
+    (0.42, {"body": [-0.012, -0.012, -3], "neck": [-11], "head": [-14], "fr": [0, 0.035, 0.035], "tail": [12]}, "out"),
+    (0.54, {"body": [-0.015, -0.014, -4], "neck": [-12], "head": [-15], "fr": [0, -0.04, 0, 1], "tail": [16]}, "in"),
+    (0.80, {"body": [-0.02, -0.02, -5], "neck": [-12], "head": [-14], "tail": [14]}, "out"),
+    (1.08, {"body": [-0.035, 0.024, 28], "spine": [9], "carry": [1, 1, 0, 0], "fl": [0, -0.01, 0.04], "fr": [0, 0.005, 0.05],
+            "neck": [11], "head": [17], "tail": [34, 8]}, "out"),
+    (1.20, {"body": [-0.035, 0.026, 29], "spine": [9], "carry": [1, 1, 0, 0], "fl": [0, -0.01, 0.045], "fr": [0, 0.005, 0.05],
+            "neck": [13], "head": [20], "tail": [36, 8]}),
+    (1.30, {"body": [0.028, -0.026, -7], "spine": [-4], "fl": [0, 0.045, 0], "fr": [0, 0.045, 0], "neck": [-12], "head": [-10],
+            "tail": [42, 0, 10]}, "in"),
+    (1.45, {"body": [0.02, -0.018, -6], "spine": [-3], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-11], "head": [-12],
+            "tail": [30]}, "out"),
+]
+CALDERA_C = [  # the crouch, the leap, the crash, the brace, the roar and the hop home
+    (2.86, {"body": [0, -0.035, 4], "spine": [-3], "neck": [-12], "head": [-14], "hl": [0, -0.03, 0], "hr": [0, -0.03, 0],
+            "tail": [24]}),
+    (2.98, {"body": [0.02, 0.01, 10], "spine": [6], "carry": [1, 1, 1, 1], "fl": [0, 0.07, 0.07], "fr": [0, 0.06, 0.08],
+            "hl": [0, -0.08, 0.03], "hr": [0, -0.07, 0.04], "neck": [-6], "head": [-10], "tail": [30]}, "in"),
+    (3.20, {"body": [0.02, 0.01, -6], "spine": [2], "carry": [1, 1, 1, 1], "fl": [0, 0.085, 0.07], "fr": [0, 0.085, 0.08],
+            "hl": [0, -0.04, 0.08], "hr": [0, -0.03, 0.09], "neck": [-14], "head": [-16], "tail": [36]}),
+    (3.417, {"body": [0.03, -0.03, -9], "spine": [-5], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-11], "head": [-10],
+             "tail": [46, 0, 10]}, "in"),
+    (3.62, {"body": [0.03, -0.031, -9], "spine": [-5], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-11], "head": [-11],
+            "tail": [40, 0, 10]}),
+    (4.10, {"body": [0.02, -0.02, -4], "spine": [-2], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-6], "head": [-4],
+            "tail": [20]}, "out"),
+    (4.62, {"body": [0, 0.012, 9], "spine": [4], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [14], "head": [24],
+            "tail": [30, 0, 8]}, "out"),
+    (4.95, {"body": [0, 0.004, 3], "spine": [1], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [4], "head": [5], "tail": [16]}),
+    (5.06, {"body": [-0.01, -0.025, -2], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [-3], "head": [-4], "tail": [14]}, "out"),
+    (5.16, {"body": [-0.01, 0.01, 6], "carry": [1, 1, 1, 1], "fl": [0, 0.04, 0.05], "fr": [0, 0.04, 0.05], "hl": [0, -0.03, 0.04],
+            "hr": [0, -0.03, 0.04], "neck": [4], "head": [6], "tail": [26]}, "in"),
+    (5.44, {"body": [-0.01, 0.01, 2], "carry": [1, 1, 1, 1], "fl": [0, 0.0, 0.04], "fr": [0, 0.0, 0.04], "hl": [0, -0.01, 0.04],
+            "hr": [0, -0.01, 0.04], "neck": [2], "head": [2], "tail": [22]}),
+    (5.54, {"body": [0, -0.022, -3], "neck": [-4], "head": [-4], "tail": [12]}, "in"),
+    (CALDERA, {}),
+]
+_caldera_a, _caldera_c = rp.keyed(CALDERA_A), rp.keyed(CALDERA_C)
+
+
+def caldera_gallop(t):  # run_charge, longer and faster: head down, horn out, about 22 studs a second on the spot
+    return gait(t, 0.42, {"hl": 0.0, "hr": 0.1, "fl": 0.5, "fr": 0.6}, 0.4, 0.085, 0.06,
+                lambda c: {"body": [0.01, 0.012 + 0.012 * math.cos(TAU * c), -3 + 3 * math.sin(TAU * c)],
+                           "spine": [3.5 * math.sin(TAU * c + 0.6)], "neck": [-12 - 3 * math.sin(TAU * c)],
+                           "head": [-12 + 3 * math.sin(TAU * c + 0.4)], "tail": [30, 6 * math.sin(TAU * c), -6]})
+
+
+def _mix(a, b, w):
+    out = {}
+    for k in set(a) | set(b):
+        va, vb = list(a.get(k, [])), list(b.get(k, []))
+        m = max(len(va), len(vb))
+        va += [0.0] * (m - len(va))
+        vb += [0.0] * (m - len(vb))
+        out[k] = [x + (y - x) * w for x, y in zip(va, vb)]
+    return out
+
+
+def power_caldera(t):
+    if t < 1.45:
+        pose = _caldera_a(t)
+    elif t < 2.86:
+        pose = _mix(_caldera_a(1.45), caldera_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+        if t > 2.72:
+            pose = _mix(pose, _caldera_c(2.86), rp.ease((t - 2.72) / 0.14))
+    else:
+        pose = _caldera_c(t)
+    # the bellow as it rears, and the roar after: the head shakes
+    shake = 6 * span(t, 0.95, 1.25, CALDERA) * math.sin(TAU * 6 * t) + 5 * span(t, 4.45, 4.9, CALDERA) * math.sin(TAU * 5 * t)
+    if shake:
+        head = (list(pose.get("head", [])) + [0.0, 0.0, 0.0])[:3]
+        head[1] += shake
+        head[2] += 0.5 * shake
+        pose["head"] = head
+    return pose
+
+
+CLIPS["power_caldera"] = ("Caldera crash", "power", "Bellows and rears in a ring of fire, stamps, charges head-down, leaps "
+                          "and crashes both forefeet into the foes; braces, roars, and hops back home.", CALDERA,
+                          power_caldera, False)

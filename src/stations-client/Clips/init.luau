@@ -5,7 +5,8 @@
 -- asks `Clips.pose` for every model each frame: an asset with a module is posed from it, any other as before.
 --
 -- A module: `bones` (parents before children), `moved` (the first so many bones also move: the root and the body),
--- `height` (studs, as built) and `clips` by the game's names (idle, walk, attack, magic, hit, die, win), each its
+-- `height` (studs, as built) and `clips` by the game's names (idle, walk, attack, magic, hit, die, win, and a staged
+-- power attack's own, such as the Lava Rhino's caldera), each its
 -- `length` in seconds, `loop`, a walk's `stride` (studs of ground one cycle covers) and `data`, one string a frame.
 -- A frame holds, for each bone in order, its turn as a quaternion's x, y, z (w is positive) and, for a moved bone,
 -- where it has moved to: three characters a number. Both are in the Root's axes (x right, y up, -z forward), on top
@@ -133,13 +134,20 @@ local function chosen(model: Model, data: Data, anim: string?, t: number, time: 
 			* ((model:GetAttribute("Stride") :: number?) or 1.5)
 		-- a cycle for every stride of ground the server moves it, so its planted feet do not slide
 		return "walk", (time * speed / ((clips.walk.stride or 1) * size)) % 1 * clips.walk.length
-	elseif (anim == "attack" or anim == "magic" or anim == "hit" or anim == "win") and t < clips[anim].length then
-		-- (a win is played once, then it stands easy: its last pose is not its first)
-		return anim :: string, t
+	elseif anim ~= nil and clips[anim] ~= nil and not clips[anim].loop and t < clips[anim].length then
+		-- a one-shot (attack, magic, hit, win, or a staged power attack's own, such as the Lava Rhino's "caldera"),
+		-- played once; then it stands easy (a win's last pose is not its first)
+		return anim, t
 	end
 	-- shortcut: the training clips (heave, swim, study, soak, brace) and the Titan's sleep show the idle; give the
 	-- pipeline's animals their own when one of them is seen training
 	return "idle", time % clips.idle.length
+end
+
+-- Whether `asset` has a baked clip `name` (HudRumble stages a power attack on its model only then).
+function Clips.has(asset: string, name: string): boolean
+	local data = dataOf(asset)
+	return data ~= nil and data.clips[name] ~= nil
 end
 
 -- Poses `model` for `anim`, `t` seconds in (`time` is the clock its loops run on). False when its asset has no baked

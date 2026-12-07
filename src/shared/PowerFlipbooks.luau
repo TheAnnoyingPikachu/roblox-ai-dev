@@ -21,6 +21,9 @@ export type Book = {
 	impact: number, -- the frame (0-based) the hit lands on; the film holds there `hold` frames (a hit-stop)
 	hold: number,
 	look: string, -- "clear" | "domain"
+	-- a staged power attack (STATION-271): its animal performs the baked clip of this name over the battle in the
+	-- film's place, at the film's timing (HudRumble); an animal without that clip plays the sheets
+	stage: string?,
 	-- a side-on film (STATION-270): how far ahead of its first frame's feet its hit lands, in the animal's heights,
 	-- and its own PIN point and scale (each is framed to hold its whole attack)
 	reach: number?,
@@ -86,6 +89,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 82,
 			hold = 5,
 			look = "clear",
+			stage = "caldera",
 			reach = 8.324,
 			pin = { x = 0.145, y = 0.889, scale = 7.368 },
 			sheets = {
@@ -269,6 +273,53 @@ end
 function PowerFlipbooks.timing(book: Book): (number, number)
 	local hit = book.impact / book.fps
 	return hit, book.frames / book.fps - hit + PowerFlipbooks.TAIL
+end
+
+-- A staged clip's beats (seconds; STATION-271): it charges from `go`, leaps at `leap` (`apex` of its heights high) and
+-- lands on `land`, its book's impact; holds; hops home from `back` to `home` (`hop` high). `shakes`: the camera's
+-- shakes, each { start, seconds, studs }. The clip (rigs/clipsets) is keyed to the same beats.
+export type Stage = {
+	go: number,
+	leap: number,
+	land: number,
+	back: number,
+	home: number,
+	apex: number,
+	hop: number,
+	shakes: { { number } },
+}
+PowerFlipbooks.STAGES = {
+	caldera = {
+		go = 1.45,
+		leap = 2.9,
+		land = 82 / 24,
+		back = 5.06,
+		home = 5.54,
+		apex = 1.1,
+		hop = 0.9,
+		shakes = { { 1.3, 0.4, 0.6 }, { 1.45, 1.45, 0.2 }, { 82 / 24, 0.7, 1.6 } },
+	},
+} :: { [string]: Stage }
+
+-- Where a staged animal is `t` seconds in: how far from home toward where it lands, `dist` studs off (it charges
+-- faster and faster, then the leap carries on at the charge's last speed), and how high off the ground, `tall` its
+-- height in studs.
+function PowerFlipbooks.travel(s: Stage, t: number, dist: number, tall: number): (number, number)
+	local run, fly = s.leap - s.go, s.land - s.leap
+	local charge = dist / (1 + 1.6 * fly / run) -- (the charge ends at 1.6 times its mean speed)
+	if t <= s.go or t >= s.home then
+		return 0, 0
+	elseif t < s.leap then
+		local u = (t - s.go) / run
+		return charge * (0.4 * u + 0.6 * u * u), 0
+	elseif t < s.land then
+		local u = (t - s.leap) / fly
+		return charge + (dist - charge) * u, 4 * s.apex * tall * u * (1 - u)
+	elseif t < s.back then
+		return dist, 0
+	end
+	local u = (t - s.back) / (s.home - s.back)
+	return dist * (1 - u * u * (3 - 2 * u)), 4 * s.hop * tall * u * (1 - u)
 end
 
 -- A pinned film's rect as fractions of a `w` x `h` screen (centre x, centre y, width, height): the frame's PIN

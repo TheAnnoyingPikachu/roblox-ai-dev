@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-271",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'when the attack happens can we hide the other creatures? could you also do the lava rhinos big attack with the model instead of a flip book? like actually make the model do it and such'. While a fired card's film plays the team's other animals are hidden; the Lava Rhino's ★★★ Caldera Crash is performed by its rigged model over the battle (a new baked clip, its own spell effects, the model moved onto the foes and home again) at the book's timing, so the server is unchanged.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "docs/decisions/0133-animal-stations-baked-clips.md"
+  ],
+  "dependencies": [
+    "STATION-270"
+  ],
+  "files": [
+    "tools/blender/stations/rigs/export_game.py",
+    "tools/blender/stations/rigs/clipsets/rhino.py",
+    "src/stations-client/Clips/creature_rhino_lava_forge.luau",
+    "src/stations-client/Clips/init.luau",
+    "src/stations-client/Creatures.client.luau",
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Rhino.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-271.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "While a fired card's film plays (flipbook or staged) the team's other animals and their bars are hidden, and shown again when it ends; close-ups and the presses' side shot keep them in view",
+    "Caldera Crash plays on the Lava Rhino's model: it rears in a ring of fire, stamps, charges under falling meteors, leaps and crashes on the foes the card hits at 82/24 s, braces, roars and hops home; the model ends on its home spot",
+    "The staged clip is as long as its book (6 s) and its path lands on the book's impact (spec); the server's timing (PowerFlipbooks.timing) is unchanged; the x2 speed plays it twice as fast",
+    "The seven earlier Lava Rhino clips are unchanged in the re-exported module; no model, texture or upload changes",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev'), the film played by a Studio-only hook on the Shadow Archer: the Rhino charged 39 studs, leapt 11 studs, came down by the Archer at the hit second and was back on its home spot to the stud at the end; at x2 the clip ended in 3.1 s; mid-film the Flamingo and Lion were hidden with their bars off in both Caldera Crash and the Lion's Sunfall flipbook, and shown again after; the foe in front of the crash shot faded to 0.6 and back; no script errors. Recorded with Studio's video capture. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "No remote, economy or schema change: the client sets the attacker's Anim, AnimAt, AimAt, AimHeight and StageT attributes and its root's CFrame locally and restores them. The clip is keyed in rigs/clipsets/rhino.py and exported with CLIPS_ONLY=1 (export_game.py's new mode: the clips module alone); the book's `stage` field is also kept by sahara-guardian/cutscenes/patch_books.py. Caldera Crash's sheets stay in the book for an animal without the clip."
+}

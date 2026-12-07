@@ -57,6 +57,9 @@ local WING_JOINTS = { "wing_l", "wing_r", "hand_l", "hand_r" }
 local TWO_HANDED = { foe_ogre_commander_forge = true } -- (both its fists hold its great axe)
 local TAU = math.pi * 2
 local MAGIC_IMPACT = 0.92 -- seconds into "magic" when the front feet land
+-- A staged power attack (HudRumble, decision 0162): a baked clip of this name that the model performs over the battle,
+-- its time in `StageT` (set each frame, so it keeps the battle's speed), its spell `<asset>@<name>` drawn round it.
+local STAGED = { caldera = true }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.
 local ATTACK: Clip = {
@@ -4296,6 +4299,10 @@ RunService.PreSimulation:Connect(function(dt: number)
 			rig.held += dt * (1 - speed)
 		end
 		local t = math.max(0, time - at - (if rig.heldFor == at then rig.held else 0))
+		local staged = anim ~= nil and STAGED[anim] == true
+		if staged then
+			t = (model:GetAttribute("StageT") :: number?) or t
+		end
 		local biped = model:GetAttribute("Biped") == true
 		local target: Pose
 		if anim == "die" then -- holds its last pose
@@ -4367,7 +4374,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 		else
 			target = if biped then idleBiped(time) else idle(time)
 		end
-		if not ((anim == "magic" and t < MAGIC.length) or (anim == "attack" and t < ATTACK.length)) then
+		if not ((anim == "magic" and t < MAGIC.length) or (anim == "attack" and t < ATTACK.length) or staged) then
 			Spells.stop(model)
 		end
 		-- a held stance (a Shadow Legion enemy's) or an animal's own idle (AnimalMoves): its moves start from it and
@@ -4440,6 +4447,9 @@ RunService.PreSimulation:Connect(function(dt: number)
 		local baked, named = Clips.pose(model, anim, t, time)
 		if named then
 			rig.bones = named
+			if staged then
+				Spells.step(model, named, at, t, anim)
+			end
 		end
 		if baked then
 			continue
