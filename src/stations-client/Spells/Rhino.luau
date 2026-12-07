@@ -11,6 +11,11 @@ return function(S: any)
 
 	local UP = Vector3.yAxis
 	local CRASH = 82 / 24 -- Caldera Crash's hit: the ★★★ book's impact frame, which the server times its hits by
+	local GORE = 19 / 24 -- Cinder Gore's: the ★ book's
+	local cinder: { [any]: { prints: { { p: Vector3, t: number } }, last: number, trail: { Vector3 }, arc: { Vector3 } } } = setmetatable(
+		{},
+		{ __mode = "k" }
+	)
 	-- the meteors that land round its charge: when, how far along the way to the foes, to which side (its lengths)
 	local METEORS = {
 		{ 1.62, 0.22, 0.9 },
@@ -21,12 +26,7 @@ return function(S: any)
 		{ 2.52, 0.76, -1.4 },
 		{ 2.72, 0.88, 0.8 },
 	}
-	-- whether `p` stands on the camera's side of `from`: a pillar there would wall the shot off
-	local function near(p: Vector3, from: Vector3): boolean
-		local eye = (game:GetService("Workspace").CurrentCamera.CFrame.Position - from) * Vector3.new(1, 0, 1)
-		local d = (p - from) * Vector3.new(1, 0, 1)
-		return eye.Magnitude > 1e-3 and d:Dot(eye.Unit) > 0.3 * d.Magnitude
-	end
+	local near = S.near
 	local caldera: {
 		[any]: {
 			home: Vector3,
@@ -396,6 +396,70 @@ return function(S: any)
 				f.kit:burst(f.TC, u, 14, 4 * k, C.ROCK, 91, 0.2 * k, nil, 0)
 			end
 			S.impact(f, C.AMBER, 3.5, 93)
+		end,
+
+		-- Cinder Gore (STATION-272: the Lava Rhino's ★, performed by its model): its horn takes fire as it rocks back;
+		-- it bursts into a charge, leaving burning hoofprints, hooks its horn up through the foe in an arc of fire, and
+		-- cinders spray up from the hit
+		["creature_rhino_lava_forge@cinder"] = function(f)
+			local k, t, kit, L = f.k, f.t, f.kit, f.L
+			local st = cinder[f]
+			if st == nil then
+				st = { prints = {}, last = -1, trail = {}, arc = {} }
+				cinder[f] = st
+			end
+			local horn = f.A.horn
+			local g = env(t, 0.05, 0.3, 1.0, 1.4)
+			if g > 0 then -- its horn alight
+				kit:orb(horn, 0.7 * k * g, C.FIRE, 7, 0.8 * g, false)
+				kit:light(horn, C.FIRE, 4 * g)
+			end
+			if t >= 0.3 and t < GORE then -- the charge: burning hoofprints, fire streaming off it
+				local heels = (f.A.wing_l + f.A.wing_r) / 2
+				if t - st.last >= 0.07 then
+					st.last = t
+					table.insert(st.prints, { p = S.ground(f, heels), t = t })
+				end
+				table.insert(st.trail, heels + UP * 0.3 * k)
+				if #st.trail > 7 then
+					table.remove(st.trail, 1)
+				end
+				if #st.trail >= 2 then
+					kit:trail(st.trail, 0.5 * k, C.FIRE, 6, 0.7)
+				end
+			end
+			for _, m in st.prints do
+				local a = 1 - (t - m.t) / 1.0
+				if a > 0 then
+					kit:disc(m.p, 0.45 * k, C.LAVA, 4, 0.8 * a)
+				end
+			end
+			if t >= GORE - 0.08 and t < GORE + 0.2 then -- the hook: its horn's sweep in fire
+				table.insert(st.arc, horn)
+			end
+			local u = seg(t, GORE - 0.08, GORE + 0.6)
+			if u ~= nil and #st.arc >= 2 then
+				kit:trail(st.arc, 0.9 * k, C.FIRE, 7, 0.8 * (1 - u))
+			end
+			u = seg(t, GORE, GORE + 0.7)
+			if u ~= nil then -- the hit: a flash, a ring, cinders thrown up and flames licking up round it
+				kit:star(f.TC, 3.5 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.FIRE, 1 - u)
+				kit:burst(f.TC, u, 16, 4.5 * k, C.EMBER, 57, 0.16 * k, 1.6)
+				for j = 0, 4 do
+					local a = j / 5 * TAU + 0.4
+					local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.3 * L
+					if not near(base, f.T) then
+						local h = (1.2 + 0.5 * ((j * 0.618) % 1)) * f.H * math.sin(math.pi * math.min(1, u * 1.4))
+						kit:spike(base, base + UP * h, 0.05 * L, C.FIRE, 6, 0.6 * (1 - u))
+					end
+				end
+				kit:light(f.TC, C.FIRE, 8 * (1 - u))
+			end
+			local scorch = env(t, GORE, GORE + 0.1, 1.3, 1.9)
+			if scorch > 0 then
+				kit:disc(f.T, 0.5 * L * scorch, C.LAVA, 4, 0.7 * scorch)
+			end
 		end,
 	}
 end

@@ -1,0 +1,34 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-274",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'can you also adjust the base camera position as it doesnt frame the fight very well'. The battle camera's home stands over the team's shoulder at a three-quarter angle and moves in as close as it can while every model of both sides stays in the part of the screen the HUD leaves free, instead of a fixed spot straight behind the team.",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-269"
+  ],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-274.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The home shot (planning HOME, the presses' watching view, between films) shows the whole team large in front and the whole Legion beyond it, from the battle's +Z side, 24 degrees off the line to the Legion and 24 degrees down",
+    "Every Hit corner of both sides is inside HOME_RECT (under the stage pill, over the hint bar and the bottom panels, left of the meter's column) at 1920x1080 and in Studio's own viewport",
+    "The fit follows the models: a tall or wide team or Legion, a fallen foe, or another screen shape reframes it with no tuning",
+    "Close-ups, the side shot and the films are unchanged",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev'), Studio viewport 1736x753: on HOME with the planning panels open, every Hit corner of the three animals and three foes lay between y 0.20 and 0.62 and x 0.31 and 0.64 of the screen, under the stage pill, over the hint bar (its top at y 0.64) and left of the meter; the team stood large in front and the Legion beyond, seen from the +Z side; after nine films the camera came back to the same home. No script errors. Pending: CI, then the lead's Studio pass with its build stamp, and a phone's own panel sizes.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Client camera only; no remote, economy or schema change. HOME_BACK and HOME_DROP are gone: tune HOME_YAW, HOME_PITCH and HOME_RECT instead (the fit halves for the least distance back where every corner fits). shortcut: one rect for every screen; a phone's own panel sizes may want their own rect, measured on a device."
+}

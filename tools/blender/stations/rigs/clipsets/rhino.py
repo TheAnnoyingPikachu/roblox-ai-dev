@@ -321,3 +321,47 @@ def power_caldera(t):
 CLIPS["power_caldera"] = ("Caldera crash", "power", "Bellows and rears in a ring of fire, stamps, charges head-down, leaps "
                           "and crashes both forefeet into the foes; braces, roars, and hops back home.", CALDERA,
                           power_caldera, False)
+
+
+def _home(t0, end):  # Caldera Crash's crouch, hop back home and landing, from `t0`, then its rest pose at `end`
+    return [
+        (t0, {"body": [-0.01, -0.025, -2], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [-3], "head": [-4], "tail": [14]}, "out"),
+        (t0 + 0.10, {"body": [-0.01, 0.01, 6], "carry": [1, 1, 1, 1], "fl": [0, 0.04, 0.05], "fr": [0, 0.04, 0.05],
+                     "hl": [0, -0.03, 0.04], "hr": [0, -0.03, 0.04], "neck": [4], "head": [6], "tail": [26]}, "in"),
+        (t0 + 0.38, {"body": [-0.01, 0.01, 2], "carry": [1, 1, 1, 1], "fl": [0, 0.0, 0.04], "fr": [0, 0.0, 0.04],
+                     "hl": [0, -0.01, 0.04], "hr": [0, -0.01, 0.04], "neck": [2], "head": [2], "tail": [22]}),
+        (t0 + 0.48, {"body": [0, -0.022, -3], "neck": [-4], "head": [-4], "tail": [12]}, "in"),
+        (end, {}),
+    ]
+
+
+CINDER = 2.0
+_cinder = rp.keyed([  # (STATION-272) rocks back with its head low; the charge is cinder_dash; hooks its horn up on the hit
+    (0.0, {}),
+    (0.18, {"body": [-0.035, -0.012, -4], "neck": [-13], "head": [-15], "tail": [18], "fr": [0, -0.02, 0]}, "out"),
+    (0.30, {"body": [-0.04, -0.014, -5], "neck": [-15], "head": [-17], "tail": [22], "fr": [0, -0.02, 0]}),
+    (0.70, {"body": [0.04, -0.01, -4], "neck": [-14], "head": [-16], "fl": [0, 0.04, 0], "tail": [30]}),
+    (19 / 24, {"body": [0.07, 0.006, 7], "spine": [5], "neck": [16], "head": [28], "fl": [0, 0.05, 0], "fr": [0, 0.04, 0],
+               "tail": [34, 0, -10]}, "in"),
+    (0.90, {"body": [0.065, 0.006, 7], "spine": [5], "neck": [18], "head": [31], "fl": [0, 0.05, 0], "fr": [0, 0.04, 0],
+            "tail": [36, 0, -10]}, "out"),
+    (1.15, {"body": [0.03, -0.01, -2], "neck": [-4], "head": [-6], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "tail": [16]}),
+] + _home(1.26, CINDER))
+
+
+def cinder_dash(t):  # caldera_gallop, shorter and quicker: a burst of a charge
+    return gait(t, 0.3, {"hl": 0.0, "hr": 0.1, "fl": 0.5, "fr": 0.6}, 0.4, 0.11, 0.07,
+                lambda c: {"body": [0.015, 0.012 + 0.012 * math.cos(TAU * c), -4 + 3 * math.sin(TAU * c)],
+                           "spine": [3.5 * math.sin(TAU * c + 0.6)], "neck": [-14 - 3 * math.sin(TAU * c)],
+                           "head": [-15 + 3 * math.sin(TAU * c + 0.4)], "tail": [32, 6 * math.sin(TAU * c), -6]})
+
+
+def power_cinder(t):
+    if t < 0.3 or t >= 0.7:
+        return _cinder(t)
+    pose = _mix(_cinder(0.3), cinder_dash(t - 0.3), rp.ease((t - 0.3) / 0.08))
+    return _mix(pose, _cinder(0.7), rp.ease((t - 0.62) / 0.08)) if t > 0.62 else pose
+
+
+CLIPS["power_cinder"] = ("Cinder gore", "power", "Rocks back with its head low, bursts into a charge, hooks its horn up "
+                         "through the foe; braces, and hops back home.", CINDER, power_cinder, False)

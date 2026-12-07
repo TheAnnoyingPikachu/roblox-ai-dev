@@ -132,6 +132,7 @@ local R = {
 	zzz = false, -- the meter's at ZZZ and its UNLEASH screen has been offered (once each time it gets there)
 	active = 0, -- the animal pressing now, or being hit in a dodge (0: none)
 	cut = nil :: any, -- the card scene on screen now: a cutscene's late end leaves a later one alone
+	staging = false, -- an animal performing its card over the battle (perform): no hover card as it runs under the mouse
 	pulse = nil :: Tween?, -- the ring under the lit model breathing
 }
 
@@ -245,30 +246,70 @@ ring.Name, ring.Height, ring.Transparency, ring.Visible = "RumbleRing", 0.15, 0.
 local blur = Instance.new("BlurEffect") -- a whip's blur, on this client's camera only
 blur.Name, blur.Size = "RumbleWhip", 0
 
--- The camera's home: behind the team and over their backs, the Legion beyond (SHANNON, 2026-12-06), higher for
--- a tall team and aimed up for a tall Legion. FOV 48 (SHANNON, 2026-12-06: "zoom out from the animals slightly";
--- 40 before) widens every shot without moving an eye: the home's eye stands over the field's watchtower and a
--- close-up's between the two sides. Rumble.luau stands the player's character out of it. HOME_BACK and HOME_DROP
--- keep the whole team above the command box's header tab (at its tallest, YOUR CARDS open), the Legion's heads under
--- the chain bar and every model left of the meter's column (x about 0.88) at 1920x1080: tune those two, not the
--- formula. (Not yet retuned for menu 3 nor for the general menu's panels, YOUR CHAIN top left and the team and
--- command panels along the bottom: probe every Hit corner in Studio.)
-local HOME_BACK, HOME_DROP = 112, 5
+-- The camera's home (SHANNON, 2026-12-07: "adjust the base camera position as it doesnt frame the fight very
+-- well"; straight behind the team before): over the team's shoulder from the battle's +Z side, HOME_YAW off the line
+-- to the Legion and HOME_PITCH down, as close as it can stand with every Hit of both sides inside HOME_RECT, the
+-- screen the HUD leaves free (under the stage pill, over the hint bar and the panels, left of the meter's column), so
+-- a tall team, a long Legion or another screen shape fits by itself: tune those, not the fit. FOV 48 (SHANNON,
+-- 2026-12-06: "zoom out from the animals slightly"). Rumble.luau stands the player's character out of it.
+local HOME_YAW, HOME_PITCH = math.rad(24), math.rad(24)
+local HOME_RECT = { 0.04, 0.86, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
+-- shortcut: one rect for every screen, measured at 1736x753 and 1920x1080; a phone's own panels may want their own.
 local function view(): CFrame?
-	local c = R.centre
-	if c == nil then
+	local c, cam = R.centre, Workspace.CurrentCamera
+	if c == nil or cam == nil then
 		return nil
 	end
-	local tall = { 9, 9 }
+	local pts = { c.Position }
 	local f = Workspace:FindFirstChild(R.folder)
 	for _, m in if f then f:GetChildren() else {} do
 		local hit, side = m:FindFirstChild("Hit") :: BasePart?, m:GetAttribute("Side")
 		if hit and (side == 1 or side == 2) then
-			tall[side :: number] = math.max(tall[side :: number], hit.Size.Y)
+			for i = 0, 7 do
+				local corner = Vector3.new(i % 2 * 2 - 1, i // 2 % 2 * 2 - 1, i // 4 * 2 - 1)
+				table.insert(pts, hit.CFrame * (corner * hit.Size / 2))
+			end
 		end
 	end
-	local eye = (c * CFrame.new(-HOME_BACK, math.max(30, 12 + 1.3 * tall[1]), 0)).Position
-	return CFrame.lookAt(eye, (c * CFrame.new(12, -4 - HOME_DROP + 0.5 * math.max(0, tall[2] - 12), 0)).Position)
+	local yaw, pitch = HOME_YAW, HOME_PITCH
+	local look = c:VectorToWorldSpace(
+		Vector3.new(math.cos(yaw) * math.cos(pitch), -math.sin(pitch), -math.sin(yaw) * math.cos(pitch))
+	)
+	local rot = CFrame.lookAt(Vector3.zero, look)
+	local right, up = rot.RightVector, rot.UpVector
+	local tanV = math.tan(math.rad(48) / 2)
+	local tanH = tanV * cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local x0, x1 = (2 * HOME_RECT[1] - 1) * tanH, (2 * HOME_RECT[2] - 1) * tanH
+	local y0, y1 = (1 - 2 * HOME_RECT[4]) * tanV, (1 - 2 * HOME_RECT[3]) * tanV
+	-- standing w back, each point allows the eye's right and up shifts an interval: the least w where they all meet
+	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye in what is left's middle
+	local function fit(w: number): Vector3?
+		local ulo, uhi, vlo, vhi = -math.huge, math.huge, -math.huge, math.huge
+		for _, p in pts do
+			local q = p - pts[1]
+			local x, y, z = q:Dot(right), q:Dot(up), q:Dot(look) + w
+			if z < 1 then
+				return nil
+			end
+			ulo, uhi = math.max(ulo, x - x1 * z), math.min(uhi, x - x0 * z)
+			vlo, vhi = math.max(vlo, y - y1 * z), math.min(vhi, y - y0 * z)
+		end
+		if ulo > uhi or vlo > vhi then
+			return nil
+		end
+		return pts[1] + right * (ulo + uhi) / 2 + up * (vlo + vhi) / 2 - look * w
+	end
+	local near, far = 0, 4000
+	for _ = 1, 30 do
+		local w = (near + far) / 2
+		if fit(w) then
+			far = w
+		else
+			near = w
+		end
+	end
+	local eye = fit(far) :: Vector3
+	return CFrame.lookAt(eye, eye + look)
 end
 
 -- The glow and the ring onto model `m` (gold for the team, berry for the Legion), or off; its own edge and coat
@@ -529,10 +570,16 @@ local function hideTeam(m: Model, hidden: { BasePart }, muted: { BillboardGui })
 	end
 end
 
--- A staged power attack (STATION-271; SHANNON: "actually make the model do it"): the animal performs its card's baked
--- clip in its flipbook's place, at the book's timing, so the server's hits land on its impact. This client moves it
--- on the stage's path (PowerFlipbooks.travel) onto the foes it hits (`targets`) and home, and puts it back where the
--- server has it (the server leaves it be while a book plays); the camera watches side-on and shakes on its blows.
+-- A book's stage (PowerFlipbooks.STAGES) when its animal's baked clips hold the stage's clip; else nil: its sheets play.
+local function stageOf(asset: string, book: PowerFlipbooks.Book): PowerFlipbooks.Stage?
+	local s = if book.stage then PowerFlipbooks.STAGES[book.stage] else nil
+	return if s and Clips.has(asset, s.clip) then s else nil
+end
+
+-- A staged power attack (STATION-271, STATION-272; SHANNON: "actually make the model do it"): the animal performs its
+-- card's clip in its flipbook's place, at the book's timing, so the server's hits land on its impact. This client moves
+-- it on the stage's path (PowerFlipbooks.travel) onto the foes it hits (`targets`) and home, and puts it back where
+-- the server has it (the server leaves it be while a book plays); the camera watches side-on and shakes on its blows.
 -- `hidden` (its teammates) is kept hidden; `muted` takes its own bars, which would fly with it.
 local function perform(
 	m: Model,
@@ -556,12 +603,13 @@ local function perform(
 	end
 	local home, tall, long = base.CFrame, hit.Size.Y, math.max(hit.Size.X, hit.Size.Z)
 	local ground = hit.Position.Y - tall / 2
-	local sum, n, high = Vector3.zero, 0, 0
+	local sum, n, high, hits = Vector3.zero, 0, 0, {} :: { BasePart }
 	for _, t in targets do
 		local foe = modelOf(2, t.foe)
 		local foeHit = if foe then foe:FindFirstChild("Hit") :: BasePart? else nil
 		if foeHit then
 			sum, n, high = sum + foeHit.Position, n + 1, high + foeHit.Size.Y
+			table.insert(hits, foeHit)
 		end
 	end
 	local ahead = (c.XVector * Vector3.new(1, 0, 1)).Unit -- the team faces the foes: the battle's +X
@@ -569,9 +617,15 @@ local function perform(
 	local under = Vector3.new(foes.X, ground, foes.Z)
 	local way = (under - home.Position) * Vector3.new(1, 0, 1)
 	local dir = if way.Magnitude > 1e-3 then way.Unit else ahead
-	local dist = math.max(0, way.Magnitude - 0.45 * long) -- its forefeet come down on them
+	local front = 0 -- how far the foes' near side is from their middle, along its way (their boxes' half depth)
+	for _, h in hits do
+		local cf, size = h.CFrame, h.Size / 2
+		front += (math.abs(dir:Dot(cf.XVector)) * size.X + math.abs(dir:Dot(cf.ZVector)) * size.Z) / #hits
+	end
+	-- it stops `reach` of its lengths short of their near side (so a crash's forefeet come down on them)
+	local dist = if stage.path then math.max(0, way.Magnitude - front - (stage.reach or 0) * long) else 0
 	local land = home.Position + dir * dist
-	-- it turns to them as it stamps, and back as it hops home
+	-- it turns to them as it sets off, and back as it comes home
 	local turned = CFrame.Angles(0, math.atan2(ahead:Cross(dir).Y, ahead:Dot(dir)), 0) * home.Rotation
 	local function smooth(u: number): number
 		u = math.clamp(u, 0, 1)
@@ -586,14 +640,23 @@ local function perform(
 		local at = Vector3.new(mid.X, ground + 0.22 * h, mid.Z)
 		return CFrame.lookAt(at + c.ZVector * (h / 2 / tan), at)
 	end
-	local open = side(home.Position, 2.6 * long)
-	local wide = side((home.Position + land) / 2, math.max(dist + 2.6 * long, tall * (1.4 + stage.apex) / 0.7 * aspect))
-	local crash = side(land, 3.2 * long)
-	-- the foes between that shot's camera and where it lands, faded while it is there (as a film's: inFront)
+	local close = 2 * tall * aspect -- (the least that holds a tall animal, a cry or a rear above it)
+	local open = side(home.Position, math.max(2.6 * long, close))
+	-- (the wide shot holds it and the foes it rushes or its spell flies to; the landing shot it and the foes it struck,
+	-- as it stops clear of them)
+	local reach = way.Magnitude
+	local top = PowerFlipbooks.top(stage)
+	local wide = side(home.Position + dir * reach / 2, math.max(reach + 2.6 * long, tall * (1.4 + top) / 0.7 * aspect))
+	local crash = side(land:Lerp(under, 0.5), math.max(3.2 * long, close))
+	-- the foes between that shot's camera and where it lands or its middle, bar those it struck, faded while it is
+	-- there (as a film's: inFront)
 	local ghosts: { BasePart } = {}
 	local folder = Workspace:FindFirstChild(R.folder)
+	local chest = Vector3.new(0, tall / 2, 0)
 	for _, o in if folder then folder:GetChildren() else {} do
-		if o:GetAttribute("Side") == 2 and inFront(crash, land + Vector3.new(0, tall / 2, 0), m, o) then
+		local struck = table.find(hits, o:FindFirstChild("Hit") :: BasePart) ~= nil
+		local before = inFront(crash, land + chest, m, o) or inFront(crash, land:Lerp(under, 0.5) + chest, m, o)
+		if o:GetAttribute("Side") == 2 and not struck and before then
 			for _, p in o:GetDescendants() do
 				if p:IsA("BasePart") then
 					table.insert(ghosts, p)
@@ -608,24 +671,25 @@ local function perform(
 		(board.pill.AbsolutePosition.Y + board.pill.AbsoluteSize.Y - films.AbsolutePosition.Y) / films.AbsoluteSize.Y,
 		34
 	)
-	local shots: { { at: number, cf: CFrame } } = {
-		{ at = 0, cf = open },
-		{ at = stage.go - 0.2, cf = open },
-		{ at = stage.go + 0.45, cf = wide },
-		{ at = stage.land - 0.1, cf = wide },
-		{ at = stage.land + 0.2, cf = crash },
-		{ at = stage.back - 0.15, cf = crash },
-		{ at = stage.back + 0.3, cf = wide },
-	}
-	local function shotAt(t: number): CFrame
+	local cfOf: { [string]: CFrame } = { home = open, wide = wide, land = crash }
+	local shots = stage.shots
+	-- the shot at `t`, and which it is nearer
+	local function shotAt(t: number): (CFrame, string)
 		for i = #shots, 1, -1 do
 			local a = shots[i]
-			if t >= a.at then
+			if t >= a.t then
 				local b = shots[math.min(i + 1, #shots)]
-				return a.cf:Lerp(b.cf, if b.at > a.at then smooth((t - a.at) / (b.at - a.at)) else 0)
+				local u = if b.t > a.t then smooth((t - a.t) / (b.t - a.t)) else 0
+				return cfOf[a.on]:Lerp(cfOf[b.on], u), if u < 0.5 then a.on else b.on
 			end
 		end
-		return open
+		return cfOf[shots[1].on], shots[1].on
+	end
+	-- the clip's own clock: a game clip (`own`) runs slowed until its hit lands on the book's, then at its pace
+	local hitAt = book.impact / book.fps
+	local function clipAt(t: number): number
+		local own = stage.own
+		return if own == nil then t elseif t < hitAt then t * own / hitAt else t - (hitAt - own)
 	end
 	local was =
 		{ m:GetAttribute("Anim"), m:GetAttribute("AnimAt"), m:GetAttribute("AimAt"), m:GetAttribute("AimHeight") }
@@ -633,23 +697,24 @@ local function perform(
 	m:SetAttribute("AimHeight", if n > 0 then high / n else tall)
 	m:SetAttribute("StageT", 0)
 	m:SetAttribute("AnimAt", Workspace:GetServerTimeNow())
-	m:SetAttribute("Anim", book.stage)
+	m:SetAttribute("Anim", stage.clip)
 	local from, length, t, began = cam.CFrame, book.frames / book.fps, 0, os.clock()
 	local RunService = game:GetService("RunService")
+	R.staging = true
 	while t < length and alive() and m.Parent do
 		t = math.min(length, t + RunService.RenderStepped:Wait() * R.speed)
-		m:SetAttribute("StageT", t)
+		m:SetAttribute("StageT", clipAt(t))
 		local along, up = PowerFlipbooks.travel(stage, t, dist, tall)
-		local w = smooth((t - stage.go + 0.25) / 0.25) * (1 - smooth((t - stage.back) / (stage.home - stage.back)))
+		local w = if dist > 0 then smooth(math.abs(along) / math.min(dist, long)) else 0
 		base.CFrame = CFrame.new(home.Position + dir * along + Vector3.yAxis * up) * home.Rotation:Lerp(turned, w)
 		for _, p in hidden do -- again every frame: nothing else can show them mid-film
 			p.LocalTransparencyModifier = 1
 		end
-		local fade = if t > stage.land - 0.3 and t < stage.back then FADE else 0
+		local cf, on = shotAt(t)
 		for _, p in ghosts do
-			p.LocalTransparencyModifier = fade
+			p.LocalTransparencyModifier = if on == "land" then FADE else 0
 		end
-		local cf, s = shotAt(t), 0
+		local s = 0
 		for _, k in stage.shakes do
 			local u = (t - k[1]) / k[2]
 			s += if u >= 0 and u < 1 then k[3] * (1 - u) ^ 2 else 0
@@ -657,6 +722,7 @@ local function perform(
 		cf += (cf.RightVector * math.noise(t * 23, 0.5) + cf.UpVector * math.noise(t * 23, 7.5)) * 2 * s
 		camHome(nil, from:Lerp(cf, smooth((os.clock() - began) / 0.3))) -- (from the battle's view, in its first moment)
 	end
+	R.staging = false
 	base.CFrame = home
 	for _, p in ghosts do
 		p.LocalTransparencyModifier = 0
@@ -683,7 +749,7 @@ local function film(
 	local m = if book.look == "clear" then modelOf(1, unit) else nil
 	local hit = if m then m:FindFirstChild("Hit") :: BasePart? else nil
 	local asset = if m then (m:GetAttribute("Asset") :: string?) or "" else ""
-	local stage = if hit and book.stage and Clips.has(asset, book.stage) then PowerFlipbooks.STAGES[book.stage] else nil
+	local stage = if hit then stageOf(asset, book) else nil
 	local loaded = R.books[unit]
 	R.books[unit] = nil
 	if loaded and (loaded.book ~= book or stage) then
@@ -2080,7 +2146,7 @@ local function loadBooks(b: RumbleRules.Battle, plan: RumbleRules.Plan)
 		local c, u = cardById(a.card), b.team[a.unit]
 		local book = if c and u and c.suit ~= "move" then PowerFlipbooks.of(u.s, u.v, c.stars) else nil
 		-- (a staged book plays on its animal: no sheets)
-		if book and not (book.stage and Clips.has(StationRules.assetOf(u.s, u.v), book.stage)) then
+		if book and not stageOf(StationRules.assetOf(u.s, u.v), book) then
 			R.books[a.unit] = Flipbook.load(films, book)
 		end
 	end
@@ -2601,6 +2667,9 @@ local function open()
 	-- pieces count by name: the meter's glow and the flames are big clear ImageLabels that stay Visible
 	local gui = screen.Parent :: PlayerGui
 	S.rumbleOver = function(p: Vector2): boolean
+		if R.staging then
+			return true
+		end
 		for _, g in gui:GetGuiObjectsAtPosition(p.X, p.Y) do
 			local painted = g:IsA("ImageLabel") and (g.Name == "Art" or g.Name == "Tube" or g.Name == "BadgeArt")
 			if g:IsDescendantOf(layer) and (g:IsA("GuiButton") or painted or g.BackgroundTransparency < 0.9) then

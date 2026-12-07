@@ -42,46 +42,60 @@ describe("PowerFlipbooks", function()
 		expect(math.abs(hit + after - (48 / 24 + PowerFlipbooks.TAIL)) < 1e-9).toBeTruthy()
 	end)
 
-	it(
-		"stages a book only on an animal whose baked clips hold its clip, as long as its film, hit on its impact",
-		function()
-			local staged = 0
-			for asset, set in PowerFlipbooks.BOOKS do
-				for _, book in set do
-					if book.stage then
-						staged += 1
-						local s = PowerFlipbooks.STAGES[book.stage]
-						expect(s ~= nil).toBeTruthy()
-						expect(math.abs(s.land - book.impact / book.fps) < 1e-9).toBeTruthy()
-						local clips = (require :: any)("../src/stations-client/Clips/" .. asset).clips
-						local clip = clips[book.stage]
-						expect(clip ~= nil and not clip.loop).toBeTruthy()
-						expect(math.abs(clip.length - book.frames / book.fps) < 1e-9).toBeTruthy()
-					end
+	it("stages every book on its animal's baked clip, on the book's clock: lands on the hit, ends home", function()
+		local staged = 0
+		for asset, set in PowerFlipbooks.BOOKS do
+			for _, book in set do
+				expect(book.stage ~= nil).toBeTruthy() -- (STATION-272: every film is performed by its model)
+				local s = PowerFlipbooks.STAGES[book.stage :: string]
+				expect(s ~= nil).toBeTruthy()
+				staged += 1
+				local clips = (require :: any)("../src/stations-client/Clips/" .. asset).clips
+				local clip = clips[s.clip]
+				expect(clip ~= nil and not clip.loop).toBeTruthy()
+				local hit, length = book.impact / book.fps, book.frames / book.fps
+				if s.own then -- a game clip slowed to the book's hit: its own hit inside it
+					expect(s.own > 0 and s.own < hit and s.own < clip.length).toBeTruthy()
+				else -- a clip keyed to the book
+					expect(math.abs(clip.length - length) < 1e-9).toBeTruthy()
+				end
+				if s.path then
+					expect((s.reach or 0) >= 0.6).toBeTruthy() -- its front stops clear of the foes it rushes
+					local d, up = PowerFlipbooks.travel(s, hit, 40, 10)
+					expect(math.abs(d - 40) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
+					d, up = PowerFlipbooks.travel(s, length, 40, 10)
+					expect(math.abs(d) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
+				end
+				for _, k in s.shots do
+					expect(k.on == "home" or k.on == "wide" or k.on == "land").toBeTruthy()
 				end
 			end
-			expect(staged).toBe(1) -- the Lava Rhino's Caldera Crash (STATION-271)
 		end
-	)
+		expect(staged).toBe(9)
+	end)
 
-	it("charges a staged animal faster and faster, leaps on at its speed, lands on the hit and hops home", function()
+	it("charges a crash faster and faster, leaps on at its speed, lands on the hit and hops home", function()
 		local s, dist, tall = PowerFlipbooks.STAGES.caldera, 40, 10
+		local p = s.path :: { PowerFlipbooks.Key }
+		local go, leap, land, back, home = p[2].t, p[3].t, p[4].t, p[5].t, p[6].t
 		local function at(t: number): number
 			return (PowerFlipbooks.travel(s, t, dist, tall))
 		end
 		expect(at(0)).toBe(0)
-		expect(at(s.go)).toBe(0)
+		expect(at(go)).toBe(0)
 		local e = 1e-4
-		local before, after = (at(s.leap) - at(s.leap - e)) / e, (at(s.leap + e) - at(s.leap)) / e
+		local before, after = (at(leap) - at(leap - e)) / e, (at(leap + e) - at(leap)) / e
 		expect(math.abs(before - after) < 0.01 * after).toBeTruthy() -- no jolt at take-off
-		expect((at(s.go + 0.2) - at(s.go)) < (at(s.leap) - at(s.leap - 0.2))).toBeTruthy()
-		local _, top = PowerFlipbooks.travel(s, (s.leap + s.land) / 2, dist, tall)
-		expect(math.abs(top - s.apex * tall) < 1e-9).toBeTruthy()
-		local d, up = PowerFlipbooks.travel(s, s.land, dist, tall)
-		expect(math.abs(d - dist) < 1e-9 and up == 0).toBeTruthy()
-		expect(at(s.back)).toBe(dist)
-		expect(at(s.home - e) < 0.01).toBeTruthy()
+		expect((at(go + 0.2) - at(go)) < (at(leap) - at(leap - 0.2))).toBeTruthy()
+		local _, top = PowerFlipbooks.travel(s, (leap + land) / 2, dist, tall)
+		expect(math.abs(top - (p[4].arc :: number) * tall) < 1e-9).toBeTruthy()
+		expect(PowerFlipbooks.top(s)).toBe(p[4].arc)
+		expect(at(back)).toBe(dist)
+		expect(at(home - e) < 0.01).toBeTruthy()
 		expect(at(6)).toBe(0)
+		local _, high = PowerFlipbooks.travel(PowerFlipbooks.STAGES.rebirth, 2.85, dist, tall) -- the phoenix up high
+		expect(math.abs(high - 1.7 * tall) < 1e-9).toBeTruthy()
+		expect(PowerFlipbooks.travel(PowerFlipbooks.STAGES.quills, 0.5, dist, tall)).toBe(0) -- a throw stays home
 	end)
 
 	it("finds a frame's sheet and cell, two across and four down", function()

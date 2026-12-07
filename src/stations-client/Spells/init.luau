@@ -1231,6 +1231,14 @@ function Spells.ground(f: Frame, p: Vector3): Vector3
 	return Vector3.new(p.X, f.T.Y, p.Z)
 end
 
+-- whether `p` stands on the camera's side of `from`: a pillar there would wall a staged attack's shot off
+function Spells.near(p: Vector3, from: Vector3): boolean
+	local camera = Workspace.CurrentCamera
+	local eye = (if camera then camera.CFrame.Position - from else Vector3.zero) * Vector3.new(1, 0, 1)
+	local d = (p - from) * Vector3.new(1, 0, 1)
+	return eye.Magnitude > 1e-3 and d:Dot(eye.Unit) > 0.3 * d.Magnitude
+end
+
 -- each spell module returns function(Spells) -> { [species or asset] = draw }
 for _, child in script:GetChildren() do
 	if child:IsA("ModuleScript") then

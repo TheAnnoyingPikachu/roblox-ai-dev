@@ -172,3 +172,78 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-272): performed over the battle in the Phoenix Flamingo's power films' place, keyed
+# to their books (PowerFlipbooks.STAGES; the battle moves the bird along the path, these key only its body; its fire
+# wings are its spell's) ------------------------------------------------------------------------------------------------
+CRY = U(body=[0, 0.02, 10], spine=[6], neck=[26], head=[34], tail=[22])  # head thrown up, beak to the sky (power_call's)
+
+
+def _cry(pose, t, a, b, loop):  # the cry shakes its head
+    u = span(t, a, b, loop)
+    if u:
+        head = (list(pose.get("head", [])) + [0.0, 0.0, 0.0])[:3]
+        head[0] += 3 * u * math.sin(TAU * 6 * t)
+        pose["head"] = head
+    return pose
+
+
+QUILLS = 2.0
+_quills = rp.keyed([  # coils its neck back, hops as it throws it forward (the quills fly), lands, then cries
+    (0.0, U()),
+    (0.38, U(drop=[0.15], body=[-0.015, 0, 8], spine=[4], neck=[24], head=[-14], hr=[0, -0.02, 0], tail=[-10]), "out"),
+    (0.50, U(drop=[0.2], body=[-0.02, 0, 10], spine=[5], neck=[27], head=[-15], hr=[0, -0.02, 0], tail=[-12])),
+    (0.58, U(carry=JUMP, body=[0.02, 0.04, -10], spine=[-6], neck=[-48], head=[-14], hl=[0, 0, 0.03], hr=[0, 0, 0.03],
+             tail=[16]), "in"),
+    (0.70, U(carry=JUMP, body=[0.02, 0.05, -8], spine=[-5], neck=[-44], head=[-10], hl=[0, 0, 0.04], hr=[0, 0, 0.04],
+             tail=[14])),
+    (0.82, U(drop=[0.12], body=[0.02, 0, -6], spine=[-4], neck=[-30], head=[-6], tail=[10]), "in"),
+    (1.0, U(body=[0.01, 0, -2], neck=[-8], head=[0], tail=[4]), "out"),
+    (1.25, CRY, "out"),
+    (1.6, U(body=[0, 0.016, 9], spine=[5], neck=[24], head=[32], tail=[14])),
+    (QUILLS, U())])
+
+
+def power_quills(t):
+    return _cry(_quills(t), t, 1.05, 1.75, QUILLS)
+
+
+REBIRTH = 6.0
+# flying: level, the neck out in front, the legs trailing (further back, the thigh's turn nears a half turn, which the
+# game's turns cannot hold exactly: export_game.py's check stops it)
+FLY = U(carry=JUMP, body=[0, 0.02, -22], spine=[-4], neck=[-36], head=[22], hl=[0, -0.1, 0.16], hr=[0, -0.1, 0.16],
+        tail=[-6])
+_rebirth = rp.keyed([
+    (0.0, U()),
+    (0.40, U(drop=[0.1], body=[0, 0, -4], neck=[-10], head=[6], tail=[-4]), "out"),  # it gathers
+    (0.80, U(body=[-0.01, 0.02, 12], spine=[6], neck=[28], head=[36], tail=[22]), "out"),  # and cries, leaning back
+    (1.05, U(body=[-0.01, 0.018, 11], spine=[6], neck=[26], head=[34], tail=[20])),
+    (1.20, U(drop=[0.25], body=[0, 0, -6], spine=[-3], neck=[-12], head=[8], tail=[-6]), "in"),  # bursts into flame
+    (1.40, U(drop=[0.28], body=[0, 0, -8], spine=[-4], neck=[-16], head=[10], tail=[-8])),
+    (1.60, FLY, "in"),  # springs up and flies
+    (2.75, U(carry=JUMP, body=[0, 0.02, -20], spine=[-3], neck=[-34], head=[20], hl=[0, -0.1, 0.16], hr=[0, -0.1, 0.16],
+             tail=[-4])),
+    (3.15, U(carry=JUMP, body=[0.02, 0.02, -40], spine=[-6], neck=[-30], head=[0], hl=[0, -0.06, 0.1], hr=[0, -0.06, 0.1],
+             tail=[10])),  # and dives, head first
+    (82 / 24, U(drop=[0.25], body=[0.03, 0, -12], spine=[-6], neck=[-30], head=[8], hl=[0, 0.07, 0], tail=[24]), "in"),
+    (3.62, U(drop=[0.18], body=[0.028, 0, -9], spine=[-5], neck=[-22], head=[6], hl=[0, 0.07, 0], tail=[14])),
+    (4.20, U(body=[0.01, 0, -1], neck=[-2], head=[0], hl=[0, 0.03, 0], tail=[6]), "out"),
+    (4.70, CRY, "out"),  # cries with its wings of fire spread
+    (4.92, U(body=[0, 0.016, 9], spine=[5], neck=[24], head=[32], tail=[16])),
+    (5.00, U(drop=[0.14], body=[0, 0, 2], neck=[6], head=[6], tail=[6]), "out"),  # and hops home
+    (5.10, U(carry=JUMP, body=[0, 0.04, 4], neck=[4], head=[2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[12]), "in"),
+    (5.48, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[10])),
+    (5.60, U(drop=[0.12], body=[0, 0, -3], neck=[-4], head=[-2], tail=[8]), "in"),
+    (REBIRTH, U())])
+
+
+def power_rebirth(t):
+    return _cry(_cry(_rebirth(t), t, 0.5, 1.2, REBIRTH), t, 4.45, 4.95, REBIRTH)
+
+
+CLIPS["power_quills"] = ("Flame quills", "power", "Coils its neck back, hops as it throws it forward and the quills fly, "
+                         "lands, and cries to the sky.", QUILLS, power_quills, False)
+CLIPS["power_rebirth"] = ("Rebirth", "power", "Cries, crouches as it bursts into flame, flies up with its legs trailing, "
+                          "dives head first onto the foes; cries with its wings of fire, and hops back home.", REBIRTH,
+                          power_rebirth, False)

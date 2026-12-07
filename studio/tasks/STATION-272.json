@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-272",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'thats fantastic dude can we do that for all three of the new power animations on these three guys?' (after Caldera Crash, STATION-271). Every one of the nine power films of the Lava Rhino, Sun Lion and Phoenix Flamingo is performed by the animal's model over the battle. This task makes staging general: a stage names its clip and holds its path (keys), camera shots and shakes as data, and the three ★★ films replay the game's own power clip and spell slowed to the book's hit.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-271"
+  ],
+  "files": [
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/Creatures.client.luau",
+    "src/stations-client/Spells/init.luau",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-272.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "All nine books name a stage (PowerFlipbooks.STAGES); a stage's clip is in its animal's baked clips, as long as its book unless it is a game clip slowed to the book's hit (`own`), and its path is on the foes at the book's impact and home at its end (spec)",
+    "A staged animal stops `reach` of its lengths short of the near side of the foes it hits, whatever their size, and every rushing stage's reach is over half its length (spec), so its front stops clear of them (SHANNON, 2026-12-07: 'be careful that the attacks dont get too close to the enemies when they rush at them'); one with no path stays home and the wide shot holds it and its foes",
+    "The animal card (HudHover) stays shut while a model performs, though the model runs under the mouse",
+    "The ★★ films (Magma Eruption, Solar Flare, Firebird) play the game's own power clip and spell on the model, slowed so their hit lands on the book's impact",
+    "Caldera Crash plays as before (same path, shots and shakes, now as data); the server's timing (PowerFlipbooks.timing) is unchanged",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev'), each film played by a Studio-only hook on the second foe: all nine books played on the Lava Rhino's, Sun Lion's and Phoenix Flamingo's models and each animal ended on its home spot to the stud. At the hit, the attacker's front stopped clear of the struck foe's near side: 3.2 studs (Cinder Gore, Caldera Crash), 2.4 (Solar Pounce, Sunfall), 2.0 (Rebirth); the landing shot held the attacker and the struck foe with the foe in front of it faded to 0.6 and back. The ★★ films ran the magic clip at its own hit when the book was at its impact; Flame Quills stayed home. At x2 Rebirth ended in 2.95 s. The animal card stayed shut while each model performed (R.staging true), and after the films no model was faded or posed. No script errors. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "No remote, economy or schema change: as STATION-271, the client sets the attacker's Anim, AnimAt, AimAt, AimHeight and StageT and its root's CFrame locally and restores them. An animal without its stage's clip still plays the book's sheets."
+}

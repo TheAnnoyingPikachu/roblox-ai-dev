@@ -20,6 +20,27 @@ return function(S: any)
 		return if v.Magnitude > 1e-6 then v.Unit else v
 	end
 
+	-- the staged power attacks' (STATION-272): their books' hits, which the server times its hits by
+	local QUILLS, REBIRTH = 19 / 24, 82 / 24
+	local UP = Vector3.yAxis
+	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its trail
+	-- its wings of fire: a fan of flames `s` studs long from each wing, back and up, in the plane the side shot sees
+	local function wings(f: any, s: number, alpha: number)
+		if alpha <= 0 then
+			return
+		end
+		for side = -1, 1, 2 do
+			local base = if side < 0 then f.A.wing_l else f.A.wing_r
+			for i = 0, 4 do
+				local a = math.rad(25 + 22 * i)
+				local d = f.V(0.25 * side, math.cos(a), math.sin(a)).Unit
+				local len = (0.9 + 0.2 * math.sin(f.t * 13 + i * 1.7 + side)) * (1.1 - 0.12 * math.abs(i - 2)) * s
+				f.kit:spike(base, base + d * len, 0.12 * s, C.FIRE, 7, alpha)
+				f.kit:spike(base, base + d * len * 0.7, 0.05 * s, C.YELLOW, 8, alpha)
+			end
+		end
+	end
+
 	return {
 		-- Feather Darts: spreads its wings as glowing pink feathers form along them, then sweeps them forward and fires
 		-- the feathers in a volley
@@ -213,6 +234,107 @@ return function(S: any)
 				end
 			end
 			S.impact(f, C.FROST, 3.5, 121)
+		end,
+
+		-- Flame Quills (STATION-272: the Phoenix Flamingo's ★, performed by its model): its wings take fire as it
+		-- coils; as it throws its neck forward a fan of seven burning quills leaves its shoulders and arcs onto the foe,
+		-- each landing in a flash of fire; it cries
+		["creature_flamingo_phoenix_forge@quills"] = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			wings(f, 0.55 * f.H, 0.6 * env(t, 0.12, 0.42, 1.0, 1.4))
+			for i = 0, 6 do -- thrown from alternating shoulders, landing round the hit one after another
+				local land = QUILLS - 0.04 + 0.016 * i
+				local from = if i % 2 == 0 then f.A.wing_l else f.A.wing_r
+				local to = f.TC + f.V(0, (i - 3) * 0.06 * f.L, (i % 3 - 1) * 0.15 * f.H)
+				local u = seg(t, 0.55 + 0.02 * i, land)
+				if u ~= nil then
+					local ctrl = (from + to) / 2 + UP * (0.5 + 0.1 * i) * f.H
+					local p, q = bez(from, ctrl, to, u), bez(from, ctrl, to, math.max(0, u - 0.12))
+					kit:spike(q, p, 0.18 * k, C.FIRE, 7, 0.9)
+					kit:orb(p, 0.35 * k, C.YELLOW, 8, 0.8, false)
+					kit:trail({ bez(from, ctrl, to, math.max(0, u - 0.3)), q, p }, 0.3 * k, C.EMBER, 5, 0.5)
+				end
+				local h = seg(t, land, land + 0.35)
+				if h ~= nil then
+					kit:orb(to, (0.4 + 1.2 * ease(h)) * k, C.FIRE, 6, 0.8 * (1 - h), false)
+					kit:burst(to, h, 5, 1.5 * k, C.EMBER, 80 + i, 0.1 * k, 0.8)
+				end
+			end
+			local u = seg(t, QUILLS, QUILLS + 0.6)
+			if u ~= nil then
+				kit:shock(f.T + UP * 0.08, (0.6 + 3.5 * ease(u)) * k, 0.1 * k, C.FIRE, 1 - u)
+				kit:light(f.TC, C.FIRE, 8 * (1 - u))
+			end
+			u = seg(t, 1.05, 1.6)
+			if u ~= nil then -- the cry: a ring of flame off its head
+				kit:ring(f.A.crown, (0.4 + 2.5 * ease(u)) * k, 0.1 * k, C.FIRE, 7, 1 - u, f.fwd)
+			end
+		end,
+
+		-- Rebirth (STATION-272: the Phoenix Flamingo's ★★★, performed by its model): flames lick up round it as it cries;
+		-- it bursts into flame and rises wrapped in a great bird of fire, dives head first on the foes, which erupt in a
+		-- pillar and a ring of fire; it cries with its wings of fire
+		["creature_flamingo_phoenix_forge@rebirth"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), from = f.A.back, trail = {} }
+				staged[f] = st
+			end
+			local lick = env(t, 0.3, 0.6, 1.1, 1.3)
+			if lick > 0 then -- flames licking up round it
+				for i = 0, 5 do
+					local v = (t * 2 + i / 6) % 1
+					local a = i / 6 * TAU
+					local p = st.home + f.V(math.cos(a) * 0.45 * L, math.sin(a) * 0.35 * L, v * 0.9 * H)
+					kit:spike(p, p + UP * 1.2 * k, 0.3 * k * (1 - v), C.FIRE, 7, lick * (1 - v))
+				end
+			end
+			local u = seg(t, 1.2, 1.8)
+			if u ~= nil then -- it bursts into flame
+				kit:star(f.A.back, 5 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:ring(f.A.back, (0.5 + 3 * ease(u)) * k, 0.15 * k, C.FIRE, 7, 1 - u, f.right)
+				kit:shock(st.home + UP * 0.08, (0.6 + 5 * ease(u)) * k, 0.12 * k, C.FIRE, 1 - u)
+				kit:burst(f.A.back, u, 16, 5 * k, C.FIRE, 151, 0.2 * k, 0.5)
+			end
+			local g = env(t, 1.15, 1.4, REBIRTH - 0.02, REBIRTH + 0.05)
+			if g > 0 then -- the great bird of fire round it as it flies and dives, a stream of embers behind
+				local grow = 1.25 + 0.4 * ease(math.clamp((t - 1.4) / 1.2, 0, 1))
+				kit:ghost("rebirth", FIREBIRD, f.A.back - st.from, C.FIRE, 3, 0.4 * g, grow)
+				table.insert(st.trail, f.A.back)
+				if #st.trail > 10 then
+					table.remove(st.trail, 1)
+				end
+				if #st.trail >= 2 then
+					kit:trail(st.trail, 1.2 * k, C.EMBER, 5, 0.5 * g)
+				end
+				kit:light(f.A.back, C.FIRE, 6 * g)
+			end
+			kit:aura(C.FIRE, 0.2 * env(t, 1.2, 1.4, 4.4, 5.2)) -- (stronger hides its own feathers)
+			u = seg(t, REBIRTH, REBIRTH + 0.8)
+			if u ~= nil then
+				kit:star(f.TC, 7 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3 * L / k * ease(u)) * k, 0.14 * k, C.FIRE, 1 - u)
+				kit:burst(f.TC, u, 24, 6 * k, C.EMBER, 173, 0.2 * k, 0.8)
+			end
+			local p = env(t, REBIRTH, REBIRTH + 0.15, 4.2, 4.9)
+			if p > 0 then -- a pillar of flame out of a pool of fire
+				local h = 2.4 * H * p * (1 + 0.06 * math.sin(t * 21))
+				kit:spike(f.T, f.T + UP * h, 0.14 * L * p, C.FIRE, 6, 0.6)
+				kit:spike(f.T, f.T + UP * h * 0.85, 0.06 * L * p, C.YELLOW, 8, 0.8)
+				kit:disc(f.T, 0.9 * L * p, C.FIRE, 4, 0.8 * p)
+				kit:light(f.TC, C.FIRE, 10 * p)
+			end
+			for j = 0, 7 do -- the ring of fire (but not between it and the camera)
+				local up = ease(math.clamp((t - REBIRTH - 0.03 * j) / 0.2, 0, 1))
+					* (1 - ease(math.clamp((t - 4.4 - 0.05 * j) / 0.5, 0, 1)))
+				local base = f.T + f.V(math.cos(j / 8 * TAU), math.sin(j / 8 * TAU), 0) * 0.9 * L
+				if up > 0 and not S.near(base, f.T) then
+					local h = (0.9 + 0.4 * ((j * 0.618) % 1)) * H * up * (1 + 0.1 * math.sin(t * 19 + j))
+					kit:spike(base, base + UP * h, 0.06 * L, C.FIRE, 6, 0.6)
+				end
+			end
+			wings(f, 0.8 * H, 0.7 * env(t, 4.2, 4.6, 4.95, 5.3)) -- as it cries
 		end,
 	}
 end
