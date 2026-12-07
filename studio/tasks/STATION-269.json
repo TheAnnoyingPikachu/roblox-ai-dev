@@ -1,0 +1,32 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-269",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "HOME shows the whole team (SHANNON, 2026-12-07: \"ok yeah show the entire team on home\", after \"i cannot see the other aniamls when selecting an attack\"): while planning on HOME the camera stays at its home view with every animal and the Legion in shot, the animal being planned lit (gold glow and ring) where it stands; the solo close-up that steps its teammates out is kept for the ATTACK, ITEMS, GUARD and CARDS menus and the foe and ally pickers.",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-268"
+  ],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-269.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "On HOME (YOUR CHAIN in the box) the camera is at its home view: every team animal and every foe visible, none faded, the animal being planned lit gold with its ring (Studio)",
+    "Opening ATTACK, ITEMS, GUARD or CARDS flicks to that animal's close-up with its teammates stepped out, as before; pointing at a foe or ally still flicks to it; BACK returns to the home view",
+    "At desk size the team stands above the bottom panels and the Legion under the stage pill at the home view; if not, HOME_BACK and HOME_DROP are retuned (Studio)",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Camera only; no rules, remotes or saves."
+}
