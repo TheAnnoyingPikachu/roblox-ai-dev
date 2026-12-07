@@ -15,8 +15,8 @@
 -- RumblePlan draws the stage pill and the press strip, RumbleMenu the planning menu and the won panel, RumbleArt the
 -- Forge pieces and icons: this file decides every option, they only draw. GO runs the presses (RumbleQte draws them: Tap for Attack, Stop for Defence, Combo for
 -- Utility, Mash for the Titan; a card's are shuffled): every move's in team order, then the cards' as finishers
--- (decision 0164), each animal's seen from its side. Then the play-by-play while the server plays the turn (a ★ or
--- ★★ card's film pinned over its hidden animal, a ★★★ one full screen; each step's score floats off the meter), the
+-- (decision 0164), each animal's seen from its side. Then the play-by-play while the server plays the turn (a card's
+-- film seen from the side over the battle, its hit on the foes it strikes; each step's score floats off the meter), the
 -- Legion's dodges, the cards to pick after a won level, and the end of a stage. Keys: Space or Enter to press, WASD
 -- or the arrows for a direction; the
 -- planning menu by the arrows (d-pad, stick: to the nearest option that way), Space/Enter/A to choose, Backspace/B
@@ -388,6 +388,20 @@ local function sideShot(m: Model): (CFrame, Vector3)
 	return CFrame.lookAt(eye, look), mid
 end
 
+-- Whether `o` stands in front of `m` and over it on screen, seen from `cf` (`mid`: m's middle): nearer the eye, and off
+-- the line to m by less than its own half-size and m's at its depth. Such a model fades so m is seen.
+local function inFront(cf: CFrame, mid: Vector3, m: Model, o: Instance): boolean
+	local hit, own = o:FindFirstChild("Hit") :: BasePart?, m:FindFirstChild("Hit") :: BasePart?
+	if o == m or hit == nil or own == nil then
+		return false
+	end
+	local ray = mid - cf.Position
+	local t = math.max(0, (hit.Position - cf.Position):Dot(ray) / ray:Dot(ray))
+	return t < 0.95
+		and (cf.Position + ray * t - hit.Position).Magnitude < (hit.Size.Magnitude + own.Size.Magnitude * t) / 2
+end
+local FADE = 0.6 -- a model in front: still there, the one behind seen through it
+
 -- The camera flicks to model {side, slot} and lights it, or (nil) goes home; `beside`: its side shot (presses), not
 -- the frontal one. Only a change moves it, so the redraw after every choice does not flick again. A model not on this
 -- client yet (the place streams, and a new wave's foes stand just before its plan opens) is waited for: the old glow
@@ -421,38 +435,20 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 		cf, mid = shot(m, side)
 	end
 	light(m, side)
-	-- a team animal's own side steps out (it alone, front-on); a foe keeps the Legion round it, so a move along the
-	-- line is seen to move (two foes of a kind look alike alone); whatever stands between the eye and it fades
-	local ray, f = mid - cf.Position, Workspace:FindFirstChild(R.folder)
+	-- the battle stays round it, teammates too (SHANNON, 2026-12-07: with them stepped out "you cannot see your other
+	-- creatures"), so a move along the line is seen to move; whatever stands in front of it fades
+	local f = Workspace:FindFirstChild(R.folder)
 	for _, o in if f then f:GetChildren() else {} do
-		local hit = o:FindFirstChild("Hit") :: BasePart?
-		if o ~= m and hit then
-			local t = math.max(0, (hit.Position - cf.Position):Dot(ray) / ray:Dot(ray))
-			local gone = if side == 1 and o:GetAttribute("Side") == 1
-				then 1
-				elseif t < 0.95 and (cf.Position + ray * t - hit.Position).Magnitude < hit.Size.Magnitude / 2 then 0.8
-				else 0
-			if gone > 0 then
-				for _, p in o:GetDescendants() do
-					if p:IsA("BasePart") then
-						p.LocalTransparencyModifier = gone
-						table.insert(R.faded, p)
-					elseif gone == 1 and p:IsA("BillboardGui") and p.Enabled then -- its health bar goes with it
-						p.Enabled = false
-						table.insert(R.muted, p)
-					end
+		if inFront(cf, mid, m, o) then
+			for _, p in o:GetDescendants() do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = FADE
+					table.insert(R.faded, p)
 				end
 			end
 		end
 	end
 	camHome(if beside then 0.3 else 0.2, cf)
-	if side == 1 and #R.faded == 0 and (tries or 0) < 4 then -- its teammates still streaming in: step them out then
-		task.delay(0.5, function()
-			if R.aimed == key then
-				aim(side, slot, (tries or 0) + 1, beside)
-			end
-		end)
-	end
 end
 
 -- HOME (SHANNON, 2026-12-07: "show the entire team on home"): the camera home, the whole team and the Legion in
@@ -501,11 +497,31 @@ local function freeBooks()
 	end
 end
 
--- A fired card's flipbook (gp_cutscene: every card) with its name over it, loaded at GO or now. A clear (★, ★★)
--- book plays pinned over its animal, seen from the side, the team hidden meanwhile, its feet on the film's; a domain
--- (★★★) book fills the screen. Returns the event's length: the server lands the card's hits on the book's impact
--- frame and waits out the rest (it does not move the model while a book plays, so hiding it loses nothing).
-local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.Book, alive: () -> boolean): number
+-- A film's shot (STATION-270): level, square to the battle from the +Z side, aimed at the middle of the picture whose
+-- PIN point is on `feet`, and as far off as puts that picture at FILM of the screen's height (the side-on films are
+-- rendered from the same place: powers.py POWERS_SIDE, each framed to hold its whole attack).
+local FILM = 0.6
+local function filmShot(feet: Vector3, tall: number, own: PowerFlipbooks.Pin?): CFrame
+	local c, p: PowerFlipbooks.Pin = R.centre :: CFrame, own or PowerFlipbooks.PIN
+	local fh = p.scale * tall -- the picture's height, in studs at the film's depth
+	local fw = fh * PowerFlipbooks.CELL_W / PowerFlipbooks.CELL_H
+	local mid = feet + c.XVector * ((0.5 - p.x) * fw) + Vector3.new(0, (p.y - 0.5) * fh, 0)
+	local dist = fh / FILM / 2 / math.tan(math.rad(48 / 2)) -- camHome's field of view
+	return CFrame.lookAt(mid + c.ZVector * dist, mid)
+end
+
+-- A fired card's flipbook (gp_cutscene: every card) with its name over it, loaded at GO or now. A clear book plays
+-- pinned over the battle, its animal hidden meanwhile (its teammates stay): a side-on one (`reach`) starts that far
+-- short of the foes it hits (`targets`), so its hit lands on them; another on its animal's feet. A domain book fills
+-- the screen. Returns the event's length: the server lands the card's hits on the book's impact frame and waits out
+-- the rest (it does not move the model while a book plays, so hiding it loses nothing).
+local function film(
+	unit: number,
+	card: RumbleRules.Card,
+	book: PowerFlipbooks.Book,
+	targets: { { foe: number } },
+	alive: () -> boolean
+): number
 	local loaded = R.books[unit]
 	R.books[unit] = nil
 	if loaded and loaded.book ~= book then
@@ -519,27 +535,48 @@ local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.B
 		UDim2.fromScale(0.5, 0.78), true, false, false
 	local m = if book.look == "clear" then modelOf(1, unit) else nil
 	local hit = if m then m:FindFirstChild("Hit") :: BasePart? else nil
-	-- the team's parts and health bars, hidden here and not in R.faded, which a light(nil) would show again mid-film
+	-- the animal's parts and health bar, hidden here (and a teammate in front faded) and not in R.faded, which a
+	-- light(nil) would show again mid-film
 	local hidden: { BasePart } = {}
+	local ghosts: { BasePart } = {}
 	local muted: { BillboardGui } = {}
 	local place: (() -> (number?, number?, number?, number?))? = nil
+	local shotAt, middle = CFrame.identity, Vector3.zero
 	if m and hit then
-		local body = hit
-		camHome(0.3, (sideShot(m)))
+		local tall = hit.Size.Y
+		local feetAt = hit.Position - Vector3.new(0, tall / 2, 0)
+		local sum, n = Vector3.zero, 0
+		for _, t in targets do
+			local foeModel = modelOf(2, t.foe)
+			local foeHit = if foeModel then foeModel:FindFirstChild("Hit") :: BasePart? else nil
+			if foeHit then
+				sum, n = sum + foeHit.Position, n + 1
+			end
+		end
+		if book.reach and n > 0 then -- in the foes' line, the hit's reach short of their middle, on its own ground
+			local short = sum / n - (R.centre :: CFrame).XVector * (book.reach * tall)
+			feetAt = Vector3.new(short.X, feetAt.Y, short.Z)
+		end
+		local headAt = feetAt + Vector3.new(0, tall, 0)
+		shotAt, middle = filmShot(feetAt, tall, book.pin), feetAt + Vector3.new(0, tall / 2, 0)
+		camHome(0.3, shotAt)
 		place = function(): (number?, number?, number?, number?)
 			for _, p in hidden do -- again every frame: nothing else can show it mid-film
 				p.LocalTransparencyModifier = 1
 			end
+			for _, p in ghosts do
+				p.LocalTransparencyModifier = FADE
+			end
 			local cam = Workspace.CurrentCamera
 			-- (WorldToScreenPoint leaves the top bar out, as the HUD does: IgnoreGuiInset is off)
-			local feet = cam:WorldToScreenPoint(body.Position - Vector3.new(0, body.Size.Y / 2, 0))
-			local head = cam:WorldToScreenPoint(body.Position + Vector3.new(0, body.Size.Y / 2, 0))
+			local feet = cam:WorldToScreenPoint(feetAt)
+			local head = cam:WorldToScreenPoint(headAt)
 			if feet.Z < 0 or head.Z < 0 then
 				return nil
 			end
 			local at, size = films.AbsolutePosition, films.AbsoluteSize
 			local cx, cy, w, h =
-				PowerFlipbooks.pin(feet.X - at.X, feet.Y - at.Y, math.abs(feet.Y - head.Y), size.X, size.Y)
+				PowerFlipbooks.pin(feet.X - at.X, feet.Y - at.Y, math.abs(feet.Y - head.Y), size.X, size.Y, book.pin)
 			-- just over the picture; a tall one's top is up under the stage pill: just under the pill
 			local under = (board.pill.AbsolutePosition.Y + board.pill.AbsoluteSize.Y - at.Y) / size.Y
 			cutTitle.Position = if cy - h / 2 - under > 1.1 * cutTitle.AbsoluteSize.Y / size.Y
@@ -551,17 +588,21 @@ local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.B
 	task.spawn(function()
 		task.wait(0.15 / R.speed) -- the server's lead-in to every event, so the film's hit frame is the server's hit
 		if m and place then
-			-- the whole team, as in its presses' side shot: the film's animal alone where it stood (a teammate a step
-			-- nearer the camera would fill half the frame)
+			-- the film is the animal; its teammates stay in the battle round it, faded only in front
+			for _, p in m:GetDescendants() do
+				if p:IsA("BasePart") then
+					table.insert(hidden, p)
+				elseif p:IsA("BillboardGui") and p.Enabled then
+					p.Enabled = false
+					table.insert(muted, p)
+				end
+			end
 			local f = Workspace:FindFirstChild(R.folder)
 			for _, o in if f then f:GetChildren() else {} do
-				if o:GetAttribute("Side") == 1 then
+				if inFront(shotAt, middle, m, o) then
 					for _, p in o:GetDescendants() do
 						if p:IsA("BasePart") then
-							table.insert(hidden, p)
-						elseif p:IsA("BillboardGui") and p.Enabled then
-							p.Enabled = false
-							table.insert(muted, p)
+							table.insert(ghosts, p)
 						end
 					end
 				end
@@ -577,10 +618,13 @@ local function film(unit: number, card: RumbleRules.Card, book: PowerFlipbooks.B
 		for _, p in hidden do
 			p.LocalTransparencyModifier = 0
 		end
+		for _, p in ghosts do
+			p.LocalTransparencyModifier = 0
+		end
 		for _, g in muted do
 			g.Enabled = true
 		end
-		if R.step ~= "watching" and R.aimed ~= "" then -- skipped into a plan: its close-up steps the team out again
+		if R.step ~= "watching" and R.aimed ~= "" then -- skipped into a plan: its close-up again
 			R.aimed = ""
 			point(R.cursor)
 		end
@@ -2121,7 +2165,7 @@ local function narrate(events: { any })
 				if book then
 					at = 0.15 + (PowerFlipbooks.timing(book))
 					lasts = 0.15
-						+ film(e.unit, e.card, book, function()
+						+ film(e.unit, e.card, book, e.hits or {}, function()
 							return R.narrating == token and layer.Visible
 						end)
 				else
