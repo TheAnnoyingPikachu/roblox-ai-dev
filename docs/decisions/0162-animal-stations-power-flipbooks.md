@@ -211,8 +211,20 @@ model is in the game: the Pharaoh Jackal (attack), the Island Tortoise (defence)
   for a 3.5 s book, 876 to the Shadow Knight); the picker's Team button fielded the Pharaoh team; no script errors.
 - **Fact** (computed from the stages' reach and the Hit sizes read in Studio, not measured at the hit): the attacker's
   front stops 1.1 studs (jackal), 2.2 (tortoise) and 1.0 (meerkat) short of the near side of the foes it rushes.
-- **Fact** (skin measured every 0.1 s, share of the skin changed in length): Tidal Breaker 21.5 % and Reef Ram 21.2 %
-  (17.9 % squashed, 5.7 % stretched: shut in its shell with its legs folded), against 17.9 % in the tortoise's own
-  `hit_tuck`; Pharaoh's Hunt 16.4 % and Tomb Fang 12.8 %, against 24.5 % in the jackal's `fall_slump`; Event Horizon
-  17.6 % and Dark Star 7.0 %, against 20.5 % in the meerkat's `fall_sit`. The tortoise's legs fold no further: beyond
-  that a thigh nears the half turn the export's packed turns cannot hold (`export_game.py`'s self-check refused it).
+- **Fact** (skin measured every 0.1 s, share of the skin changed in length): Pharaoh's Hunt 16.4 % and Tomb Fang
+  12.8 %, against 24.5 % in the jackal's `fall_slump`; Event Horizon 17.6 % and Dark Star 7.0 %, against 20.5 % in the
+  meerkat's `fall_sit`. The tortoise's legs fold no further than they do: beyond that a thigh nears the half turn the
+  export's packed turns cannot hold (`export_game.py`'s self-check refused it).
+- **Decision** (SHANNON, 2026-12-07, on seeing the attacks: "his legs in general are twisted, fixing that should fix
+  it in the attack as well"). The Island Tortoise's legs were wrung in every clip: standing as made, the IK had turned
+  each foreleg 107 degrees and each hind leg 68 degrees about its own length, between a shell and a foot that did not
+  turn. Its stumps are made all but straight and bend, as far as they bend, out to the side, while the rig's knee
+  poles stand before and behind the legs; the IK rolled each leg to face its pole. `rigpose.Rig.untwist` now stands
+  such a leg's pole where the leg was made to bend and sets the pole angle that leaves the leg as made (0.04 degrees
+  left). It acts only on a leg turned 45 degrees or more, so every other animal's clips bake as before. The model and
+  its bones are unchanged: all nine of the tortoise's clips were baked again, nothing was uploaded.
+- **Fact** (Studio, 2026-12-07): standing and walking, its legs are the straight stumps of its model, toes forward;
+  shut in its shell on the wave they fold out to its sides. Skin changed at worst, now measured against the model as
+  made: Tidal Breaker 22.4 % and Reef Ram 22.0 %, against 18.6 % in the tortoise's own `hit_tuck`.
+- **Fact** (the same measure on the other rigs): the hind legs of the plain, Mesa and Woodland tortoises are turned
+  75 to 77 degrees in the same way (their forelegs 11 to 13). Their clips were not baked again here.

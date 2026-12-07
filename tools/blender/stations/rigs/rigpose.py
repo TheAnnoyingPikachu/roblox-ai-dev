@@ -59,7 +59,9 @@ class Rig:
         self.area = np.array([p.area for p in me.polygons])
         self.level = {n: Vector((0, 0, 0)) for n in FEET}
         self.tuck = {n: Vector((0, 0, 0)) for n in FEET}
+        self.pole = {}
         self.apply({})
+        self.untwist()
         self.rest_len = self.lengths()  # (as it was made, before it is stood level)
         # a model made mid-stride: every pose stands each pair of feet level, midway between where they were made
         for a, b in (("fl", "fr"), ("hl", "hr")):
@@ -83,6 +85,37 @@ class Rig:
     def setloc(self, name, v):
         self.P[name].location = self.B[name].matrix_local.to_3x3().inverted() @ Vector(v)
 
+    def twist(self, n):
+        """Degrees the IK turns a leg's upper bone from how it was made, while the animal stands as made."""
+        pb = self.P[f"upper_{n}"]
+        return math.degrees((pb.bone.matrix_local.inverted() @ pb.matrix).to_quaternion().angle)
+
+    def untwist(self, least=45.0):
+        """A leg made all but straight (a tortoise's stumps) bends, as far as it bends, out to its side, but its knee
+        pole stands before or behind it: the IK rolls the whole leg about itself to face the pole, and its skin is wrung
+        between body and foot in every pose (107 degrees on the Island Tortoise's forelegs). Such a leg's pole is stood
+        where the leg was made to bend, and its angle set to the one that leaves the leg as it was made. Legs turned
+        less than `least` degrees are left alone: their clips are in the game as they were picked."""
+        for n in FEET:
+            was = self.twist(n)
+            if was < least:
+                continue
+            top, knee, ankle = (self.B[f"upper_{n}"].head_local, self.B[f"lower_{n}"].head_local, self.B[f"lower_{n}"].tail_local)
+            axis = (ankle - top).normalized()
+            out = (knee - top) - axis * (knee - top).dot(axis)
+            if out.length > 1e-4:
+                self.pole[n] = knee + out.normalized() * 0.3 - self.B[f"pole_{n}"].head_local
+                self.setloc(f"pole_{n}", self.pole[n])
+            c = self.P[f"lower_{n}"].constraints["IK"]
+
+            def at(deg):
+                c.pole_angle = math.radians(deg)
+                bpy.context.view_layer.update()
+                return self.twist(n)
+            best = min(range(-180, 180, 5), key=at)
+            best = min((best + k / 4 for k in range(-20, 21)), key=at)
+            print("UNTWIST", n, round(was, 1), "->", round(at(best), 2), "pole angle", best)
+
     def ik(self, on):
         for n in FEET:
             for b in (f"lower_{n}", f"foot_{n}"):
@@ -97,6 +130,8 @@ class Rig:
             pb.location = (0, 0, 0)
             pb.rotation_quaternion = (1, 0, 0, 0)
             pb.scale = (1, 1, 1)  # (a matrix set on a bone leaves a little scale behind: it must not build up)
+        for n, v in self.pole.items():  # (untwist's)
+            self.setloc(f"pole_{n}", v)
         rr, px, pz, up, ry = g("root", 5)
         if rr or up or ry:
             M = Matrix.Rotation(math.radians(ry), 3, "Z") @ Matrix.Rotation(math.radians(rr), 3, "Y")
