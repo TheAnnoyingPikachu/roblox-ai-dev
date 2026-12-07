@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-278",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: '...and then if im not here when youre done with those 3 move onto the next 3'. SHANNON was not there, so three more animals (Claude's pick, one of each role: Odin Jackal, Woodland Tortoise, Frost Phoenix Flamingo) get ★, ★★ and ★★★ power attacks that their own models perform: six new clips keyed to the books' timing, their spell effects, nine books with no film, and a test team to try them.",
+  "inputs": [
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-277"
+  ],
+  "files": [
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "tools/blender/stations/rigs/clipsets/jackal.py",
+    "tools/blender/stations/rigs/clipsets/tortoise.py",
+    "tools/blender/stations/rigs/clipsets/flamingo.py",
+    "src/stations-client/Clips/creature_jackal_odin_forge.luau",
+    "src/stations-client/Clips/creature_tortoise_woodland_forge.luau",
+    "src/stations-client/Clips/creature_flamingo_frost_forge.luau",
+    "src/stations-client/Spells/Jackal.luau",
+    "src/stations-client/Spells/Tortoise.luau",
+    "src/stations-client/Spells/Flamingo.luau",
+    "src/stations-client/Creatures.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations/WaveShow.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "studio/tasks/STATION-278.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each of the three animals has three books (★ 48 frames with the hit on 19, ★★ 84 on 34, ★★★ 144 on 82, at 24 fps) that name a stage and hold no sheets; the spec counts 36 staged books and checks every rushing stage's reach",
+    "Gungnir: the jackal stays home; a spear of light forms over its back in a ring of runes, it rocks back and snaps its head forward, the spear flies through the foe, and it howls. Ragnarok: it paws a rune circle into the earth and howls; two ravens wheel over it and fly beside it as it gallops; the spear forms over the foes and falls into them as it lands, with lightning off it; it howls and hops home",
+    "Acorn Volley: the tortoise stays home, shakes its shell, bucks, and five acorns fly in an arc onto the foe, where sprouts and toadstools come up. Great Oak: it sets a seed in the earth with its nose and marches, sprouts in its steps; roots crack the ground under the foes; it rears and stamps and an oak bursts up through them; it looks up, shuts itself in its shell and spins home",
+    "Frost Crescent: the flamingo stays home, turns a pirouette in a whirl of snow that does not hide it, and its kick sends a crescent of frost along the ground that locks the foe in ice, which breaks. Absolute Zero: wings of ice open on its back; it flies low, ice growing in its wake, brakes over the foes and stabs down; a glacier closes on them, it bows, the glacier shatters, and it hops home",
+    "★★ (Ravens, Sprouting Grove, Frozen Pyre) replays the animal's own magic clip and spell with its hit on the book's impact",
+    "The seven earlier clips of the Odin Jackal's and the Frost Phoenix Flamingo's clip modules are unchanged. All nine of the Woodland Tortoise's are baked again with its hind legs straightened (rigpose.Rig.untwist: 75.9 degrees of turn to 0.11). No model, texture or upload changes; no film is rendered or uploaded",
+    "The admin's picker fields the admin's own team, or the Sun Lion, Pharaoh Jackal, Thunder Cheetah or Odin Jackal team (`ravens`)",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 52725c0) with the changed modules synced: rumble_start fielded the ravens team (jackal, tortoise, flamingo, Frost Elephant); all nine attacks played on the models through a Studio-only driver that mirrors perform() with its shots and shakes, were recorded twice and looked at frame by frame (wind-up, travel, hit, the stand after, the way home); each animal was put back on its home spot; no script errors in the output. After the first recording the effects were changed and recorded again: the spear and ravens larger, the spear lower, fewer and thinner bolts, the oak shorter and standing longer, the whirl of snow thinner, the ice wings on the flamingo's back, and the three effects that follow an animal on its way moved off f.mid (where the cast began) to its back anchor. Skin changed at worst (every 0.05 s): Gungnir 17.8 % and Ragnarok 18.0 % against 18.5 % in the jackal's fall_roll; Acorn Volley 8.7 % and Great Oak 20.7 % against 17.7 % in the tortoise's fall_shut; Frost Crescent 7.7 % and Absolute Zero 10.5 % against 10.2 % in the flamingo's fall_topple. The CLIPS_ONLY exports added the two clips to the jackal's and flamingo's modules and removed no line. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Not checked: any of the nine as a real card in a real turn (only the driver, which copies perform()), the picker's Team button for ravens (the team was fielded by rumble_start's item list, which the button sends), x2 speed, the Woodland Tortoise's seven earlier clips anywhere but in these recordings (it stands, is hit and walks in them; its ranch idle and its fall were not looked at after the re-bake), and the gap to the foes at the hit in studs (computed from reach: 1.1, 4.4, 3.0). Seen and left: the wide shot of a 7.4 stud jackal puts the foes at the frame's right edge, so part of Gungnir's hit is cut off; that is perform()'s camera, not this task's. The driver aims at the middle of all the foes on the field; a real ★ card aims at the foes it strikes. Stacked on STATION-277's branch (PR 149): squash 148, then 149, then this. Rigs: sahara-guardian/batch2/jackal_odin (length 7.4), batch2/tortoise_woodland (14.8), flamingos/flamingo_frost (9.94)."
+}

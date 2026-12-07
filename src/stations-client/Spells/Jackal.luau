@@ -21,15 +21,40 @@ return function(S: any)
 	local UP = Vector3.yAxis
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its prints
 	-- a howl from `t0`: three rings of light leaving its muzzle up and forward, one after another
-	local function howl(f: any, t0: number)
+	local function howl(f: any, t0: number, colour: Color3?)
 		local way = (UP + f.fwd * 0.35).Unit
 		for i = 0, 2 do
 			local u = seg(f.t, t0 + 0.12 * i, t0 + 0.45 + 0.12 * i)
 			if u ~= nil then
 				local p = f.A.nose + way * (0.4 + 2.4 * u) * f.k
-				f.kit:ring(p, (0.3 + 1.5 * ease(u)) * f.k, 0.08 * f.k, C.TURQ, 8, 1 - u, way)
+				f.kit:ring(p, (0.3 + 1.5 * ease(u)) * f.k, 0.08 * f.k, colour or C.TURQ, 8, 1 - u, way)
 			end
 		end
+	end
+
+	-- the Odin Jackal's (STATION-278): its books' hits, and when the spear leaves it
+	local GUNGNIR, RAGNAROK, CAST = 19 / 24, 82 / 24, 0.64
+	local INK = Color3.new(0.12, 0.08, 0.2)
+	-- a raven at `p` flying along `d`, its wings held up in a V and beating
+	local function raven(f: any, p: Vector3, d: Vector3, alpha: number, phase: number)
+		local k, kit = 1.8 * f.k, f.kit
+		local side = d:Cross(UP)
+		side = if side.Magnitude > 0.01 then side.Unit else f.right
+		local flap = 0.5 + 0.6 * math.sin(f.t * 30 + phase)
+		kit:ball(p, 0.4 * k, INK, 0, alpha)
+		kit:spike(p, p + d * 0.9 * k, 0.18 * k, INK, 0, alpha)
+		for s = -1, 1, 2 do
+			local tip = p + side * s * 1.3 * k + UP * flap * k
+			kit:triangle(p + d * 0.3 * k, p - d * 0.5 * k, tip, INK, 0, alpha, 0.06 * k)
+		end
+	end
+	-- the spear Gungnir, `len` long, its point at `tip`, flying along `d`
+	local function spear(f: any, tip: Vector3, d: Vector3, len: number, alpha: number)
+		local kit = f.kit
+		kit:beam(tip - d * len, tip - d * 0.2 * len, 0.022 * len, C.SILVER, 6, alpha)
+		kit:spike(tip - d * 0.26 * len, tip, 0.07 * len, C.AQUA, 9, alpha)
+		kit:spike(tip - d * 0.26 * len, tip - d * 0.36 * len, 0.07 * len, C.AQUA, 9, alpha)
+		kit:ring(tip - d * 0.4 * len, 0.08 * len, 0.012 * len, C.WHITE, 8, alpha, d)
 	end
 
 	return {
@@ -268,7 +293,6 @@ return function(S: any)
 		-- Ravens: howls; two ravens of shadow dive at the target from either side and cross through it
 		creature_jackal_odin_forge = function(f)
 			local k, t = f.k, f.t
-			local INK = Color3.new(0.12, 0.08, 0.2)
 			local g = env(t, 0.2, 0.5, 0.7, 0.85)
 			if g > 0 then
 				f.kit:orb(f.A.nose, 0.4 * k * g, C.SHADOW, 7, g)
@@ -337,6 +361,148 @@ return function(S: any)
 				f.kit:disc(f.T + Z(0.05 * k), 2.5 * k, C.YELLOW, 5, a * 0.6)
 			end
 			S.impact(f, C.YELLOW, 4.5, 103)
+		end,
+
+		-- Gungnir (STATION-278: the Odin Jackal's ★, performed by its model; it stays on its spot): the spear forms over
+		-- its back, its runes turning on the ground under it; the snap of its head throws it, and it goes through the foe
+		["creature_jackal_odin_forge@gungnir"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { trail = {} }
+				staged[f] = st
+			end
+			local hold = f.A.back + UP * 0.9 * H
+			local way = (f.TC - hold).Unit
+			local len = 1.2 * L
+			local g = env(t, 0.12, 0.5, CAST, CAST + 0.02)
+			if g > 0 then -- the spear forms
+				spear(f, hold + way * 0.5 * len * g, way, len * g, g)
+				kit:converge(hold, 2.5 * k, C.AQUA, (t * 2.5) % 1)
+				kit:circle(S.ground(f, f.mid) + UP * 0.1, 0.7 * L * g, C.AQUA, t * 2, 6, 0.8 * g, 6)
+				kit:orb(f.A.nose, 0.3 * k * g, C.AQUA, 8, g)
+			end
+			local u = seg(t, CAST, GUNGNIR)
+			if u ~= nil then -- thrown
+				local tip = (hold + way * 0.5 * len):Lerp(f.TC, u)
+				spear(f, tip, way, len, 1)
+				S.streak(f, st.trail, tip - way * len, 6, 0.5 * k, C.AQUA, 6, 0.6)
+			end
+			u = seg(t, GUNGNIR, GUNGNIR + 0.7)
+			if u ~= nil then -- through it
+				spear(f, f.TC + way * 0.25 * len, way, len, 1 - u * u)
+				kit:star(f.TC, 4.5 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.AQUA, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4.5 * ease(u)) * k, 0.1 * k, C.AQUA, 1 - u)
+				kit:circle(f.T + UP * 0.1, (1 + 2 * ease(u)) * k, C.WHITE, -t * 3, 7, 1 - u, 6)
+				kit:burst(f.TC, u, 14, 4.5 * k, C.SILVER, 171, 0.15 * k, 0.8)
+				kit:light(f.TC, C.AQUA, 10 * (1 - u))
+			end
+			howl(f, 1.2, C.AQUA)
+		end,
+
+		-- Ragnarok (STATION-278: the Odin Jackal's ★★★, performed by its model): it paws the earth and its runes turn
+		-- under it; its howl brings its two ravens down out of the sky. They fly beside it on the gallop while the spear
+		-- forms, point down, over the foes, and go in ahead of it; the spear falls on its landing, the runes break in
+		-- lightning round it, and the ravens wheel over it until it howls
+		["creature_jackal_odin_forge@ragnarok"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), trail = {}, from = {} }
+				staged[f] = st
+			end
+			local home: Vector3 = st.home
+			local runes = env(t, 0.2, 0.6, 1.3, 1.6)
+			if runes > 0 then
+				kit:circle(home + UP * 0.1, 0.8 * L * runes, C.AQUA, t * 1.5, 6, 0.8 * runes, 6)
+				kit:ring(home + UP * 0.1, 0.85 * L * runes, 0.06 * k, C.WHITE, 7, 0.6 * runes)
+			end
+			for _, at in { 0.34, 0.6 } do -- each scrape of its paw
+				local u = seg(t, at, at + 0.3)
+				if u ~= nil then
+					kit:shock(S.ground(f, f.A.paw_l) + UP * 0.08, (0.3 + 1.6 * ease(u)) * k, 0.07 * k, C.AQUA, 1 - u)
+				end
+			end
+			howl(f, 0.8, C.AQUA)
+			howl(f, 4.45, C.AQUA)
+			local over = f.T + UP * 1.5 * H
+			local fade = env(t, 0.7, 1.1, 4.5, 4.9)
+			for i = -1, 1, 2 do -- its ravens
+				if fade <= 0 then
+					break
+				end
+				local function wheel(c: Vector3, R: number, tt: number): Vector3
+					local a = tt * 4 + i * math.pi / 2
+					return c + f.V(math.cos(a), math.sin(a), 0) * R
+				end
+				local roost = home + UP * (1.6 * H + (1 - ease(math.clamp((t - 0.7) / 0.6, 0, 1))) * f.sky)
+				local beside = f.A.back -- (f.mid is where the cast began)
+					+ UP * (0.6 * H + 0.15 * H * math.sin(t * 7 + i))
+					+ f.right * i * 0.5 * L
+					+ f.fwd * 0.3 * L
+				local p: Vector3, d: Vector3 = beside, f.fwd
+				if t < 1.45 then
+					p = wheel(roost, 0.7 * L, t)
+					d = (wheel(roost, 0.7 * L, t + 0.03) - p).Unit
+				elseif t < 2.86 then
+					p = wheel(roost, 0.7 * L, 1.45):Lerp(beside, ease(math.min(1, (t - 1.45) / 0.3)))
+				elseif t < RAGNAROK then
+					st.from[i] = st.from[i] or beside
+					local from: Vector3 = st.from[i]
+					local to = f.TC + f.right * i * 0.3 * L
+					local ctrl = (from + to) / 2 + UP * 1.2 * H
+					local u = ease(math.clamp((t - 2.86) / (RAGNAROK - 0.06 - 2.86), 0, 1))
+					p = bez(from, ctrl, to, u)
+					local ahead = bez(from, ctrl, to, math.min(1, u + 0.04)) - p
+					d = if ahead.Magnitude > 0.01 then ahead.Unit else f.fwd
+				else
+					local to = wheel(over, 0.6 * L, t)
+					p = (f.TC + f.right * i * 0.3 * L):Lerp(to, ease(math.min(1, (t - RAGNAROK) / 0.3)))
+					d = (wheel(over, 0.6 * L, t + 0.03) - to).Unit
+				end
+				raven(f, p, d, fade, i)
+			end
+			local len = 1.1 * L
+			local form = ease(math.clamp((t - 1.5) / 1.0, 0, 1))
+			local fall = math.clamp((t - RAGNAROK + 0.14) / 0.14, 0, 1)
+			local tip = (f.T + UP * 0.9 * f.sky):Lerp(f.T - UP * 0.25 * len, fall * fall)
+			local stay = env(t, 1.5, 1.6, 4.4, 4.8)
+			if stay > 0 and form > 0 then -- the spear: it forms over the foes, falls, and stands in the ground
+				spear(f, tip, -UP, len * form, stay)
+				kit:light(tip + UP * 0.3 * len, C.AQUA, 6 * form * stay)
+				if t < RAGNAROK then
+					kit:ring(tip + UP * 0.5 * len * form, 0.9 * k * form, 0.05 * k, C.WHITE, 7, 0.7 * form, UP)
+					for i = 0, 3 do
+						local a = i / 4 * TAU + t * 4
+						local q = tip + UP * 0.5 * len * form + f.V(math.cos(a), math.sin(a), 0) * 0.9 * k
+						kit:spark(q, 0.12 * k, C.AQUA, 9, form)
+					end
+				end
+			end
+			if t >= 1.45 and t < RAGNAROK then -- the gallop
+				S.streak(f, st.trail, f.A.back, 8, 0.45 * k, C.AQUA, 6, 0.5)
+			end
+			local u = seg(t, RAGNAROK, RAGNAROK + 0.9)
+			if u ~= nil then
+				local thin = (1 - u) ^ 2
+				kit:beam(f.T + UP * 2.4 * f.sky, f.T, 0.3 * k * thin, C.WHITE, 10, thin)
+				kit:star(f.TC, 7 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.AQUA, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.8 * k + 1.4 * L * ease(u), 0.14 * k, C.AQUA, 1 - u)
+				kit:circle(f.T + UP * 0.1, (0.4 + 0.5 * ease(u)) * L, C.AQUA, -t * 2, 6, 0.7 * (1 - u), 8)
+				kit:burst(f.TC, u, 20, 6 * k, C.SILVER, 173, 0.18 * k, 0.6)
+				kit:light(f.TC, C.AQUA, 14 * (1 - u))
+			end
+			u = seg(t, RAGNAROK + 0.1, RAGNAROK + 0.7)
+			if u ~= nil then -- the runes break: lightning from the spear to the ground round it (none across the shot)
+				local head = tip + UP * 0.8 * len
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.4
+					local to = f.T + f.V(math.cos(a), math.sin(a), 0) * (0.5 + 0.4 * ((i * 0.37) % 1)) * L
+					if not S.near(to, f.T) then
+						kit:bolt(head, to, C.AQUA, 0.05 * k, 0.4 * k, 6, i + math.floor(t * 20), 8, 1 - u, 1)
+					end
+				end
+			end
 		end,
 	}
 end

@@ -315,6 +315,21 @@ BOOKS.creature_giraffe_diamond_forge = { -- Diamond Giraffe
 	staged(2, "Diamond Prison", "prison"),
 	staged(3, "Brilliant Cut", "cut"),
 }
+BOOKS.creature_jackal_odin_forge = { -- Odin Jackal (STATION-278)
+	staged(1, "Gungnir", "gungnir"),
+	staged(2, "Ravens", "ravens"),
+	staged(3, "Ragnarok", "ragnarok"),
+}
+BOOKS.creature_tortoise_woodland_forge = { -- Woodland Tortoise
+	staged(1, "Acorn Volley", "volley"),
+	staged(2, "Sprouting Grove", "grove"),
+	staged(3, "Great Oak", "oak"),
+}
+BOOKS.creature_flamingo_frost_forge = { -- Frost Phoenix Flamingo
+	staged(1, "Frost Crescent", "crescent"),
+	staged(2, "Frozen Pyre", "pyre"),
+	staged(3, "Absolute Zero", "zero"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -538,6 +553,67 @@ PowerFlipbooks.STAGES = {
 			{ t = 5.36, on = "wide" },
 		},
 		shakes = { { 1.45, 1.3, 0.15 }, { HIT3, 0.8, 1.7 } },
+	},
+	-- the Odin Jackal (STATION-278): it throws its spear from home
+	gungnir = { clip = "gungnir", shots = WIDE, shakes = { { HIT1, 0.35, 0.8 } } },
+	ravens = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	ragnarok = {
+		clip = "ragnarok",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.34, 0.2, 0.2 }, { 0.6, 0.2, 0.2 }, { HIT3, 0.8, 1.7 }, { HIT3 + 0.35, 0.6, 0.6 } },
+	},
+	-- the Woodland Tortoise: it marches up and stops well short, as its oak comes up under the foes; it goes home
+	-- shut in its shell, spinning on its plate
+	volley = { clip = "volley", shots = WIDE, shakes = { { 0.6, 0.2, 0.3 }, { HIT1, 0.3, 0.6 } } },
+	grove = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	oak = {
+		clip = "oak",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.75, along = 1 },
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.8,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.25, on = "home" },
+			{ t = 1.9, on = "wide" },
+			{ t = 2.6, on = "wide" },
+			{ t = 3.0, on = "land" },
+			{ t = 4.91, on = "land" },
+			{ t = 5.36, on = "wide" },
+		},
+		shakes = { { 1.45, 1.3, 0.12 }, { 2.75, 0.65, 0.25 }, { HIT3, 0.9, 1.6 } },
+	},
+	-- the Frost Phoenix Flamingo: it flies at them low, pulls up short, and lands as the cold goes out
+	crescent = { clip = "crescent", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	pyre = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	zero = {
+		clip = "zero",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.4, along = 0 },
+			{ t = 2.95, along = 1, up = 0.45 },
+			{ t = 3.24, along = 1, up = 0.45 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.8,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.2, on = "home" },
+			{ t = 2.0, on = "wide" },
+			{ t = 2.8, on = "wide" },
+			{ t = 3.2, on = "land" },
+			{ t = 4.85, on = "land" },
+			{ t = 5.3, on = "wide" },
+		},
+		shakes = { { HIT3, 0.7, 1.1 }, { 4.15, 0.5, 1.2 } },
 	},
 } :: { [string]: Stage }
 

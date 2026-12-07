@@ -1737,6 +1737,7 @@ local router = Router.new({
 				local test = string.match(items, "mythics")
 					or string.match(items, "pharaohs")
 					or string.match(items, "storms")
+					or string.match(items, "ravens")
 				local team = if p and not test
 					then StationProgress.fighters(StationProgress.sanitize(p, os.time()))
 					else {}

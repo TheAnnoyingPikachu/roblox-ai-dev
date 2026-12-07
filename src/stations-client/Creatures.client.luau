@@ -79,6 +79,12 @@ local STAGED = {
 	shatterhorn = true,
 	lash = true,
 	cut = true,
+	gungnir = true,
+	ragnarok = true,
+	volley = true,
+	oak = true,
+	crescent = true,
+	zero = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

@@ -267,3 +267,60 @@ cannot be one: a Titan takes no card (`RumbleRules.fits`).
   against 4.7 % in the giraffe's walk and 41.0 % in its `fall_fold`.
 - **Fact.** The seven earlier clips of each of the three modules are unchanged (the export added lines and removed
   none); no model, texture or upload changed.
+
+## Amendment, 2026-12-07: the Odin Jackal, Woodland Tortoise and Frost Phoenix Flamingo (STATION-278)
+
+The same request of SHANNON's (STATION-277: "...and then if im not here when youre done with those 3 move onto the
+next 3"). SHANNON was not there and named no animals. Claude took one of each role: the Odin Jackal (attack), the
+Woodland Tortoise (defence) and the Frost Phoenix Flamingo (utility), each a second animal of a species already done,
+so each reuses its family's clip set and spell file.
+
+- **Decision.** Nine more `staged()` books with no sheets; ★ and ★★★ are new clips keyed to the books, each with its
+  spell `<asset>@<stage>`, and ★★ replays the animal's own `magic` clip and spell:
+  - Odin Jackal: Gungnir (it stays home: a spear of light forms over its back in a ring of runes, it rocks back and
+    snaps its head forward, and the spear flies through the foe; it howls), Ravens, Ragnarok (it paws a rune circle
+    into the earth and howls; two ravens wheel over it and fly beside it as it gallops; the spear forms over the foes
+    and falls into them as it lands, with lightning off it to the ground; it howls again and hops home).
+  - Woodland Tortoise: Acorn Volley (it stays home: shakes the trees on its shell, bucks, and five acorns fly in an
+    arc onto the foe, where sprouts and toadstools come up), Sprouting Grove, Great Oak (it sets a seed in the earth
+    with its nose and marches, sprouts coming up in its steps; roots crack the ground under the foes; it rears and
+    stamps, and an oak bursts up through them; it looks up at it, shuts itself in its shell and spins home).
+  - Frost Phoenix Flamingo: Frost Crescent (it stays home: a pirouette in a whirl of snow, and its kick sends a
+    crescent of frost along the ground that locks the foe in ice, which then breaks), Frozen Pyre, Absolute Zero (wings
+    of ice open on its back; it flies low and fast, ice growing in its wake, brakes over the foes and stabs down with
+    its beak; a glacier closes on them, it bows, the glacier shatters, and it hops home).
+- **Decision.** The tortoise and the flamingo keep paths of their own for ★★★, not `CRASH`: the tortoise marches up
+  and does not leap (as STATION-277's rhino), and goes home spinning in its shell; the flamingo flies at 0.45 of its
+  height and drops onto the hit. Both stop at `reach` 0.8, the jackal at `CRASH`'s way with 0.65.
+- **Decision.** Two poses of the families' sets did not fit these two rigs and got one of their own, measured before
+  any clip used them. The tortoise's `SHELL` (the Island Tortoise's shut shell) changed 28.8 % of the Woodland
+  Tortoise's skin standing still; `SHUT` (its `TUCK` with the head pulled in) changes 17.7 %, the same as its own
+  `fall_shut`. The flamingo's `FLY` turned the Frost Phoenix's thigh 178 degrees (the export refuses a half turn) and
+  changed 15.6 to 20 % of its skin; `GLIDE` trails the legs less.
+- **Decision.** The Woodland Tortoise's hind legs were turned 75.9 degrees by the IK (STATION-276's finding);
+  `rigpose.Rig.untwist` now straightens them (0.11 degrees), so all nine of its clips were baked again and its seven
+  earlier ones changed with them. The plain and Mesa tortoises' hind legs are still turned and their clips are not
+  baked again.
+- **Decision.** A fourth test team, `ravens` (`WaveShow.team`: these three and the Frost Elephant as Titan), on the
+  picker's Team button after `storms`.
+- **Fact** (Studio, 2026-12-07, local build `52725c0` with these modules synced): all nine played on the models
+  through the Studio-only driver that mirrors `perform()`, with its shots and shakes, were recorded twice and looked
+  at frame by frame, and ended with the animal put back on its home spot; no script errors. None was played as a real
+  card in a real turn. After the first recording: the spear and the ravens were drawn larger (their sizes went by the
+  animal's `k`, which is 1 for a jackal; the spear's now go by its length), the spear hangs lower, the lightning is
+  fewer and thinner bolts, the oak is shorter and stays until the tortoise turns for home, the whirl of snow no longer
+  hides the bird, the ice wings sit on its back and not on its wing anchors (which are under it), and three effects
+  that follow the animal on its way (the ravens, the sprouts in the tortoise's steps, the ice in the flamingo's wake)
+  go by its `back` anchor: `f.mid` is where the cast began, not where the animal is.
+- **Fact** (seen on the recordings, not changed): a jackal is 7.4 studs long, so `perform()`'s wide shot, whose width
+  goes by the animal's length, puts the foes at its right edge and cuts part of Gungnir's hit off.
+- **Fact** (computed from the stages' reach and the models' lengths of 7.4, 14.8 and 9.9 studs, not measured at the
+  hit): the attacker's front stops 1.1 studs (jackal), 4.4 (tortoise) and 3.0 (flamingo) short of the near side of the
+  foes it rushes.
+- **Fact** (skin measured every 0.05 s, share of the skin changed in length): Gungnir 17.8 % and Ragnarok 18.0 %,
+  against 16.7 % in the Odin Jackal's `power_howl` and 18.5 % in its `fall_roll`; Acorn Volley 8.7 % and Great Oak
+  20.7 %, against 16.3 % in the Woodland Tortoise's `power_bulwark` and 17.7 % in its `fall_shut` (all with the
+  straightened legs); Frost Crescent 7.7 % and Absolute Zero 10.5 %, against 10.2 % in the Frost Phoenix's
+  `fall_topple`.
+- **Fact.** The seven earlier clips of the Odin Jackal's and the Frost Phoenix Flamingo's modules are unchanged (the
+  export added lines and removed none); no model, texture or upload changed.
