@@ -12,6 +12,11 @@ describe("PowerFlipbooks", function()
 				expect(#book.sheets == (book.frames + 7) // 8).toBeTruthy()
 				expect(book.impact > 0 and book.impact + book.hold < book.frames).toBeTruthy()
 				expect(book.look == "clear" or book.look == "domain").toBeTruthy()
+				-- every film is side-on now (STATION-270): clear, its hit's reach and its own pin inside the picture
+				expect(book.look).toBe("clear")
+				expect((book.reach or 0) > 0).toBeTruthy()
+				local own = book.pin :: PowerFlipbooks.Pin
+				expect(own ~= nil and own.x > 0 and own.x < 1 and own.y > 0 and own.y <= 1 and own.scale > 1).toBeTruthy()
 				for _, id in book.sheets do
 					expect(string.match(id, "^rbxassetid://%d+$") ~= nil).toBeTruthy()
 				end
@@ -25,7 +30,7 @@ describe("PowerFlipbooks", function()
 		local rhino = PowerFlipbooks.of("rhino", "lava_rhino", 3)
 		expect(rhino ~= nil).toBeTruthy()
 		expect((rhino :: PowerFlipbooks.Book).title).toBe("Caldera Crash")
-		expect((rhino :: PowerFlipbooks.Book).look).toBe("domain")
+		expect((rhino :: PowerFlipbooks.Book).look).toBe("clear")
 		expect(PowerFlipbooks.of("rhino", "lava_rhino", 4)).toBeNil()
 		expect(PowerFlipbooks.of("jackal", nil, 1)).toBeNil()
 	end)
@@ -70,6 +75,14 @@ describe("PowerFlipbooks", function()
 		local _, _, _, high = PowerFlipbooks.pin(800, 450, 5000, 1600, 900)
 		expect(near(low, p.min)).toBeTruthy()
 		expect(near(high, p.max)).toBeTruthy()
+	end)
+
+	it("pins by a book's own point and scale when it has them", function()
+		local own = { x = 0.1, y = 0.7, scale = 4 }
+		local cx, cy, fw, fh = PowerFlipbooks.pin(300, 600, 100, 1600, 900, own)
+		expect(near(fh, 100 / 900 * 4)).toBeTruthy()
+		expect(near((cx - fw / 2 + own.x * fw) * 1600, 300)).toBeTruthy()
+		expect(near((cy - fh / 2 + own.y * fh) * 900, 600)).toBeTruthy()
 	end)
 
 	it("keeps a pinned film on the screen and in shape on a narrow one", function()

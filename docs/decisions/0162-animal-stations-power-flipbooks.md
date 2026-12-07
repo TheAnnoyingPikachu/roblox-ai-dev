@@ -96,3 +96,37 @@ skip while attacks play).
 - Rumble Turns' fired cards of these three animals last 2.5, 4 and 6.5 s at x1 (2.35 s before).
 - A new book is: render, pack, upload, `gen_flipbooks.py`, a register row. Nothing in the game's code changes.
 - Animals without books are unchanged.
+
+## Amendment (2026-12-07, STATION-270): every film side-on over the battle, hitting its foes
+
+SHANNON, after watching the books in a battle: "make it so the 3 star ones dont have the domain, play them over the
+battlefield so it looks like the creature is actually doing the attack on the enemies", "when youre selecting a
+creature and attacking you cannot see your other creatures", then "do the side on camera, make the attack renders
+ready to be used during the battles".
+
+- **Decision.** All nine books are rendered again in the clear look from the same animations (same lengths and hit
+  frames), each from one steady shot: level, square to the charge, from the animal's right, no cuts, no shake, no
+  depth of field, framed to hold the whole attack (the body over every frame, the effects, the hit) with room round
+  it. The packer fades each cell's edge to clear over its outer 5 %, so an effect the frame cuts does not end in a
+  hard line over the battle. The earlier clear and domain sheets stay uploaded and registered, unused. The
+  Questions' "domain" answers above no longer hold for the ★★★.
+- **Decision.** A book carries its `reach` (how far ahead of its first frame's feet the hit lands, in the animal's
+  heights) and its own `pin` (where the first frame's feet are in the picture, and the picture's height in the
+  animal's). The game starts the film that reach short of the middle of the foes the card hits, at their depth and
+  on the animal's own ground, and moves the camera level and square to the battle, as far off as puts the picture at
+  0.6 of the screen at field of view 48: the distance the film was rendered from, so its hit lands on the foes. With
+  no foe hit (a heal) the film starts on the animal's feet.
+- **Decision.** Teammates no longer step out (decision 0163's action camera hid them in a team animal's close-up and
+  the presses' side shot, and every film hid the whole team). Now only a model standing in front of the one shown, and
+  over it on screen, fades to 60 %; in a film only the film's own animal is hidden.
+- **Fact** (Studio, 2026-12-07): in the Rhino's side shot the Flamingo stands nearer the camera, 9.0 studs off the
+  line to the Rhino; the old test (its own half-size, 8.2) left it solid over the Rhino's back. The new test adds the
+  shown animal's half-size at the blocker's depth.
+- **Fact** (powers.py, measured): the hits land 0.9 to 1.7 heights ahead for the ★, 4.4 to 5.5 for the ★★ and 3.2 to
+  8.3 for the ★★★; the pictures are 2.2 to 7.4 of the animal's heights tall.
+- **Fact** (Studio, 2026-12-07): at Caldera Crash's hit frame the film's hit fell at screen x 971, y 466, the three foes
+  at x 978 to 1000, y 446 to 478; Solar Pounce's pounce landed on the Shadow Archer it struck.
+- **Assumption.** The foes stand on the +X side of the battle's centre, the side camera's right, where every film
+  charges. Only team cards play films; a foe's would need its picture mirrored.
+- **Assumption.** A ★★★ that travels 8 heights shows its animal small (about an eighth of the screen's height): the
+  price of the whole charge and its hit in one steady shot.
