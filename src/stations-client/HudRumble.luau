@@ -451,6 +451,22 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 	camHome(if beside then 0.3 else 0.2, cf)
 end
 
+-- HOME (SHANNON, 2026-12-07: "show the entire team on home"): the camera home, the whole team and the Legion in
+-- shot, the animal being planned lit where it stands; its solo close-up is for the menus. A model still streaming
+-- in gets its glow on the next point.
+local function homeShot(unit: number)
+	local key = `1:{unit}:wide`
+	if key == R.aimed then
+		return
+	end
+	camHome(0.3)
+	local m = modelOf(1, unit)
+	if m then
+		R.aimed = key
+		light(m, 1)
+	end
+end
+
 -- A card's cutscene: the bars, its name, the camera in close on its animal (gp_cutscene: every card).
 local function cutscene(unit: number, card: RumbleRules.Card, seconds: number)
 	local u = R.b.team[unit]
@@ -744,6 +760,8 @@ point = function(n: number)
 	end
 	if o and o.side then
 		aim(o.side, o.slot)
+	elseif R.step == "plan" and R.unit > 0 and R.tab == "home" then
+		homeShot(R.unit)
 	elseif R.step == "plan" and R.unit > 0 then
 		aim(1, R.unit)
 	else
