@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-270",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'make it so the 3 star ones dont have the domain, play them over the battlefield so it looks like the creature is actually doing the attack on the enemies', 'when youre selecting a creature and attacking you cannot see your other creatures', then 'do the side on camera, make the attack renders ready to be used during the battles'. All nine films are rendered again in the clear look from one steady side-on camera and play over the battle with their hit on the foes the card strikes; teammates stay on screen in the close-ups, the presses' side shot and the films.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-254"
+  ],
+  "files": [
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "src/stations-client/HudRumble.luau",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-270.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every book is in the clear look with new side-on sheets (6, 11 and 18 per animal's ★, ★★, ★★★), a reach and its own pin, each with a register row",
+    "A fired card's film starts its reach short of the foes it hits, at their depth, the camera level and square to the battle, so the hit lands on them; with no foe hit it starts on the animal's feet",
+    "In a team animal's close-up, the presses' side shot and a film, the other team animals stay visible; only one standing in front of the animal shown fades, and in a film only the film's own animal is hidden",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev'), presses auto-graded by a Studio-only patch: Sunfall, Caldera Crash and Solar Pounce played side-on over the battle; at Caldera Crash's hit frame the film's hit was at screen x 971, y 466 with the three foes at x 978-1000, y 446-478; Solar Pounce's pounce landed on the Shadow Archer; teammates stayed in view (the Rhino faded in front of the Lion's close-up); no script errors. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "No remote, economy or schema change. The films are rendered and packed outside the repo (sahara-guardian/cutscenes/powers.py with POWERS_SIDE=1, pack_powers.py with PACK_EDGE=0.05) and written into PowerFlipbooks.luau and the register by cutscenes/patch_books.py. The earlier clear and domain sheets stay uploaded and registered but unused."
+}
