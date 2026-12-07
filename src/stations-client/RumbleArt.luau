@@ -1,13 +1,13 @@
 --!strict
 -- Rumble Turns' painted pieces (the official look; ForgeGUI, assets/stations/icons/rumble_*.png, registered in
 -- docs/assets/register.md): the cream panel, the cream and gold tabs, the recessed slot, the chevrons, the GO coin,
--- the tick, the meter's badge and its tapered tube (rumble_taper_*.png, drawn by Claude: a frame and its channel's
--- mask), and the command box's icons (rumble_ic_*.png). Each is a 9-slice or a picture over a plain Style-coloured
--- shape that shows until the picture has loaded (a fresh upload can be blank for minutes). Display only.
+-- the tick, the score gauge's pieces (rumble_gauge_*.png), and the command box's icons (rumble_ic_*.png). Each is
+-- a 9-slice or a picture over a plain Style-coloured shape that shows until the picture has loaded (a fresh upload can be blank for minutes). Display only.
 --
 -- API (design units):
 --   RumbleArt.ART[key]                 { id, size, slice?, scale?, plain, round } for panel, tab, tabon, slot,
---                                      chevron, chevron_left, go, check, badge, taper_frame, taper_mask
+--                                      chevron, chevron_left, go, check, gauge_face, gauge_band,
+--                                      gauge_fire, gauge_fire_w, gauge_fire_hot, gauge_pin, gauge_badge
 --   RumbleArt.ICON[key]                the icons' ids ("" until uploaded): moves, items, cards (tabs), tap, stop,
 --                                      combo, mash (presses), one, all, heal (what a move hits), stamina, damage,
 --                                      pods, feather, gourd, horn (the items), sell, nocard, change, best,
@@ -78,27 +78,16 @@ RumbleArt.ART = {
 	chevron_left = { id = "rbxassetid://122913573754846", size = Vector2.new(160, 160), plain = C.sand, round = 12 },
 	go = { id = "rbxassetid://86698427503803", size = Vector2.new(313, 320), plain = C.gold, round = 999 },
 	check = { id = "rbxassetid://130626695646992", size = Vector2.new(123, 128), plain = C.good, round = 999 },
-	badge = { id = "rbxassetid://136661411517866", size = Vector2.new(255, 256), plain = C.ink, round = 999 },
-	-- The meter's tapered tube (SHANNON 2026-12-07: "thinner at the bottom and a bit wider at the top"): the frame
-	-- (ink, cream rim, lip, a clear channel hole and its glass streak) and the channel's white mask for the fills
-	-- (`plain`: the channel's plum). The 60 px side columns hold the slanted edges and only the rows between the caps
-	-- stretch, so it is drawn 160 x SliceScale wide at any height.
-	taper_frame = {
-		id = "rbxassetid://109375980706165",
-		size = Vector2.new(160, 512),
-		slice = Rect.new(60, 84, 100, 470),
-		scale = 0.5,
-		plain = C.sand,
-		round = 999,
-	},
-	taper_mask = {
-		id = "rbxassetid://92626370118308",
-		size = Vector2.new(160, 512),
-		slice = Rect.new(60, 84, 100, 470),
-		scale = 0.5,
-		plain = Color3.fromRGB(48, 30, 51),
-		round = 999,
-	},
+	-- The score gauge (decision 0165; rumble_gauge_*.png, ForgeGUI pieces cut by Claude): the dial, then four
+	-- pictures on square canvases centred on the pin's hub (the band's blocks as white light, the fire fan painted,
+	-- as white light and its white-hot cores, the pin tip-up) and the badge cut out of the dial to lie over the pin's root.
+	gauge_face = { id = "rbxassetid://95137230003400", size = Vector2.new(1024, 698), plain = C.sand, round = 24 },
+	gauge_band = { id = "rbxassetid://97035602142344", size = Vector2.new(768, 768), plain = C.sand, round = 0 },
+	gauge_fire = { id = "rbxassetid://122540372658660", size = Vector2.new(640, 640), plain = C.sand, round = 0 },
+	gauge_fire_w = { id = "rbxassetid://85427708458432", size = Vector2.new(640, 640), plain = C.sand, round = 0 },
+	gauge_fire_hot = { id = "rbxassetid://71204375027286", size = Vector2.new(640, 640), plain = C.sand, round = 0 },
+	gauge_pin = { id = "rbxassetid://106064475889167", size = Vector2.new(61, 512), plain = C.sand, round = 0 },
+	gauge_badge = { id = "rbxassetid://76066391803166", size = Vector2.new(256, 256), plain = C.ink, round = 999 },
 } :: { [string]: Art }
 
 -- The command box's icons (rumble_ic_<key>.png; `star` is the HUD's hud_star): "" until uploaded.

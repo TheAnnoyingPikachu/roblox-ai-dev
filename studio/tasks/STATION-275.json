@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-275",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns' score gauge and its rules (SHANNON, 2026-12-07: \"a speedometer style point meter thats all firey and overcharges when you get scores above S\"; \"just make it a gauge with a pin that tracks the score for each attack ... the rating is for each set of 4 attacks you do not your overall score, but at the end give an overall score based on your points\"; \"The gauge should be dynamic when it breaks through to the S through ZZZ rating\"; \"just make it the best score meter you can\"): a ForgeGUI dial whose pin rates each set from nothing, overcharging past S; the points add up to an overall rating; RUMBLE! charges from the running points.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md"
+  ],
+  "dependencies": [
+    "STATION-268",
+    "STATION-274"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleRules.spec.luau",
+    "src/stations-client/RumbleMeter.luau",
+    "src/stations-client/RumbleArt.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations/CLAUDE.md",
+    "assets/stations/icons/rumble_gauge_*.png",
+    "docs/assets/register.md",
+    "docs/decisions/0165-animal-stations-rumble-score-gauge.md",
+    "studio/tasks/STATION-275.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A set (a turn's attacks) is rated from nothing: D 0, C 6, B 12, A 20, S 30, SS 42, SSS 56, Z 74, ZZ 96, ZZZ 120 points; a Miss press takes 7% of the set; a dodge's points count for the stage and the charge only (the spec checks each)",
+    "The points add up over the stage, and a won level and the stage's end show the overall rating (the average set's rank and the point total) on the panel's chip and in the play-by-play",
+    "RUMBLE! is ready at a charge of 100 points and stronger at 130, 165, 250, 365 and 500 (x1.3, x1.6, x2.2, x2.6, x3 and the Titan); it spends the whole charge; a hit let through takes 12% of it; a full charge opens the UNLEASH screen once",
+    "The gauge: the pin follows each attack's score across D C B A S with the fire behind it and the rank in the badge; S ignites it; each rank past S strains, bursts and shifts gear, bigger each time, to a pegged pin and a storm at ZZZ; the forecast is a ghost pin with its rank; the set's points, the stage's points and the charge bar read under the dial (Studio, desk and phone)",
+    "Nothing of the gauge sits over the menu's panels at desk or phone size, and the RUMBLE! button under it arms the plan as before",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev') in the lead's own window, desk (1736x695) and the simulated iPhone 17 Pro: the gauge driven through every rank on a test layer (D to ZZZ, the S ignite, the SS, SSS and ZZZ breaks, the ghost pin, the charge bar's steps), then real battles with turns sent to the server: the play-by-play moved the pin attack by attack (10, 18, 26, 34: S), a Miss press showed as a smaller score (Quake +5), two hits let through took the charge from 34 to 26.3, the next plan opened with the pin at 0, and after four sets the charge bar read READY and the won panel's chip read OVERALL S · 137 PTS. Not seen in Studio: a RUMBLE! fired from the button, the UNLEASH screen at a full charge, the stage's end panel, the home camera with the new HOME_RECT (the Studio tool resets the camera), and phones narrower than the iPhone 17 Pro. CI pending.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Decision 0165 (changes 0164's meter). Remote contract: the battle gains set, points, sets, mark; events gain points and charge; the rumble event's rank is now power; the won event gains overall. Nothing is saved or paid. Checkpoint questions for SHANNON are in the decision record (the marks; whether a hit let through should cost charge; attacks and stamina, still open from STATION-268). ForgeGUI paid calls for this gauge were asked for by name (SHANNON, 2026-12-07: \"use forge\")."
+}
