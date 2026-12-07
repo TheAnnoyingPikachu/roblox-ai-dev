@@ -337,7 +337,9 @@ export type Meter = {
 	-- (it floats no number: score does)
 	set: (value: number, animate: boolean) -> (),
 	armed: (on: boolean, titan: boolean) -> (), -- titan: one stands to join a ZZZ RUMBLE!
-	compact: (on: boolean, height: number) -> (), -- height: the HUD root's design height; the meter places itself
+	-- height: the HUD root's design height, clear: how far above its bottom the badge must end (the menu's band);
+	-- the meter places itself (root: its column, anchored at its top right)
+	compact: (on: boolean, height: number, clear: number?) -> (),
 	-- (go, later) while shown; onGo/onLater run when they are pressed (kept until replaced)
 	unleash: (show: boolean, onGo: (() -> ())?, onLater: (() -> ())?) -> (TextButton?, TextButton?),
 	-- while planning: each scoring row's predicted gain and colour in play order (nil or {} clears)
@@ -678,11 +680,11 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	end
 
 	-- Place every piece for the layout L on a HUD root `rootH` design units tall.
-	local function lay(rootH: number)
+	local function lay(rootH: number, clear: number)
 		local k = L.k
 		local hang = L.badge - 42 * k -- the badge's top on the bottom cap's centre
 		G.ty, G.tw, G.cx = L.head, 160 * k, L.w - L.badge / 2 -- the art is 160x512
-		G.th = math.max(L.minTube, rootH - L.top - L.bottom - L.head - hang)
+		G.th = math.max(L.minTube, rootH - L.top - math.max(L.bottom, clear) - L.head - hang)
 		-- the fill's span: the channel's apex (17 px into the art) to the bottom cap's centre (42 px from its foot)
 		G.chY, G.chH = G.ty + 17 * k, G.th - 59 * k
 		G.by = G.ty + G.th - 42 * k + L.badge / 2
@@ -883,7 +885,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			s.tag.Text, s.tag.TextSize, s.tag.BackgroundColor3 = `+{n}`, L.tagText, a.colour:Lerp(WHITE, 0.45)
 			s.tag.Position, s.tag.Size =
 				UDim2.fromOffset(leftAt((hi + lo) / 2) - 2, (hi + lo) / 2), UDim2.fromOffset(0, tall)
-			s.tag.Visible = n >= 1 and lo - hi >= tall
+			s.tag.Visible = false -- (the gain is YOUR CHAIN's SCORE: the HUD v2 boards' ghost has no number)
 			if at < limit and at + a.n >= limit then
 				breakTag.TextSize, breakTag.Size = L.tagText, UDim2.fromOffset(0, tall)
 				breakTag.Position, breakTag.Visible = UDim2.fromOffset(G.cx, G.chY), true
@@ -1408,10 +1410,10 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		follow()
 	end)
 
-	local function compact(on: boolean, height: number)
+	local function compact(on: boolean, height: number, clear: number?)
 		isCompact = on
 		L = if on then PHONE else DESK
-		lay(height)
+		lay(height, clear or 0)
 		gen += 1 -- a relayout mid-moment would replay legs against new heights: drop them, show the value as it stands
 		free, flare = 0, nil
 		apply(if known then value else 0)
