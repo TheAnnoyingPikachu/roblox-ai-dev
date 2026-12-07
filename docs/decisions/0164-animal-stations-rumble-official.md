@@ -45,10 +45,19 @@ Titan last). There is no "who goes first" step. `check` refuses a plan whose act
 **An act** is an attack (`kind = "move"` with `move` and `target`) or Guard (`kind = "guard"`), plus an optional item
 (`item`: a slot; `ally` when the item needs one) and an optional card (`card`). Kind `"item"` is gone.
 
-- In the turn an animal's item takes effect first (no presses), then its move's presses (or its Guard), then its card.
-  The server shows the item on its ally, holds 0.5 s, then plays the move.
-- The War Horn on any act lowers every card's need this turn by 2 (also the cards of animals before the one that blows
-  it); the Smoke Gourd still widens the Legion's dodges this turn.
+- In the turn an animal's item takes effect first (no presses), then its move's presses (or its Guard). The server
+  shows the item on its ally, holds 0.5 s, then plays the move.
+- **Cards are finishers** (SHANNON, 2026-12-06: "dont worry about that left to right rule as well, just make it as good
+  as you can"): every power card fires after all the moves, in team order, each needing the chain built so far (the
+  whole team's move presses, then the presses of the cards fired before it). A card is no longer wasted just because its
+  animal goes first. Move cards (Sweep, Double, Drain) still ride on their move; combos still come after all the cards;
+  RUMBLE! still comes first.
+- **A finisher with no foe left is kept** (the lead's call, 2026-12-06): when the moves have felled the whole wave
+  before a card comes up, the card stays in the hand and its stamina comes back (capped at the cap). It gets no card
+  fill and joins no combo, but its presses still count toward the chain and the meter (the play-by-play says it went
+  back to the hand). Without this, cards as finishers would often be spent on an empty field.
+- The War Horn on any act lowers every card's need this turn by 2; the Smoke Gourd still widens the Legion's dodges
+  this turn.
 - Cards: an Attack card and every move card need a move (not Guard); Defence and Utility cards may ride on Guard; the
   Titan takes no card but may use an item. Each item slot is still used at most `left` times a level.
 
@@ -79,10 +88,35 @@ RUMBLE! still needs S, fires at the rank armed and spends the whole meter.
 - A Miss press takes 7% of the meter off; a hit let through in the dodges 12% (a Good dodge, half the hit, 6%), on
   Guard too. The meter can fall a rank. RUMBLE!'s own mash press is not counted (it spends the meter anyway).
 
-**The look** (STATION-262 to 264, display only): the play-by-play command menus in the ForgeGUI art (`RumbleArt`): for
-each standing animal in team order ATTACK (four moves and GUARD), then TARGET, ITEM, ALLY and CARD when there is
-something to choose, then REVIEW, with a step bar ATTACK / ITEM / CARD; no ENEMY TEAM panel (a foe's details are on the
-target plaque). The score meter is a vertical tube down the right side that never shows a rank above the one reached
+**The look** (STATION-262 to 267, display only). SHANNON, 2026-12-07: "i want a general menu that youre going to start
+and end each turn on, this menu is going to include your team and their current stamina and chosen attacks and attached
+items and such with the little menu bar down the side like in the lion choose a move it attack and items and guard and
+cards asw well as your projected chain as a breakdown of each QTE and the predicted score and damage youll get, when
+choosing attack it will move you to a new menu that houses the 2x2 block with the information about the attack, this is
+where youll flip left and right to choose your animals and their attacks". So planning has a HOME screen and three
+submenus:
+- HOME, where every turn starts and GO is pressed: YOUR CHAIN top left (one row per press segment in play order, its
+  press boxes with their kind icons, a card's need and whether it fires, and each row's forecast score and damage or
+  healing; the footer's PREDICTED score in the next rank's colour, never its name, and the total damage and healing);
+  YOUR TEAM bottom left (the team's one stamina pool, and per animal its health, attack and target, item and ally, and
+  card with its stamina; the selected animal ringed in gold); the command panel bottom right, its side bar of ATTACK,
+  ITEMS, GUARD and CARDS down its left side as in the play-by-play board "Tap the Lion, then a move", ‹ name › and the
+  GO cluster (the GO coin once every standing animal has an attack or Guard, the presses and time, the combo chips,
+  CHANGE PLAN).
+- ATTACK opens the attack menu: the 2x2 block of the selected animal's moves (name, weight as press boxes, press kind,
+  what it hits, its damage or healing), the foe picker inside the box for a one-foe move, ‹ › to flip between animals
+  in the menu, BACK (DONE once every animal is planned) to HOME. ITEMS and CARDS open the same box with the item tiles
+  and NO ITEM (and the ally picker), or the card fan with NO CARD and SELL A CARD (sell mode, UNSELL). GUARD toggles
+  Guard on the selected animal.
+- The forecast is `RumbleRules.forecast` (a resolve of a copy of the battle with every press Perfect: rows of score,
+  damage, healing and KOs per scoring event); `RumbleRules.best` is its gain.
+The ForgeGUI art of `RumbleArt` and the 22 ForgeGUI icons `rumble_ic_*` dress it. No ENEMY TEAM panel (a foe's details
+are on the foe picker). The score meter is a tapered tube down the right side, thinner at the bottom and wider at the top, its rank letter in
+a badge at the very bottom (SHANNON, 2026-12-07: "it should have the letter at the very bottom of the bar and it should
+fill bottom to top as it does now except make it thinner at the bottom and a bit wider at the top"); it gives a score
+for each attack ("the escore tracking bar should give you a score for each attack"): while planning, each forecast
+row's score stacks on the tube above the fill in its animal's colour with its "+n"; in the turn, "Maul +6" floats off it
+as each attack lands. It never shows a rank above the one reached
 (SHANNON, 2026-12-06: "with the rating bar it shouldnt tell you the highest score and when it reaches like S it should
 do a cool little animation and stuff of it breaking through the limit each time it goes past S and SS and so on"): under
 S it reads D, C, B, A and S in four equal steps with S at the top as if it were the limit; each climb past S, SS, SSS, Z,

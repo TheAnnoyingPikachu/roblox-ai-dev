@@ -123,6 +123,32 @@ The official version (STATION-261 to 264, decision 0164):
     of "?").
 41. **For your information:** one of the field camp's banners stood in the middle of Rumble's home shot, in front of
     the team; it now stands 58 studs back, behind the camera (`Battlefield.luau`). The wave fights see the same field.
+42. **Cards are finishers** (your "dont worry about that left to right rule as well, just make it as good as you
+    can", read as the rule that animals act in team order): the moves still play in team order, then every card fires
+    at the end of the chain, so a card is never wasted just because its animal goes first. **Recommend:** keep. If
+    rejected: tell us which rule you meant, and cards go back to firing straight after their own animal's move.
+    With finishers, the moves often clear the wave before the cards come up: such a card now stays in your hand with
+    its stamina back (its presses still fill the meter). **Recommend:** keep. If rejected: the card is spent as before.
+43. **Your predicted score and damage** (your 2026-12-07 menu) assume every press is Perfect: YOUR CHAIN's PREDICTED
+    line and each row's score are the best the turn can do, in the next rank's colour. **Recommend:** keep, and say
+    "if every press is Perfect" under it. If rejected: predict with Great presses (a likelier number, never reached
+    exactly).
+44. **Moves cost no stamina** (cards cost 2 / 4 / 6, Guard gives 1 back), as the rules have it. **Recommend:** keep. If
+    rejected: give each move weight a stamina cost.
+45. **Stamina is one pool for the team** (as the rules have it): YOUR TEAM shows the pool ("6 / 10") and on each animal
+    what it spends ("−4" for its card, "+1" for Guard). **Recommend:** keep. If rejected: each animal gets its own
+    stamina (a rules change for the next PR).
+46. **The card fan warns when a card would be wasted** (the chain cannot reach its need by then). **Recommend:** keep.
+    If rejected: no warning, the card just fizzles.
+47. **The 22 new icons** (ForgeGUI, Claude's picks of three versions each; the contact sheets are on the board).
+    **Recommend:** keep. If rejected: name the ones to redo.
+48. **GUARD on the general menu toggles** Guard on the selected animal (no menu of its own; again clears it).
+    **Recommend:** keep. If rejected: a GUARD tile in the attack menu beside the four moves.
+49. **YOUR CHAIN stays on screen in the attack, item and card menus**, so you watch the chain, score and damage change
+    as you pick. **Recommend:** keep. If rejected: only on the general menu.
+50. **A score for each attack on the bar:** while planning, each attack's predicted score stacks on the tube above the
+    fill in its animal's colour with its "+n"; in the turn, "Maul +6" floats off the tube as each attack lands.
+    **Recommend:** keep. If rejected: say which of the two you meant.
 
 ## Evidence so far
 

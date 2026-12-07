@@ -1,0 +1,45 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-266",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The planning screens of SHANNON's general menu (SHANNON, 2026-12-07: \"i want a general menu that youre going to start and end each turn on ... when choosing attack it will move you to a new menu that houses the 2x2 block\"): HOME with YOUR CHAIN (the projected chain by QTE with each row's predicted score and damage), YOUR TEAM (stamina, each animal's attack, item and card) and the command panel's side bar (ATTACK, ITEMS, GUARD, CARDS) and GO; the attack menu's 2x2 block, the item and card menus; and the meter as a tapered tube with its letter at the bottom and a score for each attack. Display only; 22 ForgeGUI icons.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "docs/assets/register.md"
+  ],
+  "dependencies": [
+    "STATION-263",
+    "STATION-265"
+  ],
+  "files": [
+    "src/stations-client/RumbleArt.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleCards.luau",
+    "src/stations-client/RumbleMeter.luau",
+    "src/stations-client/RumbleFx.luau",
+    "assets/stations/icons/rumble_ic_*.png",
+    "assets/stations/icons/rumble_taper_*.png",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-266.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "HOME: YOUR CHAIN top left (a row per press segment with its kind icons, a card's need and fire state, each row's forecast score and damage or healing, the PREDICTED footer in the next rank's colour), YOUR TEAM bottom left (the stamina pool; per animal its health, attack and target, item and ally, card and its stamina; the selected one ringed gold) and the command panel with the side bar ATTACK, ITEMS, GUARD, CARDS down its left side, ‹ name › and the GO cluster (the lead's Studio check, desk and phone)",
+    "The attack menu is the 2x2 block of the selected animal's moves with ‹ › on its sides and the foe picker inside the box; the item and card menus are the same box with the item tiles and NO ITEM, or the fan with NO CARD and SELL A CARD (sell mode, UNSELL)",
+    "The meter is a tapered tube (rumble_taper_frame and rumble_taper_mask, registered), thinner at the bottom, its rank letter at the very bottom; while planning each attack's predicted score stacks on it with its \"+n\"; in the turn \"Maul +6\" floats off it as each attack lands; it never names a rank above the one reached",
+    "RumbleArt.ICON holds the 22 ForgeGUI icon ids (assets/stations/icons/rumble_ic_*.png, registered in docs/assets/register.md), each drawn over a plain fallback until it loads",
+    "No text under Style.MIN_TEXT on a phone; nothing covers the meter column or the Admin button",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Display only; HudRumble (STATION-267) drives these modules. The 22 icons were made on SHANNON's ForgeGUI account (3 takes each, the lead's picks) and uploaded 2026-12-06; the tapered tube was drawn by the lead in Python (scratchpad taper/taper.py) and uploaded 2026-12-07 (register rows). Build brief: scratchpad official/menu4_brief.md."
+}

@@ -1,20 +1,30 @@
 --!strict
 -- Rumble Turns' score meter (decision 0163; SHANNON 2026-12-06: "make the bar like a down to up bar that fills slowly
 -- and changes colour and burns brighter with each rank of score", then "it shouldnt tell you the highest score and
--- when it reaches like S it should do a cool little animation and stuff of it breaking through the limit"): a Forge
--- tube down the right side, the rank badge on top and RUMBLE! beside it from S. It never names a rank above the one
--- reached (RumbleRules.stage): under S the tube is a ladder of D C B A S, S on top as if it were the limit; each climb
--- into S and every rank past it is a limit break (the full tube strains and cracks, then bursts: shards, flash,
--- shockwave, the new letter slammed in, a callout; bigger each rank), and the tube then shows a layer: the rank
--- reached full with its fire, the next rank's charge rising from the bottom under a locked "?". The fill climbs slowly
--- behind a lighter ghost; each rank has its colour and a bigger fire (flames out of the surface over the tube, a glow
--- behind it, embers, sparks, lightning). Ladder rank-ups flash and pop; a loss drains red, a lost rank shakes and dims
--- the badge, and a loss under a layer's base collapses to the stage below. Display only: the number is the server's
--- `b.rumble`. Moments queue and drop out when the meter is stopped; one RenderStepped drives the looks and idles when
--- nothing moves. Every pool is made once at its largest.
+-- when it reaches like S it should do a cool little animation and stuff of it breaking through the limit"; 2026-12-07:
+-- "it should have the letter at the very bottom of the bar ... make it thinner at the bottom and a bit wider at the
+-- top"): a tapered tube down the right side (RumbleArt's taper frame over its channel's mask), the rank badge on its
+-- narrow bottom cap like a thermometer's bulb and RUMBLE! beside it from S. It never names a rank above the one
+-- reached (RumbleRules.stage): under S the tube is a ladder of D C B A S, D at the bottom and S on top as if it were
+-- the limit; each climb into S and every rank past it is a limit break (the full tube strains and cracks, then bursts
+-- at its top cap: shards, flash, shockwave, the new letter slammed into the badge, a callout; bigger each rank), and
+-- the tube then shows a layer: the rank reached full with its fire, the next rank's charge rising from the bottom
+-- under a locked "?". The fill climbs slowly behind a lighter ghost; each rank has its colour and a bigger fire
+-- (flames out of the surface over the tube, a glow behind it, embers, sparks, lightning; each as wide as the tube
+-- where it burns). Ladder rank-ups flash and pop; a loss drains red, a lost rank shakes and dims the badge, and a
+-- loss under a layer's base collapses to the stage below. While planning the turn's forecast stacks above the fill,
+-- one tinted segment a scoring row with its "+n", BREAK! where it would break the limit; during the turn each
+-- attack's score floats off beside the fill (set() floats no number of its own). Display only: the number is the
+-- server's `b.rumble`. Moments queue and drop out when the meter is stopped; one RenderStepped drives the looks and
+-- idles when nothing moves. Every pool is made once at its largest (the forecast's segments grow to the longest one).
 --
--- API: RumbleMeter.new(layer, onRumble) -> Meter (below: root, button, set, armed, compact, unleash, stop);
--- RumbleMeter.COLOUR[rank name] each rank's colour.
+-- API: RumbleMeter.new(layer, onRumble) -> Meter (below: root, button, set, armed, compact, unleash, forecast, score,
+-- stop); RumbleMeter.COLOUR[rank name] each rank's colour.
+--   meter.forecast(list)          while planning: list = { { n: number, colour: Color3 } } (RumbleMeter.Ahead) in
+--                                 play order, each scoring row's predicted gain in its colour (nil or {} clears);
+--                                 drawn from the value set, stopping at the top of the stage shown
+--   meter.score(text, n, colour)  during the turn: "Maul +6" in `colour` (a loss: "Maul −3" in berry) floats off the
+--                                 tube beside the fill, each newer one over the ones before, gone after about 1.5 s
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,6 +42,7 @@ local DIM = Color3.fromRGB(120, 120, 120) -- the badge after a lost rank
 local TOP, RANKS = RumbleRules.TOP, RumbleRules.RANKS
 local _, S_TIER = RumbleRules.rank(RumbleRules.FULL) -- RUMBLE!'s first rank (S): the ladder's top, the first break
 local TEX = RumbleFx.TEX
+local PLUM = RumbleArt.ART.taper_mask.plain -- the channel's back
 local hex = Color3.fromHex
 
 local RumbleMeter = {}
@@ -92,7 +103,8 @@ local function fire(
 end
 -- Every column only grows (or `clear` and `least` only fall) from D to ZZZ, so each rank burns brighter than the
 -- last: C's flicker to S's purple blaze to ZZZ's gold storm; from S the full tube burns out of its top cap round the
--- badge. Sizes are desk units (the tube is 64 wide); a phone scales the flames by its `fx`.
+-- badge. Sizes are desk units (the tube is 75 wide at the top, 42 at the bottom); a phone scales the flames by its
+-- `fx`.
 local SKINS: { [string]: Skin } = {
 	D = { fill = { COLOUR.D }, clear = 0.3, scroll = 0 },
 	C = {
@@ -218,11 +230,11 @@ local DESK = {
 	right = 16, -- the column's right edge's inset
 	top = 60,
 	w = 164, -- letters to badge
+	head = 76, -- room over the tube for a layer's licks, under HudRumble's LEAVE
 	badge = 108, -- (its dark disc is 0.733 of it)
-	gap = 2, -- badge to tube
-	bottom = 240, -- the tube ends this far above the screen's bottom: clear of the GO coin and its chip
-	minTube = 240,
-	k = 0.6, -- the tube art's scale: 64 wide, caps 38
+	bottom = 240, -- the badge ends this far above the screen's bottom: clear of the menus' bottom band
+	minTube = 200,
+	k = 0.5, -- the tube art's scale: 75 wide at the top, 42 at the bottom, caps 42 and 21 tall
 	tickW = 10,
 	tickH = 3,
 	labelW = 54,
@@ -234,17 +246,18 @@ local DESK = {
 	button = Vector2.new(132, 46),
 	buttonGap = 10,
 	buttonText = 18,
+	tagText = 14, -- the forecast's "+n" and BREAK!
 	fx = 1, -- flames, bursts, rays and shakes scale by this
 }
 local PHONE = {
 	right = 6,
 	top = 48,
 	w = 94,
+	head = 36,
 	badge = 62,
-	gap = 2,
 	bottom = 124, -- clear of the touch pad's PRESS
-	minTube = 140,
-	k = 0.4,
+	minTube = 120,
+	k = 0.32,
 	tickW = 5,
 	tickH = 2,
 	labelW = 30,
@@ -256,6 +269,7 @@ local PHONE = {
 	button = Vector2.new(96, 40),
 	buttonGap = 6,
 	buttonText = 13,
+	tagText = 12, -- Style.MIN_TEXT
 	fx = 0.6,
 }
 
@@ -271,11 +285,30 @@ local function reach(v: number, from: number): number
 	return if top and v >= RANKS[top].at then 1 else frac(v)
 end
 
--- Self-check at load: every rank the rules list has a look, and every one from S its break's sound.
+-- The taper art's half-width in its canvas px at canvas row `cy`, `inset` px in from the outline (17 the channel's
+-- hole, 15 its mask): the hull of the circles (80, 75) r 75 and (80, 470) r 42, as its generator taper.py draws it.
+local function halfW(cy: number, inset: number): number
+	local r1, r2 = 75 - inset, 42 - inset
+	local s = (r1 - r2) / 395 -- the sides' slope (a sine)
+	local t1, t2 = 75 + r1 * s, 470 + r2 * s -- where the sides meet the circles
+	if cy <= t1 then
+		return math.sqrt(math.max(0, r1 * r1 - (cy - 75) ^ 2))
+	elseif cy >= t2 then
+		return math.sqrt(math.max(0, r2 * r2 - (cy - 470) ^ 2))
+	end
+	return math.sqrt(1 - s * s) * (r1 + (r2 - r1) * (cy - t1) / (t2 - t1))
+end
+
+-- Self-check at load: every rank the rules list has a look, every one from S its break's sound, and the taper's
+-- sides are the art's (the outline 74.5 to 42.2 and the channel 57.5 to 25.1 from row 84 to 470).
 for _, r in RANKS do
 	assert(SKINS[r.name] and COLOUR[r.name], `RumbleMeter: no look for rank {r.name}`)
 	assert(r.at < RumbleRules.FULL or SOUND[r.name], `RumbleMeter: no limit break sound for rank {r.name}`)
 end
+assert(
+	math.abs(halfW(84, 0) - 74.5) < 0.1 and math.abs(halfW(470, 17) - 25.1) < 0.1,
+	"RumbleMeter: the taper's geometry is not the art's"
+)
 
 -- A climb's time: slow, about 0.85 s a rank whatever the tube shows, never under 0.5 s.
 local function legTime(a: number, b: number): number
@@ -296,15 +329,23 @@ local function sized(look: RumbleFx.Flame?, k: number): RumbleFx.Flame?
 	return s
 end
 
+export type Ahead = { n: number, colour: Color3 } -- a forecast row: its predicted gain and its colour
 export type Meter = {
 	root: Frame,
 	button: TextButton,
 	-- a rise climbs leg by leg, breaking through at S and each rank past it; a fall above 0 is a loss, 0 empties
+	-- (it floats no number: score does)
 	set: (value: number, animate: boolean) -> (),
 	armed: (on: boolean, titan: boolean) -> (), -- titan: one stands to join a ZZZ RUMBLE!
-	compact: (on: boolean, height: number) -> (), -- height: the HUD root's design height; the meter places itself
+	-- height: the HUD root's design height, clear: how far above its bottom the badge must end (the menu's band);
+	-- the meter places itself (root: its column, anchored at its top right)
+	compact: (on: boolean, height: number, clear: number?) -> (),
 	-- (go, later) while shown; onGo/onLater run when they are pressed (kept until replaced)
 	unleash: (show: boolean, onGo: (() -> ())?, onLater: (() -> ())?) -> (TextButton?, TextButton?),
+	-- while planning: each scoring row's predicted gain and colour in play order (nil or {} clears)
+	forecast: (list: { Ahead }?) -> (),
+	-- during the turn: "text +n" (a loss "text −n" in berry) floating off the tube beside the fill
+	score: (text: string, n: number, colour: Color3) -> (),
 	stop: () -> (),
 }
 
@@ -349,7 +390,9 @@ end
 
 function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	local L = DESK -- the layout shown (compact swaps it)
-	local G = { tw = 0, th = 0, cx = 0, tx = 0, ty = 0, chY = 0, chW = 0, chH = 0 } -- lay()'s numbers
+	-- lay()'s numbers: the tube's box (top ty, height th, centre cx, width tw), the fill's span (chY its top, the
+	-- channel's apex, and chH down to the bottom cap's centre, where the badge starts) and the badge's centre `by`
+	local G = { tw = 0, th = 0, cx = 0, ty = 0, chY = 0, chH = 0, by = 0 }
 
 	local root = Instance.new("Frame")
 	root.Name = "Meter"
@@ -382,35 +425,46 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	local auraBox = frame(body, "AuraBox", 2)
 	auraBox.AnchorPoint = Vector2.new(0.5, 0)
 
-	-- the tube: plain frames show until the Forge picture loads and covers them
+	-- the tube: a plain pill shows until the frame art loads (then it would show past the taper)
 	local tubeBack = frame(body, "TubeBack", 3)
 	tubeBack.BackgroundColor3, tubeBack.BackgroundTransparency = C.sand, 0
 	Style.round(tubeBack, 999)
 	Style.stroke(tubeBack, C.ink, 2)
-	local channelBack = frame(body, "ChannelBack", 4)
-	channelBack.BackgroundColor3, channelBack.BackgroundTransparency = Color3.fromRGB(48, 30, 51), 0 -- the art's plum
-	Style.round(channelBack, 999)
-	local tube = Instance.new("ImageLabel")
-	tube.Name = "Tube"
-	tube.AnchorPoint = Vector2.new(0.5, 0.5)
-	tube.BackgroundTransparency = 1
-	tube.Image = RumbleArt.ART.tube.id
-	tube.ScaleType = Enum.ScaleType.Slice
-	tube.SliceCenter = RumbleArt.ART.tube.slice :: Rect
-	tube.ZIndex = 5
-	tube.Parent = body
 
-	-- the channel: a layer's full base, then the ghost, then the fill (a layer's charge), each clipped from the top,
-	-- then the glass
-	local channel = frame(body, "Channel", 6)
-	Style.round(channel, 999) -- (RumbleFx.flash copies it)
-	local baseFill = Style.frame(channel, UDim2.fromScale(1, 1), WHITE)
-	baseFill.Name, baseFill.ZIndex, baseFill.BackgroundTransparency = "Base", 1, 0.2 -- a shade under its charge
-	Style.round(baseFill, 999)
+	-- the channel, under the frame art, whose hole shows it: the plum back, a layer's full base, then the ghost and
+	-- the fill (a layer's charge), each clipped from the bottom, then the forecast's segments and a flash. Each is the
+	-- channel's mask at the tube's full size, so it lines up with the frame, tinted by its colour or UIGradient.
+	local channel = frame(body, "Channel", 4)
+	local masks: { ImageLabel } = {}
+	local function mask(parent: Instance, name: string, z: number): ImageLabel
+		local m = Instance.new("ImageLabel")
+		m.Name, m.ZIndex, m.Size, m.BorderSizePixel = name, z, UDim2.fromScale(1, 1), 0
+		m.Image = RumbleArt.ART.taper_mask.id
+		m.ScaleType, m.SliceCenter = Enum.ScaleType.Slice, RumbleArt.ART.taper_mask.slice :: Rect
+		m.SliceScale = L.k
+		local pill = Style.round(m, 999) -- its background is its plain pill until the mask loads (the mask lies inside)
+		RumbleArt.loaded(m, function()
+			if m.IsLoaded then
+				m.BackgroundTransparency = 1
+				pill:Destroy() -- a UICorner on a sliced image rounds every slice: tongues, not a taper (Studio 2026-12-07)
+			end
+		end)
+		m.Parent = parent
+		table.insert(masks, m)
+		return m
+	end
+	-- A mask's colour and see-through, its plain pill's too while the mask has not loaded.
+	local function tone(m: ImageLabel, colour: Color3, t: number)
+		m.ImageColor3, m.ImageTransparency = colour, t
+		m.BackgroundColor3, m.BackgroundTransparency = colour, if m.IsLoaded then 1 else t
+	end
+	tone(mask(channel, "Plum", 1), PLUM, 0)
+	local baseFill = mask(channel, "Base", 2)
+	tone(baseFill, WHITE, 0.2) -- a shade under its charge
 	local baseShade = Instance.new("UIGradient")
 	baseShade.Rotation = -90
 	baseShade.Parent = baseFill
-	local function clip(name: string, z: number): (Frame, Frame)
+	local function clip(name: string, z: number): (Frame, ImageLabel)
 		local c = Instance.new("Frame")
 		c.Name = name
 		c.AnchorPoint, c.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
@@ -418,19 +472,30 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		c.ClipsDescendants = true
 		c.ZIndex = z
 		c.Parent = channel
-		local f = Style.frame(c, UDim2.new(), WHITE)
+		local f = mask(c, "Mask", 1)
 		f.AnchorPoint, f.Position = Vector2.new(0, 1), UDim2.fromScale(0, 1)
-		Style.round(f, 999)
 		return c, f
 	end
-	local ghostClip, ghost = clip("GhostClip", 2)
-	local fillClip, fill = clip("FillClip", 3)
+	local ghostClip, ghost = clip("GhostClip", 3)
+	local fillClip, fill = clip("FillClip", 4)
 	local shade = Instance.new("UIGradient")
 	shade.Rotation = -90 -- key 0 at the bottom
 	shade.Parent = fill
-	local glass = Style.frame(channel, UDim2.new(0.2, 0, 1, -8), WHITE)
-	glass.Name, glass.Position, glass.BackgroundTransparency, glass.ZIndex = "Glass", UDim2.new(0.14, 0, 0, 4), 0.72, 4
-	Style.round(glass, 999)
+	local glint = mask(channel, "Flash", 6)
+	tone(glint, WHITE, 1)
+
+	local tube = Instance.new("ImageLabel") -- (HudRumble's S.rumbleOver knows it by its name)
+	tube.Name = "Tube"
+	tube.AnchorPoint = Vector2.new(0.5, 0.5)
+	tube.BackgroundTransparency = 1
+	tube.Image = RumbleArt.ART.taper_frame.id
+	tube.ScaleType = Enum.ScaleType.Slice
+	tube.SliceCenter = RumbleArt.ART.taper_frame.slice :: Rect
+	tube.ZIndex = 5
+	RumbleArt.loaded(tube, function()
+		tubeBack.Visible = not tube.IsLoaded
+	end)
+	tube.Parent = body
 
 	-- over the tube: the crown's licks out of the surface, free of the channel and wider than the tube
 	local crownBox = frame(body, "CrownBox", 7)
@@ -465,9 +530,10 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	local boltBox = frame(body, "BoltBox", 9)
 	local crackBox = frame(body, "CrackBox", 9)
 
-	-- the badge on top, with its rays and halo behind (the halo under the crown, so a full tube's licks show)
+	-- the badge on the tube's narrow bottom cap like a thermometer's bulb, with its rays and halo behind (the halo
+	-- behind the tube too, so it never washes out the fill's start)
 	local rayBox = frame(body, "RayBox", 10)
-	local halo = glowDot(body, "Halo", 6)
+	local halo = glowDot(body, "Halo", 1)
 	local badgeBox = frame(body, "BadgeBox", 12) -- slams, shakes and dims as one
 	local badgeBack = Style.frame(badgeBox, UDim2.fromScale(1, 1), C.sand)
 	badgeBack.Name, badgeBack.ZIndex = "BadgeBack", 1
@@ -512,6 +578,18 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	button.AnchorPoint = Vector2.new(1, 0.5)
 	button.ZIndex = 16
 
+	-- the forecast's tags over the ladder's letters: a segment's "+n" on the tube's left, BREAK! on the top cap
+	local function chip(text: string, colour: Color3, anchor: Vector2): TextLabel
+		local t = Style.chip(body, text, colour, C.ink)
+		t.Name, t.AnchorPoint, t.ZIndex, t.Visible = "Tag", anchor, 11, false
+		local pad = t:FindFirstChildOfClass("UIPadding") :: UIPadding
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+		return t
+	end
+	local breakTag = chip("BREAK!", C.gold, Vector2.new(0.5, 0.5))
+	-- a segment: a clip of the channel with its mask and an ink line at its foot, and its tag
+	local segs: { { clip: Frame, img: ImageLabel, line: Frame, tag: TextLabel } } = {}
+
 	-- the pools, made once at their largest: a rank change only shows or hides
 	local crown = RumbleFx.flames(crownBox, SKINS.ZZZ.crown :: RumbleFx.Flame)
 	crown.set(nil)
@@ -541,6 +619,8 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	local callout: TextLabel? = nil
 	local screen: Frame? = nil -- the UNLEASH screen while it is up
 	local moving: { [Instance]: Tween } = {}
+	local ahead: { Ahead }? = nil -- the forecast shown
+	local floats = 0 -- score's labels so far (each newer one drawn over the ones before)
 
 	local function move(
 		inst: Instance,
@@ -575,54 +655,92 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			end
 		end)
 	end
-	local function level(f: number): UDim2 -- a clip's size with the tube `f` full
-		return UDim2.new(1, 0, 0, G.chH * math.clamp(f, 0, 1))
+	local function level(f: number): UDim2 -- a clip's size with the tube `f` full (its foot is under the badge)
+		return UDim2.new(1, 0, 0, 42 * L.k + G.chH * math.clamp(f, 0, 1))
+	end
+	local function surface(): number -- the fill's top (mid-tween the tween's)
+		return G.ty + G.th - fillClip.Size.Y.Offset
+	end
+
+	-- The art's canvas row at the column's `y`: the caps drawn at k, the rows between them stretched (the 9-slice).
+	local function row(y: number): number
+		local k, t = L.k, y - G.ty
+		local foot = G.th - 42 * k
+		return if t < 84 * k
+			then t / k
+			elseif t > foot then 470 + (t - foot) / k
+			else 84 + 386 * (t - 84 * k) / (foot - 84 * k)
+	end
+	-- The tube's width at the column's `y` (`inset` art px in: 15 the channel's mask), and its left edge there.
+	local function width(y: number, inset: number?): number
+		return 2 * L.k * halfW(row(y), inset or 0)
+	end
+	local function leftAt(y: number): number
+		return G.cx - width(y) / 2
 	end
 
 	-- Place every piece for the layout L on a HUD root `rootH` design units tall.
-	local function lay(rootH: number)
+	local function lay(rootH: number, clear: number)
 		local k = L.k
-		G.th = math.max(L.minTube, rootH - L.top - L.badge - L.gap - L.bottom)
-		G.tw, G.cx, G.ty = 106 * k, L.w - L.badge / 2, L.badge + L.gap -- the tube art is 106x512
-		G.tx = G.cx - G.tw / 2
-		-- its dark channel: x 24..82, y 26..485 of the art; the ends sit in the 9-slice caps, so they scale by k
-		G.chY, G.chW, G.chH = G.ty + 26 * k, 58 * k, G.th - 53 * k
+		local hang = L.badge - 42 * k -- the badge's top on the bottom cap's centre
+		G.ty, G.tw, G.cx = L.head, 160 * k, L.w - L.badge / 2 -- the art is 160x512
+		local room = rootH - L.top - math.max(L.bottom, clear) - L.head - hang
+		G.th = math.max(L.minTube, room)
+		-- the fill's span: the channel's apex (17 px into the art) to the bottom cap's centre (42 px from its foot)
+		G.chY, G.chH = G.ty + 17 * k, G.th - 59 * k
+		G.by = G.ty + G.th - 42 * k + L.badge / 2
 		root.Position = UDim2.new(1, -L.right, 0, L.top)
-		root.Size = UDim2.fromOffset(L.w, G.ty + G.th)
+		root.Size = UDim2.fromOffset(L.w, G.ty + G.th + hang)
 		local mid = G.ty + G.th / 2
 		put(tubeBack, G.cx, mid, G.tw, G.th)
 		put(tube, G.cx, mid, G.tw, G.th)
+		put(channel, G.cx, mid, G.tw, G.th)
 		tube.SliceScale = k
-		put(channelBack, G.cx, G.chY + G.chH / 2, G.chW, G.chH)
-		put(channel, G.cx, G.chY + G.chH / 2, G.chW, G.chH)
-		ghost.Size, fill.Size = UDim2.fromOffset(G.chW, G.chH), UDim2.fromOffset(G.chW, G.chH)
+		for _, m in masks do
+			m.SliceScale = k
+		end
+		ghost.Size, fill.Size = UDim2.fromOffset(G.tw, G.th), UDim2.fromOffset(G.tw, G.th)
 		for i, d in glows do
 			d.Position = UDim2.fromOffset(G.cx, G.ty + G.th * (i - 0.5) / 4)
 		end
 		for i, t in ticks do
 			local y = G.chY + G.chH * (1 - (i - 1) / (#ticks - 1)) -- equal steps: D at the bottom, S at the very top
-			put(t, G.tx + 2, y, L.tickW * (if i == #ticks then 1.4 else 1) + 2, L.tickH) -- S's longer: RUMBLE! from it
-			put(labels[i], G.tx - L.tickW - L.labelGap, y, L.labelW, L.textNow + 4)
+			local x = leftAt(y) -- on the slanted edge
+			put(t, x + 2, y, L.tickW * (if i == #ticks then 1.4 else 1) + 2, L.tickH) -- S's longer: RUMBLE! from it
+			put(labels[i], x - L.tickW - L.labelGap, y, L.labelW, L.textNow + 4)
 			edges[i].Thickness = L.stroke
 		end
-		emberBox.Size = UDim2.fromOffset(G.tw * 1.4, 16)
-		put(boltBox, G.cx, mid, G.tw + 16 * L.fx, G.th)
-		put(rayBox, G.cx, L.badge / 2, L.badge, L.badge)
-		put(badgeBox, G.cx, L.badge / 2, L.badge, L.badge)
-		halo.Position = UDim2.fromOffset(G.cx, L.badge / 2)
-		put(button, G.cx - L.badge / 2 - L.buttonGap, L.badge / 2, L.button.X, L.button.Y)
+		put(boltBox, G.cx, mid, width(mid) + 16 * L.fx, G.th)
+		put(rayBox, G.cx, G.by, L.badge, L.badge)
+		put(badgeBox, G.cx, G.by, L.badge, L.badge)
+		halo.Position = UDim2.fromOffset(G.cx, G.by)
+		if G.th > room then -- the badge reaches down beside the menu (a phone): RUMBLE! under it, in the column
+			put(
+				button,
+				(L.w + L.button.X) / 2,
+				G.by + L.badge / 2 + L.buttonGap + L.button.Y / 2,
+				L.button.X,
+				L.button.Y
+			)
+		else
+			put(button, G.cx - L.badge / 2 - L.buttonGap, G.by, L.button.X, L.button.Y)
+		end
 	end
 
-	-- The surface's followers (mid-tween the fill's height is the tween's). In a layer the crown and embers ride the
-	-- charge, where the badge does not hide them, and the aura, Hot dot and sparks burn the full tube from its top cap.
+	-- The surface's followers, each as wide as the tube where it burns. In a layer the crown and embers ride the
+	-- charge, and the aura, Hot dot and sparks burn the full tube from its top cap (as wide as its widest row).
 	local function follow()
-		local y = G.chY + G.chH - fillClip.Size.Y.Offset
+		local y = surface()
 		local top = if view == "layer" then G.chY else y
-		crownBox.Position = UDim2.fromOffset(G.cx, y)
-		auraBox.Position = UDim2.fromOffset(G.cx, top)
-		emberBox.Position = UDim2.fromOffset(G.cx, y)
-		hot.Position = UDim2.fromOffset(G.cx, top)
-		put(sparkBox, G.cx, top, G.tw + 24 * L.fx, math.max(G.chY + G.chH - top, 1))
+		local w = width(y)
+		local wide = if view == "layer" then 150 * L.k else w
+		local low = G.chY + G.chH
+		crownBox.Position, crownBox.Size = UDim2.fromOffset(G.cx, y), UDim2.fromOffset(w * (skin.crownW or 1), 2)
+		auraBox.Position, auraBox.Size = UDim2.fromOffset(G.cx, top), UDim2.fromOffset(wide * (skin.auraW or 1), 2)
+		put(emberBox, G.cx, y, w * 1.4, 16)
+		local hotW = 1.2 * wide * (if skin.glow then skin.glow.size else 1)
+		put(hot, G.cx, top, hotW, hotW)
+		put(sparkBox, G.cx, top, width((top + low) / 2) + 24 * L.fx, math.max(low - top, 1))
 	end
 
 	local function label()
@@ -686,7 +804,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		baseShade.Color = sequence(skin.fill)
 		shade.Color = sequence(if up then SKINS[RANKS[up].name].fill else skin.fill)
 		shade.Offset, baseShade.Offset = Vector2.zero, Vector2.zero
-		fill.BackgroundTransparency = if view == "layer" then 0 else skin.clear or 0
+		tone(fill, WHITE, if view == "layer" then 0 else skin.clear or 0)
 	end
 
 	-- A flame look for the layout; in a layer, where licks can stand on the top cap, the back licks (1.3 times a lick)
@@ -706,8 +824,6 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		local name = RANKS[tier].name
 		crown.set(look(skin.crown))
 		aura.set(look(skin.aura))
-		crownBox.Size = UDim2.fromOffset(G.tw * (skin.crownW or 1), 2)
-		auraBox.Size = UDim2.fromOffset(G.tw * (skin.auraW or 1), 2)
 		if flare == nil then
 			crown.scale(1)
 			aura.scale(1)
@@ -718,11 +834,13 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		local g = skin.glow
 		local tint2 = COLOUR[name]:Lerp(WHITE, 0.2)
 		local size = if g then g.size else 1
-		-- the dot fills half its image: each is `size` tube widths across and half the tube tall, so the four overlap
+		-- the dot fills half its image: each is `size` tube widths across (the tube's width where it sits) and half the
+		-- tube tall, so the four overlap; follow() sizes the Hot dot
 		for _, d in glows do
-			d.ImageColor3, d.Size = tint2, UDim2.fromOffset(2 * G.tw * size, G.th * 0.9)
+			d.ImageColor3 = tint2
+			d.Size = UDim2.fromOffset(2 * width(d.Position.Y.Offset) * size, G.th * 0.9)
 		end
-		hot.ImageColor3, hot.Size = tint2:Lerp(WHITE, 0.3), UDim2.fromOffset(1.2 * G.tw * size, 1.2 * G.tw * size)
+		hot.ImageColor3 = tint2:Lerp(WHITE, 0.3)
 		halo.Size = UDim2.fromOffset(L.badge * 2 * (0.6 + 0.15 * size), L.badge * 2 * (0.6 + 0.15 * size))
 		glowWant = if g then 1 else 0
 		drawn = false
@@ -744,7 +862,53 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		paintLabels()
 	end
 
-	-- Show `v` as it stands, with no moment.
+	-- The forecast (meter.forecast) from the value set: a segment of the channel's mask a scoring row, stacked above
+	-- the fill in its colour at half strength over a thin ink line, its "+n" on the tube's left when the segment can
+	-- carry it. The segments stop at the top of the stage shown; the one that reaches it ends in BREAK!.
+	local function paintAhead()
+		local _, _, up = RumbleRules.stage(value)
+		local limit = if up then RANKS[up].at else math.huge
+		local tall = L.tagText + 6
+		local at, k = value, 0
+		breakTag.Visible = false
+		for _, a in (ahead or {}) :: { Ahead } do
+			if a.n <= 0 then
+				continue
+			end
+			k += 1
+			local s = segs[k]
+			if s == nil then
+				local c = Instance.new("Frame")
+				c.Name, c.BackgroundTransparency, c.ClipsDescendants, c.ZIndex = "Ahead", 1, true, 5
+				c.Parent = channel
+				local line = Style.frame(c, UDim2.new(), C.ink)
+				line.Name, line.AnchorPoint, line.ZIndex = "Line", Vector2.new(0.5, 1), 2
+				s = { clip = c, img = mask(c, "Mask", 1), line = line, tag = chip("", WHITE, Vector2.new(1, 0.5)) }
+				segs[k] = s
+			end
+			local hi, lo = G.chY + G.chH * (1 - reach(at + a.n, value)), G.chY + G.chH * (1 - reach(at, value))
+			s.clip.Visible = lo - hi >= 1
+			s.clip.Position, s.clip.Size = UDim2.fromOffset(0, hi - G.ty), UDim2.new(1, 0, 0, lo - hi)
+			s.img.Position, s.img.Size = UDim2.fromOffset(0, G.ty - hi), UDim2.fromOffset(G.tw, G.th)
+			tone(s.img, a.colour, 0.5)
+			s.line.Position, s.line.Size = UDim2.fromScale(0.5, 1), UDim2.fromOffset(width(lo, 15), L.stroke)
+			local n = math.floor(a.n + 0.5)
+			s.tag.Text, s.tag.TextSize, s.tag.BackgroundColor3 = `+{n}`, L.tagText, a.colour:Lerp(WHITE, 0.45)
+			s.tag.Position, s.tag.Size =
+				UDim2.fromOffset(leftAt((hi + lo) / 2) - 2, (hi + lo) / 2), UDim2.fromOffset(0, tall)
+			s.tag.Visible = false -- (the gain is YOUR CHAIN's SCORE: the HUD v2 boards' ghost has no number)
+			if at < limit and at + a.n >= limit then
+				breakTag.TextSize, breakTag.Size = L.tagText, UDim2.fromOffset(0, tall)
+				breakTag.Position, breakTag.Visible = UDim2.fromOffset(G.cx, G.chY), true
+			end
+			at += a.n
+		end
+		for i = k + 1, #segs do
+			segs[i].clip.Visible, segs[i].tag.Visible = false, false
+		end
+	end
+
+	-- Show `v` as it stands, with no moment (and the forecast from the value set).
 	local function apply(v: number)
 		halt()
 		stageAt(v)
@@ -754,32 +918,48 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		effects()
 		follow()
 		label()
+		paintAhead()
 	end
 
-	-- A "+N" or "-N" rising off the tube at `f` of its height.
-	local function float(text: string, colour: Color3, f: number)
+	-- During a turn (meter.score): "Maul +6" in its colour or "Maul −3" in berry, rising off the tube's left beside the
+	-- fill's surface, each newer one over the ones before.
+	local function score(text: string, n: number, colour: Color3)
+		local r = math.floor(math.abs(n) + 0.5)
+		if r < 1 then -- (a share of a low meter can round to nothing: no "+0")
+			return
+		end
+		floats += 1
+		local y = surface()
+		local size = if isCompact then 14 else 20
 		local t = Instance.new("TextLabel")
-		t.Name = "Plus"
-		t.AnchorPoint = Vector2.new(0.5, 1)
-		t.Position = UDim2.fromOffset(G.cx, G.chY + G.chH * (1 - f) - 4)
-		t.Size = UDim2.fromOffset(80, 24)
+		t.Name = "Score"
+		t.AnchorPoint = Vector2.new(1, 0.5)
+		t.Position = UDim2.fromOffset(leftAt(y) - 6, y)
+		t.AutomaticSize = Enum.AutomaticSize.X
+		t.Size = UDim2.fromOffset(0, size + 4)
 		t.BackgroundTransparency = 1
 		t.Font = Enum.Font.FredokaOne
-		t.TextSize = if isCompact then 14 else 20
-		t.TextColor3 = colour
-		t.Text = text
-		t.ZIndex = 20
+		t.TextSize = size
+		t.TextColor3 = if n < 0 then C.bad else colour
+		t.Text = if n < 0 then `{text} −{r}` else `{text} +{r}`
+		t.ZIndex = 20 + floats
 		local edge = Style.stroke(t, C.ink, 2)
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		t.Parent = body
-		TweenService:Create(t, TweenInfo.new(0.7), { Position = t.Position - UDim2.fromOffset(0, 20) }):Play()
-		-- read it first, then fade: a half-faded white number over a solid outline reads as a brown smudge
-		local fade = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 0.45)
+		TweenService:Create(t, TweenInfo.new(1.5), { Position = t.Position - UDim2.fromOffset(0, 28) }):Play()
+		-- read it first, then fade: a half-faded number over a solid outline reads as a brown smudge
+		local fade = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, 1.1)
 		TweenService:Create(t, fade, { TextTransparency = 1 }):Play()
 		TweenService:Create(edge, fade, { Transparency = 1 }):Play()
-		task.delay(0.72, function()
+		task.delay(1.5, function()
 			t:Destroy()
 		end)
+	end
+
+	-- A flash over the channel (the frame keeps it inside the glass), from `from` see-through to gone.
+	local function flash(from: number, seconds: number)
+		tone(glint, WHITE, from)
+		TweenService:Create(glint, TweenInfo.new(seconds), { ImageTransparency = 1, BackgroundTransparency = 1 }):Play()
 	end
 
 	-- A limit break's callout: the rank slammed in over a LIMIT BREAK! ribbon, bigger each rank (`k` 1 at S).
@@ -856,15 +1036,10 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 	-- round the badge, and the badge lands the new letter.
 	local function rankUp(t: number)
 		local c = land(t, "grow")
-		RumbleFx.flash(channel, WHITE, 0.3, 0.3)
+		flash(0.3, 0.3)
 		RumbleFx.punch(labels[t], 1.6)
-		RumbleFx.burst(
-			body,
-			UDim2.fromOffset(G.tx - L.tickW / 2, G.chY + G.chH * (1 - frac(RANKS[t].at))),
-			c,
-			6,
-			28 * L.fx
-		)
+		local y = G.chY + G.chH * (1 - frac(RANKS[t].at))
+		RumbleFx.burst(body, UDim2.fromOffset(leftAt(y) - L.tickW / 2, y), c, 6, 28 * L.fx)
 		RumbleFx.burst(rayBox, UDim2.fromScale(0.5, 0.5), c, 8, L.badge)
 		if quiet then
 			RumbleFx.punch(badgeBox, 1.15)
@@ -890,18 +1065,20 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		local c = COLOUR[name]
 		local strain = if quiet then 0 else 0.35 + 0.05 * k
 		local share = math.min(1, 0.3 + 0.12 * k) -- how much of the tube cracks, from the cap down
-		put(crackBox, G.cx, G.ty + G.th * share / 2, G.tw, G.th * share)
+		-- as wide as the tube at the cracks' lowest row (above the bottom cap), so none crosses past its edge
+		local cw = width(math.min(G.ty + G.th * share, G.chY + G.chH))
+		put(crackBox, G.cx, G.ty + G.th * share / 2, cw, G.th * share)
 		if not quiet then
 			flare, flareAt = "strain", os.clock()
 			RumbleFx.shake(body, (1.5 + 0.75 * k) * L.fx, strain, true)
-			RumbleFx.cracks(crackBox, Vector2.new(G.tw, G.th * share), 2 + k, strain, c)
+			RumbleFx.cracks(crackBox, Vector2.new(cw, G.th * share), 2 + k, strain, c)
 		end
 		later(strain, function()
 			land(t, if quiet then "grow" else "burst")
 			if ghostClip.Visible then -- the rest of the climb, seen in the new layer
 				ghostClip.Size = level(reach(goal, RANKS[t].at))
 			end
-			RumbleFx.flash(channel, WHITE, 0, 0.35)
+			flash(0, 0.35)
 			Style.sound(SOUND[name].id, SOUND[name].speed)
 			if quiet then
 				return
@@ -932,7 +1109,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			fade:Cancel()
 			moving[ghost] = nil
 		end
-		ghost.BackgroundColor3, ghost.BackgroundTransparency = colour, transparency
+		tone(ghost, colour, transparency)
 		ghostClip.Size, ghostClip.Visible = level(f), true
 	end
 
@@ -953,7 +1130,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			if last then
 				local _, _, p = RumbleRules.rank(goal)
 				progress = p
-				move(ghost, 0.25, { BackgroundTransparency = 1 })
+				move(ghost, 0.25, { ImageTransparency = 1, BackgroundTransparency = 1 })
 				local fade = moving[ghost]
 				later(0.25, function()
 					if moving[ghost] == fade then -- (else the next moment has the ghost now)
@@ -982,10 +1159,6 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			end
 			move(ghostClip, 0.35, { Size = level(frac(v)) })
 		end)
-		local n = math.floor(from - v + 0.5)
-		if n >= 1 then -- (a share of a low meter can round to nothing: no "-0")
-			float(`-{n}`, C.bad, frac(from))
-		end
 		local lost = now < was
 		if lost then
 			flare, flareAt = "die", os.clock()
@@ -1022,7 +1195,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			fillClip.Size = level(1)
 		end
 		if not quiet then
-			RumbleFx.flash(channel, WHITE, 0.2, 0.3)
+			flash(0.2, 0.3)
 		end
 		move(fillClip, 0.5, { Size = level(0) }, Enum.EasingDirection.In)
 		later(0.5, function()
@@ -1061,6 +1234,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		end
 		local from = value
 		value = v
+		paintAhead()
 		if v < from then
 			queue(if v == 0 then 0.6 else 0.8, function()
 				if v == 0 then
@@ -1074,16 +1248,12 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		-- a gain, split at every tick it crosses: each leg a slow climb, a leg ending on a tick its rank-up or break
 		local _, a = RumbleRules.rank(from)
 		local _, b = RumbleRules.rank(v)
-		local at, first = from, true
+		local at = from
 		local function leg(to: number, t: number?)
 			local d = legTime(at, to) * (if free - os.clock() > 2 then 0.5 else 1) -- catching up: twice as fast
 			local hold = if t == nil then 0.15 elseif t >= S_TIER then breakTime(t) else 0.45
-			local opens, closes, start = first, to == v, at
-			first = false
+			local closes, start = to == v, at
 			queue(d + hold, function()
-				if opens and v - from >= 5 then
-					float(`+{math.floor(v - from + 0.5)}`, WHITE, reach(v, from))
-				end
 				rise(start, to, d, t, v, closes)
 			end)
 			at = to
@@ -1251,10 +1421,10 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		follow()
 	end)
 
-	local function compact(on: boolean, height: number)
+	local function compact(on: boolean, height: number, clear: number?)
 		isCompact = on
 		L = if on then PHONE else DESK
-		lay(height)
+		lay(height, clear or 0)
 		gen += 1 -- a relayout mid-moment would replay legs against new heights: drop them, show the value as it stands
 		free, flare = 0, nil
 		apply(if known then value else 0)
@@ -1268,7 +1438,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		for _, c in fx:GetChildren() do
 			c:Destroy()
 		end
-		callout = nil
+		callout, ahead = nil, nil
 		apply(0)
 		glowK = 0
 	end
@@ -1290,6 +1460,11 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		end,
 		compact = compact,
 		unleash = unleash,
+		forecast = function(list: { Ahead }?)
+			ahead = if list and #list > 0 then list else nil
+			paintAhead()
+		end,
+		score = score,
 		stop = stop,
 	}
 end

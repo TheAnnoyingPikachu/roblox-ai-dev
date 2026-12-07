@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-268",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The HUD v2 boards in the game (SHANNON, 2026-12-07: \"ok build all of this but make it so the cards are fixed in place and when you hover over it it pulls it up as card selecting is quite janky\"; \"at the bottom where it says predicted damage do a bar with the predicted score and the QTE chain and such, move the total potential damage somewhere else\"; \"make stamina a bar and make each time you select an attack show you the cost on your bar\"): three panels along the bottom left of the meter (YOUR TEAM with the stamina bar, the side panel, the box with YOUR CHAIN or the open submenu), a fixed hand whose pointed card lifts, the QTE chain bar with its predicted score, and stamina previews.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md"
+  ],
+  "dependencies": [
+    "STATION-267"
+  ],
+  "files": [
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleMeter.luau",
+    "studio/tasks/STATION-268.json"
+  ],
+  "tests": [
+    "Compile.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "YOUR TEAM (stamina bar, then a tall card an animal: portrait, name, health, plan, order badge, item and card chips, DOWN for a fallen one), the side panel (‹ name ›, ATTACK, ITEMS, GUARD, CARDS) and the box sit along the bottom left of the meter's column at desk and phone sizes, with nothing over the meter or its RUMBLE! button (Studio)",
+    "HOME's box is YOUR CHAIN: a row a standing animal (RUMBLE!'s first while armed) with its attack, presses, card and damage; the turn's damage and healing in its header; at its foot the QTE chain (every press in play order, how many and about how long) with SCORE (RumbleRules.forecast's gain, in the next rank's colour) and GO",
+    "The stamina bar shows what is left, the plan's spending dashed, and on pointing at a card, Guard, a sale, UNSELL or NO CARD the cells that option would spend (flashing berry) or bring back (glowing leaf) with the change in a chip; moves cost nothing (the rules unchanged)",
+    "The hand never moves: the pointed card lifts and grows a little over its neighbours; a mouse points by hovering (by the strip of each card that shows), a click plays; a tap points first, a second tap plays; keys and pad reach every card",
+    "A one-foe move raises the box into a pick-a-foe pop-up: a box a foe with its health, the hit's damage flashing on it and KNOCKS IT OUT or what it leaves; the pointed box lifts and its foe is lit; an item for an ally does the same with the heal",
+    "The stage pill keeps only the level, wave and turn; the meter's forecast is one ghost with no number (BREAK! stays)",
+    "lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Design canvas 'Battle menu concepts', boards V1-V8 (desk) and W1-W8 (phone), 2026-12-07. Checkpoint question for SHANNON: should attacks cost stamina? Today only cards cost it (2/4/6; move cards 1-2), Guard gives 1 back and a sale 1-3; the bar previews whatever costs. Recommendation: keep moves free (a rules and balance change otherwise, with a decision record)."
+}

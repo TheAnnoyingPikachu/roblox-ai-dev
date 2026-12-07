@@ -1,782 +1,2136 @@
 --!strict
--- Rumble Turns' planning menu (STATION-258 and 263, decisions 0163 and 0164; the play-by-play concepts PBP1-6): the
--- bottom panel of one animal's steps, in team order and in RumbleArt's painted pieces. ATTACK (its move chips and
--- GUARD), TARGET and ALLY (the plaque), ITEM (item chips and NO ITEM), CARD (the fan, NO CARD, SELL); the step bar
--- ATTACK / ITEM / CARD under them, the prompt as a cream tab on their top edge, BACK at their left; in review the GO
--- coin and CHANGE PLAN; and the won/lost panel. It only builds and places: HudRumble decides every option and what
--- it does.
+-- Rumble Turns' planning menu (STATION-258, 263 and 268, decisions 0163 and 0164; SHANNON 2026-12-07's HUD v2 boards:
+-- "the your team menu the attack through cards bar and the attack sequence chain at the bottom", compact and
+-- vertical). Three panels along the bottom, left of the score gauge, all the while a turn is planned:
+--   YOUR TEAM: the team's stamina as a bar of cells (what the plan spends dashed; whatever the cursor is on that costs
+--     or gives stamina shows on it first: the cells it would spend flash, the ones it would bring back glow, with the
+--     change in a chip), then a tall card an animal in team order (its portrait, name, health, its plan, an order
+--     badge, its item's and card's chips; the selected one raised and ringed, a fallen one "DOWN"; a tap selects).
+--   The side panel: ‹ the selected animal's name › and ATTACK, ITEMS, GUARD, CARDS (the open one gold).
+--   The box: YOUR CHAIN on HOME (a row an animal: its move's presses, its card, whom it hits and for how much; the
+--     turn's total damage in the header; at its foot the QTE chain, every press of the turn in play order with the
+--     score it predicts, and GO), or the open submenu in its place under its title and BACK (DONE once every animal
+--     is planned): the 2x2 attack block (SHANNON's play-by-play tiles), the item tiles, GUARD's tile, or the hand
+--     (each card in its own place; the one pointed at lifts out, nothing else moves) with the right column. A
+--     one-foe move or an item for an ally raises the box into a pick-a-target pop-up: a box a foe (or ally), the one
+--     pointed at lifted and ringed while HudRumble lights its model; a click (a second tap on a phone) picks.
+-- The keys hint sits over YOUR TEAM. Everything is in board px inside one scaled frame. Gold means chosen; the cursor
+-- is a white and ink ring. It only builds, restyles and moves: HudRumble decides every option and what it does.
 --
--- API (design units):
---   RumbleMenu.new(layer, on): Menu
---       on.back()     the BACK button          on.nav(k)  "left" / "right": the chevrons of the bar, plaque and fan
---       on.point(n)   a tap on a fan card or plaque dot that is not the cursor's only points to it (a second tap chooses)
---   menu.root         a full-size Frame holding the whole planning menu: HudRumble shows it while planning, and it is
---                     the keys' gate (with menu.over)
---   menu.over         the full-size Frame of the won/lost panel
---   menu.draw(v, opt) builds step v.step's options and registers each, in v.options order, with
---                     opt(gui, fn, side?, slot?), so option k is R.opts[k] (R.opts must be empty first). Every draw
---                     makes fresh guis (HudRumble's opt connects MouseEnter, so a reused gui would gain one a draw),
---                     except an option's own `gui` (the meter's RUMBLE!, UNLEASH and LATER), registered as it is.
---                     A tap on a chip or button chooses at once (its fn); a fan card or plaque dot points first.
---   menu.point(n)     the cursor's look, called after HudRumble's white edge: a chip on the gold tab and a little
---                     bigger, the plaque's page and dots (restyled, never rebuilt: the camera follows every swap), the
---                     fan re-laid round card n (raised, x1.1, a pulsing gold ring), a won panel's card ringed
---   menu.panel(v?, opt)  the won/lost panel: v.title, v.line, v.chip ("Presses: A"), options in order: offer (cards,
---                     a tap toggles at once), then next / again (gold; `off` greys it), leave; registered like draw.
---                     nil hides it.
---   menu.compact(on)  the phone layout; re-lays what is drawn (a card's phone details, its small print and the
---                     CHAIN word, and the step bar's sizes follow the next draw)
+-- API:
+--   RumbleMenu.new(layer, on): Menu    on.nav(k) a key; on.point(id) the cursor onto option `id` (no sound)
+--   menu.root          the scaled frame (k design units a board px); HudRumble sets Visible = planning
+--   menu.over          the full-size Frame of the won/lost panel (design units)
+--   menu.draw(v?, opt) builds or restyles the view and registers each option through opt(reg), in this order: the
+--                      team cards ("team:<slot>"), the side panel ("tab:<key>"), ‹ ("prev"), › ("next"), then the
+--                      box: the content's options, v.side, and BACK ("home") in a submenu, GO ("go") on HOME. Guis
+--                      persist by id, so a reg's gui is the same Instance across draws; a click runs on.point(id),
+--                      then the latest draw's fn of that id. nil hides it all but the won panel (the UNLEASH screen).
+--   menu.point(id?, gui?)  the cursor ring into `gui`; a card's id lifts it out of the hand, a foe's or ally's lifts
+--                      its box; the stamina bar shows the change that option's `stam` would make
+--   menu.panel(v?, opt)    the won/lost panel: title, line, chip, then its options (offer cards, next / again, leave)
+--                      registered with their own ids ("offer:<cardId>", "panel:next", ...); nil hides it
+--   menu.compact(phone, k, W, H, room)   the layout: the phone's or the desk's, k board px a design unit, the root
+--                      W x H, and `room` design units from the left edge to the gauge's column; returns the band the
+--                      menu takes along the bottom (design units, a raised pop-up's too)
+--   menu.settle()      ends every running layout tween at its goal, so a key's RumbleMenu.near measures the final
+--                      layout
+--   RumbleMenu.near(list, from, k, marks)   the option a direction key lands on: along a row ("fan", "foes",
+--                      "allies") by order, else the nearest rect that way (sideways distance weighed 3 times), entering a
+--                      row on its remembered member
+--   RumbleMenu.time(reach)   the presses RumbleRules.reach counts and about how many seconds they take (a fired
+--                      card's film on top): the QTE chain's numbers
 --
--- MenuView.step picks the layout: attack, item: chips on the tray; target, ally: the plaque; card: the fan; review:
--- the GO coin and CHANGE PLAN; unleash: only the options' own guis. v.bar is the step bar's three states ("done" |
--- "now" | "next" | "skip"; nil: no bar; a phone shows it on the chip steps only, so a close-up stays clear above the
--- plaque and the fan); v.back shows BACK.
--- Option kinds: move, guard, item, none (chips); foe, ally (plaque); card, nocard, sell (fan); go, change (review);
--- offer, next, again, leave (panel). A move chip shows its press boxes (`boxes`, in `colour`) and `sub` (what it
--- hits); GUARD, item and NO ITEM chips show `tag` (uses) and `sub`; a foe's page `hp`, `sub` (its next attack), `tag`
--- ("CARD") and `rank` ("BOSS" / "ELITE"); an ally's `art`, `rainbow`, `hp`, `sub`. `off` greys an option (its fn
--- should say why: a tap still runs it); `chosen` and `sell` mark a card.
+-- Option kinds: team; move, item, noitem, guard (tiles); foe, ally (the pop-up's boxes); card (the hand); small (the
+-- right column); offer, next, again, leave (the won panel). `off` greys an option (its fn says why: a click still runs
+-- it; a team card's "DOWN" is no option at all), `chosen` turns it gold with a tick that pops (a team card: raised and
+-- ringed).
 
+local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Style = require(script.Parent:WaitForChild("Style"))
-local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local RumbleCards = require(script.Parent:WaitForChild("RumbleCards"))
 local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
+local RumbleFx = require(script.Parent:WaitForChild("RumbleFx"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RumbleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleRules"))
 
-local C, N = Style.C, Style.N
+local C = Style.C
 local WHITE = Color3.new(1, 1, 1)
+local CREAM = Color3.fromRGB(242, 234, 219) -- an unplanned plan box, an unplanned order badge
+local TRACK = Color3.fromRGB(230, 220, 203) -- a health bar's track, an empty stamina cell
+local SPENT = Color3.fromRGB(246, 211, 211) -- a stamina cell the plan spends
+local PLANNED = Color3.fromRGB(201, 237, 191) -- a planned animal's plan box
+local CHOOSING = Color3.fromRGB(255, 224, 163) -- the selected animal's plan box before its attack
+local BAR_WORDS = Color3.fromRGB(216, 199, 168) -- words on the QTE chain's ink bar
+local DULL = Color3.fromRGB(140, 122, 96) -- an empty chain's dashes, a greyed GO
+local CENTRE_X, CENTRE_Y = Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RISE = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local BLINK = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+-- How long a press of each kind takes in a turn, and a fired card's film on top (the QTE chain's "about n s")
+local SECONDS = { tap = 1.2, dir = 1.2, stop = 1.4, combo = 1.9, mash = 2.3 } :: { [string]: number }
+local FILM = 0.8
+local SIDE = { "moves", "items", "guard", "cards" } -- the side panel, top to bottom (ATTACK opens "moves")
+local DIRS = {
+	left = Vector2.new(-1, 0),
+	right = Vector2.new(1, 0),
+	up = Vector2.new(0, -1),
+	down = Vector2.new(0, 1),
+} :: { [string]: Vector2 }
 
 export type Option = {
-	kind: string,
+	id: string, -- stable across draws (HudRumble's ids: "move:3", "card:12", "team:2"...)
+	kind: string, -- "team" | "move" | "item" | "noitem" | "guard" | "foe" | "ally" | "card" | "small" | won panel's
 	text: string,
 	fn: () -> (),
-	sub: string?,
-	tag: string?,
-	colour: Color3?,
-	boxes: number?,
+	sub: string?, -- item about, "No item"'s words, a pop-up box's line, a small option's second line
+	tag: string?, -- an item's "×1 left"; a foe's "CARD"
+	colour: Color3?, -- a move's suit colour
+	boxes: number?, -- a move's weight
+	extra: number?, -- a move card's extra presses on this move
+	press: string?, -- "tap" | "stop" | "combo" | "mash"
+	hits: string?, -- "one" | "all" | "heal"
+	pill: string?, -- a move's "ONE FOE" / "→ SHADOW ARCHER"; an item's "→ LION" (in place of `tag`)
+	stat: string?, -- "1350 dmg" / "312 each" / "+450 hp"
+	icon: string?, -- a RumbleArt.ICON key (item tiles, small options)
 	side: number?,
 	slot: number?,
-	off: string?,
-	card: any?,
-	art: string?,
-	rainbow: boolean?,
-	title: string?,
 	hp: { number }?,
 	rank: string?,
-	chosen: boolean?,
+	art: string?,
+	rainbow: boolean?,
+	card: any?,
+	title: string?,
 	sell: number?,
-	start: boolean?,
+	warn: string?,
+	on: string?,
+	line: string?, -- a card's right-column line
+	off: string?,
+	chosen: boolean?,
 	gui: GuiObject?,
+	stam: number?, -- the change to the team's stamina if chosen: the bar shows it while the option is pointed at
+	plan: string?, -- a team card's plan box: its attack ("Maul", "Guard"); nil: none yet
+	aim: string?, -- its second line ("→ Archer", "every foe")
+	item: string?, -- a team card's item (an icon key)
+	carded: boolean?, -- a team card carries a card
+	dmg: number?, -- a foe box: what the hit takes off it (a heal's amount on an ally box)
 }
+export type Tab = {
+	key: string,
+	text: string,
+	icon: string,
+	sub: string?,
+	open: boolean,
+	done: boolean,
+	off: boolean?,
+	stam: number?,
+	fn: () -> (),
+}
+export type Go = { ready: boolean, left: number, why: string?, fn: () -> () }
+-- A row of YOUR CHAIN: an animal's part of the turn (or RUMBLE!'s, n 0).
+export type ChainRow = {
+	n: number,
+	name: string,
+	colour: Color3, -- its suit's
+	what: string?, -- "Maul", "Guard"; nil: no attack yet
+	aim: string?, -- "→ Archer", "every foe", "→ Lion"
+	amount: number?, -- its damage (or healing) if every press is Perfect
+	heal: boolean?,
+	presses: { string }, -- its move's press kinds
+	extra: number?, -- of `presses`, the last ones a move card adds (gold-edged)
+	card: string?, -- its power card: "fires" | "wasted" | "comes back"
+}
+-- A press of the QTE chain, in play order: its suit's colour, gold-edged for a card's or a move card's extra, faded
+-- for a card that will not fire.
+export type Cell = { colour: Color3, gold: boolean, faded: boolean }
+export type Chain = {
+	rows: { ChainRow },
+	cells: { Cell },
+	presses: number,
+	seconds: number,
+	score: number?, -- the meter's predicted gain (nil: the rules refuse the plan)
+	colour: Color3, -- the meter's next rank's
+	damage: number,
+	heal: number,
+}
+export type Stamina = { left: number, cap: number, spent: number }
 export type MenuView = {
-	step: string,
-	prompt: string?,
+	name: string, -- the selected animal's (the side panel)
+	head: string, -- the box's title in a submenu
+	hint: string?, -- beside it (desk)
+	content: string, -- "home" | "moves" | "items" | "guard" | "cards" | "sell" | "foe" | "ally"
+	tabs: { Tab },
+	team: { Option },
+	stam: Stamina,
+	title: string?, -- the pop-up's line under its title
 	options: { Option },
-	bar: { string }?,
-	back: boolean?,
+	side: { Option }?,
+	prev: (() -> ())?,
+	next: (() -> ())?,
+	home: () -> (), -- a submenu's BACK
+	done: boolean, -- every standing animal planned: BACK reads DONE in gold
+	go: Go,
+	chain: Chain?,
 }
 export type Panel = { title: string, line: string, chip: string?, options: { Option } }
-export type Opt = (gui: GuiObject, fn: () -> (), side: number?, slot: number?) -> ()
+export type Reg = {
+	id: string,
+	gui: GuiObject,
+	fn: () -> (),
+	side: number?,
+	slot: number?,
+	row: string?,
+	wrap: boolean?,
+	box: GuiObject?,
+}
+export type Opt = (r: Reg) -> ()
 export type Menu = {
 	root: Frame,
 	over: Frame,
-	draw: (v: MenuView, opt: Opt) -> (),
-	point: (n: number) -> (),
+	draw: (v: MenuView?, opt: Opt) -> (),
+	point: (id: string?, gui: GuiObject?) -> (),
 	panel: (v: Panel?, opt: Opt) -> (),
-	compact: (on: boolean) -> (),
+	compact: (phone: boolean, k: number, W: number, H: number, room: number) -> number,
+	settle: () -> (),
 }
-
-type Entry = {
-	o: Option,
-	gui: GuiObject,
-	look: string, -- gui | chip | page | card | coin | button | offer
-	button: TextButton?,
-	scale: UIScale?,
-	page: Frame?,
-	dot: Frame?,
-}
-
-local MODE = {
-	attack = "chips",
-	item = "chips",
-	target = "picker",
-	ally = "picker",
-	card = "fan",
-	review = "review",
-} :: { [string]: string }
-local STEPS = { "ATTACK", "ITEM", "CARD" }
--- The bottom area's parts, desk and phone (the layout table of the official build's flow spec, section 8). The fan is
--- as tall as a focused ★★★ card (x1.1, its ring) raised by `lift`, plus half the caption and a little, so the caption
--- never covers it. goX and goY place the GO coin from the bottom-right corner: on a desk left of the HUD's Admin
--- button (84 wide, 16 from the edge); on a phone (Admin at the top) left and down, clear of the score meter.
-local DESK = {
-	w = 900,
-	prompt = 36,
-	text = 17,
-	chips = 80,
-	gap = 10,
-	picker = 170,
-	pickW = 580,
-	fan = 290,
-	lift = 36,
-	bar = 64,
-	tabW = 170,
-	tabH = 48,
-	tabGap = 12,
-	chev = 52,
-	goX = 112,
-	goY = 40,
-}
-local PHONE = {
-	w = 640,
-	prompt = 28,
-	text = 13,
-	chips = 68,
-	gap = 6,
-	picker = 120,
-	pickW = 420,
-	fan = 200,
-	lift = 16,
-	bar = 52,
-	tabW = 130,
-	tabH = 40,
-	tabGap = 8,
-	chev = 44,
-	goX = 110,
-	goY = 12,
-}
--- A chip's lines sit on the slot's flat face, FACE in from its rim and bottom bevel: tall enough for the name, the
--- presses and one line of `sub` (two for an item's) at Style.MIN_TEXT.
-local CHIP = { move = Vector2.new(160, 68), item = Vector2.new(200, 68) }
-local CHIP_PHONE = { move = Vector2.new(116, 60), item = Vector2.new(150, 60) }
-local FACE = 10
-local OVERLAP = 0.05 -- of two neighbours' mean width, in the fan (more where a side would pass its end)
-local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 
 local RumbleMenu = {}
 
-local function frame(parent: Instance, name: string, z: number?): Frame
+local function calm(): boolean
+	return GuiService.ReducedMotionEnabled
+end
+
+local function textW(s: string, size: number): number
+	return TextService:GetTextSize(s, size, Enum.Font.FredokaOne, Vector2.new(4000, 100)).X
+end
+
+local function frame(parent: Instance?, name: string, z: number?): Frame
 	local f = Instance.new("Frame")
-	f.Name, f.BackgroundTransparency, f.ZIndex = name, 1, z or 1
+	f.Name, f.BackgroundTransparency, f.BorderSizePixel, f.ZIndex = name, 1, 0, z or 1
 	f.Parent = parent
 	return f
 end
 
-local function centredList(parent: Instance, gap: number, horizontal: boolean?): UIListLayout
-	local l = Style.list(parent, gap, horizontal)
-	l.HorizontalAlignment, l.VerticalAlignment = Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+-- A row of icons and words as wide as they are (AutomaticSize X), centred on its height.
+local function strip(parent: Instance, gap: number, h: number, z: number?): Frame
+	local f = frame(parent, "Strip", z)
+	f.AutomaticSize, f.Size = Enum.AutomaticSize.X, UDim2.fromOffset(0, h)
+	Style.list(f, gap, true).VerticalAlignment = CENTRE_Y
+	return f
+end
+
+-- One line of words as wide as they are: Fredoka, or Nunito ExtraBold.
+local function label(parent: Instance, text: string, size: number, colour: Color3, nunito: boolean?): TextLabel
+	local fixed = UDim2.fromOffset(0, size + 4)
+	local l = if nunito
+		then Style.small(parent, text, size, colour, fixed)
+		else Style.text(parent, text, size, colour, fixed)
+	l.AutomaticSize, l.TextWrapped, l.ZIndex = Enum.AutomaticSize.X, false, 2
 	return l
 end
 
--- A bar drawn in fractions (Style.bar is in fixed units): returns the fill to size.
-local function bar(parent: Instance, colour: Color3): (Frame, Frame)
-	local back = Style.frame(parent, UDim2.new(), WHITE)
-	back.ZIndex = 2
-	Style.round(back, 6)
-	Style.stroke(back, C.ink, 2)
-	local fill = Style.frame(back, UDim2.fromScale(0, 1), colour)
-	fill.ZIndex = 3
-	Style.round(fill, 6)
-	return back, fill
+-- One line in a fixed box, cut short with "…".
+local function line(parent: Instance, size: number, colour: Color3, nunito: boolean?): TextLabel
+	local l = if nunito
+		then Style.small(parent, "", size, colour, UDim2.new())
+		else Style.text(parent, "", size, colour, UDim2.new())
+	l.TextWrapped, l.TextTruncate, l.ZIndex = false, Enum.TextTruncate.AtEnd, 2
+	return l
 end
 
-local function place(g: GuiObject, x: number, y: number, w: number, h: number)
-	g.Position, g.Size = UDim2.fromScale(x, y), UDim2.fromScale(w, h)
+local function round(gui: Instance, r: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = gui
 end
 
-function RumbleMenu.new(layer: Frame, on: { back: () -> (), nav: (k: string) -> (), point: (n: number) -> () }): Menu
+-- A pill as wide as its words: a chip on a box ("KNOCKS IT OUT", "CARD"), a stamina change.
+local function chip(parent: Instance, size: number, fill: Color3, ink: Color3): TextLabel
+	local c = label(parent, "", size, ink, true)
+	c.BackgroundColor3, c.BackgroundTransparency, c.ZIndex = fill, 0, 3
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = c
+	Style.stroke(c, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = c
+	return c
+end
+
+-- An icon in a list whose key can change between draws (rebuilt only when it does).
+local function iconSlot(parent: Instance, size: number, order: number, z: number): (key: string?) -> ImageLabel?
+	local img: ImageLabel? = nil
+	local was = ""
+	return function(key: string?): ImageLabel?
+		local want = key or ""
+		if want ~= was then
+			if img then
+				(img :: ImageLabel):Destroy()
+			end
+			img = nil
+			if want ~= "" then
+				local made = if RumbleArt.ICON[want]
+					then RumbleArt.icon(parent, want, size)
+					else Style.icon(parent, want, size)
+				made.LayoutOrder, made.ZIndex = order, z
+				img = made
+			end
+			was = want
+		end
+		return img
+	end
+end
+
+-- An icon greyed with its option (RumbleArt.off fades only the art): the picture, and its tile while that shows.
+local function dim(i: ImageLabel, t: number)
+	i.ImageTransparency = t
+	local edge = i:FindFirstChildOfClass("UIStroke")
+	if edge and edge.Enabled then
+		i.BackgroundTransparency, edge.Transparency = t, t
+	end
+end
+
+-- A press box with its kind's icon: an edge (ink, or gold for a card's) round a white fill.
+local function pressBox(parent: Instance, size: number, kind: string, rim: Color3, order: number, faded: boolean?)
+	local r = math.max(3, size // 4)
+	local edge = Style.frame(parent, UDim2.fromOffset(size, size), rim)
+	edge.LayoutOrder, edge.ZIndex, edge.BackgroundTransparency = order, 2, if faded then 0.5 else 0
+	round(edge, r)
+	local f = Style.frame(edge, UDim2.new(1, -4, 1, -4), WHITE)
+	f.Position, f.ZIndex, f.BackgroundTransparency = UDim2.fromOffset(2, 2), 2, if faded then 0.5 else 0
+	round(f, math.max(1, r - 2))
+	local ic = RumbleArt.icon(f, kind, math.max(6, size - 8))
+	ic.AnchorPoint, ic.Position, ic.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 3
+	if faded then
+		dim(ic, 0.5)
+	end
+end
+
+function RumbleMenu.near(list: { Reg }, from: number, k: string, marks: { [string]: string }): number?
+	local o = list[from]
+	if o == nil then
+		return if #list > 0 then 1 else nil
+	end
+	local function shown(r: Reg): boolean
+		local g = r.box or r.gui
+		return g.Visible and g.AbsoluteSize.X > 0
+	end
+	-- 1. left/right inside a row steps by list order; a wrapping row wraps; a row's end falls through to 2
+	if o.row and (k == "left" or k == "right") then
+		local m, at = {}, 0
+		for i, r in list do
+			if r.row == o.row then
+				table.insert(m, i)
+				if i == from then
+					at = #m
+				end
+			end
+		end
+		local q = at + (if k == "left" then -1 else 1)
+		if m[q] then
+			return m[q]
+		end
+		if o.wrap then
+			return m[if q < 1 then #m else 1]
+		end
+	end
+	-- 2. the nearest option that way: a 45° cone first, anything that way if the cone is empty
+	local dir: Vector2? = DIRS[k]
+	if dir == nil then
+		return nil
+	end
+	local c0 = o.gui.AbsolutePosition + o.gui.AbsoluteSize / 2
+	local best, bs, any, as = nil, math.huge, nil, math.huge
+	for i, r in list do
+		if i ~= from and not (o.row ~= nil and r.row == o.row) and shown(r) then
+			local g = r.box or r.gui
+			local a, z = g.AbsolutePosition, g.AbsolutePosition + g.AbsoluteSize
+			local d = Vector2.new(math.clamp(c0.X, a.X, z.X), math.clamp(c0.Y, a.Y, z.Y)) - c0 -- to its nearest point
+			local along, across = d:Dot(dir), math.abs(d.X * dir.Y - d.Y * dir.X)
+			if along > 4 then
+				local s = along + 3 * across
+				if across <= along then
+					if s < bs then
+						best, bs = i, s
+					end
+				elseif s < as then
+					any, as = i, s
+				end
+			end
+		end
+	end
+	local n = best or any
+	-- 3. entering a row lands on its remembered member
+	if n and list[n].row and marks[list[n].row :: string] then
+		local row = list[n].row
+		for i, r in list do
+			if r.row == row and r.id == marks[row :: string] then
+				return i
+			end
+		end
+	end
+	return n
+end
+
+function RumbleMenu.time(reach: any): (number, number)
+	local secs, counted = 0, 0
+	for _, u in reach.units do
+		for _, kind in u.move do
+			secs += SECONDS[kind] or SECONDS.tap
+			counted += 1
+		end
+		if not u.wasted and #u.power > 0 then
+			for _, kind in u.power do
+				secs += SECONDS[kind] or SECONDS.tap
+				counted += 1
+			end
+			secs += FILM
+		end
+	end
+	secs += math.max(0, reach.presses - counted) * SECONDS.mash -- RUMBLE!'s mash, which is no animal's
+	return reach.presses, secs
+end
+
+type Tile = { gui: GuiObject, kind: string, paint: (o: Option) -> () }
+type Member = {
+	b: TextButton,
+	key: string,
+	name: TextLabel,
+	fill: Frame,
+	hp: TextLabel,
+	box: Frame,
+	plan: TextLabel,
+	aim: TextLabel,
+	badge: TextLabel,
+	tick: Frame,
+	itemChip: Frame,
+	itemIcon: (key: string?) -> ImageLabel?,
+	cardChip: Frame,
+	ring: Frame,
+	down: TextLabel,
+}
+type Hand = { holder: Frame, scale: UIScale, face: Frame?, key: string, x: number }
+type TabParts = { b: TextButton, icon: ImageLabel, word: TextLabel, sub: TextLabel, tick: Frame }
+type SmallOpt = { b: TextButton, word: TextLabel, sub: TextLabel, icon: (key: string?) -> ImageLabel? }
+type Move = { tween: Tween, goals: { [string]: any } }
+-- The layout, in board px: `s` the scale of the desk's numbers (a phone's are smaller), the panels' row (its top,
+-- height, edge and gaps), each panel's x and width, and the box's inside (pad, content top, its size).
+type Lay = {
+	s: number,
+	top: number,
+	ph: number,
+	gap: number,
+	teamX: number,
+	teamW: number,
+	sideX: number,
+	sideW: number,
+	boxX: number,
+	boxW: number,
+	pad: number,
+	cy: number,
+	cw: number,
+	ch: number,
+	lift: number,
+	backW: number,
+	backH: number,
+}
+
+function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: string) -> () }): Menu
 	local small = false
-	local mode = "none"
-	local entries: { Entry } = {}
-	local built: { Instance } = {} -- this draw's guis, gone at the next
-	local fits: { () -> () } = {} -- re-size this draw's guis for the layout (compact)
-	local fanList: { number } = {} -- the options in the fan, in order
-	local fanAt = 1 -- the fan's cursor, a place in fanList
-	local focus = 0
-	local fresh = false -- the fan has not been pointed since it was drawn: lay it without sliding
-	local active = "menu" -- or "panel": whose options point(n) reads
-	local promptOn = false
-	local barStates: { string }? = nil -- the step bar's states this draw (nil: no bar)
-	local backOn = false
+	local kScale, H, room = 1, 720, 1130
+	local G: Lay = {
+		s = 1,
+		top = 468,
+		ph = 236,
+		gap = 12,
+		teamX = 14,
+		teamW = 440,
+		sideX = 466,
+		sideW = 172,
+		boxX = 650,
+		boxW = 480,
+		pad = 12,
+		cy = 46,
+		cw = 456,
+		ch = 178,
+		lift = 34,
+		backW = 76,
+		backH = 32,
+	}
+	local stale = false -- the layout changed under the built guis: rebuild them at the next draw
+	local view: MenuView? = nil
+	local current: { [string]: () -> () } = {} -- the latest draw's fn of each id (persisted guis call through it)
+	local deltas: { [string]: number? } = {} -- the latest draw's stamina change of each id
+	local tiles: { [string]: Tile } = {}
+	local tilesKey = ""
+	local hand: { [string]: Hand } = {}
+	local handOrder: { string } = {}
+	local cardOpts: { [string]: Option } = {}
+	local smalls: { [string]: SmallOpt } = {}
+	local members: { [string]: Member } = {}
+	local chosen: { [string]: boolean } = {} -- the name .. id: what the last draw of that animal showed
+	local focus: string? = nil -- the hand's lifted card
+	local handX0, handStep = 0, 1 -- the hand's first card's x and the step between cards (board px)
+	local picked: string? = nil -- the pop-up's lifted box
+	local moving: { [Instance]: Move } = {}
+	local blinks: { Tween } = {}
 
+	local function P(v: number): number
+		return math.round(v * G.s)
+	end
+	local function FS(v: number): number
+		return math.max(Style.MIN_TEXT, math.round(v * G.s))
+	end
+
+	-- A layout tween that settle() can end at its goal; with reduced motion it lands at once.
+	local function move(inst: Instance, info: TweenInfo, goals: { [string]: any })
+		local was = moving[inst]
+		if was then
+			was.tween:Cancel()
+			for key, value in was.goals do
+				if goals[key] == nil then
+					(inst :: any)[key] = value
+				end
+			end
+			moving[inst] = nil
+		end
+		if calm() then
+			for key, value in goals do
+				(inst :: any)[key] = value
+			end
+			return
+		end
+		local t = TweenService:Create(inst, info, goals)
+		local m = { tween = t, goals = goals }
+		moving[inst] = m
+		t.Completed:Connect(function()
+			if moving[inst] == m then
+				moving[inst] = nil
+			end
+		end)
+		t:Play()
+	end
+	local function settle()
+		for inst, m in moving do
+			m.tween:Cancel()
+			for key, value in m.goals do
+				(inst :: any)[key] = value
+			end
+		end
+		table.clear(moving)
+	end
+
+	local function click(id: string): () -> ()
+		return function()
+			on.point(id)
+			local f = current[id]
+			if f then
+				f()
+			end
+		end
+	end
+
+	-- the scaled frame: board px inside, k design units a px
 	local root = frame(layer, "RumbleMenu")
 	root.Size = UDim2.fromScale(1, 1)
-	local bottom = frame(root, "Bottom")
-	bottom.AnchorPoint, bottom.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -12)
+	local rootScale = Instance.new("UIScale")
+	rootScale.Parent = root
 
-	-- the tray: the chips over the step bar, one cream panel as in PBP1 and PBP3
-	local tray = RumbleArt.panel(bottom, UDim2.fromOffset(900, 168))
-	tray.Name, tray.AnchorPoint, tray.Position = "Tray", Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1)
-	local chipRow = frame(tray, "Chips", 2)
-	local chipList = centredList(chipRow, 10, true)
-	local tabRow = frame(tray, "Bar", 2)
-	local tabs = frame(tabRow, "Tabs", 2)
-	tabs.Size = UDim2.fromScale(1, 1)
-	local tabList = centredList(tabs, 12, true)
-	local function arrow(parent: Instance, k: string): TextButton
-		local b = RumbleArt.chevron(parent, k, UDim2.fromOffset(52, 52), function()
-			on.nav(k)
-		end)
-		b.ZIndex = 4
-		return b
+	-- the cursor: white 3 just outside the gui, ink 2 outside that (a UIStroke draws outside its frame)
+	local ring = frame(nil, "Cursor", 10)
+	ring.Position, ring.Size = UDim2.fromOffset(-3, -3), UDim2.new(1, 6, 1, 6)
+	ring:GetPropertyChangedSignal("Position"):Connect(function()
+		-- a pressed Style.button sinks its children 4 and lifts them on release, which never comes if the click
+		-- destroyed it or the ring moved on: the ring keeps to the edge
+		ring.Position = UDim2.fromOffset(-3, -3)
+	end)
+	local ringCorner = Style.round(ring, 15)
+	Style.stroke(ring, C.ink, 2)
+	local white = frame(ring, "White", 10)
+	white.Position, white.Size = UDim2.fromOffset(3, 3), UDim2.new(1, -6, 1, -6)
+	local whiteCorner = Style.round(white, 12)
+	local whiteStroke = Style.stroke(white, WHITE, 3)
+	local ringPulse = TweenService:Create(whiteStroke, PULSE, { Transparency = 0.35 })
+	local function unring(gui: Instance)
+		if ring.Parent and (ring.Parent == gui or ring:IsDescendantOf(gui)) then
+			ring.Parent = nil
+		end
 	end
-	local prev, next = arrow(tabRow, "left"), arrow(tabRow, "right")
-	prev.AnchorPoint, next.AnchorPoint = Vector2.new(0, 0.5), Vector2.new(1, 0.5)
 
-	-- the target plaque (PBP2): the focused option's page in a recessed slot, its dots, chevrons at its ends; a tap on
-	-- it chooses. Its pages are built at the step's draw and only restyled by point, so a swap never rebuilds it.
-	local picker = RumbleArt.panel(bottom, UDim2.fromOffset(580, 170))
-	picker.Name, picker.AnchorPoint = "Picker", Vector2.new(0.5, 1)
-	local pickHit = Instance.new("TextButton")
-	pickHit.Name, pickHit.BackgroundTransparency, pickHit.Text, pickHit.Size = "Hit", 1, "", UDim2.fromScale(1, 1)
-	pickHit.ZIndex = 1
-	pickHit.Parent = picker
-	local inner = RumbleArt.slot(picker, UDim2.new())
-	inner.Name, inner.AnchorPoint, inner.ZIndex = "Inner", Vector2.new(0.5, 0), 2
-	local pages = frame(inner, "Pages", 2)
-	pages.Position, pages.Size = UDim2.fromOffset(10, 6), UDim2.new(1, -20, 1, -12)
-	local dots = frame(picker, "Dots", 3)
-	dots.AnchorPoint, dots.Position, dots.Size =
-		Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -6), UDim2.new(0.74, 0, 0, 24)
-	centredList(dots, 4, true)
-	local count = Style.small(dots, "", 13, C.muted, UDim2.fromOffset(0, 20))
-	count.AutomaticSize, count.LayoutOrder, count.ZIndex = Enum.AutomaticSize.X, 999, 3
-	local pickPrev, pickNext = arrow(picker, "left"), arrow(picker, "right")
-	pickPrev.AnchorPoint, pickNext.AnchorPoint = Vector2.new(0, 0.5), Vector2.new(1, 0.5)
+	-- the keys hint, over YOUR TEAM (a desk's)
+	local hint = Style.small(root, "", 12, C.sand, UDim2.fromOffset(200, 24))
+	hint.Name, hint.BackgroundColor3, hint.BackgroundTransparency, hint.ZIndex = "Keys", C.ink, 0.22, 1
+	hint.TextXAlignment, hint.TextWrapped, hint.Visible = Enum.TextXAlignment.Center, false, false
+	Style.round(hint, 12)
 
-	-- the fan (PBP5): cards over the bar, big chevrons outside its ends when some are out of its window of seven
-	local fan = frame(bottom, "Fan", 2)
-	fan.AnchorPoint = Vector2.new(0.5, 1)
-	local less, more = arrow(fan, "left"), arrow(fan, "right")
-	less.AnchorPoint, more.AnchorPoint = Vector2.new(1, 0.5), Vector2.new(0, 0.5)
-	less.Position, more.Position = UDim2.new(0, -8, 0.6, 0), UDim2.new(1, 8, 0.6, 0)
-	less.ZIndex, more.ZIndex = 40, 40
-	local ring = frame(root, "Ring", 12) -- the fan's and won panel's cursor: a pulsing gold edge
-	ring.Position, ring.Size = UDim2.fromOffset(-7, -7), UDim2.new(1, 14, 1, 14)
-	Style.round(ring, 17)
-	TweenService:Create(Style.stroke(ring, N.gold, 4), PULSE, { Transparency = 0.6 }):Play()
-	ring.Parent = nil
+	-- YOUR TEAM: its header and stamina bar, then a card an animal
+	local team = RumbleArt.panel(root, UDim2.new())
+	team.Name, team.Visible = "Team", false
+	local teamHead = label(team, "YOUR TEAM", 18, C.ink)
+	local stam = strip(team, 5, 24, 2)
+	stam.AnchorPoint = Vector2.new(1, 0)
+	local bolt = RumbleArt.icon(stam, "stamina", 22)
+	bolt.LayoutOrder, bolt.ZIndex = 1, 2
+	local cellRow = Style.frame(stam, UDim2.new(), C.ink)
+	cellRow.Name, cellRow.LayoutOrder, cellRow.ZIndex = "Cells", 2, 2
+	local cellList = Style.list(cellRow, 2, true)
+	cellList.VerticalAlignment = CENTRE_Y
+	local cellPad = Instance.new("UIPadding")
+	cellPad.Parent = cellRow
+	local cellCorner = Style.round(cellRow, 6)
+	local cells: { Frame } = {}
+	local stamNum = label(stam, "", 15, C.ink)
+	stamNum.LayoutOrder = 3
+	local stamChip = chip(stam, 12, C.bad, WHITE)
+	stamChip.LayoutOrder = 4
+	local teamCards = frame(team, "Cards", 1)
 
-	-- the prompt: a cream tab on the top edge of the topmost part, sized from its words (the fan's caption is wider)
-	local prompt = Instance.new("Frame")
-	prompt.Name, prompt.AnchorPoint, prompt.BackgroundTransparency, prompt.ZIndex =
-		"Prompt", Vector2.new(0.5, 0.5), 1, 30
-	RumbleArt.piece(prompt, "tab")
-	local promptText = Style.text(prompt, "", 17, C.ink, UDim2.fromScale(1, 1))
-	promptText.TextXAlignment, promptText.TextWrapped, promptText.ZIndex = Enum.TextXAlignment.Center, false, 31
-	prompt.Parent = bottom
+	-- the side panel: ‹ name › and ATTACK, ITEMS, GUARD, CARDS
+	local sidePanel = RumbleArt.panel(root, UDim2.new())
+	sidePanel.Name, sidePanel.Visible = "Side", false
+	local prevBtn = RumbleArt.chevron(sidePanel, "left", UDim2.new(), click("prev"))
+	local nextBtn = RumbleArt.chevron(sidePanel, "right", UDim2.new(), click("next"))
+	prevBtn.ZIndex, nextBtn.ZIndex = 3, 3
+	local whoName = line(sidePanel, 16, C.ink)
+	whoName.TextXAlignment = Enum.TextXAlignment.Center
+	-- a long name between the chevrons shrinks to fit (a phone's ELEPHANT) rather than cut off
+	local function fitName()
+		local full, fit = textW(whoName.Text, FS(16)), whoName.Size.X.Offset
+		whoName.TextSize = if full > fit and fit > 0 then math.max(9, math.floor(FS(16) * fit / full)) else FS(16)
+	end
+	local tabs: { [string]: TabParts } = {}
+	for _, key in SIDE do
+		local b = RumbleArt.button(sidePanel, "", click("tab:" .. key), "tab", UDim2.new())
+		b.Name, b.ZIndex = `Side_{key}`, 2
+		local icon: ImageLabel = if key == "guard" then Style.icon(b, "shield", 26) else RumbleArt.icon(b, key, 26)
+		icon.AnchorPoint, icon.ZIndex = Vector2.new(0, 0.5), 2
+		local word = line(b, 15, C.ink)
+		local sub = line(b, 12, C.muted, true)
+		local tick = RumbleArt.tick(b, 20)
+		tick.Name, tick.AnchorPoint, tick.ZIndex, tick.Visible = "Tick", Vector2.new(0.5, 0.5), 3, false
+		tabs[key] = { b = b, icon = icon, word = word, sub = sub, tick = tick }
+	end
 
-	local back = RumbleArt.button(root, "BACK", function()
-		on.back()
-	end, "tab", UDim2.fromOffset(96, 48))
-	back.AnchorPoint, back.TextSize = Vector2.new(1, 1), 16
-	back:SetAttribute("Sound", "close")
+	-- the box: YOUR CHAIN, or a submenu in its place (anchored at its bottom, so a pop-up grows upward)
+	local holder = frame(root, "Box", 2)
+	holder.AnchorPoint, holder.Visible = Vector2.new(0, 1), false
+	RumbleArt.piece(holder, "panel")
+	local popEdge = frame(holder, "PopEdge", 0) -- the pop-up's gold rim
+	popEdge.Position, popEdge.Size, popEdge.Visible = UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 10), false
+	Style.round(popEdge, 24)
+	Style.stroke(popEdge, C.gold, 4)
+	local boxTitle = line(holder, 19, C.ink)
+	local boxHint = line(holder, 12, C.muted, true)
+	boxHint.TextXAlignment = Enum.TextXAlignment.Right
+	local sums = strip(holder, 4, 22, 2) -- HOME: the turn's damage and healing
+	sums.AnchorPoint = Vector2.new(1, 0)
+	local sumIcon = RumbleArt.icon(sums, "damage", 18)
+	sumIcon.LayoutOrder, sumIcon.ZIndex = 1, 2
+	local sumDmg = label(sums, "", 14, C.ink)
+	sumDmg.LayoutOrder = 2
+	local healIcon = RumbleArt.icon(sums, "heal", 18)
+	healIcon.LayoutOrder, healIcon.ZIndex = 3, 2
+	local sumHeal = label(sums, "", 14, C.ink)
+	sumHeal.LayoutOrder = 4
+	local homeBtn = RumbleArt.button(holder, "BACK", click("home"), "tab", UDim2.new())
+	homeBtn.Name, homeBtn.ZIndex = "Back", 3
+	local popLine = line(holder, 12, C.muted, true)
+	local content = frame(holder, "Content", 4)
+	local tilesFrame = frame(content, "Tiles", 1)
+	tilesFrame.Size = UDim2.fromScale(1, 1)
+	local pickFrame = frame(content, "Pick", 1)
+	pickFrame.Size, pickFrame.Visible = UDim2.fromScale(1, 1), false
+	local cardsFrame = frame(content, "Cards", 1)
+	cardsFrame.Size, cardsFrame.Visible = UDim2.fromScale(1, 1), false
+	local handFrame = frame(cardsFrame, "Hand", 1)
+	-- A mouse over the hand points at the card whose own strip it is in (where it shows past the next card's
+	-- edge), never at one under another: overlapping cards fire MouseEnter only on the way in. (Each card's Hit
+	-- calls it too, in case a button over the frame keeps the frame's own MouseMoved.)
+	local function hoverHand(x: number)
+		if Style.touch() or #handOrder == 0 then
+			return
+		end
+		local scale = handFrame.AbsoluteSize.X / math.max(1, handFrame.Size.X.Offset)
+		local at = (x - handFrame.AbsolutePosition.X) / math.max(0.01, scale)
+		local id = handOrder[math.clamp(math.floor((at - handX0) / handStep) + 1, 1, #handOrder)]
+		if id ~= focus then
+			on.point(id)
+		end
+	end
+	handFrame.MouseMoved:Connect(hoverHand)
+	local right = frame(cardsFrame, "Right", 1)
+	local info = frame(right, "Info", 1)
+	Style.list(info, 2)
+	local infoName = line(info, 15, C.ink)
+	infoName.LayoutOrder = 1
+	local infoStats = strip(info, 3, 16, 2)
+	infoStats.LayoutOrder = 2
+	local infoLine = Style.small(info, "", 12, C.ink)
+	infoLine.LayoutOrder, infoLine.ZIndex, infoLine.TextYAlignment = 3, 2, Enum.TextYAlignment.Top
 
-	-- the won/lost panel
+	-- YOUR CHAIN (HOME): a row an animal, then the QTE chain's bar and GO
+	local chainFrame = frame(content, "Chain", 1)
+	chainFrame.Size, chainFrame.Visible = UDim2.fromScale(1, 1), false
+	local rowsFrame = frame(chainFrame, "Rows", 1)
+	Style.list(rowsFrame, 5)
+	local bar = Style.frame(chainFrame, UDim2.new(), C.ink)
+	bar.Name, bar.ZIndex = "QteChain", 2
+	local barCorner = Style.round(bar, 13)
+	local barShine = Instance.new("UIGradient")
+	barShine.Rotation, barShine.Parent = 90, bar
+	barShine.Color = ColorSequence.new(Color3.fromRGB(92, 64, 44), WHITE)
+	local barTop = strip(bar, 6, 16, 3)
+	local barWord = label(barTop, "QTE CHAIN", 12, C.gold, true)
+	barWord.LayoutOrder = 1
+	local barTime = label(barTop, "", 12, BAR_WORDS, true)
+	barTime.LayoutOrder = 2
+	local barCells = frame(bar, "Cells", 3)
+	barCells.ClipsDescendants = true
+	local barCellList = Style.list(barCells, 2, true)
+	barCellList.VerticalAlignment = CENTRE_Y
+	local barCellPad = Instance.new("UIPadding")
+	barCellPad.Parent = barCells
+	local scoreWord = line(bar, 12, BAR_WORDS, true)
+	scoreWord.Text, scoreWord.TextXAlignment = "SCORE", Enum.TextXAlignment.Right
+	local scoreRow = strip(bar, 3, 26, 3)
+	scoreRow.AnchorPoint = Vector2.new(1, 0)
+	local scoreIcon = RumbleArt.icon(scoreRow, "best", 18)
+	scoreIcon.LayoutOrder, scoreIcon.ZIndex = 1, 3
+	local scoreN = label(scoreRow, "+0", 22, C.gold)
+	scoreN.LayoutOrder, scoreN.ZIndex = 2, 3
+	Style.stroke(scoreN, C.ink, 2.5).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	local goHolder = frame(chainFrame, "GoHolder", 3)
+	local goGlow = Instance.new("ImageLabel")
+	goGlow.Name, goGlow.BackgroundTransparency, goGlow.Image = "Glow", 1, RumbleFx.TEX.glow
+	goGlow.ImageColor3, goGlow.ImageTransparency, goGlow.ZIndex = C.gold, 0.3, 0
+	goGlow.AnchorPoint, goGlow.Position, goGlow.Size =
+		Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1.7, 2.4)
+	goGlow.Parent = goHolder
+	TweenService:Create(goGlow, PULSE, { ImageTransparency = 0.65 }):Play()
+	local goBtn = RumbleArt.button(goHolder, "", click("go"), "tabon", UDim2.fromScale(1, 1))
+	goBtn.Name, goBtn.ZIndex = "Go", 1
+	local goWord = line(goBtn, 26, WHITE)
+	goWord.TextXAlignment, goWord.ZIndex = Enum.TextXAlignment.Center, 3
+	local goEdge = Style.stroke(goWord, C.ink, 3)
+	goEdge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	local goSub = RumbleCards.text(goBtn, "", 12, DULL)
+	goSub.ZIndex = 3
+	local wasReady = false
+
+	-- the won/lost panel (design units, over everything)
 	local over = frame(layer, "RumbleOver", 10)
 	over.Size, over.Visible = UDim2.fromScale(1, 1), false
 	local box = RumbleArt.panel(over, UDim2.fromOffset(640, 380))
 	box.AnchorPoint, box.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 	local head = frame(box, "Head", 2)
-	centredList(head, 12, true)
+	Style.list(head, 12, true).HorizontalAlignment = CENTRE_X;
+	(head:FindFirstChildOfClass("UIListLayout") :: UIListLayout).VerticalAlignment = CENTRE_Y
 	local title = Style.text(head, "", 34, C.ink, UDim2.fromOffset(0, 44))
 	title.AutomaticSize, title.TextWrapped, title.LayoutOrder, title.ZIndex = Enum.AutomaticSize.X, false, 1, 2
 	local grade = Style.chip(head, "", C.gold)
 	grade.LayoutOrder, grade.ZIndex = 2, 2
-	local line = Style.text(box, "", 18, C.muted, UDim2.new())
-	line.TextXAlignment, line.ZIndex = Enum.TextXAlignment.Center, 2
+	local panelLine = Style.text(box, "", 18, C.muted, UDim2.new())
+	panelLine.TextXAlignment, panelLine.ZIndex = Enum.TextXAlignment.Center, 2
 	local offers = frame(box, "Offers", 2)
-	centredList(offers, 12, true).VerticalAlignment = Enum.VerticalAlignment.Bottom
+	local offerList = Style.list(offers, 12, true)
+	offerList.HorizontalAlignment, offerList.VerticalAlignment = CENTRE_X, Enum.VerticalAlignment.Bottom
 	local buttons = frame(box, "Buttons", 2)
-	centredList(buttons, 14, true)
-	local panelEntries: { Entry } = {}
+	local buttonList = Style.list(buttons, 14, true)
+	buttonList.HorizontalAlignment, buttonList.VerticalAlignment = CENTRE_X, CENTRE_Y
 	local panelBuilt: { Instance } = {}
 	local panelFits: { () -> () } = {}
+	local panelHasCards = false
 
-	local function L()
-		return if small then PHONE else DESK
+	-- The stamina bar with `delta` shown on it (the option under the cursor's change; 0 none).
+	local function paintStam(delta: number)
+		for _, t in blinks do
+			t:Cancel()
+		end
+		table.clear(blinks)
+		local v = view
+		if v == nil then
+			return
+		end
+		local st = v.stam
+		local cap, left, spent = st.cap, st.left, st.spent
+		delta = math.clamp(delta, -left, math.max(0, cap - left))
+		local cw, chh = P(13), P(17)
+		while #cells < cap do
+			local c = Style.frame(cellRow, UDim2.new(), TRACK)
+			c.LayoutOrder, c.ZIndex = #cells + 1, 3
+			Style.round(c, 3)
+			local shine = Instance.new("UIGradient")
+			shine.Name, shine.Rotation, shine.Parent = "Shine", 90, c
+			shine.Color = ColorSequence.new(WHITE, Color3.fromRGB(205, 190, 170))
+			table.insert(cells, c)
+		end
+		for k, c in cells do
+			c.Visible = k <= cap
+			c.Size = UDim2.fromOffset(cw, chh)
+			c.BackgroundTransparency = 0
+			local kind = if k <= left
+				then (if delta < 0 and k > left + delta then "cost" else "full")
+				elseif k <= left + math.max(0, delta) then "gain"
+				elseif k <= left + math.max(0, delta) + spent then "spent"
+				else "empty"
+			c.BackgroundColor3 = if kind == "full"
+				then C.gold
+				elseif kind == "cost" then C.bad
+				elseif kind == "gain" then C.good
+				elseif kind == "spent" then SPENT
+				else TRACK
+			if (kind == "cost" or kind == "gain") and not calm() then
+				local t = TweenService:Create(c, BLINK, { BackgroundTransparency = 0.6 })
+				t:Play()
+				table.insert(blinks, t)
+			end
+		end
+		cellList.Padding = UDim.new(0, P(2))
+		local p = P(2)
+		cellPad.PaddingLeft, cellPad.PaddingRight = UDim.new(0, p), UDim.new(0, p)
+		cellRow.Size = UDim2.fromOffset(cap * cw + (cap - 1) * P(2) + 2 * p, chh + 2 * p)
+		cellCorner.CornerRadius = UDim.new(0, P(6))
+		stamNum.Text = `{math.max(0, left + delta)}/{cap}`
+		stamChip.Visible = delta ~= 0
+		stamChip.Text = if delta < 0 then `−{-delta}` else `+{delta}`
+		stamChip.BackgroundColor3 = if delta < 0 then C.bad else C.good
+		-- the title gives way to the bar when both do not fit (a phone)
+		local barW = P(22)
+			+ cellRow.Size.X.Offset
+			+ textW(stamNum.Text, stamNum.TextSize)
+			+ 3 * 5
+			+ (if stamChip.Visible then textW(stamChip.Text, stamChip.TextSize) + 20 else 0)
+		teamHead.Visible = G.pad + textW(teamHead.Text, teamHead.TextSize) + 8 + barW <= G.teamW - G.pad
 	end
 
-	-- The fan round its cursor (PBP5): its card in the middle, raised and bigger, up to three a side fanning out and
-	-- down, each overlapping its neighbour a little; the rest hidden behind the chevrons.
-	local function layFan(instant: boolean)
-		local n = #fanList
-		less.Visible, more.Visible = false, false
+	-- Everything that follows the layout (not the view): the panels' places and sizes and their fixed parts.
+	local function lay()
+		local Fh = H / kScale
+		G.s = if small then 0.72 else 1
+		local e = if small then 8 else 14
+		G.gap = if small then 6 else 12
+		G.ph = if small then 196 else 236
+		G.top = Fh - (if small then 6 else 16) - G.ph
+		G.pad = P(12)
+		G.lift = if small then 8 else 34
+		G.backW, G.backH = if small then 64 else 76, if small then 32 else 32
+		G.cy = if small then 40 else 46
+		G.teamX, G.teamW, G.sideW = e, P(440), if small then 124 else 172
+		local gR = room / kScale - G.gap
+		local function place()
+			G.sideX = G.teamX + G.teamW + G.gap
+			G.boxX = G.sideX + G.sideW + G.gap
+			G.boxW = math.min(gR - G.boxX, P(600))
+		end
+		place()
+		local least = P(440)
+		if G.boxW < least then -- YOUR TEAM gives way first
+			G.teamW = math.max(P(330), G.teamW - (least - G.boxW))
+			place()
+		end
+		G.cw, G.ch = G.boxW - 2 * G.pad, G.ph - G.cy - G.pad
+
+		local pad = G.pad
+		team.Position, team.Size = UDim2.fromOffset(G.teamX, G.top), UDim2.fromOffset(G.teamW, G.ph)
+		teamHead.TextSize, teamHead.Size = FS(18), UDim2.fromOffset(0, FS(18) + 4)
+		teamHead.Position = UDim2.fromOffset(pad, P(10))
+		stam.Position, stam.Size = UDim2.new(1, -pad, 0, P(8)), UDim2.fromOffset(0, P(26))
+		bolt.Size = UDim2.fromOffset(P(22), P(22))
+		stamNum.TextSize, stamNum.Size = FS(15), UDim2.fromOffset(0, FS(15) + 4)
+		stamChip.TextSize, stamChip.Size = FS(12), UDim2.fromOffset(0, FS(12) + 4)
+		teamCards.Position = UDim2.fromOffset(pad, P(44))
+		teamCards.Size = UDim2.fromOffset(G.teamW - 2 * pad, G.ph - P(44) - P(10))
+
+		sidePanel.Position, sidePanel.Size = UDim2.fromOffset(G.sideX, G.top), UDim2.fromOffset(G.sideW, G.ph)
+		local cb = if small then 24 else 30
+		local sp = if small then 5 else 10
+		prevBtn.Size, prevBtn.Position = UDim2.fromOffset(cb, cb), UDim2.fromOffset(sp, P(8))
+		nextBtn.Size, nextBtn.Position = UDim2.fromOffset(cb, cb), UDim2.fromOffset(G.sideW - sp - cb, P(8))
+		whoName.Position, whoName.Size =
+			UDim2.fromOffset(sp + cb + 2, P(8)), UDim2.fromOffset(G.sideW - 2 * (sp + cb + 2), cb)
+		fitName()
+		local top = P(8) + cb + (if small then 4 else 8)
+		local bh = math.floor((G.ph - top - (if small then 8 else 12) - 3 * (if small then 3 else 7)) / 4)
+		for i, key in SIDE do
+			local t = tabs[key]
+			t.b.Size = UDim2.fromOffset(G.sideW - 2 * sp, bh)
+			t.b.Position = UDim2.fromOffset(sp, top + (i - 1) * (bh + (if small then 3 else 7)))
+			local is = if small then 20 else 26
+			t.icon.Size, t.icon.Position = UDim2.fromOffset(is, is), UDim2.new(0, if small then 5 else 7, 0.5, -2)
+			local x = (if small then 5 else 7) + is + (if small then 4 else 6)
+			t.word.TextSize = FS(15)
+			t.word.Position, t.word.Size = UDim2.fromOffset(x, 0), UDim2.new(1, -x - 4, 0, FS(15) + 4)
+			t.sub.TextSize = FS(11)
+			t.sub.Position, t.sub.Size = UDim2.fromOffset(x, 0), UDim2.new(1, -x - 4, 0, FS(11) + 2)
+			local ts = if small then 16 else 20
+			t.tick.Size, t.tick.Position = UDim2.fromOffset(ts, ts), UDim2.new(1, -4, 0, 3)
+		end
+
+		holder.Position = UDim2.fromOffset(G.boxX, G.top + G.ph)
+		holder.Size = UDim2.fromOffset(G.boxW, G.ph)
+		boxTitle.TextSize = FS(19)
+		boxTitle.Position = UDim2.fromOffset(pad, P(9))
+		boxHint.TextSize = FS(12)
+		sums.Position = UDim2.new(1, -pad, 0, P(8))
+		sumIcon.Size, healIcon.Size = UDim2.fromOffset(P(18), P(18)), UDim2.fromOffset(P(18), P(18))
+		sumDmg.TextSize, sumHeal.TextSize = FS(14), FS(14)
+		sumDmg.Size, sumHeal.Size = UDim2.fromOffset(0, FS(14) + 4), UDim2.fromOffset(0, FS(14) + 4)
+		homeBtn.Size = UDim2.fromOffset(G.backW, G.backH)
+		homeBtn.Position = UDim2.fromOffset(G.boxW - pad - G.backW, P(6))
+		homeBtn.TextSize = if small then 14 else 16
+		popLine.TextSize = FS(12)
+		content.Position, content.Size = UDim2.fromOffset(pad, G.cy), UDim2.fromOffset(G.cw, G.ch)
+
+		-- the hand on the left, the right column (what the lifted card is and does, the small options)
+		local rw = if small then 104 else 134
+		handFrame.Size = UDim2.fromOffset(G.cw - rw - P(10), G.ch)
+		right.Position, right.Size = UDim2.fromOffset(G.cw - rw, 0), UDim2.fromOffset(rw, G.ch)
+		info.Size = UDim2.fromOffset(rw, G.ch - 2 * (if small then 38 else 36) - 12)
+		infoName.TextSize, infoName.Size = FS(15), UDim2.new(1, 0, 0, FS(15) + 4)
+		infoLine.TextSize = FS(12)
+		infoLine.Size = UDim2.new(1, 0, 0, G.ch - 2 * (if small then 38 else 36) - 12 - FS(15) - 26)
+
+		-- YOUR CHAIN: the rows above the bar; GO on the bar's right
+		local barH = if small then 40 else 46
+		local goW = if small then 86 else 122
+		rowsFrame.Size = UDim2.fromOffset(G.cw, G.ch - barH - P(8))
+		bar.Position, bar.Size = UDim2.fromOffset(0, G.ch - barH), UDim2.fromOffset(G.cw - goW - P(10), barH)
+		barCorner.CornerRadius = UDim.new(0, P(13))
+		goHolder.Position, goHolder.Size = UDim2.fromOffset(G.cw - goW, G.ch - barH), UDim2.fromOffset(goW, barH)
+		goWord.TextSize = FS(26)
+		goSub.TextSize = 12
+
+		team.Visible, sidePanel.Visible, holder.Visible = false, false, false
+	end
+
+	-- The keys hint (desk, not on touch) over YOUR TEAM.
+	local function placeHint(words: string?)
+		local show = view ~= nil and not small and not Style.touch()
+		hint.Visible = show
+		if not show then
+			return
+		end
+		local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		hint.Text = words
+			or (
+				if pad
+					then "D-pad move · A picks · B back · LB / RB: the next animal"
+					else "Arrows move · Enter picks · Backspace back · Q / E: the next animal"
+			)
+		hint.Size = UDim2.fromOffset(G.teamW, 24)
+		hint.Position = UDim2.fromOffset(G.teamX, G.top - 8 - 24)
+	end
+
+	-- A tick pops when its option turns chosen (false or nil to true), keyed by the animal so returning re-pops none.
+	local function tickFor(t: GuiObject, key: string, now: boolean)
+		local was = chosen[key]
+		chosen[key] = now
+		t.Visible = now
+		if now and not was and not calm() then
+			RumbleFx.slam(t, 1.6, 0.2)
+		end
+	end
+
+	local function forgetTiles()
+		unring(tilesFrame)
+		unring(pickFrame)
+		for _, t in tiles do
+			t.gui:Destroy()
+		end
+		table.clear(tiles)
+		tilesKey = ""
+	end
+	local function forgetHand()
+		for id, c in hand do
+			unring(c.holder)
+			moving[c.holder], moving[c.scale] = nil, nil
+			c.holder:Destroy()
+			hand[id] = nil
+		end
+		handOrder = {}
+	end
+	local function forgetSmalls()
+		for id, s in smalls do
+			unring(s.b)
+			s.b:Destroy()
+			smalls[id] = nil
+		end
+	end
+	local function forgetMembers()
+		for id, m in members do
+			unring(m.b)
+			moving[m.b] = nil
+			m.b:Destroy()
+			members[id] = nil
+		end
+	end
+
+	-- The tick of a tile: AnchorPoint 0.5, so it pops about its centre.
+	local function tileTick(b: GuiObject, size: number): Frame
+		local t = RumbleArt.tick(b, size)
+		t.Name, t.AnchorPoint, t.Position, t.ZIndex, t.Visible =
+			"Tick", Vector2.new(0.5, 0.5), UDim2.new(1, -4, 0, 4), 4, false
+		return t
+	end
+
+	local function tileSize(): (number, number)
+		local gap = P(10)
+		return (G.cw - gap) // 2, (G.ch - gap) // 2
+	end
+
+	-- A move (the play-by-play's tile): its name and what it hits on the first line, a box a press with its kind's
+	-- icon (a move card's extras gold-edged), then what it does.
+	local function moveTile(o: Option): Tile
+		local w, h = tileSize()
+		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(w, h))
+		b.Name = o.id
+		local x = P(12)
+		-- (every place on the button is set here, once: a press moves its children and a click's redraw must not)
+		local name = line(b, FS(17), C.ink)
+		name.Position = UDim2.fromOffset(x, P(7))
+		local aim = Style.frame(b, UDim2.fromOffset(0, P(22)), CREAM)
+		aim.AutomaticSize, aim.AnchorPoint, aim.ZIndex = Enum.AutomaticSize.X, Vector2.new(1, 0), 2
+		aim.Position = UDim2.new(1, -P(10), 0, P(7))
+		local aimCorner = Instance.new("UICorner")
+		aimCorner.CornerRadius, aimCorner.Parent = UDim.new(0.5, 0), aim
+		Style.stroke(aim, C.ink, 2)
+		local aimPad = Instance.new("UIPadding")
+		aimPad.PaddingLeft, aimPad.PaddingRight, aimPad.Parent = UDim.new(0, 3), UDim.new(0, 7), aim
+		Style.list(aim, 3, true).VerticalAlignment = CENTRE_Y
+		local aimIcon = iconSlot(aim, P(16), 1, 3)
+		local aimText = label(aim, "", FS(11), C.ink, true)
+		aimText.LayoutOrder, aimText.ZIndex = 2, 3
+		local press = strip(b, P(3), P(20), 2)
+		press.Position = UDim2.fromOffset(x, P(33))
+		local times = label(b, "", 12, C.muted, true)
+		times.AnchorPoint, times.Position = Vector2.new(1, 0), UDim2.new(1, -P(10), 0, P(33))
+		local stat = strip(b, P(4), P(18), 2)
+		stat.Position = UDim2.fromOffset(x, h - P(10) - P(18))
+		local statIcon = iconSlot(stat, P(16), 1, 2)
+		local statText = label(stat, "", FS(13), C.ink, true)
+		statText.LayoutOrder = 2
+		local tick = tileTick(b, P(26))
+		local key = ""
+		local function paint(p: Option)
+			local gold = p.chosen == true
+			RumbleArt.set(b, if gold then "tabon" else "slot")
+			aimIcon(p.hits or "one")
+			aimText.Text = p.pill or ""
+			-- a narrow tile (a phone) keeps the name whole: the pill goes to its icon alone
+			local roomForPill = w - x - P(10) - textW(p.text, FS(17)) - 6
+			if textW(aimText.Text, FS(11)) + P(16) + 14 > roomForPill then
+				aimText.Text = ""
+			end
+			aimText.Visible = aimText.Text ~= ""
+			aim.BackgroundColor3 = if gold then WHITE else CREAM
+			local n, extra = p.boxes or 1, p.extra or 0
+			local k = `{n}+{extra}+{p.press}`
+			if k ~= key then
+				key = k
+				Style.clear(press)
+				for i = 1, n + extra do
+					pressBox(press, P(20), p.press or "tap", if i > n then C.gold else C.ink, i)
+				end
+			end
+			times.Text = `{string.upper(p.press or "tap")} ×{n + extra}`
+			times.Visible = not small and x + (n + extra) * (P(20) + P(3)) + textW(times.Text, 12) + 16 < w
+			statIcon(if p.hits == "heal" then "heal" else "damage")
+			statText.Text = p.stat or ""
+			-- the name stops short of the aim pill (its measured words)
+			local pillW = (if aimText.Visible then textW(aimText.Text, FS(11)) else 0) + P(16) + 14
+			name.Text = p.text
+			name.Size = UDim2.fromOffset(math.max(20, w - x - P(10) - pillW - 6), FS(17) + 4)
+			tickFor(tick, (view and view.name or "") .. p.id, gold)
+		end
+		return { gui = b, kind = "move", paint = paint }
+	end
+
+	-- An item: its icon, name, uses (or "→ LION" once chosen with an ally) and what it does; greyed with why.
+	local function itemTile(o: Option): Tile
+		local w, h = tileSize()
+		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(w, h))
+		b.Name = o.id
+		local is = P(44)
+		local iconAt = frame(b, "IconAt", 2)
+		iconAt.Position, iconAt.Size = UDim2.fromOffset(P(10), (h - is) // 2), UDim2.fromOffset(is, is)
+		local icon = iconSlot(iconAt, is, 0, 2)
+		local x = P(10) + is + P(8)
+		local name = line(b, FS(16), C.ink)
+		name.Position = UDim2.fromOffset(x, P(8))
+		local uses = chip(b, 12, C.ink, C.sand)
+		uses.AnchorPoint, uses.Position = Vector2.new(1, 0), UDim2.new(1, -P(10), 0, P(8))
+		local about = Style.small(b, "", 12, C.muted, UDim2.fromOffset(w - x - P(8), h - P(36)))
+		about.Position, about.ZIndex, about.TextYAlignment, about.LineHeight =
+			UDim2.fromOffset(x, P(30)), 2, Enum.TextYAlignment.Top, 0.9
+		local tick = tileTick(b, P(26))
+		local function paint(p: Option)
+			local gold = p.chosen == true and p.off == nil
+			RumbleArt.set(b, if gold then "tabon" else "slot")
+			RumbleArt.off(b, p.off ~= nil, 0.5)
+			local img = icon(p.icon)
+			if img then
+				img.Size = UDim2.fromOffset(is, is)
+				dim(img, if p.off then 0.5 else 0)
+			end
+			local words = p.pill or p.tag or ""
+			uses.Visible, uses.Text = words ~= "" and not small, words
+			uses.BackgroundColor3, uses.TextColor3 = if p.pill then WHITE else C.ink, if p.pill then C.ink else C.sand
+			local usesW = if uses.Visible then textW(words, 12) + 20 else 0
+			name.Text, name.TextTransparency = p.text, if p.off then 0.45 else 0
+			name.Size = UDim2.fromOffset(math.max(20, w - x - P(10) - usesW - 4), FS(16) + 4)
+			about.Text = p.off or p.sub or ""
+			about.TextColor3 = if p.off then C.bad else C.muted
+			about.Font = if p.off then Enum.Font.FredokaOne else Enum.Font.Nunito
+			tickFor(tick, (view and view.name or "") .. p.id, gold)
+		end
+		return { gui = b, kind = "item", paint = paint }
+	end
+
+	-- "No item": the wide tile under the items; never gold.
+	local function noItemTile(o: Option): Tile
+		local w, h = G.cw, select(2, tileSize())
+		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(w, h))
+		b.Name = o.id
+		local name = line(b, FS(16), C.ink)
+		name.Position, name.Size = UDim2.fromOffset(P(14), P(8)), UDim2.fromOffset(w - P(28), FS(16) + 4)
+		local about = line(b, 12, C.muted, true)
+		about.Position, about.Size = UDim2.fromOffset(P(14), P(8) + FS(16) + 6), UDim2.fromOffset(w - P(28), 16)
+		local function paint(p: Option)
+			name.Text, about.Text = p.text, p.sub or ""
+		end
+		return { gui = b, kind = "noitem", paint = paint }
+	end
+
+	-- GUARD's tile: the whole box, the shield and what Guard does; gold while the animal guards.
+	local function guardTile(o: Option): Tile
+		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(G.cw, G.ch))
+		b.Name = o.id
+		local is = math.min(P(100), G.ch - 16)
+		local shield = Style.icon(b, "shield", is)
+		shield.AnchorPoint, shield.Position, shield.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(14), 0.5, 0), 2
+		local x = P(14) + is + P(14)
+		local col = frame(b, "Words", 2)
+		col.Position, col.Size = UDim2.fromOffset(x, 0), UDim2.new(1, -x - P(10), 1, 0)
+		Style.list(col, P(4)).VerticalAlignment = CENTRE_Y
+		local big = label(col, "GUARD", FS(30), C.ink)
+		big.LayoutOrder = 1
+		local what = Style.small(col, "", FS(15), C.ink, UDim2.new(1, 0, 0, FS(15) + 4))
+		what.LayoutOrder, what.TextWrapped, what.ZIndex = 2, false, 2
+		local back = strip(col, 4, FS(15) + 4, 2)
+		back.LayoutOrder = 3
+		local plus = label(back, "", FS(15), C.ink, true)
+		plus.LayoutOrder = 1
+		local backBolt = RumbleArt.icon(back, "stamina", FS(16))
+		backBolt.LayoutOrder, backBolt.ZIndex = 2, 2
+		local backWords = label(back, "stamina back", FS(15), C.ink, true)
+		backWords.LayoutOrder = 3
+		local about = Style.small(col, "", 12, C.muted, UDim2.new(1, 0, 0, 32))
+		about.LayoutOrder, about.ZIndex, about.TextYAlignment = 4, 2, Enum.TextYAlignment.Top
+		about.Visible = not small
+		local tick = tileTick(b, P(28))
+		local function paint(p: Option)
+			local gold = p.chosen == true
+			RumbleArt.set(b, if gold then "tabon" else "slot")
+			what.Text = p.text
+			plus.Text = p.tag or "+1"
+			about.Text = p.sub or ""
+			tickFor(tick, (view and view.name or "") .. p.id, gold)
+		end
+		return { gui = b, kind = "guard", paint = paint }
+	end
+
+	-- A box of the pick-a-target pop-up: the foe's (or ally's) name and next move, its health with the part this hit
+	-- takes flashing, the hit, and whether it knocks it out. Pointed at, it lifts (point()); a click on the pointed
+	-- one picks, and a tap on another only points (a phone's first tap).
+	local function pickBox(o: Option, w: number, h: number): Tile
+		local b = Instance.new("TextButton")
+		b.Name, b.Text, b.AutoButtonColor, b.BackgroundTransparency = o.id, "", false, 1
+		b.Size, b.ZIndex = UDim2.fromOffset(w, h), 2
+		RumbleArt.piece(b, "slot")
+		b.Parent = pickFrame
+		local x = P(9)
+		local name = line(b, FS(16), C.ink)
+		name.Position, name.Size = UDim2.fromOffset(x, P(7)), UDim2.fromOffset(w - 2 * x - P(14), FS(16) + 4)
+		local rank = chip(b, 12, C.gold, C.ink)
+		rank.AnchorPoint, rank.Position = Vector2.new(1, 0), UDim2.new(1, -x + 4, 0, -P(9))
+		local sub = Style.small(b, "", 12, C.muted, UDim2.fromOffset(w - 2 * x, if small then 16 else 30))
+		sub.Position, sub.ZIndex, sub.TextYAlignment, sub.LineHeight =
+			UDim2.fromOffset(x, P(7) + FS(16) + 4), 2, Enum.TextYAlignment.Top, 0.9
+		sub.TextTruncate = Enum.TextTruncate.AtEnd
+		local ty = h - P(10) - P(22) - P(6) - 14 - P(4) - P(12)
+		local track = Style.frame(b, UDim2.fromOffset(w - 2 * x, P(12)), TRACK)
+		track.Position, track.ZIndex, track.ClipsDescendants = UDim2.fromOffset(x, ty), 2, true
+		round(track, P(6))
+		Style.stroke(track, C.ink, 2)
+		local fill = Style.frame(track, UDim2.fromScale(0, 1), C.bad)
+		fill.ZIndex = 3
+		local loss = Style.frame(track, UDim2.fromScale(0, 1), WHITE)
+		loss.ZIndex = 3
+		local nums = line(b, 12, C.muted, true)
+		nums.Position, nums.Size = UDim2.fromOffset(x, ty + P(12) + 2), UDim2.fromOffset(w - 2 * x, 14)
+		local hit = strip(b, 4, P(22), 2)
+		hit.Position = UDim2.fromOffset(x, h - P(10) - P(22))
+		local hitChip = Style.frame(hit, UDim2.fromOffset(0, P(22)), CHOOSING)
+		hitChip.AutomaticSize, hitChip.LayoutOrder, hitChip.ZIndex = Enum.AutomaticSize.X, 1, 2
+		local hitCorner = Instance.new("UICorner")
+		hitCorner.CornerRadius, hitCorner.Parent = UDim.new(0.5, 0), hitChip
+		Style.stroke(hitChip, C.ink, 2)
+		local hitPad = Instance.new("UIPadding")
+		hitPad.PaddingLeft, hitPad.PaddingRight, hitPad.Parent = UDim.new(0, 3), UDim.new(0, 8), hitChip
+		Style.list(hitChip, 3, true).VerticalAlignment = CENTRE_Y
+		local hitIcon = iconSlot(hitChip, P(18), 1, 3)
+		local hitN = label(hitChip, "", FS(14), C.ink)
+		hitN.LayoutOrder, hitN.ZIndex = 2, 3
+		local ko = chip(hit, 12, C.good, WHITE)
+		ko.LayoutOrder = 2
+		local leaves = label(hit, "", 12, C.muted, true)
+		leaves.LayoutOrder = 3
+		local tick = tileTick(b, P(28))
+		local flash: Tween? = nil
+		b.Activated:Connect(function()
+			if o.id ~= picked then
+				Style.sound("hover")
+				on.point(o.id)
+				return
+			end
+			Style.sound("press")
+			on.point(o.id)
+			local f = current[o.id]
+			if f then
+				f()
+			end
+		end)
+		local function paint(q: Option)
+			o = q
+			name.Text = q.text
+			rank.Visible, rank.Text = q.rank ~= nil or q.tag ~= nil, q.rank or q.tag or ""
+			rank.BackgroundColor3 = if q.rank == "BOSS" or q.tag then C.bad else C.gold
+			rank.TextColor3 = if q.rank == "BOSS" or q.tag then WHITE else C.ink
+			sub.Text = q.sub or ""
+			local hp = q.hp or { 0, 1 }
+			local heal = q.kind == "ally"
+			local d = q.dmg or 0
+			local now = math.clamp(hp[1] / math.max(1, hp[2]), 0, 1)
+			local after = math.clamp((hp[1] + (if heal then d else -d)) / math.max(1, hp[2]), 0, 1)
+			fill.BackgroundColor3 = if heal then C.good else C.bad
+			fill.Size = UDim2.fromScale(if heal then now else after, 1)
+			loss.Position = UDim2.fromScale(math.min(now, after), 0)
+			loss.Size = UDim2.fromScale(math.abs(now - after), 1)
+			loss.BackgroundColor3 = if heal then PLANNED else WHITE
+			if flash == nil and not calm() then
+				flash = TweenService:Create(loss, BLINK, { BackgroundTransparency = 0.7 });
+				(flash :: Tween):Play()
+			end
+			nums.Text = `{hp[1]} / {hp[2]}`
+			hit.Visible = d > 0
+			hitIcon(if heal then "heal" else "damage")
+			hitN.Text = if heal then `+{d}` else `{d} dmg`
+			local out = not heal and d >= hp[1]
+			ko.Visible, ko.Text = out, "KNOCKS IT OUT"
+			leaves.Visible = not out and not small
+			leaves.Text = if heal then `to {math.min(hp[2], hp[1] + d)}` else `leaves it {math.max(0, hp[1] - d)}`
+			tickFor(tick, (view and view.name or "") .. q.id, q.chosen == true)
+		end
+		return { gui = b, kind = o.kind, paint = paint }
+	end
+
+	-- A team card: its portrait, name, health, plan box (its attack and whom it hits), the order badge, its item's
+	-- and card's chips, the tick once planned; a ring for the selected one, "DOWN" over a fallen one.
+	local function memberCard(o: Option, w: number, h: number): Member
+		local b = RumbleArt.button(teamCards, "", click(o.id), "slot", UDim2.fromOffset(w, h))
+		b.Name = o.id
+		-- (every place on the button is set here, once: a press moves its children and a click's redraw must not)
+		local ps = math.min(P(58), w - P(26))
+		local y = P(6)
+		if o.art then
+			local pic = Portrait.new(b, o.art, {
+				size = UDim2.fromOffset(ps, ps),
+				background = C.cardHi,
+				zoom = 0.9,
+				rainbow = o.rainbow,
+			})
+			pic.Position, pic.ZIndex = UDim2.fromOffset((w - ps) // 2, y), 2
+			Style.stroke(pic, C.ink, 2)
+		end
+		y += ps + P(4)
+		local name = line(b, FS(15), C.ink)
+		name.TextXAlignment = Enum.TextXAlignment.Center
+		name.Position, name.Size = UDim2.fromOffset(3, y), UDim2.fromOffset(w - 6, FS(15) + 3)
+		y += FS(15) + P(5)
+		local track = Style.frame(b, UDim2.fromOffset(w - 2 * P(7), P(10)), TRACK)
+		track.Position, track.ZIndex, track.ClipsDescendants = UDim2.fromOffset(P(7), y), 2, true
+		round(track, P(5))
+		Style.stroke(track, C.ink, 2)
+		local fill = Style.frame(track, UDim2.fromScale(1, 1), C.good)
+		fill.ZIndex = 2
+		y += P(10) + 2
+		local hp = line(b, 12, C.muted, true)
+		hp.TextXAlignment = Enum.TextXAlignment.Center
+		hp.Position, hp.Size, hp.Visible = UDim2.fromOffset(2, y), UDim2.fromOffset(w - 4, 14), not small
+		y += if small then 2 else 16
+		local planBox = Style.frame(b, UDim2.fromOffset(w - 2 * P(5), math.max(30, h - y - P(5))), CREAM)
+		planBox.Position, planBox.ZIndex = UDim2.fromOffset(P(5), y), 2
+		round(planBox, P(9))
+		Style.stroke(planBox, C.ink, 2)
+		local words = frame(planBox, "Words", 2)
+		words.Size = UDim2.fromScale(1, 1)
+		Style.list(words, 1).VerticalAlignment = CENTRE_Y
+		local plan = line(words, FS(13), C.ink)
+		plan.TextXAlignment, plan.LayoutOrder = Enum.TextXAlignment.Center, 1
+		plan.Size = UDim2.new(1, -4, 0, FS(13) + 3)
+		local aim = line(words, 12, C.muted, true)
+		aim.TextXAlignment, aim.LayoutOrder = Enum.TextXAlignment.Center, 2
+		aim.Size = UDim2.new(1, -4, 0, 14)
+		local badge = Style.text(b, "", FS(13), C.ink, UDim2.fromOffset(P(24), P(24)))
+		badge.Name, badge.Position, badge.ZIndex = "Order", UDim2.fromOffset(-P(8), -P(8)), 5
+		badge.TextXAlignment, badge.BackgroundTransparency = Enum.TextXAlignment.Center, 0
+		Style.round(badge, 99)
+		Style.stroke(badge, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local function chipAt(n: number): Frame
+			local c = Style.frame(b, UDim2.fromOffset(P(22), P(22)), WHITE)
+			c.Name, c.ZIndex = "Chip", 4
+			c.Position = UDim2.fromOffset(w - P(18), P(4) + (n - 1) * P(24))
+			Style.round(c, 99)
+			Style.stroke(c, C.ink, 2)
+			return c
+		end
+		local itemChip, cardChip = chipAt(1), chipAt(2)
+		local itemIcon = iconSlot(itemChip, P(16), 0, 5)
+		local cardIcon = RumbleArt.icon(cardChip, "cards", P(16))
+		cardIcon.AnchorPoint, cardIcon.Position, cardIcon.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 5
+		local tick = RumbleArt.tick(b, P(24))
+		tick.Name, tick.AnchorPoint, tick.ZIndex, tick.Visible = "Tick", Vector2.new(0.5, 0.5), 6, false
+		tick.Position = UDim2.fromOffset(w - P(8), y + P(2)) -- (the plan box's corner: clear of the next card's badge)
+		local gold = frame(b, "Ring", 4)
+		gold.Position, gold.Size = UDim2.fromOffset(-5, -5), UDim2.new(1, 10, 1, 10)
+		Style.round(gold, 16)
+		Style.stroke(gold, C.gold, 4)
+		local down = label(b, "DOWN", FS(16), WHITE)
+		down.AnchorPoint, down.Position, down.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), 6
+		down.BackgroundColor3, down.BackgroundTransparency = C.bad, 0
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = down
+		Style.stroke(down, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local downPad = Instance.new("UIPadding")
+		downPad.PaddingLeft, downPad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+		downPad.Parent = down
+		return {
+			b = b,
+			key = "",
+			name = name,
+			fill = fill,
+			hp = hp,
+			box = planBox,
+			plan = plan,
+			aim = aim,
+			badge = badge,
+			tick = tick,
+			itemChip = itemChip,
+			itemIcon = itemIcon,
+			cardChip = cardChip,
+			ring = gold,
+			down = down,
+		}
+	end
+
+	local function paintMember(m: Member, o: Option, order: number)
+		local fallen = o.off ~= nil
+		local sel = o.chosen == true and not fallen
+		RumbleArt.off(m.b, fallen, 0.5) -- (a tap on a fallen card is denied: it is no option)
+		RumbleArt.set(m.b, if sel then "tabon" else "slot")
+		m.name.Text, m.name.TextTransparency = o.text, if fallen then 0.4 else 0
+		local hp = o.hp or { 0, 1 }
+		local f = math.clamp(hp[1] / math.max(1, hp[2]), 0, 1)
+		m.fill.Size, m.fill.BackgroundColor3 = UDim2.fromScale(f, 1), if f > 0.5 then C.good else C.gold
+		m.hp.Text = `{hp[1]} / {hp[2]}`
+		local planned = o.plan ~= nil
+		m.box.Visible = not fallen
+		m.box.BackgroundColor3 = if planned then PLANNED elseif sel then CHOOSING else CREAM
+		-- (a phone's card is about 40 px across inside: one short word, and no second line)
+		local word = o.plan or (if sel then "Choosing…" else "No attack yet")
+		m.plan.Text = if small
+			then (if o.plan then string.match(o.plan, "^%S+") or o.plan elseif sel then "…" else "—")
+			else word
+		m.plan.TextColor3 = if planned or sel then C.ink else C.bad
+		m.aim.Text, m.aim.Visible = o.aim or "", o.aim ~= nil and not small
+		m.badge.Text = tostring(order)
+		m.badge.BackgroundColor3 = if planned or sel then C.gold else CREAM
+		m.itemChip.Visible = o.item ~= nil and not fallen
+		m.itemIcon(o.item)
+		m.cardChip.Visible = o.carded == true and not fallen
+		m.cardChip.Position = UDim2.fromOffset(m.itemChip.Position.X.Offset, if o.item then P(28) else P(4))
+		tickFor(m.tick, "team" .. o.id, planned and not fallen)
+		m.ring.Visible, m.down.Visible = sel, fallen
+	end
+
+	-- The hand: a card a place, side by side (overlapping only when it must) and never moved; the one pointed at
+	-- lifts and grows a little over its neighbours, which stay where they are.
+	local function layHand(instant: { [string]: boolean }?)
+		local n = #handOrder
 		if n == 0 then
 			return
 		end
-		local f = math.clamp(fanAt, 1, n)
-		local first, last = math.max(1, f - 3), math.min(n, f + 3)
-		local function width(i: number): number
-			return entries[fanList[i]].gui.Size.X.Offset * (if i == f then 1.1 else 1)
+		local fw, fh = handFrame.Size.X.Offset, handFrame.Size.Y.Offset
+		local lift = P(14)
+		local tallest, widest = 0, 0
+		for _, id in handOrder do
+			local s = hand[id].holder.Size
+			tallest, widest = math.max(tallest, s.Y.Offset), math.max(widest, s.X.Offset)
 		end
-		local xs, half = { [f] = 0 }, L().w / 2
-		for _, dir in { -1, 1 } do
-			local x, to = 0, if dir < 0 then first else last
-			for i = f + dir, to, dir do
-				x += dir * (width(i - dir) + width(i)) / 2 * (1 - OVERLAP)
-				xs[i] = x
-			end
-			local room = half - width(to) / 2 -- a side that would pass the fan's end squeezes in
-			if math.abs(x) > room then
-				for i = f + dir, to, dir do
-					xs[i] *= room / math.abs(x)
-				end
-			end
-		end
-		local lift = L().lift
-		for i, k in fanList do
-			local e = entries[k]
-			local g = e.gui
-			if i < first or i > last then
-				g.Visible = false
-				continue
-			end
-			local d = math.abs(i - f)
-			local to =
-				UDim2.new(0.5, math.round(xs[i]), 1, -math.floor(if d == 0 then lift else lift / 2 * (1 - d * d / 10)))
-			g.ZIndex = if d == 0 then 30 else 20 - d
-			if instant or not g.Visible then
-				g.Position = to
+		local k = math.min(1, (fh - lift - 6) / math.max(1, tallest)) -- the hand's scale: it fits under the title
+		local last = hand[handOrder[n]].holder.Size.X.Offset * k
+		local step = math.min(widest * k + P(6), (fw - last - 4) / math.max(1, n - 1))
+		local x0 = math.max(0, (fw - (step * (n - 1) + last)) / 2)
+		handX0, handStep = x0, math.max(1, step)
+		for i, id in handOrder do
+			local c = hand[id]
+			local up = id == focus
+			c.holder.ZIndex = if up then 40 else 10 + i
+			c.holder.Position = UDim2.fromOffset(x0 + (i - 1) * step, fh - 2) -- (anchored at its bottom left)
+			local s = k * (if up then 1.08 else 1)
+			local at = UDim2.fromOffset(x0 + (i - 1) * step, fh - 2 - (if up then lift else 0))
+			if instant and instant[id] then
+				c.holder.Position, c.scale.Scale = at, s
 			else
-				TweenService:Create(g, QUICK, { Position = to }):Play()
-			end
-			g.Visible = true
-			if e.scale then
-				TweenService:Create(e.scale, QUICK, { Scale = if d == 0 then 1.1 else 1 }):Play()
-			end
-		end
-		less.Visible, more.Visible = first > 1, last < n
-		ring.Parent = entries[fanList[f]].gui
-	end
-
-	local function layout()
-		local s = L()
-		local chipsOn = mode == "chips"
-		-- a phone shows the step bar on the chip steps only, so a close-up stays clear above the plaque and the fan
-		local barOn = barStates ~= nil and not (small and not chipsOn)
-		-- the prompt sits on the top edge of the topmost part: that part gets half its height of room on top
-		local room = if promptOn and mode ~= "fan" then math.floor(s.prompt / 2) + 2 else 0
-		local trayRoom = if chipsOn then room else 0
-		local trayH = if chipsOn then trayRoom + s.chips + s.bar + 16 elseif barOn then s.bar + 12 else 0
-		tray.Visible, tray.Size = trayH > 0, UDim2.fromOffset(s.w, trayH)
-		chipRow.Visible = chipsOn
-		chipRow.Position, chipRow.Size = UDim2.fromOffset(0, trayRoom + 6), UDim2.new(1, 0, 0, s.chips)
-		chipList.Padding, tabList.Padding = UDim.new(0, s.gap), UDim.new(0, s.tabGap)
-		tabRow.Visible = barOn
-		tabRow.Position, tabRow.Size = UDim2.new(0, 0, 1, -(s.bar + 6)), UDim2.new(1, 0, 0, s.bar)
-		for _, a in { prev, next } do
-			a.Visible, a.Size = mode ~= "picker", UDim2.fromOffset(s.chev, s.chev) -- (the plaque has its own)
-		end
-		prev.Position, next.Position = UDim2.new(0, 14, 0.5, 0), UDim2.new(1, -14, 0.5, 0)
-		local y = trayH
-		picker.Visible = mode == "picker"
-		if picker.Visible then
-			picker.Size = UDim2.fromOffset(s.pickW, s.picker + room)
-			picker.Position = UDim2.new(0.5, 0, 1, -(y + 10))
-			local dotsH = if small then 18 else 24
-			inner.Position = UDim2.new(0.5, 0, 0, room + 8)
-			inner.Size = UDim2.new(1, -2 * (s.chev + 14), 1, -(room + 8 + dotsH + 12)) -- clear of the chevrons and dots
-			dots.Size = UDim2.new(0.74, 0, 0, dotsH)
-			for _, a in { pickPrev, pickNext } do
-				a.Size = UDim2.fromOffset(s.chev, s.chev)
-			end
-			pickPrev.Position, pickNext.Position = UDim2.new(0, 14, 0.45, 0), UDim2.new(1, -14, 0.45, 0)
-			y += 10 + s.picker + room
-		end
-		fan.Visible = mode == "fan"
-		if fan.Visible then
-			fan.Size, fan.Position = UDim2.fromOffset(s.w, s.fan), UDim2.new(0.5, 0, 1, -y)
-			less.Size, more.Size =
-				UDim2.fromOffset(s.chev + 12, s.chev + 12), UDim2.fromOffset(s.chev + 12, s.chev + 12)
-			y += s.fan
-		end
-		bottom.Size = UDim2.fromOffset(s.w, y)
-		bottom.Position = UDim2.new(0.5, 0, 1, if small then -6 else -12)
-
-		prompt.Visible = promptOn and y > 0
-		promptText.TextSize = s.text
-		local w = if mode == "fan"
-			then (if small then 460 else 640)
-			else TextService:GetTextSize(promptText.Text, s.text, Enum.Font.FredokaOne, Vector2.new(4000, 100)).X + 44
-		prompt.Size, prompt.Position = UDim2.fromOffset(w, s.prompt), UDim2.new(0.5, 0, 1, -y)
-
-		local go = if small then 104 else 150
-		back.Visible = backOn and mode ~= "none"
-		back.Size = if small then UDim2.fromOffset(76, 44) else UDim2.fromOffset(96, 48)
-		back.Position = if mode == "review"
-			then UDim2.new(1, -(s.goX + go + 14 + (if small then 110 else 140) + 12), 1, -s.goY)
-			else UDim2.new(0.5, -s.w / 2 - 10, 1, if small then -6 else -12)
-		for _, fit in fits do
-			fit()
-		end
-		if mode == "fan" then
-			layFan(true)
-		end
-	end
-
-	local function forget()
-		ring.Parent = nil
-		for _, g in built do
-			g:Destroy()
-		end
-		table.clear(built)
-		table.clear(fits)
-		table.clear(fanList)
-		Style.clear(chipRow)
-		Style.clear(tabs)
-		Style.clear(pages)
-		for _, d in dots:GetChildren() do
-			if d ~= count and d:IsA("GuiObject") then
-				d:Destroy()
+				move(c.holder, QUICK, { Position = at })
+				move(c.scale, QUICK, { Scale = s })
 			end
 		end
 	end
 
-	local function choose(k: number)
-		local e = entries[k]
-		if e then
-			Style.sound(if e.gui:GetAttribute("Kind") == "off" then "denied" else "press")
-			task.spawn(e.o.fn)
+	-- The right column: what the lifted card is and does (or sell mode's words).
+	local function showInfo()
+		local v = view
+		if v == nil then
+			return
+		end
+		Style.clear(infoStats)
+		local o = if focus then cardOpts[focus :: string] else nil
+		if v.content == "sell" then
+			infoName.Text, infoName.TextColor3 = "SELL MODE", C.bad
+			infoLine.Text = if small then "Pick one to sell." else "Pick a card to sell for stamina: one a turn."
+			return
+		end
+		infoName.TextColor3 = C.ink
+		infoName.Text = if o then string.upper(o.title or o.text) else ""
+		infoLine.Text = if o then o.line or "" else ""
+		local c = if o then o.card else nil
+		infoStats.Visible = c ~= nil
+		if c then
+			for i = 1, if c.move then 0 else c.stars do
+				local s = RumbleArt.icon(infoStats, "star", 14)
+				s.LayoutOrder, s.ZIndex = i, 2
+			end
+			local b = RumbleArt.icon(infoStats, "stamina", 14)
+			b.LayoutOrder, b.ZIndex = 10, 2
+			local cost = label(infoStats, `{RumbleRules.cost(c)} stamina`, 12, C.ink, true)
+			cost.LayoutOrder = 11
 		end
 	end
-	local function tap(k: number)
-		if k ~= focus then
-			Style.sound("hover")
-			on.point(k)
-		else
-			choose(k)
-		end
-	end
-	pickHit.Activated:Connect(function()
-		if mode == "picker" then
-			choose(focus)
-		end
-	end)
 
-	-- A chip on the tray: a recessed slot button in a holder whose UIScale is the cursor's 1.06.
-	local function chip(o: Option, k: number): Entry
-		local which = if o.kind == "item" or o.kind == "none" then "item" else "move"
-		local holder = frame(chipRow, `Chip{k}`, 2)
-		holder.LayoutOrder = k
-		local scale = Instance.new("UIScale")
-		scale.Name, scale.Parent = "Focus", holder
-		local b = RumbleArt.button(holder, "", o.fn, "slot", UDim2.fromScale(1, 1), o.off ~= nil)
-		b.Name = o.text
-		local name = RumbleCards.text(b, o.text, 17)
-		name.TextXAlignment, name.TextTruncate = Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd
-		local boxes: Frame? = nil
-		if o.boxes then
-			local row = frame(b, "Boxes", 2)
-			Style.list(row, 3, true)
-			for _ = 1, o.boxes do
-				local sq = Style.frame(row, UDim2.fromScale(1, 1), o.colour or C.accent)
-				sq.SizeConstraint, sq.ZIndex = Enum.SizeConstraint.RelativeYY, 3
-				Style.round(sq, 2)
-				Style.stroke(sq, C.ink, 1.5)
+	-- A card of the hand: a holder (its UIScale for the lift, never a Style.button: its squash would fight it) with a
+	-- clear Hit over the face. A mouse points by hovering (HudRumble's hook), so a click chooses; a tap points first.
+	local function handCard(o: Option): Hand
+		local h = frame(handFrame, o.id, 1)
+		h.AnchorPoint = Vector2.new(0, 1)
+		local s = Instance.new("UIScale")
+		s.Name, s.Parent = "Focus", h
+		local hit = Instance.new("TextButton")
+		hit.Name, hit.BackgroundTransparency, hit.Text, hit.AutoButtonColor = "Hit", 1, "", false
+		hit.Size, hit.ZIndex = UDim2.fromScale(1, 1), 30
+		hit.Parent = h
+		hit.MouseMoved:Connect(hoverHand)
+		local id = o.id
+		hit.Activated:Connect(function()
+			if id ~= focus then
+				Style.sound("hover")
+				on.point(id)
+				return
 			end
-			boxes = row
-		end
-		local tag: Frame? = nil
-		if o.tag then
-			local t = Style.frame(b, UDim2.new(), C.sand)
-			t.AnchorPoint, t.ZIndex = Vector2.new(1, 0), 2
-			Style.round(t, 8)
-			Style.stroke(t, C.ink, 1.5)
-			local words = RumbleCards.text(t, o.tag, 14, C.ink)
-			words.Size, words.ZIndex = UDim2.fromScale(1, 1), 3
-			tag = t
-		end
-		local sub: TextLabel? = nil
-		if o.sub then -- MIN_TEXT, wrapped in whole lines and cut short rather than spill off the face
-			local s = RumbleCards.text(b, o.sub, Style.MIN_TEXT, C.muted)
-			s.TextScaled, s.TextSize = false, Style.MIN_TEXT
-			s.TextXAlignment, s.TextYAlignment = Enum.TextXAlignment.Left, Enum.TextYAlignment.Top
-			s.TextTruncate = Enum.TextTruncate.AtEnd
-			sub = s
-		end
-		table.insert(fits, function()
-			local size = (if small then CHIP_PHONE else CHIP)[which]
-			holder.Size = UDim2.fromOffset(size.X, size.Y)
-			-- what a move hits also shows on a phone; other subs are desk only (an item's needs two lines there)
-			local subOn = sub ~= nil and (not small or o.kind == "move")
-			local w, top = size.X - 2 * FACE, if small then 14 else 19
-			local tagW = if tag then (if small then 30 else 36) else 0
-			if tag then
-				tag.Position, tag.Size = UDim2.fromOffset(size.X - FACE, FACE), UDim2.fromOffset(tagW, top)
-			end
-			-- alone, the name fills the face; with more, it is the top line and the rest follow down to the bevel
-			local y = FACE + (if subOn or boxes then top else size.Y - 2 * FACE)
-			name.Position, name.Size = UDim2.fromOffset(FACE, FACE), UDim2.fromOffset(w - tagW - 4, y - FACE)
-			y += 2
-			if boxes then
-				local h = if small then 8 else 10
-				boxes.Position, boxes.Size = UDim2.fromOffset(FACE, y), UDim2.fromOffset(w, h)
-				y += h + 3
-			end
-			if sub then
-				sub.Visible = subOn
-				sub.Position, sub.Size = UDim2.fromOffset(FACE, y), UDim2.fromOffset(w, size.Y - FACE - y)
+			Style.sound(if h:GetAttribute("Kind") == "off" then "denied" else "press")
+			on.point(id)
+			local f = current[id]
+			if f then
+				f()
 			end
 		end)
-		return { o = o, gui = b, look = "chip", button = b, scale = scale }
+		return { holder = h, scale = s, face = nil, key = "", x = 0 }
 	end
 
-	-- The step bar: ATTACK / ITEM / CARD in their states (labels only: Back is how to go back).
-	local function steps(states: { string })
-		local s = L()
-		for k, name in STEPS do
-			local t = RumbleArt.tab(tabs, name, states[k], UDim2.fromOffset(s.tabW, s.tabH), if small then 15 else 18)
-			t.LayoutOrder = k
-		end
-	end
-
-	-- A page of the plaque: the focused foe's or ally's name, health and line, in the recessed slot.
-	local function page(o: Option, k: number): Entry
-		local p = frame(pages, `Page{k}`, 2)
-		p.Size, p.Visible = UDim2.fromScale(1, 1), false
-		local ally = o.kind == "ally"
-		local left = 0
-		if ally and o.art then
-			local view = Portrait.new(p, o.art, { background = C.cardHi, zoom = 0.9, rainbow = o.rainbow })
-			view.Position, view.Size, view.SizeConstraint, view.ZIndex =
-				UDim2.fromScale(0, 0.02), UDim2.fromScale(0.82, 0.82), Enum.SizeConstraint.RelativeYY, 3
-			Style.stroke(view, C.ink, 2)
-			left = 0.24
-		end
-		local name = RumbleCards.text(p, string.upper(o.text), if ally then 26 elseif small then 22 else 30)
-		if ally then
-			place(name, left, 0, 1 - left, 0.4)
-			name.TextXAlignment = Enum.TextXAlignment.Left
-		else
-			place(name, 0, 0, 1, 0.38)
-			name.TextXAlignment = Enum.TextXAlignment.Center
-		end
-		if o.rank then -- a boss or an elite, on the plaque's corner (the ENEMY TEAM panel's tag before)
-			local boss = o.rank == "BOSS"
-			local r = Style.chip(p, o.rank, if boss then C.bad else C.gold, if boss then WHITE else C.ink)
-			r.AnchorPoint, r.Position, r.ZIndex = Vector2.new(1, 0), UDim2.fromScale(1, 0), 3
-			r.Size, r.TextSize = UDim2.fromOffset(0, 20), 12
-		end
-		if o.hp then
-			local track, fill = bar(p, if ally then C.good else C.bad)
-			if ally then
-				place(track, left, 0.44, 0.5, 0.16)
-			else
-				place(track, 0.08, 0.44, 0.62, 0.16)
+	-- A card's face is rebuilt only when its own look changes: each rebuild makes a new Portrait.
+	local function paintCard(c: Hand, o: Option)
+		local key = table.concat({
+			tostring(o.art),
+			tostring(o.title),
+			tostring(o.off),
+			tostring(o.warn),
+			tostring(o.on),
+			tostring(o.chosen),
+			tostring(o.sell),
+			tostring(small),
+		}, "|")
+		if key ~= c.key then
+			local old = c.face
+			if old then
+				old:Destroy()
 			end
-			fill.Size = UDim2.fromScale(math.clamp(o.hp[1] / math.max(1, o.hp[2]), 0, 1), 1)
-			local nums = RumbleCards.text(p, `{o.hp[1]}/{o.hp[2]}`, 13, C.muted)
-			nums.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight.ExtraBold)
-			nums.TextXAlignment = Enum.TextXAlignment.Left
-			local at = if ally then left + 0.53 else 0.72
-			place(nums, at, 0.4, 1 - at, 0.24)
-		end
-		local low = frame(p, "Line", 2)
-		if ally then
-			place(low, left, 0.68, 1 - left, 0.3)
-		else
-			place(low, 0, 0.66, 1, 0.32)
-		end
-		local lowList = Style.list(low, 6, true)
-		lowList.VerticalAlignment = Enum.VerticalAlignment.Center
-		lowList.HorizontalAlignment = if ally then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Center
-		if o.sub then
-			local s =
-				Style.small(low, o.sub, if ally then 13 elseif small then 12 else 14, C.ink, UDim2.fromOffset(0, 18))
-			s.AutomaticSize, s.TextWrapped, s.ZIndex = Enum.AutomaticSize.X, false, 3
-		end
-		if o.tag then
-			local t = Style.chip(low, o.tag, C.gold)
-			t.Size, t.TextSize, t.LayoutOrder, t.ZIndex = UDim2.fromOffset(0, 18), 12, 2, 3
-		end
-		local dot = Instance.new("TextButton")
-		dot.Name, dot.BackgroundTransparency, dot.Text, dot.ZIndex = `Dot{k}`, 1, "", 3
-		dot.Size, dot.LayoutOrder = UDim2.fromOffset(22, 22), k
-		local face = Style.frame(dot, UDim2.fromOffset(14, 14), C.sand)
-		face.Name, face.AnchorPoint, face.Position, face.ZIndex =
-			"Face", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), 4
-		Style.round(face, 7)
-		Style.stroke(face, C.ink, 2)
-		dot.Parent = dots
-		dot.Activated:Connect(function()
-			tap(k)
-		end)
-		return { o = o, gui = dot, look = "page", page = p, dot = face }
-	end
-
-	-- An empty card's place in the fan: NO CARD, SELL A CARD, UNSELL. Its slot's Face is the cursor's edge.
-	local function slotTile(o: Option): Frame
-		local f = RumbleArt.slot(fan, UDim2.new())
-		f.Name = "Tile"
-		local side = if small then 6 else FACE -- the rim is about 6.5 wide; a phone tile needs room for STAMINA
-		local words = RumbleCards.text(f, o.text, 17, C.ink)
-		words.Position, words.Size = UDim2.new(0, side, 0.12, 0), UDim2.new(1, -2 * side, 0.42, 0)
-		if o.sub then -- a darker leaf than the cards' ribbons: plain green on the cream face is too faint
-			local s = RumbleCards.text(f, o.sub, 15, C.good:Lerp(C.ink, 0.35))
-			s.Position, s.Size = UDim2.new(0, side, 0.56, 0), UDim2.new(1, -2 * side, 0.3, 0)
-		end
-		return f
-	end
-
-	-- A card (or an empty place) in the fan; a tap points, a second chooses.
-	local function fanCard(o: Option, k: number): Entry
-		local g: Frame = if o.card
-			then RumbleCards.face(fan, o.card, {
+			local face = RumbleCards.face(c.holder, o.card :: any, {
 				art = o.art,
 				title = o.title,
 				off = o.off,
+				warn = o.warn,
+				on = o.on,
 				chosen = o.chosen,
 				sell = o.sell,
 				compact = small,
 			})
-			else slotTile(o)
-		g.Name, g.AnchorPoint, g.Visible = `Card{k}`, Vector2.new(0.5, 1), false
-		g.Parent = fan
-		table.insert(built, g)
-		local scale = Instance.new("UIScale")
-		scale.Name, scale.Parent = "Focus", g
-		local hit = Instance.new("TextButton")
-		hit.Name, hit.BackgroundTransparency, hit.Text, hit.Size, hit.ZIndex = "Hit", 1, "", UDim2.fromScale(1, 1), 20
-		hit.Parent = g
-		hit.Activated:Connect(function()
-			tap(k)
-		end)
-		local card = o.card
-		table.insert(fits, function()
-			local size = if card
-				then RumbleCards.size(card, small)
-				elseif small then Vector2.new(67, 93)
-				else Vector2.new(96, 134)
-			g.Size = UDim2.fromOffset(size.X, size.Y)
-		end)
-		table.insert(fanList, k)
-		return { o = o, gui = g, look = "card", scale = scale }
-	end
-
-	-- The GO coin (PBP6): the painted gold coin, gently pulsing while it can go.
-	local function coin(o: Option): Entry
-		local holder = frame(root, "Go", 3)
-		holder.AnchorPoint = Vector2.new(1, 1)
-		table.insert(built, holder)
-		local throb = Instance.new("UIScale")
-		throb.Parent = holder
-		if not o.off then
-			TweenService:Create(throb, PULSE, { Scale = 1.05 }):Play()
+			face.ZIndex = 1
+			c.face, c.key = face, key
+			local size = RumbleCards.size(o.card :: any, small)
+			c.holder.Size = UDim2.fromOffset(size.X, size.Y)
 		end
-		local b = RumbleArt.goCoin(holder, o.fn, o.off ~= nil)
-		if o.off then -- its right edge on the coin's, so on a phone it stays clear of the meter too
-			local why = Style.chip(holder, o.off, C.bad, WHITE)
-			why.AnchorPoint, why.Position, why.ZIndex = Vector2.new(1, 1), UDim2.new(1, 0, 0, -10), 4
-		end
-		table.insert(fits, function()
-			local s = L()
-			local d = if small then 104 else 150
-			holder.Size, holder.Position = UDim2.fromOffset(d, d), UDim2.new(1, -s.goX, 1, -s.goY)
-			Style.radius(b, d / 2) -- the cursor's white edge round the coin, not a square
-			b.TextSize = if small then 40 else 58
-		end)
-		return { o = o, gui = b, look = "coin", button = b }
-	end
-
-	local function change(o: Option): Entry
-		local b = RumbleArt.button(root, o.text, o.fn, "tab", UDim2.fromOffset(140, 60))
-		b.AnchorPoint, b.TextWrapped, b.ZIndex = Vector2.new(1, 1), true, 3
-		table.insert(built, b)
-		table.insert(fits, function()
-			local s = L()
-			local go = if small then 104 else 150
-			b.Size = if small then UDim2.fromOffset(110, 48) else UDim2.fromOffset(140, 60)
-			b.Position, b.TextSize = UDim2.new(1, -(s.goX + go + 14), 1, -s.goY), if small then 14 else 17
-		end)
-		return { o = o, gui = b, look = "button", button = b }
-	end
-
-	local function draw(v: MenuView, opt: Opt)
-		forget()
-		entries, focus, active, fanAt, fresh = {}, 0, "menu", 1, true
-		mode = MODE[v.step] or "none"
-		promptOn = v.prompt ~= nil and v.prompt ~= ""
-		promptText.Text = v.prompt or ""
-		barStates, backOn = v.bar, v.back == true
-		if v.bar then
-			steps(v.bar)
-		end
-		for k, o in v.options do
-			local e: Entry
-			if o.gui then
-				e = { o = o, gui = o.gui :: GuiObject, look = "gui" }
-			elseif mode == "picker" then
-				e = page(o, k)
-			elseif mode == "fan" then
-				e = fanCard(o, k)
-			elseif o.kind == "go" then
-				e = coin(o)
-			elseif o.kind == "change" then
-				e = change(o)
-			else
-				e = chip(o, k)
+		c.holder:SetAttribute("Kind", if o.off then "off" else nil)
+		local tk = (view and view.name or "") .. o.id
+		local was = chosen[tk]
+		chosen[tk] = o.chosen == true
+		local face = c.face
+		if o.chosen and not was and face and not calm() then
+			local t = face:FindFirstChild("Chosen")
+			if t and t:IsA("GuiObject") then
+				RumbleFx.slam(t, 1.6, 0.2)
 			end
-			entries[k] = e
-			opt(e.gui, o.fn, o.side, o.slot)
 		end
-		layout()
 	end
 
-	local function point(n: number)
-		local list = if active == "panel" then panelEntries else entries
-		local last = list[focus]
-		if last and last.button and last.look == "chip" and not last.o.off then
-			RumbleArt.set(last.button, "slot")
+	-- A small option in the right column: its icon and words (a second line on a desk), gold when chosen.
+	local function smallOpt(o: Option): SmallOpt
+		local b = RumbleArt.button(right, "", click(o.id), "tab", UDim2.new())
+		b.Name, b.ZIndex = o.id, 1
+		local word = line(b, 14, C.ink)
+		local sub = line(b, 12, C.muted, true)
+		return { b = b, word = word, sub = sub, icon = iconSlot(b, 20, 0, 2) }
+	end
+	local function paintSmall(s: SmallOpt, o: Option, at: number)
+		local bh = if small then 38 else 36
+		local w = right.Size.X.Offset
+		s.b.Size = UDim2.fromOffset(w, bh)
+		s.b.Position = UDim2.fromOffset(0, G.ch - (2 - at + 1) * (bh + 6) + 6)
+		RumbleArt.set(s.b, if o.chosen then "tabon" else "tab")
+		RumbleArt.off(s.b, o.off ~= nil, 0.55)
+		local img = s.icon(o.icon)
+		local x = 8
+		if img then
+			img.Size, img.AnchorPoint, img.Position =
+				UDim2.fromOffset(20, 20), Vector2.new(0, 0.5), UDim2.new(0, 6, 0.5, -2)
+			dim(img, if o.off then 0.55 else 0)
+			x = 30
 		end
-		if last and last.scale and last.look == "chip" then
-			TweenService:Create(last.scale, QUICK, { Scale = 1 }):Play()
-		end
-		focus = n
-		local e = list[n]
-		ring.Parent = nil -- only a card wears it; layFan or the offer below puts it back
-		if e == nil then
+		local two = not small and o.sub ~= nil
+		s.word.Text, s.word.TextSize = o.text, if small then 12 else 14
+		s.word.Position = UDim2.fromOffset(x, if two then 2 else (bh - 20) // 2)
+		s.word.Size = UDim2.new(1, -x - 4, 0, 18)
+		s.word.TextColor3 = if o.off then C.muted else C.ink
+		s.sub.Visible, s.sub.Text = two, o.sub or ""
+		s.sub.Position, s.sub.Size = UDim2.fromOffset(x, 18), UDim2.new(1, -x - 4, 0, 14)
+		s.sub.TextColor3 = if o.chosen then C.ink else C.muted
+	end
+
+	local function paintTab(t: Tab, name: string)
+		local p = tabs[t.key]
+		if p == nil then
 			return
 		end
-		if e.look == "chip" and e.button and not e.o.off then
-			RumbleArt.set(e.button, "tabon") -- gold: press this now
+		RumbleArt.set(p.b, if t.open then "tabon" else "tab")
+		RumbleArt.off(p.b, t.off == true, 0.55)
+		p.word.Text, p.word.TextColor3 = t.text, if t.off then C.muted else C.ink
+		dim(p.icon, if t.off then 0.55 else 0)
+		local bh = p.b.Size.Y.Offset
+		local two = t.sub ~= nil
+		local wh, sh = p.word.Size.Y.Offset, p.sub.Size.Y.Offset
+		local y0 = (bh - 3 - (if two then wh + sh - 2 else wh)) // 2
+		p.word.Position = UDim2.fromOffset(p.word.Position.X.Offset, y0)
+		p.sub.Position = UDim2.fromOffset(p.sub.Position.X.Offset, y0 + wh - 2)
+		p.sub.Text, p.sub.Visible = t.sub or "", two
+		p.sub.TextColor3 = if t.open then C.ink else C.muted
+		tickFor(p.tick, name .. "tab:" .. t.key, t.done)
+	end
+
+	-- GO on the QTE chain's right: gold and glowing once the plan is whole, else grey with what is left or why.
+	local function paintGo(go: Go)
+		local now = go.ready and go.why == nil
+		RumbleArt.set(goBtn, if now then "tabon" else "tab")
+		RumbleArt.off(goBtn, not now, 0.35)
+		goGlow.Visible = now
+		goWord.Text = if now then "GO!" else "GO"
+		goWord.TextColor3, goEdge.Enabled = if now then WHITE else DULL, now
+		goWord.TextSize = if now then FS(26) else FS(19)
+		local gh = goHolder.Size.Y.Offset
+		goSub.Visible = not now
+		goSub.Text = go.why or `{go.left} to plan`
+		goSub.TextColor3 = if go.why then C.bad else DULL
+		if now then
+			goWord.Position, goWord.Size = UDim2.fromOffset(0, 0), UDim2.new(1, 0, 1, -3)
+		else
+			goWord.Position, goWord.Size = UDim2.fromOffset(0, 2), UDim2.new(1, 0, 0, gh // 2)
+			goSub.Position, goSub.Size = UDim2.fromOffset(4, gh // 2), UDim2.new(1, -8, 0, gh // 2 - 4)
 		end
-		if e.look == "chip" and e.scale then
-			TweenService:Create(e.scale, QUICK, { Scale = 1.06 }):Play()
-		elseif e.look == "page" then
-			local at, of = 0, 0
-			for _, x in list do
-				if x.look == "page" then
-					of += 1
-					local lit = x == e
-					at = if lit then of else at;
-					(x.page :: Frame).Visible = lit;
-					(x.dot :: Frame).BackgroundColor3 = if lit then C.ink else C.sand
+		if now and not wasReady and not calm() then
+			RumbleFx.slam(goHolder, 1.15, 0.2)
+		end
+		wasReady = now
+	end
+
+	-- YOUR CHAIN: a row an animal (and RUMBLE!'s), then the QTE chain's bar: every press in play order, how many
+	-- and how long, the score it predicts; the turn's damage and healing in the box's header.
+	local function drawChain(ch: Chain?)
+		Style.clear(rowsFrame)
+		Style.clear(barCells)
+		if ch == nil then
+			return
+		end
+		local n = #ch.rows
+		local gap = P(5)
+		local rh = math.clamp(math.floor((rowsFrame.Size.Y.Offset - (n - 1) * gap) / math.max(1, n)), 18, P(28))
+		local nameW = if small then 82 else 128
+		for i, r in ch.rows do
+			local f = Style.frame(rowsFrame, UDim2.new(1, 0, 0, rh), WHITE)
+			f.Name, f.LayoutOrder, f.ZIndex = "Row", i, 2
+			round(f, P(10))
+			local edge = Style.stroke(f, C.ink, 2)
+			local planned = r.what ~= nil
+			f.BackgroundTransparency, edge.Transparency = if planned then 0 else 0.4, if planned then 0 else 0.5
+			local d = math.min(rh - 6, P(20))
+			if r.n == 0 then
+				local ic = RumbleArt.icon(f, "rumble", d)
+				ic.AnchorPoint, ic.Position, ic.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(6), 0.5, 0), 3
+			else
+				local dot = Style.text(f, tostring(r.n), math.max(12, d - 8), C.ink, UDim2.fromOffset(d, d))
+				dot.AnchorPoint, dot.Position, dot.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(6), 0.5, 0), 3
+				dot.TextXAlignment, dot.BackgroundTransparency = Enum.TextXAlignment.Center, 0
+				dot.BackgroundColor3 = if planned then C.gold else CREAM
+				Style.round(dot, 99)
+				Style.stroke(dot, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			end
+			local tint = r.colour:Lerp(C.ink, 0.25):ToHex()
+			local nm = line(f, FS(14), C.ink)
+			nm.RichText = true
+			nm.Text = `<font color="#{tint}">{r.name}</font>` .. (if r.what then ` · {r.what}` else "")
+			nm.AnchorPoint, nm.ZIndex = Vector2.new(0, 0.5), 3
+			nm.Position, nm.Size = UDim2.new(0, P(6) + d + P(6), 0.5, 0), UDim2.fromOffset(nameW, FS(14) + 4)
+			local x = P(6) + d + P(6) + nameW + P(4)
+			if not planned then
+				local none = label(f, "no attack yet", 12, C.muted, true)
+				none.AnchorPoint, none.Position, none.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, x, 0.5, 0), 3
+				continue
+			end
+			local boxes = strip(f, 2, rh, 3)
+			boxes.AnchorPoint, boxes.Position = Vector2.new(0, 0.5), UDim2.new(0, x, 0.5, 0)
+			local bs = math.max(10, math.min(rh - 8, P(18)))
+			local extra = r.extra or 0
+			for b, kind in r.presses do
+				pressBox(boxes, bs, kind, if b > #r.presses - extra then C.gold else C.ink, b)
+			end
+			if r.card then
+				local ic = RumbleArt.icon(boxes, "cards", bs + 2)
+				ic.LayoutOrder, ic.ZIndex = 99, 3
+				if r.card ~= "fires" then
+					dim(ic, 0.5)
 				end
 			end
-			count.Text = `{at} of {of}`
-		elseif e.look == "card" then
-			fanAt = table.find(fanList, n) or fanAt
-			layFan(fresh)
-			fresh = false
-		elseif e.look == "offer" then
-			ring.Parent = e.gui
+			if #r.presses == 0 and r.what == "Guard" then
+				local none = label(boxes, "half damage", 12, C.muted, true)
+				none.LayoutOrder = 1
+			end
+			local rightRow = strip(f, P(4), rh, 3)
+			rightRow.AnchorPoint, rightRow.Position = Vector2.new(1, 0.5), UDim2.new(1, -P(7), 0.5, 0)
+			if r.aim and not small then
+				local a = label(rightRow, r.aim, 12, C.muted, true)
+				a.LayoutOrder = 1
+			end
+			if r.amount and r.amount > 0 then
+				local ic = RumbleArt.icon(rightRow, if r.heal then "heal" else "damage", P(17))
+				ic.LayoutOrder, ic.ZIndex = 2, 3
+				local t =
+					label(rightRow, (if r.heal then "+" else "") .. tostring(math.floor(r.amount + 0.5)), FS(14), C.ink)
+				t.LayoutOrder = 3
+			end
+		end
+		-- the header's sums
+		local dmg, heal = math.floor(ch.damage + 0.5), math.floor(ch.heal + 0.5)
+		sums.Visible = dmg > 0 or heal > 0
+		sumIcon.Visible, sumDmg.Visible, sumDmg.Text = dmg > 0, dmg > 0, `{dmg} damage`
+		healIcon.Visible, sumHeal.Visible, sumHeal.Text = heal > 0, heal > 0, `+{heal}`
+		-- the bar: its words, a cell a press (shrinking to fit; six dashes while the chain is empty), the score
+		local bw, bh = bar.Size.X.Offset, bar.Size.Y.Offset
+		local sw = if small then 58 else 84
+		local inner = bw - 2 * P(9) - sw - P(8)
+		local m = #ch.cells
+		local secs = math.floor(ch.seconds + 0.5)
+		barTop.Position = UDim2.fromOffset(P(9), P(5))
+		barWord.TextSize, barTime.TextSize = 12, 12
+		barWord.Visible = not small or m == 0
+		barTime.Text = if m > 0
+			then `{ch.presses} {if ch.presses == 1 then "press" else "presses"} · {if small then "" else "about "}{secs} s`
+			else "plan an attack to start it"
+		local sz, g = P(15), P(2)
+		while m > 0 and m * (sz + g) > inner and sz > 6 do
+			sz -= 1
+		end
+		-- (2 px more each side: the cells' strokes draw outside them, and the clip would cut their tops off)
+		barCells.Position = UDim2.fromOffset(P(9) - 2, bh - P(6) - math.max(sz, P(15)) - 2)
+		barCells.Size = UDim2.fromOffset(inner + 4, math.max(sz, P(15)) + 4)
+		barCellPad.PaddingLeft = UDim.new(0, 2)
+		barCellList.Padding = UDim.new(0, g)
+		if m == 0 then
+			for k = 1, 6 do
+				local e = Style.frame(barCells, UDim2.fromOffset(sz, sz), C.ink)
+				e.LayoutOrder, e.BackgroundTransparency, e.ZIndex = k, 1, 3
+				round(e, math.max(2, sz // 4))
+				Style.stroke(e, DULL, 2)
+			end
+		end
+		for k, c in ch.cells do
+			local e = Style.frame(barCells, UDim2.fromOffset(sz, sz), c.colour:Lerp(WHITE, 0.55))
+			e.LayoutOrder, e.ZIndex = k, 3
+			e.BackgroundTransparency = if c.faded then 0.55 else 0
+			round(e, math.max(2, sz // 4))
+			Style.stroke(e, if c.gold then C.gold else WHITE, if sz > 9 then 2 else 1)
+		end
+		scoreWord.Position, scoreWord.Size = UDim2.new(1, -P(9) - sw, 0, P(3)), UDim2.fromOffset(sw, 14)
+		scoreWord.Visible = not small
+		scoreRow.Position = UDim2.new(1, -P(9), 0, if small then (bh - 26) // 2 else P(16))
+		scoreIcon.Size = UDim2.fromOffset(P(18), P(18))
+		scoreN.TextSize = FS(22)
+		scoreN.Size = UDim2.fromOffset(0, FS(22) + 4)
+		local score = ch.score
+		scoreN.Text = if score and m > 0 then `+{math.floor(score + 0.5)}` else "+0"
+		scoreN.TextColor3 = if score and m > 0 then ch.colour else DULL
+	end
+
+	-- The tiles of the moves, items and Guard contents, by id, in their places.
+	local function drawTiles(v: MenuView, regs: { Reg })
+		local tw, th = tileSize()
+		local gap = P(10)
+		local listed: { [string]: boolean } = {}
+		local moveAt, itemAt = 0, 0
+		local build = { move = moveTile, item = itemTile, noitem = noItemTile, guard = guardTile } :: {
+			[string]: (o: Option) -> Tile,
+		}
+		for _, o in v.options do
+			local make = build[o.kind]
+			if make == nil then
+				continue
+			end
+			local t = tiles[o.id]
+			if t == nil or t.kind ~= o.kind then
+				if t then
+					unring(t.gui)
+					t.gui:Destroy()
+				end
+				t = make(o)
+				tiles[o.id] = t
+			end
+			local tile = t :: Tile
+			tile.paint(o)
+			listed[o.id] = true
+			if o.kind == "move" then
+				moveAt += 1
+				local col, row = (moveAt - 1) % 2, (moveAt - 1) // 2
+				tile.gui.Position = UDim2.fromOffset(col * (tw + gap), row * (th + gap))
+			elseif o.kind == "item" then
+				itemAt += 1
+				tile.gui.Position = UDim2.fromOffset((itemAt - 1) * (tw + gap), 0)
+			elseif o.kind == "noitem" then
+				tile.gui.Position = UDim2.fromOffset(0, th + gap)
+			else
+				tile.gui.Position = UDim2.fromOffset(0, 0)
+			end
+			table.insert(regs, { id = o.id, gui = tile.gui, fn = o.fn, side = o.side, slot = o.slot })
+		end
+		if v.content == "items" then -- a battle with fewer than two items: a bare slot in each empty place
+			for s = itemAt + 1, 2 do
+				local id = `~empty{s}`
+				if tiles[id] == nil then
+					local f = RumbleArt.slot(tilesFrame, UDim2.fromOffset(tw, th))
+					f.Name, f.Position = id, UDim2.fromOffset((s - 1) * (tw + gap), 0)
+					tiles[id] = { gui = f, kind = "empty", paint = function(_o: Option) end }
+				end
+				listed[id] = true
+			end
+		end
+		for id, t in tiles do
+			if not listed[id] then
+				unring(t.gui)
+				t.gui:Destroy()
+				tiles[id] = nil
+			end
+		end
+	end
+
+	-- The pop-up's boxes, side by side, the pointed one lifted.
+	local function liftBoxes()
+		for id, t in tiles do
+			if t.kind == "foe" or t.kind == "ally" then
+				local up = id == picked
+				local x = t.gui.Position.X.Offset
+				move(t.gui, QUICK, { Position = UDim2.fromOffset(x, P(8) + (if up then 0 else P(8))) })
+				t.gui.ZIndex = if up then 3 else 2
+			end
+		end
+	end
+
+	local function drawPick(v: MenuView, regs: { Reg })
+		local list: { Option } = {}
+		for _, o in v.options do
+			if o.kind == "foe" or o.kind == "ally" then
+				table.insert(list, o)
+			end
+		end
+		local n = math.max(1, #list)
+		local gap = P(10)
+		local top = P(8) -- under the pop-up's line (the content grows down by G.lift with the raised box)
+		local w = math.floor((G.cw - (n - 1) * gap) / n)
+		local h = G.ch + G.lift - top - P(8)
+		local listed: { [string]: boolean } = {}
+		local row = if v.content == "ally" then "allies" else "foes"
+		for i, o in list do
+			local t = tiles[o.id]
+			if t == nil then
+				t = pickBox(o, w, h)
+				tiles[o.id] = t
+			end
+			local tile = t :: Tile
+			tile.paint(o)
+			listed[o.id] = true
+			local up = o.id == picked
+			tile.gui.Position = UDim2.fromOffset((i - 1) * (w + gap), top + (if up then 0 else P(8)))
+			table.insert(
+				regs,
+				{ id = o.id, gui = tile.gui, fn = o.fn, side = o.side, slot = o.slot, row = row, wrap = true } :: Reg
+			)
+		end
+		for id, t in tiles do
+			if not listed[id] then
+				unring(t.gui)
+				t.gui:Destroy()
+				tiles[id] = nil
+			end
+		end
+		if picked == nil or not listed[picked :: string] then
+			picked = if list[1] then list[1].id else nil
+		end
+	end
+
+	local function drawCards(v: MenuView, regs: { Reg }, sideRegs: { Reg })
+		local listed: { [string]: boolean } = {}
+		handOrder = {}
+		table.clear(cardOpts)
+		local fresh: { [string]: boolean } = {}
+		local start: string? = nil
+		for _, o in v.options do
+			if o.kind ~= "card" or o.card == nil then
+				continue
+			end
+			listed[o.id] = true
+			table.insert(handOrder, o.id)
+			cardOpts[o.id] = o
+			if o.chosen and start == nil then
+				start = o.id
+			end
+		end
+		for id, c in hand do
+			if not listed[id] then
+				unring(c.holder)
+				moving[c.holder], moving[c.scale] = nil, nil
+				c.holder:Destroy()
+				hand[id] = nil
+			end
+		end
+		for _, id in handOrder do
+			local c = hand[id]
+			if c == nil then
+				c = handCard(cardOpts[id])
+				hand[id] = c
+				fresh[id] = true
+			end
+			paintCard(c :: Hand, cardOpts[id])
+			table.insert(
+				regs,
+				{ id = id, gui = (c :: Hand).holder, fn = cardOpts[id].fn, row = "fan", wrap = false, box = handFrame } :: Reg
+			)
+		end
+		-- the lifted card stays while listed, else the chosen one, else the first that can be played
+		if focus == nil or not listed[focus :: string] then
+			focus = start
+			if focus == nil then
+				for _, id in handOrder do
+					if cardOpts[id].off == nil then
+						focus = id
+						break
+					end
+				end
+			end
+			focus = focus or handOrder[1]
+		end
+		layHand(fresh)
+		-- the small options, bottom-aligned
+		local sideList: { Option } = v.side or {}
+		local keep: { [string]: boolean } = {}
+		for j, o in sideList do
+			local s = smalls[o.id] or smallOpt(o)
+			smalls[o.id] = s
+			keep[o.id] = true
+			paintSmall(s, o, 2 - #sideList + j)
+			table.insert(sideRegs, { id = o.id, gui = s.b, fn = o.fn } :: Reg)
+		end
+		for id, s in smalls do
+			if not keep[id] then
+				unring(s.b)
+				s.b:Destroy()
+				smalls[id] = nil
+			end
+		end
+		showInfo()
+	end
+
+	-- YOUR TEAM: the stamina bar and the cards (kept by id; a new one only for a new animal or layout).
+	local function drawTeam(v: MenuView, regs: { Reg })
+		local n, gap = math.max(1, #v.team), P(8)
+		local fw, fh = teamCards.Size.X.Offset, teamCards.Size.Y.Offset
+		local w = math.floor((fw - (n - 1) * gap) / n)
+		local h = fh - P(6)
+		local listed: { [string]: boolean } = {}
+		for i, o in v.team do
+			local key = `{o.art}|{small}|{w}|{h}`
+			local m = members[o.id]
+			if m == nil or m.key ~= key then
+				if m then
+					unring(m.b)
+					moving[m.b] = nil
+					m.b:Destroy()
+				end
+				local made = memberCard(o, w, h)
+				made.key = key
+				members[o.id], m = made, made
+			end
+			local card = m :: Member
+			local at = UDim2.fromOffset((i - 1) * (w + gap), if o.chosen then 0 else P(6)) -- the selected one raised
+			if card.b.Position.X.Offset == at.X.Offset then
+				if card.b.Position ~= at then
+					move(card.b, QUICK, { Position = at })
+				end
+			else
+				card.b.Position = at
+			end
+			paintMember(card, o, i)
+			listed[o.id] = true
+			if o.off == nil then
+				table.insert(regs, { id = o.id, gui = card.b :: GuiObject, fn = o.fn })
+			end
+		end
+		for id, m in members do
+			if not listed[id] then
+				unring(m.b)
+				moving[m.b] = nil
+				m.b:Destroy()
+				members[id] = nil
+			end
+		end
+	end
+
+	-- The box: YOUR CHAIN on HOME, else the submenu's title, hint, BACK (DONE) and content; a picker raises it into
+	-- the pop-up.
+	local function drawBox(v: MenuView, regs: { Reg }, sideRegs: { Reg })
+		local home = v.content == "home"
+		local pop = v.content == "foe" or v.content == "ally"
+		local hgt = G.ph + (if pop then G.lift else 0)
+		if holder.Size.Y.Offset ~= hgt then
+			if pop and not calm() then
+				holder.Size = UDim2.fromOffset(G.boxW, G.ph)
+				move(holder, RISE, { Size = UDim2.fromOffset(G.boxW, hgt) })
+			else
+				moving[holder] = nil
+				holder.Size = UDim2.fromOffset(G.boxW, hgt)
+			end
+		end
+		popEdge.Visible = pop
+		boxTitle.Text = if home then "YOUR CHAIN" else v.head
+		boxTitle.TextSize = if home then FS(18) else FS(19)
+		local hintW = if v.hint and not small and not home then textW(v.hint, 12) + 12 else 0
+		boxHint.Visible, boxHint.Text = hintW > 0, v.hint or ""
+		local rightW = if home then (if sums.Visible then sums.AbsoluteSize.X / kScale + 8 else 0) else G.backW + 8
+		boxTitle.Size = UDim2.fromOffset(G.boxW - 2 * G.pad - rightW - hintW, FS(19) + 4)
+		boxHint.Position = UDim2.new(1, -G.pad - G.backW - 8 - hintW, 0, P(12))
+		boxHint.Size = UDim2.fromOffset(hintW, 16)
+		homeBtn.Visible, sums.Visible = not home, home
+		homeBtn.Text = if v.done then "DONE" else "BACK"
+		RumbleArt.set(homeBtn, if v.done then "tabon" else "tab")
+		popLine.Visible, popLine.Text = pop, v.title or ""
+		popLine.Position = UDim2.fromOffset(G.pad, P(9) + FS(19) + 3)
+		popLine.Size = UDim2.fromOffset(G.cw, 16)
+
+		local key = v.name .. "|" .. v.content
+		if key ~= tilesKey then
+			forgetTiles()
+			tilesKey = key
+		end
+		local cards = v.content == "cards" or v.content == "sell"
+		chainFrame.Visible, tilesFrame.Visible = home, not home and not pop and not cards
+		pickFrame.Visible, cardsFrame.Visible = pop, cards
+		if home then
+			drawChain(v.chain)
+			paintGo(v.go)
+			boxTitle.Size = UDim2.fromOffset(
+				G.boxW - 2 * G.pad - (if sums.Visible then textW(sumDmg.Text .. sumHeal.Text, FS(14)) + 60 else 0),
+				FS(19) + 4
+			)
+		elseif pop then
+			drawPick(v, regs)
+		elseif cards then
+			drawCards(v, regs, sideRegs)
+		else
+			drawTiles(v, regs)
+		end
+	end
+
+	local function draw(v: MenuView?, opt: Opt)
+		view = v
+		if v == nil then
+			holder.Visible, team.Visible, sidePanel.Visible, hint.Visible = false, false, false, false
+			unring(root)
+			return
+		end
+		holder.Visible, team.Visible, sidePanel.Visible = true, true, true
+		table.clear(current)
+		table.clear(deltas)
+		for _, list in { v.options, v.side or {}, v.team } do
+			for _, o in list do
+				if o.kind ~= "team" or o.off == nil then -- (a fallen animal's card is no option)
+					current[o.id] = o.fn
+				end
+				deltas[o.id] = o.stam
+			end
+		end
+		for _, t in v.tabs do
+			current["tab:" .. t.key] = t.fn
+			deltas["tab:" .. t.key] = t.stam
+		end
+		if v.prev then
+			current.prev = v.prev
+		end
+		if v.next then
+			current.next = v.next
+		end
+		current.home, current.go = v.home, v.go.fn
+		if stale then
+			forgetTiles()
+			forgetHand()
+			forgetSmalls()
+			forgetMembers()
+			stale = false
+		end
+		RumbleArt.off(prevBtn, v.prev == nil, 0.55)
+		RumbleArt.off(nextBtn, v.next == nil, 0.55)
+		whoName.Text = string.upper(v.name)
+		fitName()
+		placeHint(
+			if v.content == "foe"
+				then "Point at a box and its foe lights up · click to pick · Backspace back"
+				elseif v.content == "cards" then "Point at a card to lift it · click to play it · Backspace back"
+				else nil
+		)
+		paintStam(0)
+
+		local regs: { Reg } = {}
+		local sideRegs: { Reg } = {}
+		drawTeam(v, regs)
+		for _, t in v.tabs do
+			paintTab(t, v.name)
+			local p = tabs[t.key]
+			if p then
+				table.insert(regs, { id = "tab:" .. t.key, gui = p.b :: GuiObject, fn = t.fn })
+			end
+		end
+		local boxRegs: { Reg } = {}
+		drawBox(v, boxRegs, sideRegs)
+		for _, r in regs do
+			opt(r)
+		end
+		if v.prev then
+			opt({ id = "prev", gui = prevBtn, fn = v.prev })
+		end
+		if v.next then
+			opt({ id = "next", gui = nextBtn, fn = v.next })
+		end
+		for _, r in boxRegs do
+			opt(r)
+		end
+		for _, r in sideRegs do
+			opt(r)
+		end
+		if v.content == "home" then
+			opt({ id = "go", gui = goBtn, fn = v.go.fn })
+		else
+			opt({ id = "home", gui = homeBtn, fn = v.home })
+		end
+	end
+
+	local function point(id: string?, gui: GuiObject?)
+		paintStam(if id then deltas[id :: string] or 0 else 0)
+		if gui == nil then
+			ring.Parent = nil
+			return
+		end
+		local c = if id then hand[id :: string] else nil
+		local r = UDim.new(0, 12)
+		if c and gui == c.holder then
+			r = UDim.new(0, 15 * c.holder.Size.X.Offset / 110)
+		elseif gui == prevBtn or gui == nextBtn then
+			r = UDim.new(0, 10)
+		end
+		whiteCorner.CornerRadius = r
+		ringCorner.CornerRadius = UDim.new(0, r.Offset + 3)
+		ring.Parent = gui
+		ring.Visible = not Style.touch()
+		if calm() then
+			ringPulse:Cancel()
+			whiteStroke.Transparency = 0
+		elseif ringPulse.PlaybackState ~= Enum.PlaybackState.Playing then
+			ringPulse:Play()
+		end
+		if c and focus ~= id then
+			focus = id
+			layHand()
+			showInfo()
+		elseif
+			id
+			and tiles[id :: string]
+			and (tiles[id :: string].kind == "foe" or tiles[id :: string].kind == "ally")
+		then
+			if picked ~= id then
+				picked = id
+				liftBoxes()
+			end
 		end
 	end
 
 	local function layPanel()
-		local cards = #panelEntries > 0 and panelEntries[1].look == "offer"
 		local w = if small then 560 else 640
-		local h = if cards then (if small then 310 else 390) else (if small then 200 else 240)
+		local h = if panelHasCards then (if small then 310 else 390) else (if small then 200 else 240)
 		box.Size = UDim2.fromOffset(w, h)
 		head.Position, head.Size = UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, if small then 34 else 46)
 		title.TextSize = if small then 26 else 34
 		title.Size = UDim2.fromOffset(0, if small then 32 else 44)
-		line.Position = UDim2.fromOffset(20, if small then 48 else 62)
-		line.Size, line.TextSize = UDim2.new(1, -40, 0, 22), if small then 15 else 18
-		offers.Visible = cards
+		panelLine.Position = UDim2.fromOffset(20, if small then 48 else 62)
+		panelLine.Size, panelLine.TextSize = UDim2.new(1, -40, 0, 22), if small then 15 else 18
+		offers.Visible = panelHasCards
 		offers.Position = UDim2.fromOffset(12, if small then 74 else 92)
 		offers.Size = UDim2.new(1, -24, 0, if small then 160 else 222)
 		buttons.AnchorPoint, buttons.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14)
@@ -787,30 +2141,32 @@ function RumbleMenu.new(layer: Frame, on: { back: () -> (), nav: (k: string) -> 
 	end
 
 	local function panel(v: Panel?, opt: Opt)
-		ring.Parent = nil
+		unring(over)
 		for _, g in panelBuilt do
 			g:Destroy()
 		end
 		table.clear(panelBuilt)
 		table.clear(panelFits)
-		panelEntries = {}
+		panelHasCards = false
 		if v == nil then
-			over.Visible, active = false, "menu"
+			over.Visible = false
 			return
 		end
-		over.Visible, active, focus = true, "panel", 0
-		title.Text, line.Text = v.title, v.line
+		over.Visible = true
+		title.Text, panelLine.Text = v.title, v.line
 		grade.Visible, grade.Text = v.chip ~= nil, v.chip or ""
 		for k, o in v.options do
-			local e: Entry
+			local gui: GuiObject
+			local id, fn = o.id, o.fn
 			if o.gui then
-				e = { o = o, gui = o.gui :: GuiObject, look = "gui" }
+				gui = o.gui :: GuiObject
 			elseif o.kind == "offer" and o.card then
+				panelHasCards = true
 				local card = o.card
-				local holder = frame(offers, `Offer{k}`, 2)
-				holder.LayoutOrder = k
-				table.insert(panelBuilt, holder)
-				local g = RumbleCards.face(holder, card, {
+				local slot = frame(offers, `Offer{k}`, 2)
+				slot.LayoutOrder = k
+				table.insert(panelBuilt, slot)
+				local g = RumbleCards.face(slot, card, {
 					art = o.art,
 					title = o.title,
 					off = o.off,
@@ -822,50 +2178,67 @@ function RumbleMenu.new(layer: Frame, on: { back: () -> (), nav: (k: string) -> 
 				hit.Name, hit.BackgroundTransparency, hit.Text, hit.Size, hit.ZIndex =
 					"Hit", 1, "", UDim2.fromScale(1, 1), 20
 				hit.Parent = g
-				local fn = o.fn
 				hit.Activated:Connect(function()
 					Style.sound("press")
+					on.point(id)
 					task.spawn(fn)
 				end)
+				local chosenCard = o.chosen
 				table.insert(panelFits, function()
 					local size = RumbleCards.size(card, small)
-					local lift = if o.chosen then 20 else 0
-					holder.Size = UDim2.fromOffset(size.X, size.Y + 20)
+					local lift = if chosenCard then 20 else 0
+					slot.Size = UDim2.fromOffset(size.X, size.Y + 20)
 					g.Size, g.Position = UDim2.fromOffset(size.X, size.Y), UDim2.new(0.5, 0, 1, -lift)
 				end)
-				e = { o = o, gui = g, look = "offer" }
+				gui = g
 			else
 				local art = if o.kind == "leave" then "tab" else "tabon"
-				local b = RumbleArt.button(buttons, o.text, o.fn, art, UDim2.fromOffset(200, 52), o.off ~= nil)
+				local b = RumbleArt.button(buttons, o.text, function()
+					on.point(id)
+					fn()
+				end, art, UDim2.fromOffset(200, 52), o.off ~= nil)
 				b.LayoutOrder = k
 				table.insert(panelBuilt, b)
+				local kind = o.kind
 				table.insert(panelFits, function()
 					b.Size = UDim2.fromOffset(
-						if o.kind == "leave" then 150 else (if small then 170 else 210),
+						if kind == "leave" then 150 else (if small then 170 else 210),
 						if small then 44 else 52
 					)
 					b.TextSize = if small then 17 else 20
 				end)
-				e = { o = o, gui = b, look = "button", button = b }
+				gui = b
 			end
-			panelEntries[k] = e
-			opt(e.gui, o.fn, o.side, o.slot)
+			opt({ id = id, gui = gui, fn = fn, side = o.side, slot = o.slot })
 		end
 		layPanel()
 	end
 
-	local function compact(phone: boolean)
-		if phone == small then
-			return
+	local function compact(phone: boolean, k: number, _w: number, h: number, r: number): number
+		local was, wasW, wasH = small, G.boxW, G.ph
+		small, kScale, H, room = phone, k, h, r
+		root.Size, rootScale.Scale = UDim2.fromScale(1 / k, 1 / k), k
+		local shown = holder.Visible
+		lay()
+		if phone ~= was or G.boxW ~= wasW or G.ph ~= wasH then -- the guis take the new sizes at the next draw
+			stale = true
 		end
-		small = phone
-		layout()
+		holder.Visible, team.Visible, sidePanel.Visible = shown, shown, shown
 		layPanel()
+		return (H / k - G.top + G.lift) * k
 	end
 
-	layout()
+	lay()
 	layPanel()
-	return { root = root, over = over, draw = draw, point = point, panel = panel, compact = compact }
+	return {
+		root = root,
+		over = over,
+		draw = draw,
+		point = point,
+		panel = panel,
+		compact = compact,
+		settle = settle,
+	}
 end
 
 return RumbleMenu

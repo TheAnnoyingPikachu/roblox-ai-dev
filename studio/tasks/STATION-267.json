@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-267",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "HudRumble drives SHANNON's general menu (SHANNON, 2026-12-07: \"i want a general menu that youre going to start and end each turn on ... when choosing attack it will move you to a new menu that houses the 2x2 block\"): every turn starts on HOME; ATTACK, ITEMS and CARDS open their menus, where ‹ › flip between the animals; GUARD toggles; Back returns HOME; GO is on HOME; the play-by-play follows the finisher order and scores each attack on the meter.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md"
+  ],
+  "dependencies": [
+    "STATION-264",
+    "STATION-265",
+    "STATION-266"
+  ],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "studio/tasks/STATION-267.json"
+  ],
+  "tests": [
+    "Compile.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every turn starts on HOME; ATTACK, ITEMS and CARDS open their menus on the selected animal, ‹ › / Q / E / L1 / R1 switch animal there and on HOME (skipping fallen ones), GUARD toggles Guard on the selected animal, Back returns HOME (a picker or sell mode first to its menu), nothing jumps on by itself, and acts are sent in ascending unit order (Studio; RumbleRules.check accepts them)",
+    "GO is on HOME once every standing animal has an attack or Guard; CHANGE PLAN clears the plan; a sale is undone with UNSELL; one sale a turn; keyboard, gamepad and touch reach every option",
+    "YOUR CHAIN and the meter's per-attack segments follow every plan change (RumbleRules.presses and forecast); the play-by-play scores each attack on the meter",
+    "The foe and ally pickers keep the camera on the foe or ally under the cursor, else on the selected animal",
+    "HudRumble stays under 200 top-level locals; lune run tests/run passes, selene reports no warnings, stylua --check is clean"
+  ],
+  "verification": "Pending: CI, then the lead's Studio pass with its build stamp (docs/checkpoints/STATION-RUMBLE.md).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Ships with STATION-265 and 266. Build brief: scratchpad official/menu4_brief.md (2026-12-07)."
+}

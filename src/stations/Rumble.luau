@@ -1,9 +1,10 @@
 --!strict
 -- Rumble Turns on the battlefield (decisions 0161, 0163, 0164; SHANNON's Gameplay answers): each player's
 -- battle (`RumbleRules`) in a free arena, the team on the left and the Legion on the right, seen from behind the team, and
--- each turn played on the models in team order: an animal's item shows first, then its move steps up and strikes,
--- then its card plays its power attack (its flipbook on the client when it has one, decision 0162, else its spell),
--- and the Legion's hits land on whoever they aimed at. The client plans and
+-- each turn played on the models as the events come: in team order each animal's item shows first, then its move
+-- steps up and strikes; then the cards play their power attacks in team order (decision 0164; a flipbook on the
+-- client when it has one, decision 0162, else its spell), then the combos, and the Legion's hits land on whoever
+-- they aimed at. The client plans and
 -- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid.
 -- The models carry `Side`, `Hp` and `MaxHp`, so `Creatures.client` draws their bars and numbers as in a wave.
 
