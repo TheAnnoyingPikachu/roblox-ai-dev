@@ -130,3 +130,28 @@ ready to be used during the battles".
   charges. Only team cards play films; a foe's would need its picture mirrored.
 - **Assumption.** A ★★★ that travels 8 heights shows its animal small (about an eighth of the screen's height): the
   price of the whole charge and its hit in one steady shot.
+
+## Amendment, 2026-12-07: the team out of a film's way, and a staged Caldera Crash (STATION-271)
+
+SHANNON, 2026-12-07: "when the attack happens can we hide the other creatures? could you also do the lava rhinos big
+attack with the model instead of a flip book? like actually make the model do it and such".
+
+- **Decision.** While a fired card's film plays, the team's other animals are hidden with their bars, and shown again
+  when it ends. The close-ups and the presses' side shot keep them in view as above. The foes stay; one in front of
+  the shot fades.
+- **Decision.** A book may name a `stage`: an animal whose baked clips (decision 0133) hold a clip of that name
+  performs it over the battle in place of the sheets, at the book's own timing, so the server is unchanged. The
+  client moves the model along `PowerFlipbooks.travel` (it charges faster and faster, leaps onto the foes the card
+  hits, lands on the impact, holds, hops home) and puts it back where the server has it. The camera watches from the
+  battle's +Z side, level, the ground 72 % of the way down like a film's feet, and shakes on its blows. Its effects are
+  the spell `<asset>@<stage>` in the Spells modules. An animal without the clip plays the sheets.
+- **Decision.** Caldera Crash is the first: the clip `power_caldera` (`rigs/clipsets/rhino.py`), 6 s with the crash at
+  82/24 s, exported with `CLIPS_ONLY=1`, so the model, its texture and its upload are unchanged.
+- **Fact** (Studio, 2026-12-07, local build `dev`): the Rhino charged 39 studs, leapt 11 studs high, came down by the
+  Shadow Archer it struck at 3.4 s, and stood on its home spot again, to the stud, when the film ended; at x2 the clip
+  ended in 3.1 s; mid-film both a staged and a flipbook film had the teammates hidden with their bars off, and both
+  showed them again after; no script errors.
+- **Fact** (`clips.py` measure): the clip's worst squash is 10.7 % of the skin (at the crash), against 10.9 % in
+  `run_charge` and 17.2 % in `fall_topple`, both already in the game; its worst stretch is 7.4 % (the rear).
+- **Assumption.** The client may move the attacker while a book plays: the server's card event only waits then, and
+  nothing else in the battle moves it.

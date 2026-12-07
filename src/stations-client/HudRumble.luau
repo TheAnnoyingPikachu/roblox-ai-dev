@@ -34,6 +34,7 @@ local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Flipbook = require(script.Parent:WaitForChild("Flipbook"))
+local Clips = require(script.Parent:WaitForChild("Clips"))
 local RumbleFx = require(script.Parent:WaitForChild("RumbleFx"))
 local RumbleMeter = require(script.Parent:WaitForChild("RumbleMeter"))
 local RumbleQte = require(script.Parent:WaitForChild("RumbleQte"))
@@ -494,11 +495,168 @@ local function filmShot(feet: Vector3, tall: number, own: PowerFlipbooks.Pin?): 
 	return CFrame.lookAt(mid + c.ZVector * dist, mid)
 end
 
--- A fired card's flipbook (gp_cutscene: every card) with its name over it, loaded at GO or now. A clear book plays
--- pinned over the battle, its animal hidden meanwhile (its teammates stay): a side-on one (`reach`) starts that far
--- short of the foes it hits (`targets`), so its hit lands on them; another on its animal's feet. A domain book fills
--- the screen. Returns the event's length: the server lands the card's hits on the book's impact frame and waits out
--- the rest (it does not move the model while a book plays, so hiding it loses nothing).
+-- The team's other animals out of a power attack's way (SHANNON: "hide the other creatures" while it plays): their
+-- parts into `hidden` (the caller keeps them hidden), their shown bars off into `muted`.
+local function hideTeam(m: Model, hidden: { BasePart }, muted: { BillboardGui })
+	local f = Workspace:FindFirstChild(R.folder)
+	for _, o in if f then f:GetChildren() else {} do
+		if o ~= m and o:GetAttribute("Side") == 1 then
+			for _, p in o:GetDescendants() do
+				if p:IsA("BasePart") then
+					table.insert(hidden, p)
+				elseif p:IsA("BillboardGui") and p.Enabled then
+					p.Enabled = false
+					table.insert(muted, p)
+				end
+			end
+		end
+	end
+end
+
+-- A staged power attack (STATION-271; SHANNON: "actually make the model do it"): the animal performs its card's baked
+-- clip in its flipbook's place, at the book's timing, so the server's hits land on its impact. This client moves it
+-- on the stage's path (PowerFlipbooks.travel) onto the foes it hits (`targets`) and home, and puts it back where the
+-- server has it (the server leaves it be while a book plays); the camera watches side-on and shakes on its blows.
+-- `hidden` (its teammates) is kept hidden; `muted` takes its own bars, which would fly with it.
+local function perform(
+	m: Model,
+	hit: BasePart,
+	book: PowerFlipbooks.Book,
+	stage: PowerFlipbooks.Stage,
+	targets: { { foe: number } },
+	alive: () -> boolean,
+	hidden: { BasePart },
+	muted: { BillboardGui }
+)
+	local base, cam, c = m.PrimaryPart, Workspace.CurrentCamera, R.centre :: CFrame
+	if base == nil or cam == nil then
+		return
+	end
+	for _, g in m:GetDescendants() do
+		if g:IsA("BillboardGui") and g.Enabled then
+			g.Enabled = false
+			table.insert(muted, g)
+		end
+	end
+	local home, tall, long = base.CFrame, hit.Size.Y, math.max(hit.Size.X, hit.Size.Z)
+	local ground = hit.Position.Y - tall / 2
+	local sum, n, high = Vector3.zero, 0, 0
+	for _, t in targets do
+		local foe = modelOf(2, t.foe)
+		local foeHit = if foe then foe:FindFirstChild("Hit") :: BasePart? else nil
+		if foeHit then
+			sum, n, high = sum + foeHit.Position, n + 1, high + foeHit.Size.Y
+		end
+	end
+	local ahead = (c.XVector * Vector3.new(1, 0, 1)).Unit -- the team faces the foes: the battle's +X
+	local foes = if n > 0 then sum / n else home.Position + ahead * long
+	local under = Vector3.new(foes.X, ground, foes.Z)
+	local way = (under - home.Position) * Vector3.new(1, 0, 1)
+	local dir = if way.Magnitude > 1e-3 then way.Unit else ahead
+	local dist = math.max(0, way.Magnitude - 0.45 * long) -- its forefeet come down on them
+	local land = home.Position + dir * dist
+	-- it turns to them as it stamps, and back as it hops home
+	local turned = CFrame.Angles(0, math.atan2(ahead:Cross(dir).Y, ahead:Dot(dir)), 0) * home.Rotation
+	local function smooth(u: number): number
+		u = math.clamp(u, 0, 1)
+		return u * u * (3 - 2 * u)
+	end
+	-- the shots: level, from the battle's +Z side, `wide` studs across at `mid`, the ground 72 % of the way down (where
+	-- a film's feet stand, PowerFlipbooks.PIN: the HUD's play-by-play is under it)
+	local tan = math.tan(math.rad(48 / 2)) -- camHome's field of view
+	local aspect = cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
+	local function side(mid: Vector3, wide: number): CFrame
+		local h = wide / aspect
+		local at = Vector3.new(mid.X, ground + 0.22 * h, mid.Z)
+		return CFrame.lookAt(at + c.ZVector * (h / 2 / tan), at)
+	end
+	local open = side(home.Position, 2.6 * long)
+	local wide = side((home.Position + land) / 2, math.max(dist + 2.6 * long, tall * (1.4 + stage.apex) / 0.7 * aspect))
+	local crash = side(land, 3.2 * long)
+	-- the foes between that shot's camera and where it lands, faded while it is there (as a film's: inFront)
+	local ghosts: { BasePart } = {}
+	local folder = Workspace:FindFirstChild(R.folder)
+	for _, o in if folder then folder:GetChildren() else {} do
+		if o:GetAttribute("Side") == 2 and inFront(crash, land + Vector3.new(0, tall / 2, 0), m, o) then
+			for _, p in o:GetDescendants() do
+				if p:IsA("BasePart") then
+					table.insert(ghosts, p)
+				end
+			end
+		end
+	end
+	-- its title up under the stage pill, out of its way
+	cutTitle.Position = UDim2.new(
+		0.5,
+		0,
+		(board.pill.AbsolutePosition.Y + board.pill.AbsoluteSize.Y - films.AbsolutePosition.Y) / films.AbsoluteSize.Y,
+		34
+	)
+	local shots: { { at: number, cf: CFrame } } = {
+		{ at = 0, cf = open },
+		{ at = stage.go - 0.2, cf = open },
+		{ at = stage.go + 0.45, cf = wide },
+		{ at = stage.land - 0.1, cf = wide },
+		{ at = stage.land + 0.2, cf = crash },
+		{ at = stage.back - 0.15, cf = crash },
+		{ at = stage.back + 0.3, cf = wide },
+	}
+	local function shotAt(t: number): CFrame
+		for i = #shots, 1, -1 do
+			local a = shots[i]
+			if t >= a.at then
+				local b = shots[math.min(i + 1, #shots)]
+				return a.cf:Lerp(b.cf, if b.at > a.at then smooth((t - a.at) / (b.at - a.at)) else 0)
+			end
+		end
+		return open
+	end
+	local was =
+		{ m:GetAttribute("Anim"), m:GetAttribute("AnimAt"), m:GetAttribute("AimAt"), m:GetAttribute("AimHeight") }
+	m:SetAttribute("AimAt", under) -- (its spell's ground under the foes)
+	m:SetAttribute("AimHeight", if n > 0 then high / n else tall)
+	m:SetAttribute("StageT", 0)
+	m:SetAttribute("AnimAt", Workspace:GetServerTimeNow())
+	m:SetAttribute("Anim", book.stage)
+	local from, length, t, began = cam.CFrame, book.frames / book.fps, 0, os.clock()
+	local RunService = game:GetService("RunService")
+	while t < length and alive() and m.Parent do
+		t = math.min(length, t + RunService.RenderStepped:Wait() * R.speed)
+		m:SetAttribute("StageT", t)
+		local along, up = PowerFlipbooks.travel(stage, t, dist, tall)
+		local w = smooth((t - stage.go + 0.25) / 0.25) * (1 - smooth((t - stage.back) / (stage.home - stage.back)))
+		base.CFrame = CFrame.new(home.Position + dir * along + Vector3.yAxis * up) * home.Rotation:Lerp(turned, w)
+		for _, p in hidden do -- again every frame: nothing else can show them mid-film
+			p.LocalTransparencyModifier = 1
+		end
+		local fade = if t > stage.land - 0.3 and t < stage.back then FADE else 0
+		for _, p in ghosts do
+			p.LocalTransparencyModifier = fade
+		end
+		local cf, s = shotAt(t), 0
+		for _, k in stage.shakes do
+			local u = (t - k[1]) / k[2]
+			s += if u >= 0 and u < 1 then k[3] * (1 - u) ^ 2 else 0
+		end
+		cf += (cf.RightVector * math.noise(t * 23, 0.5) + cf.UpVector * math.noise(t * 23, 7.5)) * 2 * s
+		camHome(nil, from:Lerp(cf, smooth((os.clock() - began) / 0.3))) -- (from the battle's view, in its first moment)
+	end
+	base.CFrame = home
+	for _, p in ghosts do
+		p.LocalTransparencyModifier = 0
+	end
+	m:SetAttribute("StageT", nil)
+	m:SetAttribute("Anim", was[1])
+	m:SetAttribute("AnimAt", was[2])
+	m:SetAttribute("AimAt", was[3])
+	m:SetAttribute("AimHeight", was[4])
+end
+
+-- A fired card's flipbook (gp_cutscene: every card) with its name over it, loaded at GO or now, or its staged clip
+-- (perform). A clear book plays pinned over the battle, its animal and its teammates hidden meanwhile: a side-on one
+-- (`reach`) starts that far short of the foes it hits (`targets`), so its hit lands on them; another on its animal's
+-- feet. A domain book fills the screen. Returns the event's length: the server lands the card's hits on the book's
+-- impact frame and waits out the rest (it does not move the model while a book plays, so hiding it loses nothing).
 local function film(
 	unit: number,
 	card: RumbleRules.Card,
@@ -506,19 +664,22 @@ local function film(
 	targets: { { foe: number } },
 	alive: () -> boolean
 ): number
+	local m = if book.look == "clear" then modelOf(1, unit) else nil
+	local hit = if m then m:FindFirstChild("Hit") :: BasePart? else nil
+	local asset = if m then (m:GetAttribute("Asset") :: string?) or "" else ""
+	local stage = if hit and book.stage and Clips.has(asset, book.stage) then PowerFlipbooks.STAGES[book.stage] else nil
 	local loaded = R.books[unit]
 	R.books[unit] = nil
-	if loaded and loaded.book ~= book then
+	if loaded and (loaded.book ~= book or stage) then
 		Flipbook.free(loaded)
 		loaded = nil
 	end
-	local mine = loaded or Flipbook.load(films, book)
-	R.cut = mine
+	local mine = if stage then nil else loaded or Flipbook.load(films, book)
+	local token = mine or {}
+	R.cut = token
 	cutTitle.Text = `{string.upper(R.b.team[unit].name)} · {string.upper(book.title)} {STARS[card.stars]}`
 	cutTitle.Position, cutTitle.Visible, bars[1].Visible, bars[2].Visible =
 		UDim2.fromScale(0.5, 0.78), true, false, false
-	local m = if book.look == "clear" then modelOf(1, unit) else nil
-	local hit = if m then m:FindFirstChild("Hit") :: BasePart? else nil
 	-- the animal's parts and health bar, hidden here (and a teammate in front faded) and not in R.faded, which a
 	-- light(nil) would show again mid-film
 	local hidden: { BasePart } = {}
@@ -526,7 +687,7 @@ local function film(
 	local muted: { BillboardGui } = {}
 	local place: (() -> (number?, number?, number?, number?))? = nil
 	local shotAt, middle = CFrame.identity, Vector3.zero
-	if m and hit then
+	if m and hit and mine then
 		local tall = hit.Size.Y
 		local feetAt = hit.Position - Vector3.new(0, tall / 2, 0)
 		local sum, n = Vector3.zero, 0
@@ -571,8 +732,11 @@ local function film(
 	end
 	task.spawn(function()
 		task.wait(0.15 / R.speed) -- the server's lead-in to every event, so the film's hit frame is the server's hit
+		if m and (place or stage) then
+			hideTeam(m, hidden, muted)
+		end
 		if m and place then
-			-- the film is the animal; its teammates stay in the battle round it, faded only in front
+			-- the film is the animal; the foes stay in the battle round it, faded only in front
 			for _, p in m:GetDescendants() do
 				if p:IsA("BasePart") then
 					table.insert(hidden, p)
@@ -583,7 +747,7 @@ local function film(
 			end
 			local f = Workspace:FindFirstChild(R.folder)
 			for _, o in if f then f:GetChildren() else {} do
-				if inFront(shotAt, middle, m, o) then
+				if o:GetAttribute("Side") ~= 1 and inFront(shotAt, middle, m, o) then
 					for _, p in o:GetDescendants() do
 						if p:IsA("BasePart") then
 							table.insert(ghosts, p)
@@ -592,13 +756,17 @@ local function film(
 				end
 			end
 		end
-		Flipbook.play(mine, {
-			speed = function()
-				return R.speed
-			end,
-			alive = alive,
-			place = place,
-		})
+		if stage and m and hit then
+			perform(m, hit, book, stage, targets, alive, hidden, muted)
+		elseif mine then
+			Flipbook.play(mine, {
+				speed = function()
+					return R.speed
+				end,
+				alive = alive,
+				place = place,
+			})
+		end
 		for _, p in hidden do
 			p.LocalTransparencyModifier = 0
 		end
@@ -612,11 +780,13 @@ local function film(
 			R.aimed = ""
 			point(R.cursor)
 		end
-		if R.cut == mine then
+		if R.cut == token then
 			cutTitle.Visible = false
 		end
-		Flipbook.free(mine)
-		if place and R.b and R.step == "watching" then
+		if mine then
+			Flipbook.free(mine)
+		end
+		if (place or stage) and R.b and R.step == "watching" then
 			camHome(0.4)
 		end
 	end)
@@ -1891,7 +2061,8 @@ local function loadBooks(b: RumbleRules.Battle, plan: RumbleRules.Plan)
 	for _, a in plan.acts do
 		local c, u = cardById(a.card), b.team[a.unit]
 		local book = if c and u and c.suit ~= "move" then PowerFlipbooks.of(u.s, u.v, c.stars) else nil
-		if book then
+		-- (a staged book plays on its animal: no sheets)
+		if book and not (book.stage and Clips.has(StationRules.assetOf(u.s, u.v), book.stage)) then
 			R.books[a.unit] = Flipbook.load(films, book)
 		end
 	end

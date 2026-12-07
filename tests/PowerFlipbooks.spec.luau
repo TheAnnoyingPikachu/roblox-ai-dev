@@ -42,6 +42,48 @@ describe("PowerFlipbooks", function()
 		expect(math.abs(hit + after - (48 / 24 + PowerFlipbooks.TAIL)) < 1e-9).toBeTruthy()
 	end)
 
+	it(
+		"stages a book only on an animal whose baked clips hold its clip, as long as its film, hit on its impact",
+		function()
+			local staged = 0
+			for asset, set in PowerFlipbooks.BOOKS do
+				for _, book in set do
+					if book.stage then
+						staged += 1
+						local s = PowerFlipbooks.STAGES[book.stage]
+						expect(s ~= nil).toBeTruthy()
+						expect(math.abs(s.land - book.impact / book.fps) < 1e-9).toBeTruthy()
+						local clips = (require :: any)("../src/stations-client/Clips/" .. asset).clips
+						local clip = clips[book.stage]
+						expect(clip ~= nil and not clip.loop).toBeTruthy()
+						expect(math.abs(clip.length - book.frames / book.fps) < 1e-9).toBeTruthy()
+					end
+				end
+			end
+			expect(staged).toBe(1) -- the Lava Rhino's Caldera Crash (STATION-271)
+		end
+	)
+
+	it("charges a staged animal faster and faster, leaps on at its speed, lands on the hit and hops home", function()
+		local s, dist, tall = PowerFlipbooks.STAGES.caldera, 40, 10
+		local function at(t: number): number
+			return (PowerFlipbooks.travel(s, t, dist, tall))
+		end
+		expect(at(0)).toBe(0)
+		expect(at(s.go)).toBe(0)
+		local e = 1e-4
+		local before, after = (at(s.leap) - at(s.leap - e)) / e, (at(s.leap + e) - at(s.leap)) / e
+		expect(math.abs(before - after) < 0.01 * after).toBeTruthy() -- no jolt at take-off
+		expect((at(s.go + 0.2) - at(s.go)) < (at(s.leap) - at(s.leap - 0.2))).toBeTruthy()
+		local _, top = PowerFlipbooks.travel(s, (s.leap + s.land) / 2, dist, tall)
+		expect(math.abs(top - s.apex * tall) < 1e-9).toBeTruthy()
+		local d, up = PowerFlipbooks.travel(s, s.land, dist, tall)
+		expect(math.abs(d - dist) < 1e-9 and up == 0).toBeTruthy()
+		expect(at(s.back)).toBe(dist)
+		expect(at(s.home - e) < 0.01).toBeTruthy()
+		expect(at(6)).toBe(0)
+	end)
+
 	it("finds a frame's sheet and cell, two across and four down", function()
 		local s, x, y = PowerFlipbooks.cell(0)
 		expect(s).toBe(1)

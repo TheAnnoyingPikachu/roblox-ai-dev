@@ -1018,12 +1018,14 @@ export type Frame = {
 local ALL: { [string]: (Frame) -> () } = {} -- filled at the end, from the spell modules
 
 -- A model's spell, or (`strike`) the effects of its regular attack: a spell module's "<asset>@attack" entry
-local function drawOf(model: Model, strike: boolean?): ((Frame) -> ())?
+local function drawOf(model: Model, strike: (boolean | string)?): ((Frame) -> ())?
 	local asset = model:GetAttribute("Asset")
 	if type(asset) ~= "string" then
 		return nil
 	end
-	if strike then
+	if type(strike) == "string" then -- a staged power attack's own (Creatures.client's STAGED)
+		return ALL[asset .. "@" .. strike]
+	elseif strike then
 		return ALL[asset .. "@attack"]
 	end
 	return ALL[asset] or ALL[string.match(asset, "^creature_(%l+)") or ""]
@@ -1109,13 +1111,14 @@ local function anchor(cast: Cast, model: Model, bones: { [string]: { bone: Bone,
 end
 
 -- Draws `model`'s spell at `t` seconds into the "magic" clip that started at `at`. False if it has none (the shared
--- charge and slam play instead).
+-- charge and slam play instead). `strike`: true for its regular attack's own effects, or a staged power attack's
+-- name for that one's (`<asset>@<name>`, drawn over the whole of its clip).
 function Spells.step(
 	model: Model,
 	bones: { [string]: { bone: Bone, turn: CFrame } },
 	at: number,
 	t: number,
-	strike: boolean?
+	strike: (boolean | string)?
 ): boolean
 	local draw = drawOf(model, strike)
 	if draw == nil then

@@ -9,6 +9,37 @@ return function(S: any)
 		return if v.Magnitude > 1e-6 then v.Unit else v
 	end
 
+	local UP = Vector3.yAxis
+	local CRASH = 82 / 24 -- Caldera Crash's hit: the ★★★ book's impact frame, which the server times its hits by
+	-- the meteors that land round its charge: when, how far along the way to the foes, to which side (its lengths)
+	local METEORS = {
+		{ 1.62, 0.22, 0.9 },
+		{ 1.80, 0.34, -1.2 },
+		{ 1.97, 0.45, 1.3 },
+		{ 2.16, 0.55, -0.9 },
+		{ 2.34, 0.66, 1.0 },
+		{ 2.52, 0.76, -1.4 },
+		{ 2.72, 0.88, 0.8 },
+	}
+	-- whether `p` stands on the camera's side of `from`: a pillar there would wall the shot off
+	local function near(p: Vector3, from: Vector3): boolean
+		local eye = (game:GetService("Workspace").CurrentCamera.CFrame.Position - from) * Vector3.new(1, 0, 1)
+		local d = (p - from) * Vector3.new(1, 0, 1)
+		return eye.Magnitude > 1e-3 and d:Dot(eye.Unit) > 0.3 * d.Magnitude
+	end
+	local caldera: {
+		[any]: {
+			home: Vector3,
+			stomp: Vector3?,
+			prints: { { p: Vector3, t: number } },
+			last: number,
+			trail: { Vector3 },
+		},
+	} = setmetatable(
+		{},
+		{ __mode = "k" }
+	) :: any
+
 	return {
 		-- Horn Lance: lowers its head while light gathers on its horn, then fires an amber beam from the horn into the
 		-- target
@@ -79,6 +110,176 @@ return function(S: any)
 				end
 			end
 			S.impact(f, C.LAVA, 3.5, 67, nil, false)
+		end,
+
+		-- Caldera Crash (STATION-271), the ★★★ card the model performs (Creatures.client's STAGED "caldera", 6 s): it
+		-- bellows in a ring of rising fire and stamps; charges with fire at its heels as meteors land round it; leaps
+		-- and crashes into the foes, and the ground under them opens into a caldera that erupts in a ring of lava
+		["creature_rhino_lava_forge@caldera"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = caldera[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), stomp = nil, prints = {}, last = -1, trail = {} }
+				caldera[f] = st
+			end
+			local home = st.home
+			local heels = S.ground(f, (f.A.wing_l + f.A.wing_r) / 2)
+
+			-- the wind-up: embers stirred round it and the ground glowing under it
+			local stir = env(t, 0.1, 0.6, 1.3, 1.7)
+			if stir > 0 then
+				for i = 0, 13 do
+					local a = i / 14 * TAU + t * (1.2 + 0.15 * (i % 3))
+					local v = (t * 0.6 + i * 0.137) % 1
+					local r = (0.55 + 0.4 * ((i * 0.31) % 1)) * L
+					kit:spark(
+						home + f.V(math.cos(a) * r, math.sin(a) * r, v * 2.2 * H),
+						0.14 * k,
+						C.EMBER,
+						8,
+						stir * (1 - v)
+					)
+				end
+				kit:disc(home, 0.6 * L * stir, C.LAVA, 3, 0.4 * stir)
+				kit:light(home + UP * 0.5 * H, C.LAVA, 4 * stir)
+			end
+			-- a ring of fire rising round it as it rears (but between it and the camera), sinking once it has gone
+			for i = 0, 7 do
+				local up = ease(math.clamp((t - 0.12 - 0.07 * i) / 0.35, 0, 1))
+					* (1 - ease(math.clamp((t - 1.75 - 0.05 * i) / 0.35, 0, 1)))
+				local a = i / 8 * TAU + 0.39
+				local base = home + f.V(math.cos(a), math.sin(a), 0) * 0.8 * L
+				if up > 0 and not near(base, home) then
+					local h = (0.9 + 0.35 * ((i * 0.618) % 1)) * H * up * (1 + 0.08 * math.sin(t * 17 + i))
+					kit:spike(base, base + UP * h, 0.06 * L * (0.6 + 0.4 * up), C.FIRE, 6, 0.6)
+					kit:spike(base, base + UP * h * 0.75, 0.025 * L, C.YELLOW, 8, 0.8)
+				end
+			end
+			-- the stamp: a flash, a ring rolling out, rocks
+			if t >= 1.3 and st.stomp == nil then
+				st.stomp = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+			end
+			local u = seg(t, 1.3, 1.85)
+			if u ~= nil and st.stomp then
+				local at = st.stomp :: Vector3
+				kit:star(at + UP * 0.5 * k, 3 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.LAVA, (1 - u) ^ 1.5)
+				kit:shock(at + UP * 0.08, (0.6 + 6 * ease(u)) * k, 0.1 * k, C.FIRE, 1 - u)
+				kit:burst(at + UP * 0.4 * k, u, 10, 3.5 * k, C.LAVA, 31, 0.16 * k, 0.8)
+				kit:light(at, C.LAVA, 6 * (1 - u))
+			end
+
+			-- the charge and the leap: burning hoofprints, fire streaming from its heels, its body alight
+			if t >= 1.45 and t < CRASH then
+				if t - st.last >= 0.09 and t < 2.9 then
+					st.last = t
+					table.insert(st.prints, { p = heels, t = t })
+				end
+				table.insert(st.trail, (f.A.wing_l + f.A.wing_r) / 2 + UP * 0.3 * k)
+				if #st.trail > 9 then
+					table.remove(st.trail, 1)
+				end
+				if #st.trail >= 2 then
+					kit:trail(st.trail, 0.5 * k, C.FIRE, 6, 0.7)
+				end
+				kit:orb((f.A.wing_l + f.A.wing_r) / 2, 0.5 * k, C.FIRE, 6, 0.6, false)
+			end
+			for _, m in st.prints do
+				local a = 1 - (t - m.t) / 1.4
+				if a > 0 then
+					kit:disc(m.p, 0.5 * k, C.LAVA, 4, 0.8 * a)
+				end
+			end
+			kit:aura(C.LAVA, 0.2 * env(t, 1.25, 1.5, 4.4, 5.0)) -- (stronger hides its own skin)
+			-- meteors falling round the charge, each landing in a burst
+			for i, m in METEORS do
+				local land = home:Lerp(f.T, m[2]) + f.V(m[3] * 0.6 * L, 0, 0)
+				local from = land + f.V(-0.35 * math.sign(m[3]), 0.5, 1) * 2.4 * f.sky
+				local fall = seg(t, m[1] - 0.55, m[1])
+				if fall ~= nil then
+					local p = from:Lerp(land, fall * fall)
+					kit:ball(p, 0.9 * k, C.ROCK, 0)
+					kit:orb(p, 1.1 * k, C.FIRE, 6, 0.8, false)
+					kit:beam(p, p + (from - land).Unit * 6 * k, 0.6 * k, C.FIRE, 6, 0.6)
+				end
+				local hit = seg(t, m[1], m[1] + 0.5)
+				if hit ~= nil then
+					kit:orb(
+						land + UP * 0.5 * k,
+						(0.8 + 2 * ease(math.min(1, hit * 3))) * k,
+						C.LAVA,
+						6,
+						0.8 * (1 - hit) ^ 2
+					)
+					kit:shock(land + UP * 0.08, (0.4 + 3.5 * ease(hit)) * k, 0.1 * k, C.FIRE, 1 - hit)
+					kit:burst(land + UP * 0.3 * k, hit, 6, 2 * k, C.EMBER, 40 + i, 0.14 * k, 0.9)
+				end
+				local scorch = env(t, m[1], m[1] + 0.1, m[1] + 1.2, m[1] + 2)
+				if scorch > 0 then
+					kit:disc(land, 0.9 * k, C.LAVA, 3, 0.6 * scorch)
+				end
+			end
+
+			-- the crash: a flash, the ground opening into a caldera under the foes, a ring of lava erupting round it,
+			-- a geyser in its middle, molten rocks thrown up, smoke
+			u = seg(t, CRASH, CRASH + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3.2 * L / k * ease(u)) * k, 0.14 * k, C.FIRE, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, C.YELLOW, 8, 1 - u, f.fwd)
+				kit:burst(f.TC, u, 18, 6 * k, C.LAVA, 67, 0.2 * k, 0.6)
+			end
+			local pool = env(t, CRASH, CRASH + 0.25, 4.9, 5.7)
+			if pool > 0 then
+				kit:disc(f.T, 1.1 * L * pool, Color3.new(0.95, 0.22, 0.03), 4, 0.95 * pool)
+				kit:ring(f.T + UP * 0.15 * k, 1.15 * L * pool, 0.3 * k, C.ROCK, 0, pool, UP)
+				for j = 0, 5 do -- cracks racing out of the caldera
+					local a = j / 6 * TAU + 0.3
+					local reach = 1.1 * L + 1.4 * L * ease(math.min(1, (t - CRASH) / 0.35))
+					local pts = {}
+					for s = 0, 5 do
+						local r = 1.0 * L + (reach - 1.0 * L) * s / 5
+						table.insert(
+							pts,
+							f.T + f.V(math.cos(a + 0.15 * math.sin(s * 1.7 + j)) * r, math.sin(a) * r, 0.05)
+						)
+					end
+					kit:tube(pts, 0.14 * k, C.LAVA, 8, pool)
+				end
+				kit:light(f.TC, C.LAVA, 10 * pool)
+			end
+			for j = 0, 7 do -- the ring of lava (but between it and the camera)
+				local up = ease(math.clamp((t - CRASH - 0.03 * j) / 0.22, 0, 1))
+					* (1 - ease(math.clamp((t - 4.6 - 0.05 * j) / 0.5, 0, 1)))
+				local a = j / 8 * TAU
+				local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.85 * L
+				if up > 0 and not near(base, f.T) then
+					local h = (1.0 + 0.4 * ((j * 0.618) % 1)) * H * up * (1 + 0.1 * math.sin(t * 19 + j))
+					kit:spike(base, base + UP * h, 0.07 * L, C.FIRE, 6, 0.65)
+					kit:spike(base, base + UP * h * 0.8, 0.03 * L, C.YELLOW, 8, 0.85)
+				end
+			end
+			local g = env(t, CRASH + 0.05, CRASH + 0.3, 4.3, 4.9)
+			if g > 0 then -- the geyser
+				local h = 2.2 * H * g * (1 + 0.06 * math.sin(t * 23))
+				kit:spike(f.T, f.T + UP * h, 0.12 * L * g, C.LAVA, 6, 0.6)
+				kit:spike(f.T, f.T + UP * h * 0.85, 0.05 * L * g, C.YELLOW, 8, 0.8)
+			end
+			u = seg(t, CRASH, CRASH + 1.1)
+			if u ~= nil then -- molten rocks
+				for j = 0, 9 do
+					local a = j / 10 * TAU + 0.2
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local q = f.T
+						+ d * (0.8 + 1.6 * ((j * 0.37) % 1)) * L * u
+						+ UP * (2.6 * H * u - 2.9 * H * u * u + 0.4 * k)
+					kit:ball(q, 0.45 * k, C.ROCK, 0)
+					kit:orb(q, 0.5 * k, C.LAVA, 6, 0.7 * (1 - u), false)
+				end
+			end
+			local smoke = env(t, CRASH + 0.4, 4.2, 5.2, 6.0)
+			if smoke > 0 then
+				kit:cloud(f.T + UP * (1.3 + 0.4 * (t - CRASH)) * H, 0.3 * L, C.ROCK, 5, 0.35 * smoke, 0)
+			end
 		end,
 
 		-- Prism Beam: seven coloured lights circle into its crystal horn, then it fires a white beam wound with all seven
