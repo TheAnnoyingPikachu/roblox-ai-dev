@@ -207,3 +207,120 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-272): performed over the battle in the Sun Lion's power films' place, keyed to
+# their books (PowerFlipbooks.STAGES; the battle moves the lion along the path, these key only its body) -------------
+def _mix(a, b, w):
+    out = {}
+    for k in set(a) | set(b):
+        va, vb = list(a.get(k, [])), list(b.get(k, []))
+        m = max(len(va), len(vb))
+        va += [0.0] * (m - len(va))
+        vb += [0.0] * (m - len(vb))
+        out[k] = [x + (y - x) * w for x, y in zip(va, vb)]
+    return out
+
+
+def _shake(pose, amount):  # a roar shakes the head
+    if amount:
+        head = (list(pose.get("head", [])) + [0.0, 0.0, 0.0])[:3]
+        head[1] += amount
+        head[2] += 0.5 * amount
+        pose["head"] = head
+    return pose
+
+
+HOME = [  # a crouch, the hop back home and the landing, ending on its rest pose (times from the hop's start)
+    (0.0, {"body": [0, -0.035, -3], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-3], "head": [-2], "tail": [14]}, "out"),
+    (0.10, {"body": [0, 0.01, 6], "carry": JUMP, "fl": [0, 0.04, 0.06], "fr": [0, 0.04, 0.06], "hl": [0, -0.03, 0.05],
+            "hr": [0, -0.03, 0.05], "neck": [4], "head": [4], "tail": [24]}, "in"),
+    (0.38, {"body": [0, 0.01, 2], "carry": JUMP, "fl": [0, 0, 0.05], "fr": [0, 0, 0.05], "hl": [0, -0.01, 0.05],
+            "hr": [0, -0.01, 0.05], "tail": [20]}),
+    (0.48, {"body": [0, -0.03, -3], "neck": [-4], "head": [-2], "tail": [12]}, "in"),
+]
+
+
+def _home(t0, end):
+    return [(t0 + t, *rest) for t, *rest in HOME] + [(end, {})]
+
+
+SUNFALL = 6.0
+SUNFALL_A = [  # a growl, head low; it rears and roars as the sun rises, and slams its forepaws down
+    (0.0, {}),
+    (0.30, {"body": [-0.02, -0.035, -5], "neck": [-10], "head": [8], "tail": [-8]}, "out"),
+    (0.70, {"body": [-0.025, -0.04, -6], "neck": [-11], "head": [9], "tail": [-10]}),
+    (1.08, {"body": [-0.04, 0.03, 26], **REAR, "fl": [0, 0.02, 0.08], "fr": [0, -0.01, 0.07], "neck": [14], "head": [22],
+            "tail": [34, 0, 16]}, "out"),
+    (1.18, {"body": [-0.04, 0.032, 27], **REAR, "fl": [0, 0.02, 0.085], "fr": [0, -0.01, 0.075], "neck": [15], "head": [25],
+            "tail": [36, 0, 16]}),
+    (1.30, {"body": [0.06, -0.035, -10], "spine": [-6], **PAWS, "neck": [-12], "head": [-6], "tail": [38, 0, 10]}, "in"),
+    (1.45, {"body": [0.05, -0.025, -7], **PAWS, "neck": [-8], "head": [-4], "tail": [28]}, "out"),
+]
+SUNFALL_C = [  # the crouch, the leap with its forepaws high, the crash, the hold and the roar, then home
+    (2.86, {"body": [0, -0.05, 4], "spine": [-6], "neck": [-10], "head": [6], "hl": [0, -0.03, 0], "hr": [0, -0.03, 0],
+            "tail": [20]}),
+    (2.98, {"body": [0.03, 0.02, 14], "spine": [10], "carry": JUMP, "fl": [0, 0.06, 0.09], "fr": [0, 0.05, 0.1],
+            "hl": [0, -0.1, 0.03], "hr": [0, -0.09, 0.04], "neck": [6], "head": [4], "tail": [28, 0, -10]}, "in"),
+    (3.20, {"body": [0.03, 0.01, -8], "spine": [4], "carry": JUMP, "fl": [0, 0.12, 0.06], "fr": [0, 0.12, 0.07],
+            "hl": [0, -0.05, 0.08], "hr": [0, -0.04, 0.09], "neck": [-12], "head": [-8], "tail": [34, 0, 10]}),
+    (3.417, {"body": [0.085, -0.03, -12], "spine": [-8], "fl": [0, 0.11, 0], "fr": [0, 0.11, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0], "neck": [-14], "head": [-6],
+             "tail": [40, 0, 12]}, "in"),
+    (3.62, {"body": [0.07, -0.02, -8], "spine": [-5], "fl": [0, 0.11, 0], "fr": [0, 0.11, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0], "neck": [-10], "head": [-5],
+            "tail": [34, 0, 12]}),
+    (4.10, {"body": [0.05, -0.015, -4], "fl": [0, 0.08, 0], "fr": [0, 0.08, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0],
+            "neck": [-4], "head": [0], "tail": [20]}, "out"),
+    (4.62, {"body": [-0.03, 0.02, 12], "spine": [5], "fl": [0, 0.07, 0], "fr": [0, 0.07, 0], "neck": [14], "head": [22],
+            "tail": [30, 0, 14]}, "out"),
+    (4.95, {"body": [0, 0.006, 4], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [6], "head": [8], "tail": [20]}),
+] + _home(5.06, SUNFALL)
+_sunfall_a, _sunfall_c = rp.keyed(SUNFALL_A), rp.keyed(SUNFALL_C)
+
+
+def sunfall_gallop(t):  # run_gallop, faster and longer-reaching: about 29 studs a second on the spot
+    return gait(t, 0.4, {"hl": 0.0, "hr": 0.1, "fl": 0.45, "fr": 0.55}, 0.36, 0.13, 0.09,
+                lambda c: {"body": [0.01, 0.022 + 0.016 * math.cos(TAU * c), -2 + 5 * math.sin(TAU * c)],
+                           "spine": [10 * math.sin(TAU * c + 0.6)], "neck": [-8 - 4 * math.sin(TAU * c)],
+                           "head": [2 + 4 * math.sin(TAU * c + 0.3)], "tail": [16, 8 * math.sin(TAU * c), 12]})
+
+
+def power_sunfall(t):
+    if t < 1.45:
+        pose = _sunfall_a(t)
+    elif t < 2.86:
+        pose = _mix(_sunfall_a(1.45), sunfall_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+        if t > 2.72:
+            pose = _mix(pose, _sunfall_c(2.86), rp.ease((t - 2.72) / 0.14))
+    else:
+        pose = _sunfall_c(t)
+    return _shake(pose, 6 * span(t, 0.95, 1.25, SUNFALL) * math.sin(TAU * 6 * t)
+                  + 5 * span(t, 4.45, 4.9, SUNFALL) * math.sin(TAU * 5 * t))
+
+
+POUNCE = 2.0
+_pounce = rp.keyed([  # coils and wriggles, springs, raises its near paw in the air and rakes it down on the hit
+    (0.0, {}),
+    (0.20, {"body": [-0.04, -0.06, -6], "spine": [-9], "neck": [-8], "head": [8], "tail": [-10, 0, 10]}, "out"),
+    (0.36, {"body": [-0.045, -0.065, -7, 0, 0, 0.008], "spine": [-10, 3], "neck": [-9], "head": [9], "tail": [-12, 14]}),
+    (0.46, {"body": [0.04, 0.03, 14], "spine": [10], "carry": JUMP, "fl": [0, 0.02, 0.09], "fr": [0, 0.04, 0.11],
+            "hl": [0, -0.1, 0.03], "hr": [0, -0.09, 0.03], "neck": [6], "head": [-2], "tail": [26, 0, -10]}, "in"),
+    (0.68, {"body": [0.04, 0.01, -2], "spine": [6], "carry": JUMP, "fl": [0, 0.08, 0.06], "fr": [0, 0.06, 0.16],
+            "hl": [0, -0.04, 0.07], "hr": [0, -0.04, 0.07], "neck": [-6], "head": [-8], "tail": [32, 0, 10]}),
+    (19 / 24, {"body": [0.085, -0.03, -11], "spine": [-7], "fl": [0, 0.11, 0], "fr": [0, 0.12, 0], "hl": [0, 0.05, 0],
+               "hr": [0, 0.05, 0], "neck": [-14], "head": [-6], "tail": [38, 0, 12]}, "in"),
+    (0.95, {"body": [0.07, -0.02, -7], "spine": [-4], "fl": [0, 0.11, 0], "fr": [0, 0.115, 0], "hl": [0, 0.05, 0],
+            "hr": [0, 0.05, 0], "neck": [-10], "head": [-4], "tail": [30, 8, 8]}),
+    (1.12, {"body": [0.06, 0.0, 6], "spine": [3], "fl": [0, 0.1, 0], "fr": [0, 0.1, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "neck": [10], "head": [18], "tail": [28, 0, 12]}, "out"),
+] + _home(1.26, POUNCE))
+
+
+def power_pounce(t):
+    return _shake(_pounce(t), 5 * span(t, 1.0, 1.3, POUNCE) * math.sin(TAU * 6 * t))
+
+
+CLIPS["power_sunfall"] = ("Sunfall", "power", "Growls, rears and roars as the sun rises, slams its forepaws down, gallops, "
+                          "leaps with its forepaws high and crashes down on the foes; roars, and hops back home.", SUNFALL,
+                          power_sunfall, False)
+CLIPS["power_pounce"] = ("Solar pounce", "power", "Coils and wriggles, springs onto a foe with its near paw raised and rakes "
+                         "it down; roars, and hops back home.", POUNCE, power_pounce, False)

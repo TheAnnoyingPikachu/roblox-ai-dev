@@ -155,3 +155,31 @@ attack with the model instead of a flip book? like actually make the model do it
   `run_charge` and 17.2 % in `fall_topple`, both already in the game; its worst stretch is 7.4 % (the rear).
 - **Assumption.** The client may move the attacker while a book plays: the server's card event only waits then, and
   nothing else in the battle moves it.
+
+## Amendment, 2026-12-07: all nine films performed by the models (STATION-272, STATION-273)
+
+SHANNON, 2026-12-07, after Caldera Crash: "thats fantastic dude can we do that for all three of the new power
+animations on these three guys?", and while it was built: "be careful that the attacks dont get too close to the
+enemies when they rush at them".
+
+- **Decision.** Every book of the Lava Rhino, Sun Lion and Phoenix Flamingo names a `stage`. A stage is data in
+  `PowerFlipbooks.STAGES`: its clip, its path as keys (`t`, `along`, `up`, `arc`, `ease`), its camera shots (`home`,
+  `wide`, `land`) and its shakes. Caldera Crash keeps its path, shots and shakes, now as data.
+- **Decision.** The ★ and ★★★ films are new clips keyed to their books (Cinder Gore, Solar Pounce, Sunfall, Flame
+  Quills, Rebirth; Caldera Crash before them), each with its spell `<asset>@<stage>`. The ★★ films (Magma Eruption,
+  Solar Flare, Firebird) replay the animal's own `magic` clip and spell, slowed (`own`, its hit's second) so its hit
+  lands on the book's impact, then at its own pace.
+- **Decision.** A rushing animal stops `reach` of its lengths short of the near side of the foes it hits, whatever
+  their size, and every rushing stage's reach is over half its length (0.65, Rebirth 0.7), so its front stops clear
+  of them; the spec checks it. The wide shot holds it and the foes; the landing shot holds it and the foes it struck,
+  and fades a foe in front of either.
+- **Decision.** The animal card (`HudHover`) stays shut while a model performs (`R.staging`), as the model runs under
+  the mouse.
+- **Fact** (Studio, 2026-12-07, local build `dev`, each film by a Studio-only hook on the second foe): all nine played
+  on the models and ended with the animal on its home spot to the stud; at the hit the gap from the attacker's front
+  to the struck foe's near side was 3.2 studs (Cinder Gore, Caldera Crash), 2.4 (Solar Pounce, Sunfall) and 2.0
+  (Rebirth); the ★★ clips were at their own hit when the book was at its impact; at x2 Rebirth ended in 2.95 s; after
+  the films no model was faded or posed and the card hold was off; no script errors.
+- **Fact** (`measure.py`): the new clips' worst stretch is 8.2 % (Sunfall) and 7.7 % (Solar Pounce), against 7.7 % in
+  the lion's own landing; the flamingo's trailing legs keep its thigh under a half turn, which the export's packed
+  turns cannot hold.

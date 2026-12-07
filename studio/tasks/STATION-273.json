@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-273",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'thats fantastic dude can we do that for all three of the new power animations on these three guys?' The five new clips the staged films play, keyed to their books, and their spell effects: the Lava Rhino's ★ Cinder Gore, the Sun Lion's ★ Solar Pounce and ★★★ Sunfall, the Phoenix Flamingo's ★ Flame Quills and ★★★ Rebirth.",
+  "inputs": [
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-272"
+  ],
+  "files": [
+    "tools/blender/stations/rigs/clipsets/rhino.py",
+    "tools/blender/stations/rigs/clipsets/lion.py",
+    "tools/blender/stations/rigs/clipsets/flamingo.py",
+    "src/stations-client/Clips/creature_rhino_lava_forge.luau",
+    "src/stations-client/Clips/creature_lion_sun_forge.luau",
+    "src/stations-client/Clips/creature_flamingo_phoenix_forge.luau",
+    "src/stations-client/Spells/Rhino.luau",
+    "src/stations-client/Spells/Lion.luau",
+    "src/stations-client/Spells/Flamingo.luau",
+    "studio/tasks/STATION-273.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Cinder Gore: rocks back with its horn alight, bursts into a charge leaving burning hoofprints, hooks its horn up through the foe in an arc of fire on the hit; braces and hops home",
+    "Solar Pounce: coils over gathering sunlight, springs with its paw ablaze and rakes three claws of sunlight down through the foe on the hit; roars and hops home",
+    "Sunfall: a sun behind its mane as it rears, roars and slams; a giant sun gathers over the foes as it gallops under falling sunbeams; it leaps and crashes on them as the sun falls in a pillar of light; roars and hops home",
+    "Flame Quills: wings of fire; seven burning quills arc from its shoulders onto the foe on the hit; it cries",
+    "Rebirth: cries, bursts into flame, flies up wrapped in a great bird of fire with its legs trailing, dives head first on the foes into a pillar and ring of fire; cries with its wings of fire and hops home",
+    "Each clip's skin stretch, measured every 0.1 s side-on, peaks no higher than its animal's own landing clips (about 8 %); the earlier clips are byte-for-byte unchanged in the re-exported modules; no model, texture or upload changes",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 'dev'): Cinder Gore, Solar Pounce, Sunfall, Flame Quills and Rebirth played their new clips and spells on the models at the books' timing (frames recorded with Studio's video capture and frozen on each hit): the rhino hooked its horn up at the hit, the lion pounced and crashed under its sun, the flamingo threw its quills from home and rose as a phoenix before diving; the seven earlier clips of each re-exported module are unchanged (export sizes 21.27, 16.05, 9.94 reproduce the committed modules). Worst stretch 8.2 % (Sunfall), 7.7 % (Pounce), against 7.7 % in the lion's own landing. No script errors. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Clips keyed in rigs/clipsets and exported with CLIPS_ONLY=1 (sizes 21.27, 16.05 and 9.94 reproduce the committed modules exactly). The Flamingo's trailing legs in flight stop short of a half turn of the thigh, which the game's packed turns cannot hold exactly (export_game.py's self-check)."
+}

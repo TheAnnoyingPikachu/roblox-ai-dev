@@ -21,8 +21,8 @@ export type Book = {
 	impact: number, -- the frame (0-based) the hit lands on; the film holds there `hold` frames (a hit-stop)
 	hold: number,
 	look: string, -- "clear" | "domain"
-	-- a staged power attack (STATION-271): its animal performs the baked clip of this name over the battle in the
-	-- film's place, at the film's timing (HudRumble); an animal without that clip plays the sheets
+	-- a staged power attack (STATION-271): its animal performs STAGES[stage] over the battle in the film's place, at
+	-- the film's timing (HudRumble); an animal without the stage's clip plays the sheets
 	stage: string?,
 	-- a side-on film (STATION-270): how far ahead of its first frame's feet its hit lands, in the animal's heights,
 	-- and its own PIN point and scale (each is framed to hold its whole attack)
@@ -48,6 +48,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 19,
 			hold = 3,
 			look = "clear",
+			stage = "cinder",
 			reach = 1.674,
 			pin = { x = 0.284, y = 0.852, scale = 3.834 },
 			sheets = {
@@ -66,6 +67,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 34,
 			hold = 4,
 			look = "clear",
+			stage = "magma",
 			reach = 5.485,
 			pin = { x = 0.214, y = 0.89, scale = 5.549 },
 			sheets = {
@@ -122,6 +124,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 19,
 			hold = 3,
 			look = "clear",
+			stage = "pounce",
 			reach = 0.932,
 			pin = { x = 0.414, y = 0.818, scale = 2.609 },
 			sheets = {
@@ -140,6 +143,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 34,
 			hold = 4,
 			look = "clear",
+			stage = "flare",
 			reach = 4.915,
 			pin = { x = 0.237, y = 0.899, scale = 5.216 },
 			sheets = {
@@ -163,6 +167,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 82,
 			hold = 5,
 			look = "clear",
+			stage = "sunfall",
 			reach = 7.13,
 			pin = { x = 0.223, y = 0.9, scale = 5.995 },
 			sheets = {
@@ -195,6 +200,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 19,
 			hold = 3,
 			look = "clear",
+			stage = "quills",
 			reach = 1.291,
 			pin = { x = 0.391, y = 0.798, scale = 2.218 },
 			sheets = {
@@ -213,6 +219,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 34,
 			hold = 4,
 			look = "clear",
+			stage = "firebird",
 			reach = 4.39,
 			pin = { x = 0.2, y = 0.875, scale = 4.374 },
 			sheets = {
@@ -236,6 +243,7 @@ local BOOKS: { [string]: { Book } } = {
 			impact = 82,
 			hold = 5,
 			look = "clear",
+			stage = "rebirth",
 			reach = 3.15,
 			pin = { x = 0.209, y = 0.873, scale = 5.301 },
 			sheets = {
@@ -275,51 +283,157 @@ function PowerFlipbooks.timing(book: Book): (number, number)
 	return hit, book.frames / book.fps - hit + PowerFlipbooks.TAIL
 end
 
--- A staged clip's beats (seconds; STATION-271): it charges from `go`, leaps at `leap` (`apex` of its heights high) and
--- lands on `land`, its book's impact; holds; hops home from `back` to `home` (`hop` high). `shakes`: the camera's
--- shakes, each { start, seconds, studs }. The clip (rigs/clipsets) is keyed to the same beats.
+-- A staged power attack (STATION-271, STATION-272): what its animal performs in its book's place, on its book's clock.
+-- `clip`: the baked clip it plays (Clips), keyed to the book's beats; or, with `own` (that clip's own hit, seconds), a
+--   clip of the game's (its "magic") slowed until that hit so it lands on the book's impact.
+-- `path`: where it goes, keys { t, along, up, arc, ease }: `along` from home (0) to where it lands (1), its middle
+--   `reach` of its lengths short of the near side of the foes it hits: over half, so its front stops clear of them
+--   (SHANNON: "be careful that the attacks dont get too close to the enemies when they rush at them"); `up`, and `arc` (a hop over the stretch ending at the key), in
+--   its heights; `ease` how that stretch is run: "smooth" (the default), "linear", "in" (from a standstill) or "accel"
+--   (a charge: faster and faster, ending at 1.6 times its mean speed). With no path it stays home.
+-- `shots`: the camera's, keys { t, on } eased between: on its "home", over the "wide" way, or on where it will "land".
+-- `shakes`: the camera's shakes, each { start, seconds, studs }.
+export type Key = { t: number, along: number, up: number?, arc: number?, ease: string? }
+export type Shot = { t: number, on: string }
 export type Stage = {
-	go: number,
-	leap: number,
-	land: number,
-	back: number,
-	home: number,
-	apex: number,
-	hop: number,
+	clip: string,
+	own: number?,
+	path: { Key }?,
+	reach: number?,
+	shots: { Shot },
 	shakes: { { number } },
 }
+local function charged(
+	go: number,
+	leap: number,
+	land: number
+): number -- how far a charge gets before a leap at its speed
+	return 1 / (1 + 1.6 * (land - leap) / (leap - go))
+end
+local HIT1, HIT2, HIT3 = 19 / 24, 34 / 24, 82 / 24 -- the books' impacts: ★, ★★, ★★★
+local WIDE = { { t = 0, on = "wide" } }
+-- the ★★★ that charge, leap and crash on the foes (the Lava Rhino's Caldera Crash, the Sun Lion's Sunfall)
+local CRASH: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.45, along = 0 },
+	{ t = 2.9, along = charged(1.45, 2.9, HIT3), ease = "accel" },
+	{ t = HIT3, along = 1, arc = 1.1, ease = "linear" },
+	{ t = 5.06, along = 1 },
+	{ t = 5.54, along = 0, arc = 0.9 },
+}
+local CRASH_SHOTS: { Shot } = {
+	{ t = 0, on = "home" },
+	{ t = 1.25, on = "home" },
+	{ t = 1.9, on = "wide" },
+	{ t = HIT3 - 0.1, on = "wide" },
+	{ t = HIT3 + 0.2, on = "land" },
+	{ t = 4.91, on = "land" },
+	{ t = 5.36, on = "wide" },
+}
+-- the ★ that dash or pounce onto a foe from `go` (seconds) and come back
+local function strike(go: number, arc: number): { Key }
+	return {
+		{ t = 0, along = 0 },
+		{ t = go, along = 0 },
+		{ t = HIT1, along = 1, arc = arc, ease = if arc > 0 then "linear" else "accel" },
+		{ t = 1.32, along = 1 },
+		{ t = 1.72, along = 0, arc = 0.6 },
+	}
+end
 PowerFlipbooks.STAGES = {
+	-- the Lava Rhino
+	cinder = { clip = "cinder", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.35, 0.8 } } },
+	magma = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.9 } } },
 	caldera = {
-		go = 1.45,
-		leap = 2.9,
-		land = 82 / 24,
-		back = 5.06,
-		home = 5.54,
-		apex = 1.1,
-		hop = 0.9,
-		shakes = { { 1.3, 0.4, 0.6 }, { 1.45, 1.45, 0.2 }, { 82 / 24, 0.7, 1.6 } },
+		clip = "caldera",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.3, 0.4, 0.6 }, { 1.45, 1.45, 0.2 }, { HIT3, 0.7, 1.6 } },
+	},
+	-- the Sun Lion
+	pounce = { clip = "pounce", path = strike(0.42, 0.8), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	flare = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	sunfall = {
+		clip = "sunfall",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.3, 0.4, 0.5 }, { 1.45, 1.45, 0.15 }, { HIT3, 0.7, 1.4 } },
+	},
+	-- the Phoenix Flamingo
+	quills = { clip = "quills", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	firebird = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	rebirth = {
+		clip = "rebirth",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.4, along = 0 },
+			{ t = 2.85, along = -0.05, up = 1.7 }, -- it rises as a phoenix
+			{ t = HIT3, along = 1, ease = "in" }, -- and dives onto them
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.2, on = "home" },
+			{ t = 2.0, on = "wide" },
+			{ t = HIT3 - 0.1, on = "wide" },
+			{ t = HIT3 + 0.2, on = "land" },
+			{ t = 4.85, on = "land" },
+			{ t = 5.3, on = "wide" },
+		},
+		shakes = { { 1.2, 0.3, 0.4 }, { HIT3, 0.8, 1.6 } },
 	},
 } :: { [string]: Stage }
 
--- Where a staged animal is `t` seconds in: how far from home toward where it lands, `dist` studs off (it charges
--- faster and faster, then the leap carries on at the charge's last speed), and how high off the ground, `tall` its
--- height in studs.
+local EASE: { [string]: (number) -> number } = {
+	smooth = function(u)
+		return u * u * (3 - 2 * u)
+	end,
+	linear = function(u)
+		return u
+	end,
+	["in"] = function(u)
+		return u * u
+	end,
+	accel = function(u)
+		return 0.4 * u + 0.6 * u * u
+	end,
+}
+
+-- Where a staged animal is `t` seconds in: how far from home toward where it lands, `dist` studs off, and how high
+-- off the ground, `tall` its height in studs.
 function PowerFlipbooks.travel(s: Stage, t: number, dist: number, tall: number): (number, number)
-	local run, fly = s.leap - s.go, s.land - s.leap
-	local charge = dist / (1 + 1.6 * fly / run) -- (the charge ends at 1.6 times its mean speed)
-	if t <= s.go or t >= s.home then
+	local keys = s.path
+	if keys == nil then
 		return 0, 0
-	elseif t < s.leap then
-		local u = (t - s.go) / run
-		return charge * (0.4 * u + 0.6 * u * u), 0
-	elseif t < s.land then
-		local u = (t - s.leap) / fly
-		return charge + (dist - charge) * u, 4 * s.apex * tall * u * (1 - u)
-	elseif t < s.back then
-		return dist, 0
 	end
-	local u = (t - s.back) / (s.home - s.back)
-	return dist * (1 - u * u * (3 - 2 * u)), 4 * s.hop * tall * u * (1 - u)
+	local a = keys[1]
+	for i = 2, #keys do
+		local b = keys[i]
+		if t < b.t then
+			if t <= a.t then
+				break
+			end
+			local u = (t - a.t) / (b.t - a.t)
+			local e = EASE[b.ease or "smooth"](u)
+			local up = (a.up or 0) + ((b.up or 0) - (a.up or 0)) * e + 4 * (b.arc or 0) * u * (1 - u)
+			return (a.along + (b.along - a.along) * e) * dist, up * tall
+		end
+		a = b
+	end
+	return a.along * dist, (a.up or 0) * tall
+end
+
+-- The highest a staged animal goes, in its heights (its shots keep it in frame).
+function PowerFlipbooks.top(s: Stage): number
+	local top = 0
+	for _, k in s.path or {} do
+		top = math.max(top, (k.up or 0) + (k.arc or 0))
+	end
+	return top
 end
 
 -- A pinned film's rect as fractions of a `w` x `h` screen (centre x, centre y, width, height): the frame's PIN

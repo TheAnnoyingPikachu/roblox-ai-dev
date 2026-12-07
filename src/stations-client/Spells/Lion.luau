@@ -4,6 +4,23 @@ return function(S: any)
 	local C, Z, ease, seg, env = S.C, S.Z, S.ease, S.seg, S.env
 	local TAU = S.TAU
 
+	-- the staged power attacks' (STATION-272): their books' hits, which the server times its hits by
+	local POUNCE, SUNFALL = 19 / 24, 82 / 24
+	local UP = Vector3.yAxis
+	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its prints
+	-- the sunbeams that fall round Sunfall's gallop: when, how far along the way to the foes, to which side (its lengths)
+	local BEAMS =
+		{ { 1.6, 0.2, 0.9 }, { 1.85, 0.35, -1.1 }, { 2.1, 0.5, 1.2 }, { 2.35, 0.62, -0.9 }, { 2.6, 0.75, 1.0 } }
+	-- a sun of radius `r` with twelve rays turning round it, in the plane the battle's side shot sees
+	local function sun(f: any, p: Vector3, r: number, alpha: number)
+		f.kit:orb(p, r, C.SUN, 8, alpha, nil, 6 * alpha)
+		for i = 0, 11 do
+			local a = f.t * 1.5 + i / 12 * TAU
+			local d = f.V(0.0, math.cos(a), math.sin(a))
+			f.kit:spike(p + d * r * 1.05, p + d * r * (2 + 0.3 * (i % 2)), 0.17 * r, C.YELLOW, 8, alpha)
+		end
+	end
+
 	return {
 		-- Golden Roar: glows gold as it draws in a breath, then roars a cone of golden light with rings of sound rolling
 		-- down it
@@ -285,6 +302,149 @@ return function(S: any)
 				f.kit:ring(f.T + Z(0.1 * k), (1 + 4 * ease(u)) * k, 0.12 * k, C.MOON, 6, 1 - u)
 			end
 			S.impact(f, C.MOON, 4.5, 99)
+		end,
+
+		-- Solar Pounce (STATION-272: the Sun Lion's ★, performed by its model): sunlight gathers under it as it coils;
+		-- it springs trailing light, its raised paw ablaze, and rakes three claws of sunlight down through the foe; it
+		-- roars
+		["creature_lion_sun_forge@pounce"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), trail = {} }
+				staged[f] = st
+			end
+			local g = env(t, 0.05, 0.35, 0.42, 0.6)
+			if g > 0 then -- sunlight gathering under it
+				kit:disc(st.home, 0.45 * L * g, C.SUN, 4, 0.5 * g)
+				kit:converge(st.home + UP * 0.3 * k, 0.5 * L, C.SUN, seg(t, 0.05, 0.42) or 1)
+			end
+			local fly = env(t, 0.4, 0.5, POUNCE, POUNCE + 0.15)
+			if fly > 0 then -- the leap: a streak of light, its raised paw ablaze
+				table.insert(st.trail, f.A.chest)
+				if #st.trail > 8 then
+					table.remove(st.trail, 1)
+				end
+				if #st.trail >= 2 then
+					kit:trail(st.trail, 0.6 * k, C.SUN, 6, 0.6 * fly)
+				end
+				kit:orb(f.A.paw_r, 0.6 * k, C.YELLOW, 8, 0.9 * fly, false, 3 * fly)
+			end
+			local u = seg(t, POUNCE - 0.06, POUNCE + 0.4)
+			if u ~= nil then -- three claws of sunlight raking down through it, toward the lion
+				local w = ease(math.min(1, u * 3))
+				for j = -1, 1 do
+					local top = f.TC + f.V(0, (0.15 * j - 0.15) * L, 0.8 * H)
+					local bottom = f.T + f.V(0, (0.15 * j + 0.2) * L, 0.05)
+					kit:beam(top, top:Lerp(bottom, w), 0.22 * k, C.SUN, 9, 1 - u)
+				end
+			end
+			u = seg(t, POUNCE, POUNCE + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.SUN, 1 - u)
+				kit:burst(f.TC, u, 14, 4 * k, C.YELLOW, 61, 0.14 * k, 0.8)
+				kit:light(f.TC, C.SUN, 9 * (1 - u))
+			end
+			u = seg(t, 1.0, 1.4)
+			if u ~= nil then -- the roar: a ring of light rolling off its head
+				kit:ring(f.A.crown + f.fwd * 0.5 * k, (0.5 + 3 * ease(u)) * k, 0.12 * k, C.SUN, 8, 1 - u, f.fwd)
+			end
+		end,
+
+		-- Sunfall (STATION-272: the Sun Lion's ★★★, performed by its model): a sun rises behind its mane as it rears and
+		-- roars, and it slams its forepaws down; a giant sun gathers in the sky over the foes as it gallops, sunbeams
+		-- falling round it; it leaps and crashes down on them as the sun falls in a pillar of light and a crown of sun
+		-- spikes bursts from the ground; it roars
+		["creature_lion_sun_forge@sunfall"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), stomp = nil, prints = {}, last = -1, trail = {} }
+				staged[f] = st
+			end
+			local g = env(t, 0.5, 1.1, 1.45, 1.8)
+			if g > 0 then -- the sun behind its mane
+				sun(f, f.A.crown + f.V(0, 1.2, 1.4) * k, 1.1 * k * g, g)
+			end
+			if t >= 1.3 and st.stomp == nil then
+				st.stomp = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+			end
+			local u = seg(t, 1.3, 1.85)
+			if u ~= nil and st.stomp then -- the slam
+				local at = st.stomp :: Vector3
+				kit:star(at + UP * 0.5 * k, 3 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.YELLOW, (1 - u) ^ 1.5)
+				kit:shock(at + UP * 0.08, (0.6 + 5 * ease(u)) * k, 0.1 * k, C.SUN, 1 - u)
+				kit:burst(at + UP * 0.4 * k, u, 10, 3 * k, C.YELLOW, 35, 0.14 * k, 0.8)
+			end
+			-- the giant sun over the foes, growing until it falls
+			local high = f.T + UP * 1.3 * f.sky
+			local s = ease(math.clamp((t - 1.35) / 1.8, 0, 1))
+				* (1 - ease(math.clamp((t - SUNFALL + 0.05) / 0.15, 0, 1)))
+			if s > 0 then
+				sun(f, high, 0.22 * L * s, math.min(1, 1.5 * s))
+				kit:light(high, C.SUN, 8 * s)
+			end
+			-- the gallop: golden pawprints, light streaming off it
+			if t >= 1.45 and t < SUNFALL then
+				if t - st.last >= 0.08 and t < 2.9 then
+					st.last = t
+					table.insert(st.prints, { p = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2), t = t })
+				end
+				table.insert(st.trail, f.A.back + UP * 0.2 * k)
+				if #st.trail > 9 then
+					table.remove(st.trail, 1)
+				end
+				if #st.trail >= 2 then
+					kit:trail(st.trail, 0.5 * k, C.SUN, 6, 0.6)
+				end
+			end
+			for _, m in st.prints do
+				local a = 1 - (t - m.t) / 1.2
+				if a > 0 then
+					kit:disc(m.p, 0.35 * k, C.SUN, 4, 0.7 * a)
+				end
+			end
+			kit:aura(C.SUN, 0.18 * env(t, 1.3, 1.6, 4.4, 5.0)) -- (stronger hides its own coat)
+			for i, b in BEAMS do -- sunbeams falling round the gallop
+				local land = st.home:Lerp(f.T, b[2]) + f.V(b[3] * 0.5 * L, 0, 0)
+				local v = seg(t, b[1], b[1] + 0.55)
+				if v ~= nil then
+					local top = land + UP * 2.2 * f.sky
+					kit:beam(top, top:Lerp(land, ease(math.min(1, v * 4))), 0.5 * k * (1 - v), C.SUN, 8, 0.8 * (1 - v))
+					kit:shock(land + UP * 0.08, (0.4 + 2.5 * ease(v)) * k, 0.08 * k, C.YELLOW, 1 - v)
+					kit:burst(land + UP * 0.3 * k, v, 6, 1.8 * k, C.YELLOW, 20 + i, 0.12 * k, 0.9)
+				end
+			end
+			-- the crash: the sun falls on the foes in a pillar of light
+			local pillar = env(t, SUNFALL - 0.1, SUNFALL + 0.05, 4.0, 4.6)
+			if pillar > 0 then
+				kit:beam(high, f.T, 0.35 * L * pillar, C.SUN, 8, 0.55 * pillar)
+				kit:beam(high, f.T, 0.14 * L * pillar, C.WHITE, 9, 0.8 * pillar)
+				kit:disc(f.T, L * pillar, C.SUN, 4, 0.7 * pillar)
+				kit:light(f.TC, C.SUN, 12 * pillar)
+			end
+			u = seg(t, SUNFALL, SUNFALL + 0.7)
+			if u ~= nil then
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3 * L / k * ease(u)) * k, 0.14 * k, C.SUN, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, C.YELLOW, 8, 1 - u, f.fwd)
+				kit:burst(f.TC, u, 18, 6 * k, C.YELLOW, 71, 0.18 * k, 0.6)
+			end
+			for j = 0, 9 do -- a crown of sun spikes bursting from the ground (but not between it and the camera)
+				local up = ease(math.clamp((t - SUNFALL - 0.02 * j) / 0.2, 0, 1))
+					* (1 - ease(math.clamp((t - 4.3 - 0.04 * j) / 0.5, 0, 1)))
+				local out = f.V(math.cos(j / 10 * TAU), math.sin(j / 10 * TAU), 0)
+				local base = f.T + out * 0.8 * L
+				if up > 0 and not S.near(base, f.T) then
+					local h = (0.8 + 0.5 * ((j * 0.618) % 1)) * H * up
+					kit:spike(base, base + (UP + out * 0.35).Unit * h, 0.06 * L, C.SUN, 7, 0.7)
+				end
+			end
+			u = seg(t, 4.35, 4.9)
+			if u ~= nil then -- the roar: a ring of light rolling off its head
+				kit:ring(f.A.crown + f.fwd * 0.5 * k, (0.5 + 3.5 * ease(u)) * k, 0.12 * k, C.SUN, 8, 1 - u, f.fwd)
+			end
 		end,
 	}
 end
