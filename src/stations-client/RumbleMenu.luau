@@ -599,6 +599,11 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	prevBtn.ZIndex, nextBtn.ZIndex = 3, 3
 	local whoName = line(sidePanel, 16, C.ink)
 	whoName.TextXAlignment = Enum.TextXAlignment.Center
+	-- a long name between the chevrons shrinks to fit (a phone's ELEPHANT) rather than cut off
+	local function fitName()
+		local full, fit = textW(whoName.Text, FS(16)), whoName.Size.X.Offset
+		whoName.TextSize = if full > fit and fit > 0 then math.max(9, math.floor(FS(16) * fit / full)) else FS(16)
+	end
 	local tabs: { [string]: TabParts } = {}
 	for _, key in SIDE do
 		local b = RumbleArt.button(sidePanel, "", click("tab:" .. key), "tab", UDim2.new())
@@ -795,6 +800,13 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		stamChip.Visible = delta ~= 0
 		stamChip.Text = if delta < 0 then `−{-delta}` else `+{delta}`
 		stamChip.BackgroundColor3 = if delta < 0 then C.bad else C.good
+		-- the title gives way to the bar when both do not fit (a phone)
+		local barW = P(22)
+			+ cellRow.Size.X.Offset
+			+ textW(stamNum.Text, stamNum.TextSize)
+			+ 3 * 5
+			+ (if stamChip.Visible then textW(stamChip.Text, stamChip.TextSize) + 20 else 0)
+		teamHead.Visible = G.pad + textW(teamHead.Text, teamHead.TextSize) + 8 + barW <= G.teamW - G.pad
 	end
 
 	-- Everything that follows the layout (not the view): the panels' places and sizes and their fixed parts.
@@ -836,13 +848,13 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		teamCards.Size = UDim2.fromOffset(G.teamW - 2 * pad, G.ph - P(44) - P(10))
 
 		sidePanel.Position, sidePanel.Size = UDim2.fromOffset(G.sideX, G.top), UDim2.fromOffset(G.sideW, G.ph)
-		local cb = if small then 30 else 30
-		local sp = if small then 7 else 10
+		local cb = if small then 24 else 30
+		local sp = if small then 5 else 10
 		prevBtn.Size, prevBtn.Position = UDim2.fromOffset(cb, cb), UDim2.fromOffset(sp, P(8))
 		nextBtn.Size, nextBtn.Position = UDim2.fromOffset(cb, cb), UDim2.fromOffset(G.sideW - sp - cb, P(8))
-		whoName.TextSize = FS(16)
 		whoName.Position, whoName.Size =
 			UDim2.fromOffset(sp + cb + 2, P(8)), UDim2.fromOffset(G.sideW - 2 * (sp + cb + 2), cb)
+		fitName()
 		local top = P(8) + cb + (if small then 4 else 8)
 		local bh = math.floor((G.ph - top - (if small then 8 else 12) - 3 * (if small then 3 else 7)) / 4)
 		for i, key in SIDE do
@@ -1010,6 +1022,12 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			RumbleArt.set(b, if gold then "tabon" else "slot")
 			aimIcon(p.hits or "one")
 			aimText.Text = p.pill or ""
+			-- a narrow tile (a phone) keeps the name whole: the pill goes to its icon alone
+			local roomForPill = w - x - P(10) - textW(p.text, FS(17)) - 6
+			if textW(aimText.Text, FS(11)) + P(16) + 14 > roomForPill then
+				aimText.Text = ""
+			end
+			aimText.Visible = aimText.Text ~= ""
 			aim.BackgroundColor3 = if gold then WHITE else CREAM
 			local n, extra = p.boxes or 1, p.extra or 0
 			local k = `{n}+{extra}+{p.press}`
@@ -1025,7 +1043,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			statIcon(if p.hits == "heal" then "heal" else "damage")
 			statText.Text = p.stat or ""
 			-- the name stops short of the aim pill (its measured words)
-			local pillW = textW(aimText.Text, FS(11)) + P(16) + 14
+			local pillW = (if aimText.Visible then textW(aimText.Text, FS(11)) else 0) + P(16) + 14
 			name.Text = p.text
 			name.Size = UDim2.fromOffset(math.max(20, w - x - P(10) - pillW - 6), FS(17) + 4)
 			tickFor(tick, (view and view.name or "") .. p.id, gold)
@@ -1335,9 +1353,13 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local planned = o.plan ~= nil
 		m.box.Visible = not fallen
 		m.box.BackgroundColor3 = if planned then PLANNED elseif sel then CHOOSING else CREAM
-		m.plan.Text = o.plan or (if sel then "Choosing…" else "No attack yet")
+		-- (a phone's card is about 40 px across inside: one short word, and no second line)
+		local word = o.plan or (if sel then "Choosing…" else "No attack yet")
+		m.plan.Text = if small
+			then (if o.plan then string.match(o.plan, "^%S+") or o.plan elseif sel then "…" else "—")
+			else word
 		m.plan.TextColor3 = if planned or sel then C.ink else C.bad
-		m.aim.Text, m.aim.Visible = o.aim or "", o.aim ~= nil
+		m.aim.Text, m.aim.Visible = o.aim or "", o.aim ~= nil and not small
 		m.badge.Text = tostring(order)
 		m.badge.BackgroundColor3 = if planned or sel then C.gold else CREAM
 		m.itemChip.Visible = o.item ~= nil and not fallen
@@ -2017,6 +2039,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		RumbleArt.off(prevBtn, v.prev == nil, 0.55)
 		RumbleArt.off(nextBtn, v.next == nil, 0.55)
 		whoName.Text = string.upper(v.name)
+		fitName()
 		placeHint(
 			if v.content == "foe"
 				then "Point at a box and its foe lights up · click to pick · Backspace back"

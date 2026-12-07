@@ -684,7 +684,8 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		local k = L.k
 		local hang = L.badge - 42 * k -- the badge's top on the bottom cap's centre
 		G.ty, G.tw, G.cx = L.head, 160 * k, L.w - L.badge / 2 -- the art is 160x512
-		G.th = math.max(L.minTube, rootH - L.top - math.max(L.bottom, clear) - L.head - hang)
+		local room = rootH - L.top - math.max(L.bottom, clear) - L.head - hang
+		G.th = math.max(L.minTube, room)
 		-- the fill's span: the channel's apex (17 px into the art) to the bottom cap's centre (42 px from its foot)
 		G.chY, G.chH = G.ty + 17 * k, G.th - 59 * k
 		G.by = G.ty + G.th - 42 * k + L.badge / 2
@@ -713,7 +714,17 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		put(rayBox, G.cx, G.by, L.badge, L.badge)
 		put(badgeBox, G.cx, G.by, L.badge, L.badge)
 		halo.Position = UDim2.fromOffset(G.cx, G.by)
-		put(button, G.cx - L.badge / 2 - L.buttonGap, G.by, L.button.X, L.button.Y)
+		if G.th > room then -- the badge reaches down beside the menu (a phone): RUMBLE! under it, in the column
+			put(
+				button,
+				(L.w + L.button.X) / 2,
+				G.by + L.badge / 2 + L.buttonGap + L.button.Y / 2,
+				L.button.X,
+				L.button.Y
+			)
+		else
+			put(button, G.cx - L.badge / 2 - L.buttonGap, G.by, L.button.X, L.button.Y)
+		end
 	end
 
 	-- The surface's followers, each as wide as the tube where it burns. In a layer the crown and embers ride the
