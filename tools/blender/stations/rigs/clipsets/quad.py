@@ -38,6 +38,28 @@ def gait(t, period, starts, duty, step, lift, body):
     return pose
 
 
+def mix(a, b, w):
+    """Pose a blended a share w toward pose b (a missing part is zero): a keyed stretch into a gait and out of it."""
+    out = {}
+    for k in set(a) | set(b):
+        va, vb = list(a.get(k, [])), list(b.get(k, []))
+        m = max(len(va), len(vb))
+        va += [0.0] * (m - len(va))
+        vb += [0.0] * (m - len(vb))
+        out[k] = [x + (y - x) * w for x, y in zip(va, vb)]
+    return out
+
+
+def shake(pose, amount):
+    """A howl or a bark shakes the head: `amount` degrees of turn, half as much of roll."""
+    if amount:
+        head = (list(pose.get("head", [])) + [0.0, 0.0, 0.0])[:3]
+        head[1] += amount
+        head[2] += 0.5 * amount
+        pose["head"] = head
+    return pose
+
+
 # --- idles (loops) ----------------------------------------------------------------------------------------------------
 def idle_watch(t):  # 4 s
     look = math.sin(TAU * t / 4)

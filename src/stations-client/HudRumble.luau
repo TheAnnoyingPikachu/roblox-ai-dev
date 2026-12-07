@@ -2770,8 +2770,15 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	end
 end)
 
--- Before a battle: the two items for its slots (gp_item_bag), then Start.
-local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 300))
+-- Before a battle: the two items for its slots (gp_item_bag) and the team to field (the admin's own, or a test team
+-- whose power attacks its models perform: WaveShow.team), then Start.
+local TEAMS = {
+	{ "", "Team: mine" },
+	{ "mythics", "Team: Sun Lion, Lava Rhino, Phoenix Flamingo" },
+	{ "pharaohs", "Team: Pharaoh Jackal, Island Tortoise, Black Hole Meerkat" },
+}
+local fielded = 1
+local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 356))
 picker.AnchorPoint, picker.Position, picker.Visible, picker.ZIndex =
 	Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), false, 26
 label(picker, "RUMBLE TURNS", 26, C.ink, UDim2.fromOffset(22, 16), UDim2.new(1, -44, 0, 32))
@@ -2784,9 +2791,15 @@ label(
 	UDim2.new(1, -44, 0, 44)
 )
 local pickerRow = row(picker, UDim2.fromOffset(18, 104), UDim2.new(1, -36, 0, 110))
+local pickerTeam = row(picker, UDim2.fromOffset(18, 222), UDim2.new(1, -36, 0, 48))
 local pickerFoot = row(picker, UDim2.new(0, 18, 1, -60), UDim2.new(1, -36, 0, 48))
 local function drawPicker()
 	Style.clear(pickerRow)
+	Style.clear(pickerTeam)
+	RumbleArt.button(pickerTeam, TEAMS[fielded][2], function()
+		fielded = fielded % #TEAMS + 1
+		drawPicker()
+	end, if fielded > 1 then "tabon" else "tab", UDim2.fromOffset(520, 44))
 	for _, id in { "pods", "feather", "gourd", "horn" } do
 		local it = RumbleRules.ITEMS[id]
 		RumbleArt.button(pickerRow, it.name, function()
@@ -2810,6 +2823,7 @@ RumbleArt.button(pickerFoot, "Start", function()
 			table.insert(ids, id)
 		end
 	end
+	table.insert(ids, TEAMS[fielded][1])
 	picker.Visible = false
 	local ok, code = request:InvokeServer("rumble_start", table.concat(ids, ","))
 	if not ok then

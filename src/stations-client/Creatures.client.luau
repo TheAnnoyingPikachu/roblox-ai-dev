@@ -60,7 +60,20 @@ local MAGIC_IMPACT = 0.92 -- seconds into "magic" when the front feet land
 -- A staged power attack (HudRumble, decision 0162): a baked clip of this name that the model performs over the battle,
 -- its time in `StageT` (set each frame, so it keeps the battle's speed), its spell `<asset>@<name>` drawn round it.
 -- (PowerFlipbooks.STAGES' own clips; a stage that replays "magic" sets StageT on it alone, slowed to the book's hit.)
-local STAGED = { caldera = true, cinder = true, pounce = true, sunfall = true, quills = true, rebirth = true }
+local STAGED = {
+	caldera = true,
+	cinder = true,
+	pounce = true,
+	sunfall = true,
+	quills = true,
+	rebirth = true,
+	fang = true,
+	hunt = true,
+	ram = true,
+	breaker = true,
+	star = true,
+	horizon = true,
+}
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.
 local ATTACK: Clip = {

@@ -28,7 +28,7 @@ export type Book = {
 	-- and its own PIN point and scale (each is framed to hold its whole attack)
 	reach: number?,
 	pin: Pin?,
-	sheets: { string }, -- image content ids, 8 frames each, in order
+	sheets: { string }, -- image content ids, 8 frames each, in order; none when no film was made (`staged`)
 }
 
 PowerFlipbooks.COLS, PowerFlipbooks.ROWS = 2, 4
@@ -269,6 +269,37 @@ local BOOKS: { [string]: { Book } } = {
 		},
 	},
 }
+-- A book with no film (STATION-276): its animal's model always performs it (its stage), at the length and hit every book
+-- of its stars keeps, which the server times the card by.
+local TIMES = { { 48, 19, 3 }, { 84, 34, 4 }, { 144, 82, 5 } } -- frames, impact and hold by stars
+local function staged(stars: number, title: string, stage: string): Book
+	local t = TIMES[stars]
+	return {
+		title = title,
+		frames = t[1],
+		fps = 24,
+		impact = t[2],
+		hold = t[3],
+		look = "clear",
+		stage = stage,
+		sheets = {},
+	}
+end
+BOOKS.creature_jackal_pharaoh_forge = { -- Pharaoh Jackal
+	staged(1, "Tomb Fang", "fang"),
+	staged(2, "Judgement of Anubis", "judgement"),
+	staged(3, "Pharaoh's Hunt", "hunt"),
+}
+BOOKS.creature_tortoise_island_forge = { -- Island Tortoise
+	staged(1, "Reef Ram", "ram"),
+	staged(2, "Island Surge", "surge"),
+	staged(3, "Tidal Breaker", "breaker"),
+}
+BOOKS.creature_meerkat_blackhole_forge = { -- Black Hole Meerkat
+	staged(1, "Dark Star", "star"),
+	staged(2, "Singularity", "singularity"),
+	staged(3, "Event Horizon", "horizon"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -385,6 +416,62 @@ PowerFlipbooks.STAGES = {
 			{ t = 5.3, on = "wide" },
 		},
 		shakes = { { 1.2, 0.3, 0.4 }, { HIT3, 0.8, 1.6 } },
+	},
+	-- the Pharaoh Jackal (STATION-276)
+	fang = { clip = "fang", path = strike(0.42, 0.7), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	judgement = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	hunt = {
+		clip = "hunt",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.45, 1.45, 0.12 }, { HIT3, 0.7, 1.3 } },
+	},
+	-- the Island Tortoise: it goes home shut in its shell, spinning on its plate (no hop)
+	ram = {
+		clip = "ram",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 0.3, along = 0 },
+			{ t = HIT1, along = 1, ease = "accel" },
+			{ t = 1.3, along = 1 },
+			{ t = 1.8, along = 0 },
+		},
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.4, 0.9 } },
+	},
+	surge = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	breaker = {
+		clip = "breaker",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.9, along = charged(1.45, 2.9, HIT3), up = 0.6, ease = "accel" }, -- it rides the crest of its wave
+			{ t = HIT3, along = 1, arc = 0.8, ease = "linear" }, -- and is thrown off it onto them
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.3, 0.4, 0.7 }, { 1.45, 1.45, 0.2 }, { HIT3, 0.8, 1.7 } },
+	},
+	-- the Black Hole Meerkat
+	star = { clip = "star", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	singularity = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.6 } } },
+	horizon = {
+		clip = "horizon",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.9, along = 1, up = 1.8 }, -- its black hole carries it up over them
+			{ t = HIT3, along = 1, ease = "in" }, -- and it drops out of it onto them
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.2, 0.3, 0.3 }, { HIT3, 0.8, 1.5 } },
 	},
 } :: { [string]: Stage }
 

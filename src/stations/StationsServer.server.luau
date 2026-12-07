@@ -1723,7 +1723,8 @@ local router = Router.new({
 		breach_tap = { args = { Payload.int({ min = 1, max = 20 }) }, cost = 0.5, handler = Breach.tap },
 		-- admin: the Breach comes in ten seconds, to try it without waiting for the hour
 		-- Rumble Turns (decision 0161): the greybox of the turn-based team battle, admins only while it is one.
-		-- `items` are two ITEMS ids ("pods,horn"); the plan and grades are RumbleRules' strings, checked there.
+		-- `items` are two ITEMS ids ("pods,horn"), and a test team's name to field it in place of the admin's own
+		-- ("pods,horn,pharaohs"); the plan and grades are RumbleRules' strings, checked there.
 		rumble_start = {
 			args = { Payload.string({ max = 40 }) },
 			handler = function(player, items: string)
@@ -1733,9 +1734,12 @@ local router = Router.new({
 					return false, "in_run"
 				end
 				local p = saves.get(player)
-				local team = if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {}
-				if #team == 0 then -- no team yet: the strongest test team
-					team = WaveShow.team("mythics")
+				local test = string.match(items, "mythics") or string.match(items, "pharaohs")
+				local team = if p and not test
+					then StationProgress.fighters(StationProgress.sanitize(p, os.time()))
+					else {}
+				if #team == 0 then -- a test team asked for, or no team yet: the strongest test team
+					team = WaveShow.team(test or "mythics")
 				end
 				local titan = nil
 				for i, a in team do

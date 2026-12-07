@@ -4,7 +4,7 @@ A dog's body: it bites and howls, it does not swipe; its head and tail say most 
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, mix, shake, span, TAU
 
 SPRING = (2.6, 0.28)  # a bushy tail: follows a beat late, a swing or two to settle
 LOOP = 4.8
@@ -201,3 +201,90 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-276): performed over the battle on the Pharaoh Jackal's power cards, keyed to their
+# books (PowerFlipbooks.STAGES; the battle moves the jackal along the path, these key only its body) -----------------
+def _home(t0, end):  # a crouch, the hop back home and the landing from `t0`, then its rest pose at `end`
+    return [
+        (t0, {"body": [0, -0.035, -3], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-3], "head": [-2], "tail": [10]}, "out"),
+        (t0 + 0.10, {"body": [0, 0.01, 6], "carry": JUMP, "fl": [0, 0.04, 0.05], "fr": [0, 0.04, 0.05], "hl": [0, -0.03, 0.04],
+                     "hr": [0, -0.03, 0.04], "neck": [4], "head": [4], "tail": [20]}, "in"),
+        (t0 + 0.38, {"body": [0, 0.01, 2], "carry": JUMP, "fl": [0, 0, 0.04], "fr": [0, 0, 0.04], "hl": [0, -0.01, 0.04],
+                     "hr": [0, -0.01, 0.04], "tail": [16]}),
+        (t0 + 0.48, {"body": [0, -0.03, -3], "neck": [-4], "head": [-2], "tail": [8]}, "in"),
+        (end, {}),
+    ]
+
+
+FANG = 2.0
+power_fang = rp.keyed([  # sinks and wriggles, springs at the throat, bites on the hit and worries it; a short howl, home
+    (0.0, {}),
+    (0.20, {"body": [-0.03, -0.05, -6], "spine": [-9], "neck": [-12], "head": [12], "tail": [-12]}, "out"),
+    (0.38, {"body": [-0.035, -0.055, -7, 0, 0, 0.006], "spine": [-9, 3], "neck": [-12], "head": [13], "tail": [-12, 18]}),
+    (0.46, {"body": [0.05, 0.05, 12], "spine": [8], "carry": JUMP, "fl": [0, 0.06, 0.05], "fr": [0, 0.06, 0.05],
+            "hl": [0, -0.06, 0.03], "hr": [0, -0.06, 0.03], "neck": [6], "head": [8], "tail": [16, 0, -8]}, "in"),
+    (0.66, {"body": [0.05, 0.03, -4], "spine": [4], "carry": JUMP, "fl": [0, 0.1, 0.05], "fr": [0, 0.1, 0.05],
+            "hl": [0, -0.03, 0.05], "hr": [0, -0.03, 0.05], "neck": [-8], "head": [-14], "tail": [26, 0, 6]}),
+    (19 / 24, {"body": [0.09, -0.02, -8], "spine": [-5], **LAND, "neck": [-12], "head": [-10], "tail": [34, 0, 10]}, "in"),
+    (0.90, {"body": [0.085, -0.014, -5], **LAND, "neck": [-4, 10], "head": [-2, 14, 10], "tail": [20, -14]}),
+    (1.00, {"body": [0.08, -0.014, -5], **LAND, "neck": [-4, -10], "head": [-2, -14, -10], "tail": [20, 14]}),
+    (1.14, {"body": [0.05, 0.0, 8], "spine": [5], **LAND, "neck": [16], "head": [30], "tail": [14, 0, 6]}, "out"),
+] + _home(1.26, FANG))
+
+HUNT = 6.0
+SIT = {"body": [-0.022, -0.074, 21], "spine": [5], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1]}  # power_judge's statue
+HUNT_A = [  # sits like a temple statue, throws its muzzle to the sky and howls the pack in, then drops to a crouch
+    (0.0, {}),
+    (0.35, {**SIT, "neck": [-8], "head": [-8], "tail": [-16, 0, 6]}, "out"),
+    (0.60, {**SIT, "neck": [-4], "head": [-2], "tail": [-18, 6, 6]}),
+    (0.85, {"body": [-0.026, -0.072, 22], "spine": [6], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [10], "head": [22],
+            "tail": [-10, 0, 8]}, "out"),
+    (1.20, {"body": [-0.028, -0.07, 22], "spine": [6], "hl": [0, 0.03, 0, 1], "hr": [0, 0.03, 0, 1], "neck": [11], "head": [24],
+            "tail": [-8, 8, 8]}),
+    (1.34, {"body": [-0.01, -0.04, -4], "spine": [-6], "neck": [-10], "head": [8], "tail": [-10]}, "in"),
+    (1.45, {"body": [0.0, -0.045, -5], "spine": [-7], "neck": [-10], "head": [9], "tail": [-8]}),
+]
+HUNT_C = [  # the crouch, the leap, the bite as it lands and the worrying, the hold and the howl, then home
+    (2.86, {"body": [0, -0.05, 2], "spine": [-7], "neck": [-10], "head": [8], "hl": [0, -0.03, 0], "hr": [0, -0.03, 0], "tail": [14]}),
+    (2.98, {"body": [0.03, 0.03, 13], "spine": [9], "carry": JUMP, "fl": [0, 0.06, 0.06], "fr": [0, 0.06, 0.06],
+            "hl": [0, -0.08, 0.03], "hr": [0, -0.08, 0.03], "neck": [6], "head": [6], "tail": [20, 0, -8]}, "in"),
+    (3.20, {"body": [0.04, 0.02, -8], "spine": [4], "carry": JUMP, "fl": [0, 0.11, 0.05], "fr": [0, 0.11, 0.05],
+            "hl": [0, -0.04, 0.06], "hr": [0, -0.04, 0.06], "neck": [-10], "head": [-14], "tail": [30, 0, 8]}),
+    (82 / 24, {"body": [0.09, -0.03, -12], "spine": [-7], **LAND, "neck": [-14], "head": [-10], "tail": [38, 0, 10]}, "in"),
+    (3.55, {"body": [0.085, -0.02, -8], "spine": [-4], **LAND, "neck": [-6, 12], "head": [-2, 16, 10], "tail": [24, -16]}),
+    (3.68, {"body": [0.08, -0.02, -8], "spine": [-4], **LAND, "neck": [-6, -12], "head": [-2, -16, -10], "tail": [24, 16]}),
+    (3.82, {"body": [0.08, -0.018, -7], "spine": [-3], **LAND, "neck": [-6, 8], "head": [-2, 10, 6], "tail": [22, -10]}),
+    (4.15, {"body": [0.05, -0.01, -3], "fl": [0, 0.09, 0], "fr": [0, 0.09, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "neck": [-2], "head": [2], "tail": [12]}, "out"),
+    (4.60, {"body": [0.02, 0.006, 9], "spine": [5], "fl": [0, 0.08, 0], "fr": [0, 0.08, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0],
+            "neck": [16], "head": [30], "tail": [12, 0, 8]}, "out"),
+    (4.95, {"body": [0.02, 0, 4], "spine": [3], "fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0],
+            "neck": [8], "head": [10], "tail": [10]}),
+] + _home(5.06, HUNT)
+_hunt_a, _hunt_c = rp.keyed(HUNT_A), rp.keyed(HUNT_C)
+
+
+def hunt_gallop(t):  # run_gallop, quicker and longer in the stride, the head low and out: the hunt is on
+    return gait(t, 0.38, {"hl": 0.0, "hr": 0.1, "fl": 0.45, "fr": 0.55}, 0.36, 0.13, 0.085,
+                lambda c: {"body": [0.01, 0.024 + 0.018 * math.cos(TAU * c), -2 + 5 * math.sin(TAU * c)],
+                           "spine": [10 * math.sin(TAU * c + 0.6)], "neck": [-8 - 5 * math.sin(TAU * c)],
+                           "head": [2 + 4 * math.sin(TAU * c + 0.3)], "tail": [12, 6 * math.sin(TAU * c), 8 * math.sin(TAU * c + 1)]})
+
+
+def power_hunt(t):
+    if t < 1.45:
+        pose = _hunt_a(t)
+    elif t < 2.86:
+        pose = mix(_hunt_a(1.45), hunt_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+        if t > 2.72:
+            pose = mix(pose, _hunt_c(2.86), rp.ease((t - 2.72) / 0.14))
+    else:
+        pose = _hunt_c(t)
+    return shake(pose, 4 * (span(t, 0.8, 1.3, HUNT) + span(t, 4.45, 4.95, HUNT)) * math.sin(TAU * 5 * t))  # the howls
+
+
+CLIPS["power_fang"] = ("Tomb fang", "power", "Sinks and wriggles, springs at a foe's throat, bites as it lands and worries "
+                       "it; a short howl, and hops back home.", FANG, power_fang, False)
+CLIPS["power_hunt"] = ("Pharaoh's hunt", "power", "Sits like a temple statue and howls the pack in, gallops, leaps and comes "
+                       "down biting on the foes; worries them, howls, and hops back home.", HUNT, power_hunt, False)
