@@ -73,6 +73,12 @@ local STAGED = {
 	breaker = true,
 	star = true,
 	horizon = true,
+	rake = true,
+	stormbreak = true,
+	spires = true,
+	shatterhorn = true,
+	lash = true,
+	cut = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

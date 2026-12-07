@@ -300,6 +300,21 @@ BOOKS.creature_meerkat_blackhole_forge = { -- Black Hole Meerkat
 	staged(2, "Singularity", "singularity"),
 	staged(3, "Event Horizon", "horizon"),
 }
+BOOKS.creature_cheetah_thunder_forge = { -- Thunder Cheetah (STATION-277)
+	staged(1, "Thunder Rake", "rake"),
+	staged(2, "Thunderhead", "thunderhead"),
+	staged(3, "Stormbreak", "stormbreak"),
+}
+BOOKS.creature_rhino_crystal_forge = { -- Crystal Rhino
+	staged(1, "Crystal Spires", "spires"),
+	staged(2, "Prism Beam", "prism"),
+	staged(3, "Shatterhorn", "shatterhorn"),
+}
+BOOKS.creature_giraffe_diamond_forge = { -- Diamond Giraffe
+	staged(1, "Diamond Lash", "lash"),
+	staged(2, "Diamond Prison", "prison"),
+	staged(3, "Brilliant Cut", "cut"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -472,6 +487,57 @@ PowerFlipbooks.STAGES = {
 		reach = 0.7,
 		shots = CRASH_SHOTS,
 		shakes = { { 1.2, 0.3, 0.3 }, { HIT3, 0.8, 1.5 } },
+	},
+	-- the Thunder Cheetah (STATION-277)
+	rake = { clip = "rake", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	thunderhead = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	stormbreak = {
+		clip = "stormbreak",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.2, 0.3, 0.6 }, { HIT3, 0.8, 1.6 }, { HIT3 + 0.3, 0.6, 0.8 } },
+	},
+	-- the Crystal Rhino: its spires go to the foe, and its ★★★ is one long charge (it does not leap)
+	spires = { clip = "spires", shots = WIDE, shakes = { { 0.6, 0.25, 0.5 }, { HIT1, 0.35, 0.8 } } },
+	prism = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	shatterhorn = {
+		clip = "shatterhorn",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = HIT3, along = 1, ease = "accel" },
+			{ t = 5.06, along = 1 },
+			{ t = 5.54, along = 0, arc = 0.9 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.45, 1.9, 0.2 }, { HIT3, 0.8, 1.7 } },
+	},
+	-- the Diamond Giraffe: its shards fly to the foe, and for its ★★★ it gallops up to them, pulls up, rears and comes
+	-- down on them (it does not leap; a low hop home, as it is tall)
+	lash = { clip = "lash", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	prison = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	cut = {
+		clip = "cut",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.75, along = 1 },
+			{ t = 5.06, along = 1 },
+			{ t = 5.54, along = 0, arc = 0.2 },
+		},
+		reach = 0.8,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.25, on = "home" },
+			{ t = 1.9, on = "wide" },
+			{ t = 2.6, on = "wide" },
+			{ t = 3.0, on = "land" },
+			{ t = 4.91, on = "land" },
+			{ t = 5.36, on = "wide" },
+		},
+		shakes = { { 1.45, 1.3, 0.15 }, { HIT3, 0.8, 1.7 } },
 	},
 } :: { [string]: Stage }
 

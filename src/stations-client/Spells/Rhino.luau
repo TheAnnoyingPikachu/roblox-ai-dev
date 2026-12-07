@@ -27,6 +27,9 @@ return function(S: any)
 		{ 2.72, 0.88, 0.8 },
 	}
 	local near = S.near
+	-- the Crystal Rhino's staged power attacks (STATION-277): Crystal Spires' stamp and hit, Shatterhorn's hit
+	local STAMP, SPIRES, SHATTER = 0.6, 19 / 24, 82 / 24
+	local crystal: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own
 	local caldera: {
 		[any]: {
 			home: Vector3,
@@ -459,6 +462,167 @@ return function(S: any)
 			local scorch = env(t, GORE, GORE + 0.1, 1.3, 1.9)
 			if scorch > 0 then
 				kit:disc(f.T, 0.5 * L * scorch, C.LAVA, 4, 0.7 * scorch)
+			end
+		end,
+
+		-- Crystal Spires (STATION-277: the Crystal Rhino's ★, performed by its model; it stays on its spot): the seven
+		-- colours circle in to its horn as it rears; it stamps, and spires of crystal break out of the ground one after
+		-- another all the way to the foe, each taller than the last, and a crown of them bursts up through it
+		["creature_rhino_crystal_forge@spires"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = crystal[f]
+			if st == nil then
+				st = { feet = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2) }
+				crystal[f] = st
+			end
+			local feet: Vector3 = st.feet
+			local g = env(t, 0.1, 0.45, STAMP, STAMP + 0.1)
+			if g > 0 then -- its horn lit as it rears
+				kit:orb(f.A.horn, 0.5 * k * g, C.DIAMOND, 8, g, nil, 3 * g)
+				local rr = (1 - ease(seg(t, 0.1, STAMP) or 1)) * 2.2 * k + 0.35 * k
+				for n, rgb in S.RAINBOW do
+					local a = t * 7 + n / 7 * TAU
+					kit:orb(f.A.horn + f.V(math.cos(a), math.sin(a) * 0.4, math.sin(a)) * rr, 0.2 * k, rgb, 8, g, false)
+				end
+			end
+			local u = seg(t, STAMP, STAMP + 0.5)
+			if u ~= nil then -- the stamp
+				kit:shock(feet + UP * 0.08, (0.5 + 4 * ease(u)) * k, 0.1 * k, C.DIAMOND, 1 - u)
+				kit:burst(feet + UP * 0.3 * k, u, 8, 3 * k, C.WHITE, 131, 0.14 * k, 0.8)
+			end
+			local fade = 1 - ease(math.clamp((t - 1.25) / 0.4, 0, 1))
+			if t >= STAMP and fade > 0 then -- the spires, reaching the foe on the hit
+				local lean = (f.fwd * 0.25 + UP).Unit
+				for i = 1, 6 do
+					local v = i / 7
+					local rise = ease(math.clamp((t - STAMP - v * (SPIRES - STAMP)) / 0.08, 0, 1)) * fade
+					if rise > 0 then
+						local side = if i % 2 == 0 then 0.12 else -0.12
+						local base = feet:Lerp(f.T, v) + f.V(side * L, 0, 0)
+						local h = (0.35 + 0.5 * v) * H * rise
+						kit:spike(base, base + lean * h, 0.05 * L, S.RAINBOW[i], 6, 0.9)
+						kit:spike(base, base + (lean + f.V(side * 6, 0, 0)).Unit * 0.5 * h, 0.03 * L, C.DIAMOND, 6, 0.9)
+					end
+				end
+			end
+			u = seg(t, SPIRES, SPIRES + 0.9)
+			if u ~= nil then -- the crown of crystal under the foe
+				local up = ease(math.min(1, u * 6)) * (1 - ease(math.max(0, (u - 0.6) / 0.4)))
+				local foe = (f.TC - f.T).Y
+				for n, rgb in S.RAINBOW do
+					local a = n / 7 * TAU + 0.2
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local base = f.T + out * 0.12 * L
+					kit:spike(
+						base,
+						base + (out * 0.55 + UP).Unit * (1.6 + 0.6 * (n % 2)) * foe * up,
+						0.05 * L,
+						rgb,
+						6,
+						0.9
+					)
+				end
+				kit:spike(f.T, f.T + UP * 2.6 * foe * up, 0.08 * L, C.DIAMOND, 7, 0.9)
+			end
+			u = seg(t, SPIRES, SPIRES + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.DIAMOND, 1 - u)
+				for n, rgb in S.RAINBOW do
+					kit:burst(f.TC, u, 3, 4.5 * k, rgb, 133 + n, 0.16 * k, 0.8)
+				end
+				kit:light(f.TC, C.DIAMOND, 9 * (1 - u))
+			end
+		end,
+
+		-- Shatterhorn (STATION-277: the Crystal Rhino's ★★★, performed by its model): a lance of crystal grows on its
+		-- horn as it grinds it on the ground, the seven colours winding in; it charges the whole way, crystals
+		-- breaking out of the ground at its heels and the colours streaming off the lance; it hooks its horn up and the
+		-- lance shatters through the foes as a crown of crystal bursts out of the ground under them; its horn flashes
+		-- as it salutes
+		["creature_rhino_crystal_forge@shatterhorn"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = crystal[f]
+			if st == nil then
+				st = { prints = {}, last = -1, trails = { {}, {}, {} } }
+				crystal[f] = st
+			end
+			local horn = f.A.horn
+			-- the way its head points: from its crown to its horn, as seen from the side
+			local way = f.A.horn - f.A.crown
+			way -= f.right * way:Dot(f.right)
+			local dir = if way.Magnitude > 1e-3 and way:Dot(f.fwd) > 0 then way.Unit else f.fwd
+			local grow = ease(math.clamp((t - 0.2) / 1.1, 0, 1))
+			if grow > 0 and t < SHATTER then -- the lance
+				local len = 0.55 * L * grow
+				kit:diamond(horn + dir * 0.3 * len, 0.07 * L * (0.4 + 0.6 * grow), len, C.DIAMOND, 6, 0.9, nil, dir)
+				kit:light(horn, C.DIAMOND, 5 * grow)
+				if t < 1.45 then
+					local rr = (1 - grow) * 2.2 * k + 0.4 * k
+					for n, rgb in S.RAINBOW do
+						local a = t * 6 + n / 7 * TAU
+						kit:orb(horn + f.V(math.cos(a), math.sin(a) * 0.4, math.sin(a)) * rr, 0.2 * k, rgb, 8, 1, false)
+					end
+				end
+			end
+			for i = 0, 2 do -- sparks where its horn grinds the ground, each sweep
+				local v = seg(t, 0.2 + 0.3 * i, 0.5 + 0.3 * i)
+				if v ~= nil then
+					kit:burst(S.ground(f, horn) + UP * 0.2 * k, v, 6, 2 * k, C.WHITE, 141 + i, 0.1 * k, 0.6)
+				end
+			end
+			if t >= 1.45 and t < SHATTER then -- the charge
+				if t - st.last >= 0.1 then
+					st.last = t
+					table.insert(st.prints, { p = S.ground(f, (f.A.wing_l + f.A.wing_r) / 2), t = t, n = #st.prints })
+				end
+				for j = 1, 3 do
+					S.streak(f, st.trails[j], horn + UP * (j - 2) * 0.35 * k, 8, 0.3 * k, S.RAINBOW[2 * j], 6, 0.6)
+				end
+			end
+			for _, m in st.prints do -- a crystal breaks out where each stride fell, to one side and the other
+				local a = t - m.t
+				local rise = ease(math.min(1, a / 0.1)) * (1 - ease(math.clamp((a - 0.9) / 0.5, 0, 1)))
+				if rise > 0 then
+					local base = m.p + f.right * (if m.n % 2 == 0 then 0.28 else -0.28) * L
+					local tip = base + (UP - f.fwd * 0.3).Unit * 0.4 * H * rise
+					kit:spike(base, tip, 0.035 * L, S.RAINBOW[m.n % 7 + 1], 6, 0.9)
+				end
+			end
+			kit:aura(C.DIAMOND, 0.15 * env(t, 1.2, 1.5, SHATTER, SHATTER + 0.4))
+			local u = seg(t, SHATTER, SHATTER + 0.7)
+			if u ~= nil then -- the hit: the lance shatters through them, its shards thrown on past them
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3 * L / k * ease(u)) * k, 0.14 * k, C.DIAMOND, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, C.WHITE, 8, 1 - u, f.fwd)
+				for n, rgb in S.RAINBOW do
+					local a = (n - 4) * 0.22
+					local d = (f.fwd * math.cos(a) + UP * (0.35 + math.sin(a))).Unit
+					local q = f.TC + d * (1 + 5 * ease(u)) * k * (0.7 + 0.1 * n)
+					kit:diamond(q, 0.3 * k, 1.1 * k, rgb, 7, 1 - u, t * 9 + n, d)
+					kit:burst(f.TC, u, 2, 5 * k, rgb, 150 + n, 0.16 * k, 0.6)
+				end
+				kit:light(f.TC, C.DIAMOND, 12 * (1 - u))
+			end
+			local crown = ease(math.clamp((t - SHATTER) / 0.18, 0, 1)) * (1 - ease(math.clamp((t - 4.3) / 0.5, 0, 1)))
+			if crown > 0 then -- the crown of crystal under them (but not between them and the camera)
+				local foe = (f.TC - f.T).Y
+				for n, rgb in S.RAINBOW do
+					local a = n / 7 * TAU + 0.2
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local base = f.T + out * 0.3 * L
+					if not near(base, f.T) then
+						local tip = base + (out * 0.5 + UP).Unit * (1.6 + 0.5 * (n % 2)) * foe * crown
+						kit:spike(base, tip, 0.06 * L, rgb, 6, 0.9)
+					end
+				end
+				kit:spike(f.T, f.T + UP * 3 * foe * crown, 0.1 * L, C.DIAMOND, 7, 0.9)
+				kit:disc(f.T, 0.7 * L * crown, C.DIAMOND, 3, 0.4 * crown)
+			end
+			local flash = env(t, 4.45, 4.62, 4.75, 5.0)
+			if flash > 0 then -- its salute: its horn flashes
+				kit:orb(horn, 0.5 * k * flash, C.WHITE, 9, flash, nil, 3 * flash)
+				kit:star(horn, 2.5 * k * flash, C.DIAMOND, flash)
 			end
 		end,
 	}

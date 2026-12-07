@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-277",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-07: 'ok after this can you do it for the next three animals, and then if im not here when youre done with those 3 move onto the next 3'. Three more animals (Claude's pick, one of each role, each of a species not yet done: Thunder Cheetah, Crystal Rhino, Diamond Giraffe) get ★, ★★ and ★★★ power attacks that their own models perform: six new clips keyed to the books' timing, their spell effects, nine books with no film, and a test team to try them.",
+  "inputs": [
+    "docs/decisions/0133-animal-stations-baked-clips.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md"
+  ],
+  "dependencies": [
+    "STATION-276"
+  ],
+  "files": [
+    "src/shared/PowerFlipbooks.luau",
+    "tests/PowerFlipbooks.spec.luau",
+    "tools/blender/stations/rigs/clipsets/cheetah.py",
+    "tools/blender/stations/rigs/clipsets/rhino.py",
+    "tools/blender/stations/rigs/clipsets/giraffe.py",
+    "src/stations-client/Clips/creature_cheetah_thunder_forge.luau",
+    "src/stations-client/Clips/creature_rhino_crystal_forge.luau",
+    "src/stations-client/Clips/creature_giraffe_diamond_forge.luau",
+    "src/stations-client/Spells/Cheetah.luau",
+    "src/stations-client/Spells/Rhino.luau",
+    "src/stations-client/Spells/Giraffe.luau",
+    "src/stations-client/Creatures.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations/WaveShow.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0162-animal-stations-power-flipbooks.md",
+    "studio/tasks/STATION-277.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each of the three animals has three books (★ 48 frames with the hit on 19, ★★ 84 on 34, ★★★ 144 on 82, at 24 fps) that name a stage and hold no sheets; the spec counts 27 staged books and checks every rushing stage's reach",
+    "Thunder Rake: the cheetah crouches with static on its back, dashes flat in a streak of storm light and rakes three claw marks down through the foe as a bolt falls on it, and hops home. Stormbreak: a small thundercloud boils up over it and strikes it; it sprints with two afterimages of itself behind it while the cloud races to the foes; it leaps, and bolts fall on and round the foes; it yowls and hops home",
+    "Crystal Spires: the rhino stays home, rears and stamps, and spires in the seven colours break out of the ground one after another to the foe, with a crown of crystal under it. Shatterhorn: a crystal lance grows on its horn as it grinds it on the ground; it charges the whole way without leaping, crystals at its heels, hooks its horn up as the lance shatters and a crown of crystal bursts out under the foes; it salutes and hops home",
+    "Diamond Lash: the giraffe stays home, winds its neck out and whips a fan of diamond shards and a crescent of light at the foe. Brilliant Cut: a great diamond forms over the foes while its head is at the sky; it gallops up, stops, rears, and the diamond falls point first as its head comes down; it stands tall and goes home on a low hop",
+    "★★ (Thunderhead, Prism Beam, Diamond Prison) replays the animal's own magic clip and spell with its hit on the book's impact",
+    "The seven earlier clips of each of the three clip modules are unchanged; no model, texture or upload changes; no film is rendered or uploaded",
+    "The admin's picker fields the admin's own team, or the Sun Lion team, the Pharaoh Jackal team or the Thunder Cheetah team (`storms`)",
+    "lune run tests/run passes and selene reports no warnings"
+  ],
+  "verification": "Studio, 2026-12-07, local build (stamp 52725c0) with the changed modules synced: rumble_start fielded the storms team (cheetah, rhino, giraffe, Frost Elephant); all nine attacks played on the models through a Studio-only driver that mirrors perform() with its shots and shakes, were recorded and looked at frame by frame (wind-up, travel, hit, the stand after, the way home); each animal was put back on its home spot; no script errors in the output. After the first look two things were changed and recorded again: the cheetah's cloud starts small and low enough for the shot on its home, and the giraffe's shards leave 0.06 s sooner so their flight can be seen. Skin changed at worst (every 0.05 s): Stormbreak 20.4 % and Thunder Rake 17.9 % against 19.4 % in the cheetah's idle_blocks; Shatterhorn 9.4 % and Crystal Spires 9.7 % against 9.4 % in the rhino's power_prism; Brilliant Cut 8.5 % and Diamond Lash 1.2 % against 4.7 % in the giraffe's walk_pace and 41.0 % in its fall_fold. The CLIPS_ONLY exports added the two clips to each module and removed no line. Pending: CI, then the lead's Studio pass with its build stamp.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Not checked: any of the nine as a real card in a real turn (only the driver, which copies perform()), the picker's Team button for storms (the team was fielded by rumble_start's item list, which the button sends), x2 speed, and the gap to the foes at the hit in studs (computed from reach: 2.0, 2.8, 7.6). The driver aims at the middle of all the foes on the field; a real ★ card aims at the foes it strikes. Stacked on STATION-276's branch (PR 148): squash that first. Rigs: sahara-guardian/fix2/cheetah_thunder (length 13.5), rhino_crystal (18.4), giraffes/giraffe_diamond (25.17)."
+}

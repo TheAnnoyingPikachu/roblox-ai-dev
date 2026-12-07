@@ -83,9 +83,9 @@ local pending: { [Player]: () -> () } = {} -- the result report, owed once per s
 local active: { [number]: Player } = {} -- whose show is on each arena (decision 0147: one at a time each): its host
 local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
 
--- A team to try the waves with: the three starters, or one of the strongest teams there are ("mythics"; "pharaohs",
--- the second whose power attacks its models perform, STATION-276), all stats trained to 70 (the best a player can
--- reach), so waves up to the 60s are fair.
+-- A team to try the waves with: the three starters, or one of the strongest teams there are ("mythics"; "pharaohs"
+-- and "storms", the second and third whose power attacks its models perform, STATION-276 and 277), all stats trained
+-- to 70 (the best a player can reach), so waves up to the 60s are fair.
 local STRONG: { [string]: { { string | boolean } } } = {
 	mythics = {
 		{ "lion", "sun_lion" },
@@ -97,6 +97,12 @@ local STRONG: { [string]: { { string | boolean } } } = {
 		{ "jackal", "pharaoh_jackal" },
 		{ "tortoise", "island_tortoise" },
 		{ "meerkat", "blackhole_meerkat" },
+		{ "elephant", "frost_elephant" },
+	},
+	storms = {
+		{ "cheetah", "fire_cheetah" },
+		{ "rhino", "crystal_rhino" },
+		{ "giraffe", "diamond_giraffe" },
 		{ "elephant", "frost_elephant" },
 	},
 }

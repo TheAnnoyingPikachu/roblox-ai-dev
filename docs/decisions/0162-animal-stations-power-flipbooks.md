@@ -228,3 +228,42 @@ model is in the game: the Pharaoh Jackal (attack), the Island Tortoise (defence)
   made: Tidal Breaker 22.4 % and Reef Ram 22.0 %, against 18.6 % in the tortoise's own `hit_tuck`.
 - **Fact** (the same measure on the other rigs): the hind legs of the plain, Mesa and Woodland tortoises are turned
   75 to 77 degrees in the same way (their forelegs 11 to 13). Their clips were not baked again here.
+
+## Amendment, 2026-12-07: the Thunder Cheetah, Crystal Rhino and Diamond Giraffe (STATION-277)
+
+SHANNON, 2026-12-07: "ok after this can you do it for the next three animals, and then if im not here when youre done
+with those 3 move onto the next 3". SHANNON named no animals. Claude took one of each role again, each of a species not
+yet done: the Thunder Cheetah (attack), the Crystal Rhino (defence) and the Diamond Giraffe (utility). An elephant
+cannot be one: a Titan takes no card (`RumbleRules.fits`).
+
+- **Decision.** Nine more `staged()` books with no sheets, as STATION-276's; ★ and ★★★ are new clips keyed to the
+  books, each with its spell `<asset>@<stage>`, and ★★ replays the animal's own `magic` clip and spell:
+  - Thunder Cheetah: Thunder Rake (a flat dash in a streak of storm light, three claw marks torn down through the foe
+    as a bolt falls on it), Thunderhead, Stormbreak (its thunderhead strikes it; it sprints leaving two of itself
+    behind while the cloud races ahead to hang over the foes; it leaps, and the storm breaks on them bolt after bolt).
+  - Crystal Rhino: Crystal Spires (it stays home: rears and stamps, and spires of crystal in the seven colours break
+    out of the ground one after another all the way to the foe), Prism Beam, Shatterhorn (a lance of crystal grows on
+    its horn as it grinds it on the ground; one long charge, crystals breaking out at its heels; it hooks its horn up
+    and the lance shatters through the foes as a crown of crystal bursts out under them).
+  - Diamond Giraffe: Diamond Lash (it stays home: its neck winds out and whips shards of diamond off its horns in a
+    fan), Diamond Prison, Brilliant Cut (a great diamond forms high over the foes while its head is at the sky; it
+    gallops up, rears to its full height, and the diamond falls point first on its horns' stroke).
+- **Decision.** Two of the ★★★ do not leap, so they keep paths of their own and not `CRASH`: the rhino charges the
+  whole way and is still gathering speed at the hit; the giraffe gallops up, stops and rears where it stands. The
+  giraffe goes home on a low hop (`arc = 0.2`): an arc is in its heights, and it is 24 studs tall. Its `reach` is 0.8,
+  as its neck comes down in front of it.
+- **Decision.** A third test team, `storms` (`WaveShow.team`: these three and the Frost Elephant as Titan), on the
+  picker's Team button after `pharaohs`.
+- **Fact** (Studio, 2026-12-07, local build `52725c0` with these modules synced): all nine played on the models
+  through the Studio-only driver that mirrors `perform()`, with its shots and shakes, were looked at on recordings
+  frame by frame, and ended with the animal put back on its home spot; no script errors. None was played as a real
+  card in a real turn.
+- **Fact** (computed from the stages' reach and the models' lengths of 13.5, 18.4 and 25.2 studs, not measured at the
+  hit): the attacker's front stops 2.0 studs (cheetah) and 2.8 (rhino) short of the near side of the foes it rushes;
+  the giraffe's 7.6, and on the recording its lowered head ends a few studs short of the nearest foe.
+- **Fact** (skin measured every 0.05 s, share of the skin changed in length): Stormbreak 20.4 % and Thunder Rake
+  17.9 %, against 19.4 % in the cheetah's own idle (`idle_blocks`) and 20.3 % in `win_stretch`; Shatterhorn 9.4 % and
+  Crystal Spires 9.7 %, against 9.4 % in the rhino's `power_prism`; Brilliant Cut 8.5 % and Diamond Lash 1.2 %,
+  against 4.7 % in the giraffe's walk and 41.0 % in its `fall_fold`.
+- **Fact.** The seven earlier clips of each of the three modules are unchanged (the export added lines and removed
+  none); no model, texture or upload changed.
