@@ -469,7 +469,7 @@ describe("RumbleRules: the stage", function()
 		local last = b.waves[#b.waves]
 		local boss = false
 		for _, code in last do
-			if code == "*" .. RumbleRules.BOSS_ID then
+			if code == "*" .. RumbleRules.STAGES[1].boss then
 				boss = true
 			end
 		end
@@ -480,6 +480,52 @@ describe("RumbleRules: the stage", function()
 				expect(StationConfig.foe(id) ~= nil).toBe(true)
 			end
 		end
+	end)
+end)
+
+describe("RumbleRules: the campaign", function()
+	it("is ten stages of ten levels, each ending on a boss of its own, with every foe of the Legion in one", function()
+		expect(#RumbleRules.STAGES * RumbleRules.LEVELS).toBe(100)
+		local met, bosses = {}, {}
+		for _, st in RumbleRules.STAGES do
+			expect(bosses[st.title or st.boss]).toBe(nil)
+			bosses[st.title or st.boss], met[st.boss] = true, true
+			expect(#st.pools >= 1 and #st.pools <= 3).toBe(true)
+			for _, list in { st.elites or {}, table.unpack(st.pools) } do
+				for _, id in list do
+					expect(StationConfig.foe(id) ~= nil).toBe(true)
+					met[id] = true
+				end
+			end
+		end
+		for _, foe in StationConfig.FOES do
+			expect(met[foe.id]).toBe(true)
+		end
+	end)
+
+	it("fields a stage's own foes, its elites from level 4 and its boss under its title", function()
+		local team = { animal("lion"), animal("rhino"), animal("flamingo"), animal("elephant") }
+		local b = RumbleRules.new(team, 4, {}, 99, 6)
+		expect(b.stage).toBe(6)
+		for _, f in b.foes do
+			expect(table.find(RumbleRules.STAGES[6].pools[1], f.id) ~= nil).toBe(true)
+		end
+		for L = 1, RumbleRules.LEVELS - 1 do
+			b.phase, b.offer = "pick", { b.deck[1] }
+			RumbleRules.pick(b, { b.deck[1].id })
+			local lead = string.sub(b.waves[#b.waves][1], 2)
+			if L + 1 >= 4 and L + 1 < RumbleRules.LEVELS then
+				expect(table.find(RumbleRules.STAGES[6].elites :: { string }, lead) ~= nil).toBe(true)
+			end
+		end
+		expect(b.waves[#b.waves][2]).toBe("*shadow_dragon")
+		expect(RumbleRules.new(team, 4, {}, 99, 5).stage).toBe(5)
+		b = RumbleRules.new(team, 4, {}, 99, 99)
+		expect(b.stage).toBe(10) -- past the last: the last
+		b.level, b.wave, b.waves = 10, 1, { { "*ancient_alpha_dragon" } }
+		RumbleRules.restart(b)
+		expect(b.stage).toBe(10)
+		expect(RumbleRules.new(team, 4, {}, 99).stage).toBe(1)
 	end)
 end)
 
