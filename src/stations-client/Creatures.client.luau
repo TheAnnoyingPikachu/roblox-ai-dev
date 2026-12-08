@@ -97,6 +97,12 @@ local STAGED = {
 	eclipse = true,
 	nightfang = true,
 	shadowpride = true,
+	stiltkick = true,
+	flamboyance = true,
+	crownstrike = true,
+	coronation = true,
+	thundercall = true,
+	skybreaker = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

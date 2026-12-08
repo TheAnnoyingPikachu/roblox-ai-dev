@@ -360,6 +360,21 @@ BOOKS.creature_lion_shadow_forge = { -- Shadow Lion
 	staged(2, "Shadow Claws", "shadowclaws"),
 	staged(3, "Pride of Shadows", "shadowpride"),
 }
+BOOKS.creature_flamingo_forge = { -- Flamingo
+	staged(1, "Stilt Kick", "stiltkick"),
+	staged(2, "Feather Darts", "darts"),
+	staged(3, "Flamboyance", "flamboyance"),
+}
+BOOKS.creature_flamingo_peacock_forge = { -- King Flamingo
+	staged(1, "Crown Strike", "crownstrike"),
+	staged(2, "Royal Fan", "royalfan"),
+	staged(3, "Coronation", "coronation"),
+}
+BOOKS.creature_flamingo_thunderbird_forge = { -- Thunderbird Flamingo
+	staged(1, "Thunder Call", "thundercall"),
+	staged(2, "Storm Stomp", "stormstomp"),
+	staged(3, "Skybreaker", "skybreaker"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -421,6 +436,24 @@ local CRASH_SHOTS: { Shot } = {
 	{ t = 4.91, on = "land" },
 	{ t = 5.36, on = "wide" },
 }
+-- the ★★★ that rise high over home and dive onto the foes (the phoenix's)
+local SOAR: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.4, along = 0 },
+	{ t = 2.85, along = -0.05, up = 1.7 }, -- it rises as a phoenix
+	{ t = HIT3, along = 1, ease = "in" }, -- and dives onto them
+	{ t = 5.0, along = 1 },
+	{ t = 5.6, along = 0, arc = 0.6 },
+}
+local SOAR_SHOTS: { Shot } = {
+	{ t = 0, on = "home" },
+	{ t = 1.2, on = "home" },
+	{ t = 2.0, on = "wide" },
+	{ t = HIT3 - 0.1, on = "wide" },
+	{ t = HIT3 + 0.2, on = "land" },
+	{ t = 4.85, on = "land" },
+	{ t = 5.3, on = "wide" },
+}
 -- the ★ that dash or pounce onto a foe from `go` (seconds) and come back
 local function strike(go: number, arc: number): { Key }
 	return {
@@ -457,24 +490,9 @@ PowerFlipbooks.STAGES = {
 	firebird = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
 	rebirth = {
 		clip = "rebirth",
-		path = {
-			{ t = 0, along = 0 },
-			{ t = 1.4, along = 0 },
-			{ t = 2.85, along = -0.05, up = 1.7 }, -- it rises as a phoenix
-			{ t = HIT3, along = 1, ease = "in" }, -- and dives onto them
-			{ t = 5.0, along = 1 },
-			{ t = 5.6, along = 0, arc = 0.6 },
-		},
+		path = SOAR,
 		reach = 0.7,
-		shots = {
-			{ t = 0, on = "home" },
-			{ t = 1.2, on = "home" },
-			{ t = 2.0, on = "wide" },
-			{ t = HIT3 - 0.1, on = "wide" },
-			{ t = HIT3 + 0.2, on = "land" },
-			{ t = 4.85, on = "land" },
-			{ t = 5.3, on = "wide" },
-		},
+		shots = SOAR_SHOTS,
 		shakes = { { 1.2, 0.3, 0.4 }, { HIT3, 0.8, 1.6 } },
 	},
 	-- the Pharaoh Jackal (STATION-276)
@@ -702,6 +720,55 @@ PowerFlipbooks.STAGES = {
 		reach = 0.65,
 		shots = CRASH_SHOTS,
 		shakes = { { 1.26, 0.3, 0.4 }, { HIT3, 0.9, 1.5 } },
+	},
+	-- the Flamingo's, the King Flamingo's and the Thunderbird Flamingo's: the Flamingo sprints in to kick and the King
+	-- prances in to peck, the Thunderbird calls its bolt from home; the Flamingo flies with its flock and dives, the
+	-- King is CRASH's run and leap, the Thunderbird rises into its storm and dives as the phoenix does
+	stiltkick = {
+		clip = "stiltkick",
+		path = strike(0.3, 0),
+		reach = 0.6, -- (as near as a rush may stop: its kick is short)
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	darts = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	flamboyance = {
+		clip = "flamboyance",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.4, along = 0 },
+			{ t = 2.85, along = 0.55, up = 1.3 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { HIT3, 0.8, 1.4 } },
+	},
+	crownstrike = {
+		clip = "crownstrike",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	royalfan = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	coronation = {
+		clip = "coronation",
+		path = CRASH,
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.9, 1.5 } },
+	},
+	thundercall = { clip = "thundercall", shots = WIDE, shakes = { { HIT1, 0.5, 0.7 } } },
+	stormstomp = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	skybreaker = {
+		clip = "skybreaker",
+		path = SOAR,
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { 0.42, 0.3, 0.3 }, { 0.86, 0.3, 0.3 }, { HIT3, 1.0, 1.6 } },
 	},
 } :: { [string]: Stage }
 

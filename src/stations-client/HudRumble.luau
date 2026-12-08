@@ -2780,6 +2780,7 @@ local TEAMS = {
 	{ "ravens", "Team: Odin Jackal, Woodland Tortoise, Frost Phoenix Flamingo" },
 	{ "cheetahs", "Team: Cheetah, Lightning Cheetah, Hurricane Cheetah" },
 	{ "lions", "Team: Lion, Moon Lion, Shadow Lion" },
+	{ "flamingos", "Team: Flamingo, King Flamingo, Thunderbird Flamingo" },
 }
 local fielded = 1
 local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 356))
