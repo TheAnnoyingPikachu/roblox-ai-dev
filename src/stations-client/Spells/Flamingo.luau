@@ -25,19 +25,39 @@ return function(S: any)
 	local UP = Vector3.yAxis
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its trail
 	-- its wings of fire: a fan of flames `s` studs long from each wing, back and up, in the plane the side shot sees
-	local function wings(f: any, s: number, alpha: number)
+	local function wings(f: any, s: number, alpha: number, outer: Color3?, inner: Color3?, at: Vector3?)
 		if alpha <= 0 then
 			return
 		end
 		for side = -1, 1, 2 do
-			local base = if side < 0 then f.A.wing_l else f.A.wing_r
+			local base = at or (if side < 0 then f.A.wing_l else f.A.wing_r)
 			for i = 0, 4 do
 				local a = math.rad(25 + 22 * i)
 				local d = f.V(0.25 * side, math.cos(a), math.sin(a)).Unit
 				local len = (0.9 + 0.2 * math.sin(f.t * 13 + i * 1.7 + side)) * (1.1 - 0.12 * math.abs(i - 2)) * s
-				f.kit:spike(base, base + d * len, 0.12 * s, C.FIRE, 7, alpha)
-				f.kit:spike(base, base + d * len * 0.7, 0.05 * s, C.YELLOW, 8, alpha)
+				f.kit:spike(base, base + d * len, 0.12 * s, outer or C.FIRE, 7, alpha)
+				f.kit:spike(base, base + d * len * 0.7, 0.05 * s, inner or C.YELLOW, 8, alpha)
 			end
+		end
+	end
+
+	-- the Frost Phoenix Flamingo's (STATION-278): its books' hits, when the crescent leaves its foot, and when the
+	-- ice on the foes breaks
+	local CRESCENT, ZERO, KICK, BREAK = 19 / 24, 82 / 24, 0.68, 4.15
+	local ICE = Color3.new(0.8, 0.96, 1)
+	-- ice at `p`: a tall spike and `n` round it leaning out, `g` of the way grown to `h` high
+	local function ice(f: any, p: Vector3, h: number, n: number, g: number, alpha: number)
+		if g <= 0 or alpha <= 0 then
+			return
+		end
+		f.kit:spike(p, p + UP * h * g, 0.16 * h, C.FROST, 3, alpha)
+		f.kit:spike(p, p + UP * h * g * 0.7, 0.07 * h, ICE, 6, alpha)
+		for i = 0, n - 1 do
+			local a = i / n * TAU + 0.4
+			local d = f.V(math.cos(a), math.sin(a), 0)
+			local len = (0.45 + 0.3 * ((i * 0.37) % 1)) * h * g
+			local tip = p + d * (0.1 * h + 0.45 * len) + UP * len
+			f.kit:spike(p + d * 0.1 * h, tip, 0.11 * h, if i % 2 == 0 then C.FROST else ICE, 3, alpha)
 		end
 	end
 
@@ -335,6 +355,151 @@ return function(S: any)
 				end
 			end
 			wings(f, 0.8 * H, 0.7 * env(t, 4.2, 4.6, 4.95, 5.3)) -- as it cries
+		end,
+
+		-- Frost Crescent (STATION-278: the Frost Phoenix Flamingo's ★, performed by its model; it stays on its spot):
+		-- snow winds up round its pirouette and frost spreads under its foot; its kick throws a crescent of ice, a line
+		-- of frost on the ground under it; the foe is frozen where it stands, and the ice breaks
+		["creature_flamingo_frost_forge@crescent"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { foot = S.ground(f, f.mid) }
+				staged[f] = st
+			end
+			local foot: Vector3 = st.foot
+			local spin = env(t, 0.2, 0.44, KICK, KICK + 0.12)
+			if spin > 0 then
+				kit:vortex(foot, 0.45 * L, 0.9 * H, C.FROST, t, 6, 5, 0.5 * spin, 2, 0.05 * k)
+				kit:ring(foot + UP * 0.1, 0.5 * L * spin, 0.07 * k, ICE, 6, 0.8 * spin)
+				kit:disc(foot + UP * 0.05, 0.5 * L * spin, C.FROST, 2, 0.3 * spin)
+			end
+			if st.from == nil and t >= KICK then
+				st.from = f.mid + f.fwd * 0.45 * L
+			end
+			local from: Vector3? = st.from
+			local u = seg(t, KICK, CRESCENT)
+			if u ~= nil and from then
+				local way = (f.TC - from).Unit
+				local p = from:Lerp(f.TC, u)
+				local R = (0.3 + 0.2 * u) * H
+				kit:crescent(p, R, 0.14 * R, C.FROST, f.right, way, 8, 0.95)
+				kit:crescent(p - way * 0.15 * R, 0.8 * R, 0.08 * R, C.WHITE, f.right, way, 9, 0.9)
+				kit:tube({ S.ground(f, from) + UP * 0.08, S.ground(f, p) + UP * 0.08 }, 0.1 * k, ICE, 5, 0.7)
+				for i = 0, 4 do
+					local q = from:Lerp(f.TC, math.max(0, u - 0.08 * i)) + UP * math.sin(i * 2.3 + t * 20) * 0.3 * R
+					kit:spark(q, 0.12 * k, C.WHITE, 8, 1 - i / 5)
+				end
+			end
+			u = seg(t, CRESCENT, CRESCENT + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.FROST, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, ICE, 1 - u)
+				kit:burst(f.TC, u, 14, 4.5 * k, C.WHITE, 191, 0.15 * k, 0.8)
+				kit:light(f.TC, C.FROST, 9 * (1 - u))
+			end
+			if t >= CRESCENT and t < 1.3 then -- frozen
+				ice(f, f.T, 2.3 * (f.TC - f.T).Y, 5, ease(math.min(1, (t - CRESCENT) / 0.12)), 0.75)
+			end
+			u = seg(t, 1.3, 1.9)
+			if u ~= nil then -- and the ice breaks
+				kit:burst(f.TC, u, 16, 5 * k, ICE, 193, 0.16 * k, 0.6)
+				kit:shock(f.T + UP * 0.08, (0.5 + 3 * ease(u)) * k, 0.08 * k, C.WHITE, 1 - u)
+				for i = 0, 6 do
+					local a = i / 7 * TAU
+					local q = f.TC
+						+ f.V(math.cos(a), math.sin(a), 0) * (0.5 + 2.6 * u) * k
+						+ UP * (2.4 * u - 3.4 * u * u) * k
+					kit:diamond(q, 0.16 * k, 0.55 * k, C.FROST, 6, 1 - u, t * 9 + i)
+				end
+			end
+		end,
+
+		-- Absolute Zero (STATION-278: the Frost Phoenix Flamingo's ★★★, performed by its model): the sweep of its beak
+		-- lays frost round it, and wings of ice open as it rises. It flies at the foes low, snow off its tail and a wake
+		-- of ice coming up under it; pulled up short before them it draws the cold to its beak, and lets it go as it
+		-- lands: they stand in a glacier, which breaks, and snow comes down over them
+		["creature_flamingo_frost_forge@zero"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), trail = {}, wake = {}, last = 0 }
+				staged[f] = st
+			end
+			local home: Vector3 = st.home
+			local nose = f.A.nose
+			local frost = env(t, 0.25, 0.8, 1.5, 2.2)
+			if frost > 0 then
+				kit:disc(home + UP * 0.05, 0.8 * L * frost, C.FROST, 2, 0.3 * frost)
+				kit:ring(home + UP * 0.1, 0.8 * L * frost, 0.07 * k, ICE, 6, 0.8 * frost)
+				if t < 1.0 then
+					kit:spark(S.ground(f, nose) + UP * 0.15, 0.3 * k, C.WHITE, 9, frost)
+				end
+			end
+			-- (this one's wing anchors are under it)
+			wings(f, 0.6 * H, 0.6 * env(t, 0.95, 1.2, BREAK, BREAK + 0.3), C.FROST, C.WHITE, f.A.back)
+			if t >= 1.5 and t < 3.0 then -- the flight
+				S.streak(f, st.trail, f.A.tail, 9, 0.5 * k, C.WHITE, 6, 0.5)
+				if t - st.last >= 0.1 then
+					st.last = t
+					table.insert(st.wake, { S.ground(f, f.A.back), t }) -- (f.mid: where it began)
+				end
+			end
+			for i, w in st.wake do
+				local g = ease(math.clamp((t - w[2] - 0.05) / 0.2, 0, 1))
+					* (1 - ease(math.clamp((t - 4.5) / 0.4, 0, 1)))
+				ice(f, w[1], (0.16 + 0.1 * ((i * 0.37) % 1)) * H, 2, g, 0.8)
+			end
+			local gather = env(t, 2.9, 3.2, ZERO, ZERO + 0.05)
+			if gather > 0 then
+				kit:orb(nose, 0.55 * k * gather, C.FROST, 9, gather, nil, 4 * gather)
+				kit:converge(nose, 3 * k, C.WHITE, (t * 2.5) % 1)
+			end
+			local u = seg(t, ZERO, ZERO + 0.5)
+			if u ~= nil then -- the cold goes out
+				local thin = (1 - u) ^ 2
+				kit:beam(nose, f.TC, 0.5 * k * thin, C.FROST, 8, 0.8 * thin)
+				kit:beam(nose, f.TC, 0.2 * k * thin, C.WHITE, 10, thin)
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.8 * k + 1.1 * L * ease(u), 0.14 * k, ICE, 1 - u)
+				kit:light(f.TC, C.FROST, 14 * (1 - u))
+			end
+			if t >= ZERO and t < BREAK then -- the glacier
+				local g = ease(math.min(1, (t - ZERO) / 0.22))
+				ice(f, f.T, 1.05 * H, 7, g, 0.72)
+				kit:disc(f.T + UP * 0.05, 0.55 * L * g, C.FROST, 2, 0.4)
+				kit:cloud(f.T + UP * 0.1 * H, 0.35 * L, C.WHITE, 197, 0.25 * g, 1)
+				for i = 0, 5 do
+					local v = (t * 1.3 + i * 0.31) % 1
+					local a = i * 2.4
+					local q = f.T
+						+ f.V(math.cos(a), math.sin(a), 0) * 0.25 * L
+						+ UP * (0.2 + 0.7 * ((i * 0.37) % 1)) * H
+					kit:spark(q, 0.14 * k * math.sin(v * math.pi), C.WHITE, 9, g)
+				end
+			end
+			u = seg(t, BREAK, BREAK + 0.9)
+			if u ~= nil then -- and it breaks
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.FROST, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.6 * k + 0.9 * L * ease(u), 0.12 * k, C.WHITE, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, ICE, 8, 1 - u, f.fwd)
+				kit:burst(f.TC, u, 22, 6 * k, ICE, 199, 0.18 * k, 0.6)
+				for i = 0, 9 do
+					local a = i / 10 * TAU + 0.3
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.3 + ((i * 0.37) % 1)) * 0.7 * L * u
+					local q = f.T + out + UP * (0.4 * H + 1.3 * H * u - 1.7 * H * u * u)
+					kit:diamond(q, 0.045 * L, 0.14 * H, if i % 2 == 0 then C.FROST else ICE, 6, 1 - u, t * 7 + i)
+				end
+				kit:light(f.TC, C.WHITE, 12 * (1 - u))
+			end
+			local snow = env(t, ZERO, ZERO + 0.4, 4.6, 5.1)
+			if snow > 0 then
+				for i = 0, 11 do
+					local v = (t * 0.5 + i * 0.29) % 1
+					local out = f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * 0.5 * L * (0.3 + 0.7 * ((i * 0.618) % 1))
+					kit:spark(f.T + out + UP * (1 - v) * 1.3 * H, 0.09 * k, C.WHITE, 9, snow * (1 - v))
+				end
+			end
 		end,
 	}
 end

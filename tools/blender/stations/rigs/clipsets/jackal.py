@@ -288,3 +288,69 @@ CLIPS["power_fang"] = ("Tomb fang", "power", "Sinks and wriggles, springs at a f
                        "it; a short howl, and hops back home.", FANG, power_fang, False)
 CLIPS["power_hunt"] = ("Pharaoh's hunt", "power", "Sits like a temple statue and howls the pack in, gallops, leaps and comes "
                        "down biting on the foes; worries them, howls, and hops back home.", HUNT, power_hunt, False)
+
+
+# --- the Odin Jackal's (STATION-278) --------------------------------------------------------------------------------
+GUNGNIR = 2.0
+_gungnir = rp.keyed([  # rocks back, muzzle to the sky, as the spear forms over it; throws it with a snap of its head; howls
+    (0.0, {}),
+    (0.18, {"body": [-0.02, -0.03, -4], "spine": [-5], "neck": [-10], "head": [6], "tail": [-10]}, "out"),
+    (0.42, {"body": [-0.04, 0.008, 9], "spine": [6], "neck": [16], "head": [26], "hl": [0, -0.02, 0], "hr": [0, -0.02, 0],
+            "tail": [10, 0, 6]}, "out"),
+    (0.58, {"body": [-0.045, 0.01, 10], "spine": [7], "neck": [18], "head": [30], "hl": [0, -0.02, 0], "hr": [0, -0.02, 0],
+            "tail": [12, 0, 6]}),
+    (0.68, {"body": [0.04, -0.03, -9], "spine": [-7], "neck": [-16], "head": [-12], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0],
+            "tail": [30, 0, 8]}, "in"),
+    (19 / 24, {"body": [0.045, -0.034, -10], "spine": [-8], "neck": [-18], "head": [-8], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0],
+               "tail": [34, 0, 10]}),
+    (1.0, {"body": [0.03, -0.02, -5], "spine": [-4], "neck": [-8], "head": [-2], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0],
+           "tail": [20]}, "out"),
+    (1.3, {"body": [0.01, 0.006, 8], "spine": [5], "neck": [16], "head": [28], "fl": [0, 0.03, 0], "fr": [0, 0.02, 0],
+           "tail": [12, 0, 6]}, "out"),
+    (1.62, {"body": [0.008, 0.004, 6], "spine": [4], "neck": [12], "head": [20], "fl": [0, 0.02, 0], "fr": [0, 0.01, 0],
+            "tail": [10]}),
+    (GUNGNIR, {})])
+
+
+def power_gungnir(t):
+    return shake(_gungnir(t), 4 * span(t, 1.15, 1.65, GUNGNIR) * math.sin(TAU * 5 * t))  # the howl
+
+
+RAGNAROK = 6.0
+RAGNAROK_A = [  # paws the earth twice as its runes light, howls the ravens down, and drops to a crouch
+    (0.0, {}),
+    (0.22, {"body": [-0.01, -0.02, -5], "spine": [-4], "neck": [-12], "head": [4], "fl": [0, 0.03, 0.05], "tail": [-8]}, "out"),
+    (0.34, {"body": [-0.006, -0.024, -6], "spine": [-4], "neck": [-13], "head": [5], "fl": [0, -0.03, 0, 1], "tail": [-8, 6]}, "in"),
+    (0.48, {"body": [-0.01, -0.02, -5], "spine": [-4], "neck": [-12], "head": [4], "fl": [0, 0.03, 0.05], "tail": [-8, -6]}, "out"),
+    (0.60, {"body": [-0.006, -0.024, -6], "spine": [-4], "neck": [-13], "head": [5], "fl": [0, -0.03, 0, 1], "tail": [-8]}, "in"),
+    (0.85, {"body": [-0.03, 0.01, 9], "spine": [7], "neck": [16], "head": [28], "tail": [12, 0, 6]}, "out"),
+    (1.20, {"body": [-0.032, 0.012, 10], "spine": [7], "neck": [18], "head": [32], "tail": [14, 6, 6]}),
+    HUNT_A[-2], HUNT_A[-1],  # (the drop to a crouch)
+]
+# the crouch and the leap are the hunt's; it comes down on its forepaws as the spear falls and holds there, low, while
+# the runes break round it; then the hunt's rise, howl and hop home
+RAGNAROK_C = HUNT_C[:3] + [
+    (82 / 24, {"body": [0.09, -0.04, -13], "spine": [-8], **LAND, "neck": [-16], "head": [-4], "tail": [38, 0, 10]}, "in"),
+    (3.60, {"body": [0.085, -0.03, -10], "spine": [-5], **LAND, "neck": [-10], "head": [2], "tail": [26]}, "out"),
+    (4.05, {"body": [0.08, -0.028, -9], "spine": [-5], **LAND, "neck": [-8], "head": [4], "tail": [22, 6]}),
+] + HUNT_C[8:]
+_ragnarok_a, _ragnarok_c = rp.keyed(RAGNAROK_A), rp.keyed(RAGNAROK_C)
+
+
+def power_ragnarok(t):
+    if t < 1.45:
+        pose = _ragnarok_a(t)
+    elif t < 2.86:
+        pose = mix(_ragnarok_a(1.45), hunt_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+        if t > 2.72:
+            pose = mix(pose, _ragnarok_c(2.86), rp.ease((t - 2.72) / 0.14))
+    else:
+        pose = _ragnarok_c(t)
+    return shake(pose, 4 * (span(t, 0.8, 1.3, RAGNAROK) + span(t, 4.45, 4.95, RAGNAROK)) * math.sin(TAU * 5 * t))  # the howls
+
+
+CLIPS["power_gungnir"] = ("Gungnir", "power", "Rocks back with its muzzle to the sky as the spear forms over it, throws it "
+                          "with a snap of its head, and howls.", GUNGNIR, power_gungnir, False)
+CLIPS["power_ragnarok"] = ("Ragnarok", "power", "Paws the earth twice and howls its ravens down, gallops, leaps and comes "
+                           "down on its forepaws as the spear falls; holds there, howls, and hops back home.", RAGNAROK,
+                           power_ragnarok, False)

@@ -292,3 +292,68 @@ CLIPS["power_ram"] = ("Reef ram", "power", "Braces with its head in, bursts into
 CLIPS["power_breaker"] = ("Tidal breaker", "power", "Heaves its front end up and stamps as the wave rises, shuts itself in "
                           "its shell and rides the crest, is thrown off it and comes down on the foes like a boulder; looks "
                           "about, and spins back home.", BREAKER, power_breaker, False)
+
+
+# --- the Woodland Tortoise's (STATION-278) --------------------------------------------------------------------------
+VOLLEY = 2.0
+power_volley = rp.keyed([  # sinks and shakes its shell from side to side, then bucks: the acorns fly off its trees; looks
+    (0.0, {}),
+    (0.20, {"drop": [0.3], "body": [-0.008, 0, 0], "pull": [0.06], "tail": [-6]}, "out"),
+    (0.30, {"drop": [0.34], "body": [-0.008, 0, 0, 0, 6], "pull": [0.08], "tail": [-6, 8]}),
+    (0.40, {"drop": [0.34], "body": [-0.008, 0, 0, 0, -6], "pull": [0.08], "tail": [-6, -8]}),
+    (0.50, {"drop": [0.36], "body": [-0.01, 0, 2, 0, 5], "pull": [0.09], "tail": [-8, 8]}),
+    (0.60, {"body": [0.012, 0.02, -9], "carry": [0, 0, 1, 1], "hl": [0, -0.01, 0.03], "hr": [0, -0.01, 0.03], "neck": [-4],
+            "head": [6], "pull": [-0.03], "tail": [18]}, "in"),
+    (0.70, {"body": [0.014, 0.022, -10], "carry": [0, 0, 1, 1], "hl": [0, -0.01, 0.035], "hr": [0, -0.01, 0.035],
+            "neck": [-4], "head": [8], "pull": [-0.03], "tail": [20]}),
+    (19 / 24, {"drop": [0.2], "body": [0.008, 0, 1], "pull": [-0.02], "head": [4], "tail": [8]}, "in"),
+    (0.95, {"body": [0.004, 0.004, 2], "pull": [-0.03], "neck": [4], "head": [6], "tail": [4]}, "out"),
+    (1.30, {"body": [0, 0.01, 5], "neck": [12, -6], "head": [10, -10], "pull": [-0.04], "tail": [8]}, "out"),
+    (1.62, {"body": [0, 0.01, 5], "neck": [12, 6], "head": [10, 10], "pull": [-0.04], "tail": [8, 6]}),
+    (VOLLEY, {})])
+
+OAK = 6.0
+# shut in its shell on the ground, which hides its legs: TUCK's, as SHELL's fold changes 29 % of this one's skin
+SHUT = {"drop": [0.92], "pull": [IN], **TUCK}
+OAK_A = [  # puts its nose to the earth and plants the seed, lifts its head as it takes, and sets off
+    (0.0, {}),
+    (0.45, {"body": [0.012, -0.012, -6], "neck": [-12], "head": [-14], "pull": [-0.05], "tail": [8]}, "out"),
+    (0.85, {"body": [0.014, -0.014, -7], "neck": [-14], "head": [-16], "pull": [-0.055], "tail": [10]}),
+    (1.15, {"body": [0, 0.008, 4], "neck": [10], "head": [10], "pull": [-0.03], "tail": [-4]}, "out"),
+    (1.45, {"body": [0.006, 0, -2], "neck": [-2], "head": [2], "pull": [-0.02]}),
+]
+OAK_C = [  # pulls up, heaves its front end up and hangs, stamps: the oak comes up; looks up at it; shuts up and spins home
+    (2.75, {"body": [0, 0, -2], "pull": [-0.02]}),
+    (3.05, {**REAR, "body": [-0.012, 0.018, 14], "fl": [0, 0.01, 0.045], "fr": [0, 0.01, 0.05], "tail": [-10]}, "out"),
+    (3.28, {**REAR, "body": [-0.014, 0.02, 15], "fl": [0, 0.012, 0.05], "fr": [0, 0.008, 0.045], "tail": [-10, 6]}),
+    (82 / 24, {"body": [0.022, -0.014, -6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [-6], "head": [-8],
+               "pull": [0.02], "tail": [16]}, "in"),
+    (3.56, {"body": [0.02, -0.006, -3], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "head": [-2], "tail": [8]}, "out"),
+    (4.10, {"body": [0.01, 0.01, 6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [16], "head": [16], "pull": [-0.05],
+            "tail": [6]}, "out"),
+    (4.80, {"body": [0.01, 0.012, 7], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [18, 5], "head": [18, 8],
+            "pull": [-0.05], "tail": [6, 6]}),
+    (5.04, SHUT, "in"),
+    (5.10, {**SHUT, **_spin(0.1)}, "in"),
+    (5.50, {**SHUT, **_spin(1.9)}, "linear"),
+    (5.58, {**SHUT, **_spin(2)}, "out"),
+    (5.74, {"drop": [0.3], "pull": [0.03], **_spin(2)}),
+    (OAK, _spin(2)),
+]
+_oak_a, _oak_c = rp.keyed(OAK_A), rp.keyed(OAK_C)
+
+
+def power_oak(t):  # (the march between is run_trundle)
+    if t < 1.45:
+        return _oak_a(t)
+    if t < 2.75:
+        pose = mix(_oak_a(1.45), run_trundle(t - 1.45), rp.ease((t - 1.45) / 0.2))
+        return mix(pose, _oak_c(2.75), rp.ease((t - 2.6) / 0.15)) if t > 2.6 else pose
+    return _oak_c(t)
+
+
+CLIPS["power_volley"] = ("Acorn volley", "power", "Sinks and shakes its shell from side to side, then bucks and the acorns "
+                         "fly off its trees; puts its head out and looks.", VOLLEY, power_volley, False)
+CLIPS["power_oak"] = ("Great oak", "power", "Puts its nose to the earth and plants a seed, marches on the foes, heaves its "
+                      "front end up and stamps as the oak comes up under them; looks up at it, shuts up and spins back "
+                      "home.", OAK, power_oak, False)

@@ -247,3 +247,68 @@ CLIPS["power_quills"] = ("Flame quills", "power", "Coils its neck back, hops as 
 CLIPS["power_rebirth"] = ("Rebirth", "power", "Cries, crouches as it bursts into flame, flies up with its legs trailing, "
                           "dives head first onto the foes; cries with its wings of fire, and hops back home.", REBIRTH,
                           power_rebirth, False)
+
+
+# --- the Frost Phoenix Flamingo's (STATION-278) ---------------------------------------------------------------------
+def _turn(n):
+    return [0, 0, 0, 0, 360 * n]
+
+
+CRESCENT = 2.0
+power_crescent = rp.keyed([  # winds itself up on one leg, spins once round on it and stops dead with the kick (attack_kick's)
+    (0.0, U()),
+    (0.22, U(drop=[0.14], body=[-0.01, 0, 2, 18], spine=[0, 8], neck=[-6, 24], head=[0, 14], hr=[0, -0.03, 0.06],
+             tail=[0, -12]), "out"),
+    (0.36, U(drop=[0.16], body=[-0.012, 0, 2, 22], spine=[0, 10], neck=[-6, 28], head=[0, 16], hr=[0, -0.04, 0.10],
+             tail=[0, -14])),
+    (0.46, U(body=[0, 0.01, 6, -10], spine=[2, -6], neck=[4, -16], head=[0, -10], hr=[0.06, 0.02, 0.16], tail=[0, 16],
+             root=_turn(1 / 6)), "in"),
+    (0.64, U(body=[0, 0.012, 8, -6], spine=[3, -4], neck=[6, -10], head=[0, -6], hr=[0.08, 0.06, 0.18], tail=[0, 12],
+             root=_turn(11 / 12)), "linear"),
+    (0.70, U(body=[0, 0.006, 14, 0, 4, 0.014], spine=[6], neck=[-20], head=[10], hr=[0, 0.22, 0.15], tail=[-14],
+             root=_turn(1)), "out"),
+    (19 / 24, U(body=[0, 0.006, 15, 0, 4, 0.014], spine=[6], neck=[-22], head=[10], hr=[0, 0.21, 0.14], tail=[-12],
+                root=_turn(1))),
+    (1.05, U(body=[0, 0.006, 12, 0, 3, 0.012], spine=[5], neck=[-16], head=[8], hr=[0, 0.16, 0.12], tail=[-8],
+             root=_turn(1))),
+    (1.35, U(body=[-0.004, 0.002, 4, 0, 1, 0.006], neck=[-4], hr=[0, 0.03, 0.05], root=_turn(1)), "out"),
+    (1.62, U(body=[0, 0.014, 7], spine=[5], neck=[20], head=[8], tail=[4], root=_turn(1)), "over"),
+    (CRESCENT, U(root=_turn(1)))])
+
+ZERO = 6.0
+# flying, its legs trailing less far than FLY's: this one's thighs are at their half turn there
+GLIDE = {**FLY, "hl": [0, -0.06, 0.1], "hr": [0, -0.06, 0.1]}
+# pulled up short in the air, its feet thrown forward, beating back
+BRAKE = U(carry=JUMP, body=[-0.01, 0.02, 22], spine=[6], neck=[14], head=[-16], hl=[0, 0.1, 0.06], hr=[0, 0.08, 0.08],
+          tail=[-24])
+power_zero = rp.keyed([
+    (0.0, U()),
+    (0.35, U(drop=[0.18], body=[0.005, 0, -10], spine=[-5, 6], neck=[-60, 20], head=[16, 8], tail=[14]), "out"),  # sweeps
+    (0.72, U(drop=[0.2], body=[0.005, 0, -11], spine=[-5, -6], neck=[-62, -20], head=[18, -8], tail=[16])),  # its beak low
+    (1.05, U(body=[0, 0.016, 8], spine=[5], neck=[22], head=[10], tail=[4]), "out"),  # and rises: its wings of ice open
+    (1.22, U(drop=[0.25], body=[0, 0, -6], spine=[-3], neck=[-12], head=[8], tail=[-6]), "in"),
+    (1.40, U(drop=[0.28], body=[0, 0, -8], spine=[-4], neck=[-16], head=[10], tail=[-8])),
+    (1.60, GLIDE, "in"),  # springs up and flies at them, low
+    (2.70, {**GLIDE, "body": [0, 0.02, -20], "spine": [-3], "neck": [-34], "head": [20], "tail": [-4]}),
+    (2.95, BRAKE, "out"),  # pulls up short before them
+    (3.10, U(carry=JUMP, body=[-0.012, 0.03, 26], spine=[7], neck=[16], head=[-18], hl=[0, 0.1, 0.07], hr=[0, 0.08, 0.09],
+             tail=[-28])),
+    (3.24, BRAKE),
+    (82 / 24, U(drop=[0.25], body=[0.03, 0, -12], spine=[-6], neck=[-34], head=[14], hl=[0, 0.07, 0], tail=[24]), "in"),
+    (3.62, U(drop=[0.18], body=[0.028, 0, -9], spine=[-5], neck=[-26], head=[10], hl=[0, 0.07, 0], tail=[14])),
+    (4.02, U(drop=[0.14], body=[0.02, 0, -6], spine=[-3], neck=[-18], head=[8], hl=[0, 0.05, 0], tail=[10])),  # holds the cold
+    (4.20, U(body=[0, 0.016, 8], spine=[5], neck=[22], head=[20], hl=[0, 0.03, 0], tail=[10]), "out"),  # the ice breaks
+    (4.62, U(drop=[0.2], body=[0.01, 0, -12], spine=[-6], neck=[-80], head=[20], tail=[18]), "out"),  # its bow (win_bow's)
+    (4.82, U(drop=[0.22], body=[0.01, 0, -13], spine=[-6], neck=[-84], head=[24], tail=[20])),
+    (5.00, U(drop=[0.14], body=[0, 0, 2], neck=[6], head=[6], tail=[6]), "out"),  # and hops home (as the phoenix does)
+    (5.10, U(carry=JUMP, body=[0, 0.04, 4], neck=[4], head=[2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[12]), "in"),
+    (5.48, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[10])),
+    (5.60, U(drop=[0.12], body=[0, 0, -3], neck=[-4], head=[-2], tail=[8]), "in"),
+    (ZERO, U())])
+
+CLIPS["power_crescent"] = ("Frost crescent", "power", "Winds itself up on one leg, spins once round on it and stops dead "
+                           "with a kick: the crescent flies off its foot; holds, and rises tall.", CRESCENT, power_crescent,
+                           False)
+CLIPS["power_zero"] = ("Absolute zero", "power", "Sweeps its beak low over the ground and rises, springs up and flies at the "
+                       "foes, pulls up short beating back, and lands throwing its neck forward as the cold goes out; holds "
+                       "it, bows, and hops back home.", ZERO, power_zero, False)
