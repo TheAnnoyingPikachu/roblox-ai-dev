@@ -5,7 +5,7 @@ blow times are the game's (idle loop 4.8 s, attack 0.95 s with the blow at 0.44,
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, mix, span, TAU
 
 SPRING = (2.4, 0.3)  # a long thin tail with a tuft: it swings well past and takes its time
 LOOP = 4.8
@@ -200,3 +200,84 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-277): performed over the battle on the Diamond Giraffe's power cards, keyed to their
+# books (PowerFlipbooks.STAGES; the battle moves the giraffe along the path, these key only its body) ----------------
+LASH = 2.0
+CLIPS["power_lash"] = ("Diamond lash", "power", "Swings its neck far out to one side and whips its head across, flinging the "
+                       "shards off its horns; the neck swings on past, and it stands tall. It stays on its spot.", LASH, rp.keyed([
+    (0.0, {}),
+    (0.16, {"body": [0.004, -0.004, 0, 2, 1, 0.006], "neck": [-4, 4, 10], "head": [2, 6, 4], "tail": [0, 10]}, "out"),
+    (0.46, {"body": [-0.01, 0, 0, -6, -3, -0.014], "spine": [0, -6, -4], "neck": [10, -12, -38], "head": [-8, -18, -16],
+            "tail": [0, -26]}, "out"),
+    (0.56, {"body": [-0.011, 0, 0, -6.5, -3, -0.015], "spine": [0, -6, -4], "neck": [11, -13, -40], "head": [-8, -19, -17],
+            "tail": [0, -28]}),
+    (0.70, {"body": [0.022, -0.004, -2, 7, 3, 0.014], "spine": [-2, 7, 4], "neck": [-18, 9, 32], "head": [8, 16, 18],
+            "tail": [8, 32]}, "in"),
+    (19 / 24, {"body": [0.02, -0.003, -2, 6, 3, 0.012], "spine": [-2, 6, 4], "neck": [-15, 8, 27], "head": [6, 13, 14],
+               "tail": [6, 22]}, "out"),
+    (1.10, {"body": [0.008, 0, 0, 1], "neck": [-4, 2, 8], "head": [2, 4, 4], "tail": [0, 6]}),
+    (1.45, {"body": [0, 0.008, 3], "spine": [2], "neck": [12], "head": [14], "tail": [14]}, "out"),
+    (1.75, {"body": [0, 0.004, 2], "neck": [6], "head": [6], "tail": [6]}),
+    (LASH, {})]), False)
+
+
+def _home(t0, end):  # sinks a little, a low hop back home with its legs gathered and the landing from `t0`, then rest
+    return [
+        (t0, {"body": [0, -0.014, -2], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [-6], "head": [-2], "tail": [8]}, "out"),
+        (t0 + 0.10, {"body": [0, 0.006, 4], "carry": [1, 1, 1, 1], "fl": [0, 0.02, 0.04], "fr": [0, 0.02, 0.04],
+                     "hl": [0, -0.02, 0.03], "hr": [0, -0.02, 0.03], "neck": [8], "head": [4], "tail": [18]}, "in"),
+        (t0 + 0.38, {"body": [0, 0.006, 1], "carry": [1, 1, 1, 1], "fl": [0, 0, 0.03], "fr": [0, 0, 0.03], "hl": [0, -0.01, 0.03],
+                     "hr": [0, -0.01, 0.03], "neck": [2], "tail": [14]}),
+        (t0 + 0.48, {"body": [0, -0.012, -2], "neck": [-8], "head": [-2], "tail": [6]}, "in"),
+        (end, {}),
+    ]
+
+
+CUT = 6.0
+CUT_A = [  # lifts its head straight at the sky and holds it there while the diamond forms; lowers its neck to run
+    (0.0, {}),
+    (0.22, {"body": [-0.006, -0.008, -2], "neck": [-8], "head": [-6], "tail": [-6]}, "out"),
+    (0.55, {"body": [-0.012, 0.008, 4], "spine": [3], "neck": [20], "head": [44], "tail": [14]}, "out"),
+    (1.15, {"body": [-0.014, 0.01, 5], "spine": [3], "neck": [22, 3], "head": [48, 4], "tail": [16, 8]}),
+    (1.36, {"body": [0.0, -0.006, -2], "spine": [-2], "neck": [-8], "head": [4], "tail": [6]}, "in"),
+    (1.45, {"body": [0.0, -0.008, -2], "spine": [-2], "neck": [-10], "head": [5], "tail": [6]}),
+]
+CUT_C = [  # (it does not leap) pulls up, rears to its full height and hangs, comes down hooves and horns together;
+    # holds its head down on them, stands tall and shakes its ears out; home
+    (2.70, {"body": [-0.01, -0.012, 3], "spine": [2], "fl": [0, 0.04, 0], "fr": [0, 0.05, 0], "neck": [6], "head": [-4], "tail": [10]}),
+    (3.02, {"body": [-0.04, 0.04, 18], "spine": [7], **UP, "neck": [18], "head": [-10], "tail": [24]}, "out"),
+    (3.26, {"body": [-0.042, 0.044, 20], "spine": [8], **UP, "neck": [26], "head": [-16], "tail": [28, 8]}),
+    (82 / 24, {"body": [0.03, -0.022, -7], "spine": [-5], **DOWN, "neck": [-44], "head": [-24], "tail": [40, 0, 10]}, "in"),
+    (3.54, {"body": [0.028, -0.014, -5], "spine": [-4], **DOWN, "neck": [-36], "head": [-16], "tail": [22]}, "out"),
+    (4.15, {"body": [0.026, -0.012, -4], "spine": [-3], **DOWN, "neck": [-32], "head": [-14], "tail": [14, 8]}),
+    (4.50, {"body": [0.012, 0.01, 4], "spine": [3], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [14], "head": [20], "tail": [16]}, "out"),
+    (4.66, {"body": [0.012, 0.01, 4], "spine": [3], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [14, 8], "head": [20, 12, 14],
+            "tail": [16, 20]}),
+    (4.82, {"body": [0.012, 0.01, 4], "spine": [3], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [14, -8], "head": [20, -12, -14],
+            "tail": [16, -20]}),
+    (4.98, {"body": [0.008, 0.004, 2], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [6], "head": [8], "tail": [6]}),
+] + _home(5.06, CUT)
+_cut_a, _cut_c = rp.keyed(CUT_A), rp.keyed(CUT_C)
+
+
+def cut_gallop(t):  # run_gallop, a little quicker: the forelegs reach together and the neck pumps like a lever
+    return gait(t, 0.62, {"hl": 0.0, "hr": 0.08, "fl": 0.45, "fr": 0.53}, 0.4, 0.14, 0.08,
+                lambda c: {"body": [0, 0.02 + 0.02 * math.cos(TAU * c), 4 * math.sin(TAU * c)],
+                           "spine": [6 * math.sin(TAU * c + 0.5)], "neck": [-8 - 12 * math.sin(TAU * c + 0.3)],
+                           "head": [8 * math.sin(TAU * c + 0.6)], "tail": [10, 10 * math.sin(TAU * c), 8]})
+
+
+def power_cut(t):
+    if t < 1.45:
+        return _cut_a(t)
+    if t >= 2.70:
+        return _cut_c(t)
+    pose = mix(_cut_a(1.45), cut_gallop(t - 1.45), rp.ease((t - 1.45) / 0.18))
+    return mix(pose, _cut_c(2.70), rp.ease((t - 2.54) / 0.16)) if t > 2.54 else pose
+
+
+CLIPS["power_cut"] = ("Brilliant cut", "power", "Lifts its head at the sky while the great diamond forms, gallops up to the "
+                      "foes, rears to its full height and comes down on them hooves and horns together; holds, stands "
+                      "tall, and hops back home.", CUT, power_cut, False)

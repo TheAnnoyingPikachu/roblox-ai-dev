@@ -4,7 +4,7 @@ Its wind-ups are short and its recoveries long: it is already moving when a heav
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, mix, shake, span, TAU
 
 SPRING = (2.4, 0.22)  # a long rudder of a tail: it lashes and takes a while to settle
 LOOP = 4.8
@@ -225,3 +225,98 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-277): performed over the battle on the Thunder Cheetah's power cards, keyed to their
+# books (PowerFlipbooks.STAGES; the battle moves the cheetah along the path, these key only its body) ----------------
+def _home(t0, end):  # a crouch, the hop back home and the landing from `t0`, then its rest pose at `end`
+    return [
+        (t0, {"body": [0, -0.04, -3], "spine": [-5], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-3], "head": [2], "tail": [10]}, "out"),
+        (t0 + 0.10, {"body": [0, 0.012, 7], "spine": [5], "carry": JUMP, "fl": [0, 0.04, 0.05], "fr": [0, 0.04, 0.05],
+                     "hl": [0, -0.03, 0.04], "hr": [0, -0.03, 0.04], "neck": [4], "head": [4], "tail": [20, 0, -8]}, "in"),
+        (t0 + 0.38, {"body": [0, 0.012, 2], "carry": JUMP, "fl": [0, 0, 0.04], "fr": [0, 0, 0.04], "hl": [0, -0.01, 0.04],
+                     "hr": [0, -0.01, 0.04], "tail": [16]}),
+        (t0 + 0.48, {"body": [0, -0.035, -4], "spine": [-5], "neck": [-4], "head": [4], "tail": [8]}, "in"),
+        (end, {}),
+    ]
+
+
+RAKE = 2.0
+_rake = rp.keyed([  # a blink of a crouch; the dash is rake_dash; it comes up off it and rakes both forepaws down on the hit
+    (0.0, {}),
+    (0.14, {"body": [-0.03, -0.04, -5], "spine": [-8], "neck": [-6], "head": [10], "tail": [-10, 0, 12]}, "out"),
+    (0.30, {"body": [-0.035, -0.045, -6], "spine": [-9], "neck": [-6], "head": [11], "tail": [-10, 14, 12]}),
+    (0.66, {"body": [0.04, 0.03, 12], "spine": [8], "carry": [1, 1, 0, 0], "fl": [0, 0.05, 0.09], "fr": [0, 0.06, 0.1],
+            "neck": [6], "head": [4], "tail": [20, 0, -10]}),
+    (19 / 24, {"body": [0.09, -0.03, -9], "spine": [-7], **LAND, "neck": [-10], "head": [-6], "tail": [34, 0, 12]}, "in"),
+    (0.90, {"body": [0.085, -0.016, -5], **LAND, "head": [0], "tail": [18, 14, 6]}, "out"),
+    (1.14, {"body": [0.04, 0.0, 6], "spine": [4], "fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0],
+            "neck": [8], "head": [10], "tail": [26, -10, 14]}, "out"),
+] + _home(1.26, RAKE))
+
+
+def rake_dash(t):  # run_sprint at twice the pace: a burst, low and flat
+    return gait(t, 0.24, {"hl": 0.0, "hr": 0.03, "fl": 0.5, "fr": 0.53}, 0.3, 0.12, 0.085,
+                lambda c: {"body": [0.01, 0.03 + 0.02 * math.cos(TAU * c), -3 + 7 * math.sin(TAU * c)],
+                           "spine": [12 * math.sin(TAU * c + 0.4)], "neck": [-6 - 7 * math.sin(TAU * c)],
+                           "head": [4 + 6 * math.sin(TAU * c + 0.2)], "tail": [-4, 6 * math.sin(TAU * c), 14 * math.sin(TAU * c + 1.2)]})
+
+
+def power_rake(t):
+    if t < 0.3 or t >= 0.66:
+        return _rake(t)
+    pose = mix(_rake(0.3), rake_dash(t - 0.3), rp.ease((t - 0.3) / 0.06))
+    return mix(pose, _rake(0.66), rp.ease((t - 0.58) / 0.08)) if t > 0.58 else pose
+
+
+STORM = 6.0
+STORM_A = [  # drops into the blocks as the cloud gathers, throws its head back and yowls as the lightning takes it, coils
+    (0.0, {}),
+    (0.30, {"body": [0.012, -0.045, -7], "spine": [-6], "neck": [-8], "head": [12], "tail": [-6, 0, 14]}, "out"),
+    (0.70, {"body": [0.012, -0.05, -8], "spine": [-7, 3], "neck": [-8], "head": [13], "tail": [-6, 16, 14]}),
+    (0.95, {"body": [-0.02, 0.012, 10], "spine": [6], "neck": [12], "head": [24], "tail": [30, 0, 14]}, "out"),
+    (1.25, {"body": [-0.022, 0.014, 11], "spine": [7], "neck": [13], "head": [26], "tail": [32, 10, 14]}),
+    (1.36, {"body": [-0.01, -0.042, -6], "spine": [-8], "neck": [-8], "head": [10], "tail": [-10, 0, 12]}, "in"),
+    (1.45, {"body": [0.0, -0.045, -7], "spine": [-9], "neck": [-8], "head": [11], "tail": [-10, 0, 12]}),
+]
+STORM_C = [  # the crouch, the leap, down forepaws first; it holds low while the bolts fall, rises arched and yowls; home
+    (2.86, {"body": [0, -0.05, 2], "spine": [-8], "neck": [-8], "head": [8], "hl": [0, -0.03, 0], "hr": [0, -0.03, 0], "tail": [14]}),
+    (2.98, {"body": [0.03, 0.04, 16], "spine": [11], "carry": JUMP, "fl": [0, 0.04, 0.08], "fr": [0, 0.04, 0.08],
+            "hl": [0, -0.08, 0.03], "hr": [0, -0.08, 0.03], "neck": [8], "head": [6], "tail": [20, 0, -12]}, "in"),
+    (3.20, {"body": [0.04, 0.03, -6], "spine": [2], "carry": JUMP, "fl": [0, 0.1, 0.05], "fr": [0, 0.1, 0.05],
+            "hl": [0, -0.04, 0.06], "hr": [0, -0.04, 0.06], "neck": [-8], "head": [-10], "tail": [30, 0, 6]}),
+    (82 / 24, {"body": [0.09, -0.03, -10], "spine": [-7], **LAND, "neck": [-14], "head": [-6], "tail": [38, 0, 12]}, "in"),
+    (3.56, {"body": [0.085, -0.024, -8], "spine": [-5], **LAND, "neck": [-10], "head": [-2], "tail": [26, 12, 10]}, "out"),
+    (4.10, {"body": [0.08, -0.022, -7], "spine": [-5], **LAND, "neck": [-9], "head": [0], "tail": [22, -12, 10]}),
+    (4.55, {"body": [0.03, 0.01, 9], "spine": [6], "fl": [0, 0.08, 0], "fr": [0, 0.08, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0],
+            "neck": [12], "head": [24], "tail": [30, 0, 14]}, "out"),
+    (4.95, {"body": [0.02, 0, 4], "spine": [3], "fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0],
+            "neck": [8], "head": [10], "tail": [22, 0, 12]}),
+] + _home(5.06, STORM)
+_storm_a, _storm_c = rp.keyed(STORM_A), rp.keyed(STORM_C)
+
+
+def storm_sprint(t):  # run_sprint, quicker: hind legs together, forelegs together, the spine folding like a spring
+    return gait(t, 0.32, {"hl": 0.0, "hr": 0.03, "fl": 0.5, "fr": 0.53}, 0.3, 0.14, 0.1,
+                lambda c: {"body": [0.01, 0.03 + 0.025 * math.cos(TAU * c), -2 + 8 * math.sin(TAU * c)],
+                           "spine": [13 * math.sin(TAU * c + 0.4)], "neck": [-4 - 8 * math.sin(TAU * c)],
+                           "head": [3 + 7 * math.sin(TAU * c + 0.2)], "tail": [-4, 6 * math.sin(TAU * c), 16 * math.sin(TAU * c + 1.2)]})
+
+
+def power_stormbreak(t):
+    if t < 1.45:
+        pose = _storm_a(t)
+    elif t < 2.86:
+        pose = mix(_storm_a(1.45), storm_sprint(t - 1.45), rp.ease((t - 1.45) / 0.12))
+        if t > 2.72:
+            pose = mix(pose, _storm_c(2.86), rp.ease((t - 2.72) / 0.14))
+    else:
+        pose = _storm_c(t)
+    return shake(pose, 5 * (span(t, 0.9, 1.3, STORM) + span(t, 4.4, 4.9, STORM)) * math.sin(TAU * 6 * t))  # the yowls
+
+
+CLIPS["power_rake"] = ("Thunder rake", "power", "A blink of a crouch, a flat burst of a dash, and it comes up off it and "
+                       "rakes both forepaws down through the foe; stands over it, and hops back home.", RAKE, power_rake, False)
+CLIPS["power_stormbreak"] = ("Stormbreak", "power", "Drops into the blocks as the storm gathers, yowls as the lightning takes "
+                             "it, sprints, leaps and comes down forepaws first; holds low while the bolts fall, yowls, and "
+                             "hops back home.", STORM, power_stormbreak, False)
