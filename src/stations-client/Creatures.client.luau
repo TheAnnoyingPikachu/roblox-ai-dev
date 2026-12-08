@@ -115,6 +115,18 @@ local STAGED = {
 	mothership = true,
 	cometdash = true,
 	shootingstar = true,
+	snapbite = true,
+	ambush = true,
+	stormfang = true,
+	olympus = true,
+	shouldercharge = true,
+	stampede = true,
+	upheaval = true,
+	earthsplitter = true,
+	spindash = true,
+	cannonball = true,
+	boulderroll = true,
+	landslide = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

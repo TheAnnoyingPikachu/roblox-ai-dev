@@ -40,7 +40,7 @@ describe("PowerFlipbooks", function()
 		expect(meerkat.title).toBe("Event Horizon")
 		expect(#meerkat.sheets).toBe(0)
 		expect(PowerFlipbooks.timing(meerkat)).toBe(82 / 24) -- the hit every ★★★ book keeps
-		expect(PowerFlipbooks.of("jackal", nil, 1)).toBeNil()
+		expect(PowerFlipbooks.of("jackal", "sphinx_jackal", 1)).toBeNil() -- (posed the old way: no clips to stage)
 	end)
 
 	it("times a book: its hit, then the rest of the film and a short tail", function()
@@ -79,7 +79,7 @@ describe("PowerFlipbooks", function()
 				end
 			end
 		end
-		expect(staged).toBe(81)
+		expect(staged).toBe(99)
 	end)
 
 	it("charges a crash faster and faster, leaps on at its speed, lands on the hit and hops home", function()

@@ -272,16 +272,20 @@ def hunt_gallop(t):  # run_gallop, quicker and longer in the stride, the head lo
                            "head": [2 + 4 * math.sin(TAU * c + 0.3)], "tail": [12, 6 * math.sin(TAU * c), 8 * math.sin(TAU * c + 1)]})
 
 
-def power_hunt(t):
+def _chase(a, c, t):  # a ★★★ in three parts: its opening `a` to 1.45, the gallop, and its finish `c` from 2.86
     if t < 1.45:
-        pose = _hunt_a(t)
+        pose = a(t)
     elif t < 2.86:
-        pose = mix(_hunt_a(1.45), hunt_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+        pose = mix(a(1.45), hunt_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
         if t > 2.72:
-            pose = mix(pose, _hunt_c(2.86), rp.ease((t - 2.72) / 0.14))
+            pose = mix(pose, c(2.86), rp.ease((t - 2.72) / 0.14))
     else:
-        pose = _hunt_c(t)
+        pose = c(t)
     return shake(pose, 4 * (span(t, 0.8, 1.3, HUNT) + span(t, 4.45, 4.95, HUNT)) * math.sin(TAU * 5 * t))  # the howls
+
+
+def power_hunt(t):
+    return _chase(_hunt_a, _hunt_c, t)
 
 
 CLIPS["power_fang"] = ("Tomb fang", "power", "Sinks and wriggles, springs at a foe's throat, bites as it lands and worries "
@@ -338,15 +342,7 @@ _ragnarok_a, _ragnarok_c = rp.keyed(RAGNAROK_A), rp.keyed(RAGNAROK_C)
 
 
 def power_ragnarok(t):
-    if t < 1.45:
-        pose = _ragnarok_a(t)
-    elif t < 2.86:
-        pose = mix(_ragnarok_a(1.45), hunt_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
-        if t > 2.72:
-            pose = mix(pose, _ragnarok_c(2.86), rp.ease((t - 2.72) / 0.14))
-    else:
-        pose = _ragnarok_c(t)
-    return shake(pose, 4 * (span(t, 0.8, 1.3, RAGNAROK) + span(t, 4.45, 4.95, RAGNAROK)) * math.sin(TAU * 5 * t))  # the howls
+    return _chase(_ragnarok_a, _ragnarok_c, t)
 
 
 CLIPS["power_gungnir"] = ("Gungnir", "power", "Rocks back with its muzzle to the sky as the spear forms over it, throws it "
@@ -354,3 +350,100 @@ CLIPS["power_gungnir"] = ("Gungnir", "power", "Rocks back with its muzzle to the
 CLIPS["power_ragnarok"] = ("Ragnarok", "power", "Paws the earth twice and howls its ravens down, gallops, leaps and comes "
                            "down on its forepaws as the spear falls; holds there, howls, and hops back home.", RAGNAROK,
                            power_ragnarok, False)
+
+
+# --- the Jackal's and the Zeus Jackal's (STATION-279) -----------------------------------------------------------------
+# the Jackal's ★: it runs in low (the battle carries it from 0.3 s), snaps on the hit and is out again; a second snap from
+# the other side, and it hops home
+_snapbite = rp.keyed([
+    (0.0, {}),
+    (0.16, {"body": [-0.03, -0.04, -5], "spine": [-7], "neck": [-10], "head": [10], "tail": [-10]}, "out"),
+    (0.30, {"body": [-0.034, -0.044, -6], "spine": [-8], "neck": [-10], "head": [11], "tail": [-10, 8]}),
+    (0.64, {"body": [-0.02, -0.02, -3, 8, 0, -0.02], "spine": [-4, 5], "neck": [-6, 10], "head": [10, 10], "tail": [10, -12]}, "out"),
+    (19 / 24, {"body": [0.11, -0.02, -4], "spine": [3], "neck": [-6], "head": [-10], "fl": [0, 0.09, 0], "fr": [0, 0.07, 0],
+               "tail": [26, 0, 8]}, "in"),
+    (0.86, {"body": [0.105, -0.014, -2], "neck": [4], "head": [14], "fl": [0, 0.09, 0], "fr": [0, 0.07, 0], "tail": [20, 10]}, "out"),
+    (0.98, {"body": [0.03, -0.02, 0, -8, 0, 0.03], "spine": [-2, -5], "neck": [2, -8], "head": [8, -10], "fl": [0.02, 0.04, 0],
+            "fr": [0, 0.03, 0], "tail": [0, 14]}, "out"),
+    (1.08, {"body": [0.1, -0.02, -3, -8, 0, 0.03], "spine": [2, -6], "neck": [-6, -10], "head": [-8, -12], "fl": [0.03, 0.08, 0],
+            "fr": [0.02, 0.07, 0], "tail": [22, 14]}, "in"),
+    (1.14, {"body": [0.095, -0.014, -2, -6, 0, 0.03], "neck": [4, -8], "head": [12, -8], "fl": [0.03, 0.08, 0], "fr": [0.02, 0.07, 0],
+            "tail": [16, -8]}, "out"),
+] + _home(1.22, 2.0))
+
+
+def power_snapbite(t):  # (hunt_gallop between its keys at 0.3 and 0.62)
+    if t < 0.3 or t >= 0.62:
+        return _snapbite(t)
+    pose = mix(_snapbite(0.3), hunt_gallop(t - 0.3), rp.ease((t - 0.3) / 0.07))
+    return mix(pose, _snapbite(0.62), rp.ease((t - 0.53) / 0.09)) if t > 0.53 else pose
+
+
+AMBUSH_A = [  # casts for the scent, nose down; its head comes up: it has them; howls its pack in, and drops to a crouch
+    (0.0, {}),
+    (0.22, {"body": [0.006, -0.01, -6], "spine": [-2, 4], "neck": [-18, 12], "head": [-14, 10], "tail": [4, 14]}, "out"),
+    (0.42, {"body": [0.006, -0.011, -6], "spine": [-2, -4], "neck": [-18, -12], "head": [-14, -10], "tail": [4, -14]}),
+    (0.60, {"body": [0.006, -0.01, -6], "spine": [-2, 3], "neck": [-18, 8], "head": [-12, 6], "tail": [4, 12]}),
+    (0.72, {"body": [0, 0.004, 2], "neck": [8], "head": [4], "tail": [10, 0, 6]}, "out"),
+    (0.90, {"body": [-0.03, 0.01, 8], "spine": [6], "neck": [14], "head": [24], "tail": [10, 0, 6]}, "out"),
+    (1.20, {"body": [-0.035, 0.012, 9], "spine": [7], "neck": [16, 4], "head": [34, 4], "tail": [12, 6, 6]}),
+    HUNT_A[-2], HUNT_A[-1],  # (the drop to a crouch)
+]
+_ambush_a = rp.keyed(AMBUSH_A)
+
+
+def power_ambush(t):  # (the hunt's gallop, leap, bite and worrying, howl and hop home)
+    return _chase(_ambush_a, _hunt_c, t)
+
+
+# the Zeus Jackal's ★: its head goes up as the charge takes it; it drops and springs (the battle carries it from 0.42 s),
+# comes down on the foe jaws first and holds on while it earths; lets go with its head high, and hops home
+_stormfang = rp.keyed([
+    (0.0, {}),
+    (0.16, {"body": [-0.02, 0.008, 7], "spine": [5], "neck": [14], "head": [22], "tail": [12, 0, 6]}, "out"),
+    (0.32, {"body": [-0.03, -0.04, -5], "spine": [-6], "neck": [-12], "head": [13], "tail": [-12]}, "in"),
+    (0.40, {"body": [-0.031, -0.041, -5, 0, 0, 0.006], "spine": [-6, 3], "neck": [-12], "head": [13], "tail": [-12, 14]}),
+    (0.48, {"body": [0.05, 0.05, 12], "spine": [8], "carry": JUMP, "fl": [0, 0.06, 0.05], "fr": [0, 0.06, 0.05],
+            "hl": [0, -0.06, 0.03], "hr": [0, -0.06, 0.03], "neck": [6], "head": [8], "tail": [16, 0, -8]}, "in"),
+    (0.66, {"body": [0.05, 0.03, -4], "spine": [4], "carry": JUMP, "fl": [0, 0.1, 0.05], "fr": [0, 0.1, 0.05],
+            "hl": [0, -0.03, 0.05], "hr": [0, -0.03, 0.05], "neck": [-8], "head": [-14], "tail": [26, 0, 6]}),
+    (19 / 24, {"body": [0.09, -0.02, -8], "spine": [-5], **LAND, "neck": [-12], "head": [-10], "tail": [34, 0, 10]}, "in"),
+    (1.04, {"body": [0.088, -0.024, -9], "spine": [-6], **LAND, "neck": [-13], "head": [-8], "tail": [30, 0, 10]}),
+    (1.18, {"body": [0.05, 0.0, 6], "spine": [4], **LAND, "neck": [12], "head": [20], "tail": [14, 0, 6]}, "out"),
+] + _home(1.24, 2.0))
+
+
+def power_stormfang(t):
+    return shake(_stormfang(t), 3 * span(t, 0.82, 1.06, 2.0) * math.sin(TAU * 9 * t))  # it earths through its jaws
+
+
+OLYMPUS_A = [  # sinks, rears with its muzzle to the sky, and stamps both forefeet down: the thunder answers; a crouch
+    (0.0, {}),
+    (0.24, {"body": [-0.02, -0.04, -5], "spine": [-6], "neck": [-10], "head": [8], "tail": [-10]}, "out"),
+    (0.52, {"body": [-0.04, 0.02, 24], "spine": [8], "carry": [1, 1, 0, 0], "fl": [0, 0, 0.05], "fr": [0, -0.015, 0.035], "neck": [10],
+            "head": [16], "tail": [-14, 0, 6]}, "out"),
+    (0.80, {"body": [-0.042, 0.024, 27], "spine": [9], "carry": [1, 1, 0, 0], "fl": [0, -0.01, 0.04], "fr": [0, 0.005, 0.055],
+            "neck": [12], "head": [22], "tail": [-12, 6, 6]}),
+    (0.92, {"body": [0.012, -0.03, -6], "spine": [-5], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [-10], "head": [-4],
+            "tail": [20, 0, 8]}, "in"),
+    (1.04, {"body": [0.01, -0.02, -3], "spine": [-3], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [-4], "head": [4],
+            "tail": [12]}, "out"),
+    (1.22, {"body": [0.004, -0.01, 2], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [6], "head": [10], "tail": [10, 0, 6]}),
+    HUNT_A[-2], HUNT_A[-1],  # (the drop to a crouch)
+]
+_olympus_a = rp.keyed(OLYMPUS_A)
+
+
+def power_olympus(t):  # (the hunt's gallop and leap; Ragnarok's landing on its forepaws, held low while the sky falls)
+    return _chase(_olympus_a, _ragnarok_c, t)
+
+
+CLIPS["power_snapbite"] = ("Snap bite", "power", "Runs in low, snaps and is out again, snaps once more from the other side, "
+                           "and hops back home.", 2.0, power_snapbite, False)
+CLIPS["power_ambush"] = ("Pack ambush", "power", "Casts for the scent with its nose down, lifts its head and howls its pack in; "
+                         "gallops, leaps and comes down biting; worries them, howls, and hops back home.", 6.0, power_ambush, False)
+CLIPS["power_stormfang"] = ("Storm fang", "power", "Its head goes up as the charge takes it; it drops, springs and comes down on "
+                            "the foe jaws first, holding on while it earths; hops back home.", 2.0, power_stormfang, False)
+CLIPS["power_olympus"] = ("Wrath of Olympus", "power", "Rears with its muzzle to the sky and stamps both forefeet down; gallops, "
+                          "leaps and lands on its forepaws, low, while the sky falls; howls, and hops back home.", 6.0,
+                          power_olympus, False)

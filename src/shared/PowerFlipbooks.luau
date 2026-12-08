@@ -405,6 +405,36 @@ BOOKS.creature_meerkat_star_forge = { -- Comet Meerkat
 	staged(2, "Comet Strike", "cometstrike"),
 	staged(3, "Shooting Star", "shootingstar"),
 }
+BOOKS.creature_jackal_forge = { -- Jackal
+	staged(1, "Snap Bite", "snapbite"),
+	staged(2, "Spirit Pack", "spiritpack"),
+	staged(3, "Pack Ambush", "ambush"),
+}
+BOOKS.creature_jackal_zeus_forge = { -- Zeus Jackal
+	staged(1, "Storm Fang", "stormfang"),
+	staged(2, "Thunderbolt", "thunderbolt"),
+	staged(3, "Wrath of Olympus", "olympus"),
+}
+BOOKS.creature_rhino_forge = { -- Rhino
+	staged(1, "Shoulder Charge", "shouldercharge"),
+	staged(2, "Horn Lance", "hornlance"),
+	staged(3, "Stampede", "stampede"),
+}
+BOOKS.creature_rhino_earth_forge = { -- Earth Rhino
+	staged(1, "Upheaval", "upheaval"),
+	staged(2, "Fault Line", "faultline"),
+	staged(3, "Earthsplitter", "earthsplitter"),
+}
+BOOKS.creature_tortoise_forge = { -- Tortoise
+	staged(1, "Spin Dash", "spindash"),
+	staged(2, "Shell Nova", "shellnova"),
+	staged(3, "Jade Cannonball", "cannonball"),
+}
+BOOKS.creature_tortoise_mesa_forge = { -- Mesa Tortoise
+	staged(1, "Boulder Roll", "boulderroll"),
+	staged(2, "Rising Butte", "risingbutte"),
+	staged(3, "Landslide", "landslide"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -483,6 +513,14 @@ local SOAR_SHOTS: { Shot } = {
 	{ t = HIT3 + 0.2, on = "land" },
 	{ t = 4.85, on = "land" },
 	{ t = 5.3, on = "wide" },
+}
+-- the ★★★ that charge the whole way and strike with no leap (the Crystal Rhino's Shatterhorn)
+local CHARGE: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.45, along = 0 },
+	{ t = HIT3, along = 1, ease = "accel" },
+	{ t = 5.06, along = 1 },
+	{ t = 5.54, along = 0, arc = 0.9 },
 }
 -- the ★★★ that gallop up and rear over the foes, with no leap (the giraffes')
 local REAR: { Key } = {
@@ -613,13 +651,7 @@ PowerFlipbooks.STAGES = {
 	prism = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
 	shatterhorn = {
 		clip = "shatterhorn",
-		path = {
-			{ t = 0, along = 0 },
-			{ t = 1.45, along = 0 },
-			{ t = HIT3, along = 1, ease = "accel" },
-			{ t = 5.06, along = 1 },
-			{ t = 5.54, along = 0, arc = 0.9 },
-		},
+		path = CHARGE,
 		reach = 0.65,
 		shots = CRASH_SHOTS,
 		shakes = { { 1.45, 1.9, 0.2 }, { HIT3, 0.8, 1.7 } },
@@ -895,6 +927,92 @@ PowerFlipbooks.STAGES = {
 		reach = 0.7,
 		shots = SOAR_SHOTS,
 		shakes = { { HIT3, 1.0, 1.6 } },
+	},
+	-- the Jackal and the Zeus Jackal: the Jackal runs in and the Zeus Jackal springs; both chase as the Pharaoh Jackal does
+	snapbite = { clip = "snapbite", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	spiritpack = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	ambush = { clip = "ambush", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.7, 1.3 } } },
+	stormfang = {
+		clip = "stormfang",
+		path = strike(0.42, 0.7),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.35, 0.7 } },
+	},
+	thunderbolt = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.6, 0.8 } } },
+	olympus = {
+		clip = "olympus",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.92, 0.4, 0.4 }, { HIT3, 0.9, 1.7 }, { HIT3 + 0.24, 0.6, 0.6 } },
+	},
+	-- the Rhino and the Earth Rhino: both charge in for their ★; the Rhino charges the whole way as the Crystal Rhino does,
+	-- the Earth Rhino leaps and crashes as the Lava Rhino does
+	shouldercharge = {
+		clip = "shouldercharge",
+		path = strike(0.3, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.4, 0.9 } },
+	},
+	hornlance = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	stampede = {
+		clip = "stampede",
+		path = CHARGE,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.34, 0.25, 0.25 }, { 0.66, 0.25, 0.25 }, { 1.45, 1.9, 0.3 }, { HIT3, 0.9, 1.8 } },
+	},
+	upheaval = { clip = "upheaval", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.4, 0.9 } } },
+	faultline = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	earthsplitter = {
+		clip = "earthsplitter",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.46, 0.2, 0.3 }, { 0.9, 0.3, 0.3 }, { 1.45, 1.45, 0.15 }, { HIT3, 0.9, 1.8 } },
+	},
+	-- the Tortoise and the Mesa Tortoise: the Tortoise skates in and home on its plate, and for its ★★★ is shot over the
+	-- field from home; the Mesa Tortoise rolls its boulder from home, and for its ★★★ its butte lifts it and it slides
+	-- down on the foes. Neither hops home
+	spindash = {
+		clip = "spindash",
+		path = strike(0.3, 0, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.4, 0.8 } },
+	},
+	shellnova = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	cannonball = {
+		clip = "cannonball",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 2.3, along = 0 },
+			{ t = HIT3, along = 1, arc = 3.2, ease = "linear" }, -- shot high over the field
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 2.3, 0.4, 0.4 }, { HIT3, 0.9, 1.8 } },
+	},
+	boulderroll = { clip = "boulderroll", shots = WIDE, shakes = { { 0.22, 0.25, 0.3 }, { HIT1, 0.4, 0.8 } } },
+	risingbutte = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	landslide = {
+		clip = "landslide",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.3, along = 0 },
+			{ t = 2.35, along = 0, up = 1.5 }, -- its butte lifts it
+			{ t = 2.62, along = 0, up = 1.5 },
+			{ t = HIT3, along = 1, ease = "in" }, -- and it slides down on them
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.3, 1.05, 0.25 }, { 2.62, 0.8, 0.3 }, { HIT3, 0.9, 1.8 } },
 	},
 } :: { [string]: Stage }
 

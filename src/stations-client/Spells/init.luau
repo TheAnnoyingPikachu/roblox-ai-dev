@@ -983,7 +983,8 @@ function Kit.ghost(
 			b.bone.Transform = if v then b.turn:Inverse() * turned(v, unit) * b.turn else CFrame.identity
 		end
 	end
-	local a = 1 - math.clamp((alpha or 0.4) * 1.4, 0, 0.85)
+	-- (never quite unseen: the loop below leaves a part at Transparency 1 alone, so a copy once drawn at 0 would stay so)
+	local a = 1 - math.clamp((alpha or 0.4) * 1.4, 0.001, 0.85)
 	for _, d in ghost.model:GetChildren() do
 		if d:IsA("MeshPart") and d.Name ~= "Hit" and d.Transparency < 1 then
 			d.Color, d.Transparency = colour, a
