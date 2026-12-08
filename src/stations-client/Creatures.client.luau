@@ -91,6 +91,12 @@ local STAGED = {
 	lightspeed = true,
 	twister = true,
 	landfall = true,
+	clawrush = true,
+	maul = true,
+	moonclaw = true,
+	eclipse = true,
+	nightfang = true,
+	shadowpride = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

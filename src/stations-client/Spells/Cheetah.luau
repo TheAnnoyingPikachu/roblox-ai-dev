@@ -17,52 +17,7 @@ return function(S: any)
 	local function taper(x: number): number
 		return math.sin(math.pi * x)
 	end
-	local function own(f: any): any -- a cast's own: where it began, its prints and trails
-		local st = staged[f]
-		if st == nil then
-			st = {
-				home = S.ground(f, f.mid),
-				from = f.A.chest,
-				at = f.model:GetPivot(),
-				prints = {},
-				last = -1,
-				trail = {},
-				low = {},
-				high = {},
-			}
-			staged[f] = st
-		end
-		return st
-	end
-	local function prints(f: any, st: any, colour: Color3, t0: number, t1: number) -- lit pawprints left on a sprint
-		local t = f.t
-		if t >= t0 and t < t1 and t - st.last >= 0.07 then
-			st.last = t
-			table.insert(st.prints, { p = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2), t = t })
-		end
-		for _, m in st.prints do
-			local a = 1 - (t - m.t) / 1.0
-			if a > 0 then
-				f.kit:disc(m.p, 0.3 * f.k, colour, 5, 0.8 * a)
-			end
-		end
-	end
-	local function after(f: any, st: any, colour: Color3, n: number, go: number) -- copies of itself left behind it
-		local now = f.model:GetPivot()
-		local _, yaw = (now.Rotation * st.at.Rotation:Inverse()):ToOrientation()
-		for i = 1, n do
-			local back = f.fwd * 0.42 * i * f.L * go
-			f.kit:ghost("after" .. i, nil, now.Position - st.at.Position - back, colour, 5, 0.42 - 0.14 * i, 1, yaw)
-		end
-	end
-	-- the hit they share: a star, a ring rolling out along the ground, sparks, a light (`big`: a ★★★'s is larger)
-	local function hit(f: any, u: number, colour: Color3, big: number, seed: number)
-		local k, kit = f.k, f.kit
-		kit:star(f.TC, 4 * big * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), colour, (1 - u) ^ 1.5)
-		kit:shock(f.T + UP * 0.08, 0.6 * k + 0.35 * big * f.L * ease(u), 0.1 * big * k, colour, 1 - u)
-		kit:burst(f.TC, u, 14, 4 * big * k, C.WHITE, seed, 0.14 * k, 0.8)
-		kit:light(f.TC, colour, 9 * big * (1 - u))
-	end
+	local own, prints, after, hit = S.own, S.prints, S.after, S.hit
 
 	return {
 		-- Wind Blades: two quick swipes send crescents of wind at the target, then a double swipe sends a big one at the

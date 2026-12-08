@@ -117,6 +117,12 @@ local STRONG: { [string]: { { string | boolean } } } = {
 		{ "cheetah", "hurricane_cheetah" },
 		{ "elephant", "frost_elephant" },
 	},
+	lions = {
+		{ "lion", false },
+		{ "lion", "moon_lion" },
+		{ "lion", "shadow_lion" },
+		{ "elephant", "frost_elephant" },
+	},
 }
 function WaveShow.asked(items: string): string? -- the test team rumble_start's list names, if any
 	for name in STRONG do

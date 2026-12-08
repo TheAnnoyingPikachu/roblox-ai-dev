@@ -345,6 +345,21 @@ BOOKS.creature_cheetah_hurricane_forge = { -- Hurricane Cheetah
 	staged(2, "Eye of the Storm", "eye"),
 	staged(3, "Landfall", "landfall"),
 }
+BOOKS.creature_lion_forge = { -- Lion
+	staged(1, "Claw Rush", "clawrush"),
+	staged(2, "Golden Roar", "goldroar"),
+	staged(3, "Royal Maul", "maul"),
+}
+BOOKS.creature_lion_moon_forge = { -- Moon Lion
+	staged(1, "Crescent Claw", "moonclaw"),
+	staged(2, "Moonfall", "moonfall"),
+	staged(3, "Lunar Eclipse", "eclipse"),
+}
+BOOKS.creature_lion_shadow_forge = { -- Shadow Lion
+	staged(1, "Night Fang", "nightfang"),
+	staged(2, "Shadow Claws", "shadowclaws"),
+	staged(3, "Pride of Shadows", "shadowpride"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -658,6 +673,35 @@ PowerFlipbooks.STAGES = {
 		reach = 0.65,
 		shots = CRASH_SHOTS,
 		shakes = { { 0.9, 0.3, 0.4 }, { HIT3, 0.9, 1.5 }, { HIT3 + 0.5, 0.5, 0.5 } },
+	},
+	-- the Lion's, the Moon Lion's and the Shadow Lion's: the Lion bounds in and the Shadow Lion goes in with its shadow,
+	-- the Moon Lion throws its crescent from home; all three ★★★ are CRASH's gallop and leap
+	clawrush = { clip = "clawrush", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	goldroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	maul = {
+		clip = "maul",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.8, 1.4 }, { 3.82, 0.4, 0.5 }, { 4.1, 0.4, 0.5 } },
+	},
+	moonclaw = { clip = "moonclaw", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	moonfall = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	eclipse = { clip = "eclipse", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.9, 1.5 } } },
+	nightfang = {
+		clip = "nightfang",
+		path = strike(0.34, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	shadowclaws = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	shadowpride = {
+		clip = "shadowpride",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.26, 0.3, 0.4 }, { HIT3, 0.9, 1.5 } },
 	},
 } :: { [string]: Stage }
 
