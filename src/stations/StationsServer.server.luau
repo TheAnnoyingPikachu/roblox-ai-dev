@@ -1734,10 +1734,7 @@ local router = Router.new({
 					return false, "in_run"
 				end
 				local p = saves.get(player)
-				local test = string.match(items, "mythics")
-					or string.match(items, "pharaohs")
-					or string.match(items, "storms")
-					or string.match(items, "ravens")
+				local test = WaveShow.asked(items)
 				local team = if p and not test
 					then StationProgress.fighters(StationProgress.sanitize(p, os.time()))
 					else {}

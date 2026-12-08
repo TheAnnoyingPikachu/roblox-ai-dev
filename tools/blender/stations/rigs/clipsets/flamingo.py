@@ -6,7 +6,7 @@ positive pitch lifts (the chest, the neck, the beak); a negative one reaches for
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, mix, span, TAU
 
 SPRING = (3.2, 0.5)  # tail feathers: a stiff fan, it only bobs after a move
 LIMIT = 10.0  # (degrees a tail bone may lag: most of a bird is feathers, and they must not fold)
@@ -312,3 +312,177 @@ CLIPS["power_crescent"] = ("Frost crescent", "power", "Winds itself up on one le
 CLIPS["power_zero"] = ("Absolute zero", "power", "Sweeps its beak low over the ground and rises, springs up and flies at the "
                        "foes, pulls up short beating back, and lands throwing its neck forward as the cold goes out; holds "
                        "it, bows, and hops back home.", ZERO, power_zero, False)
+
+
+# --- the other flamingos' staged power attacks (STATION-279) --------------------------------------------------------
+def _hop(t0, dur, end):  # the hop back home: a crouch, off the ground from t0 for `dur`, the landing, and its rest pose
+    return [(t0 - 0.1, U(drop=[0.14], body=[0, 0, 2], neck=[6], head=[6], tail=[6]), "out"),
+            (t0, U(carry=JUMP, body=[0, 0.04, 4], neck=[4], head=[2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[12]), "in"),
+            (t0 + dur - 0.1, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.05], hr=[0, 0, 0.05], tail=[10])),
+            (t0 + dur + 0.02, U(drop=[0.12], body=[0, 0, -3], neck=[-4], head=[-2], tail=[8]), "in"),
+            (end, U())]
+
+
+def _dash(keyed, run, t, t0, t1):  # a ★ that runs in: the keyed clip, with `run` between its keys at t0 and t1
+    if t < t0 or t >= t1:
+        return keyed(t)
+    pose = mix(keyed(t0), run(t - t0), rp.ease((t - t0) / 0.07))
+    return mix(pose, keyed(t1), rp.ease((t - t1 + 0.09) / 0.09)) if t > t1 - 0.09 else pose
+
+
+SPRING_UP = [  # the crouch and the spring into the air of a ★★★ that flies (the phoenix's)
+    (1.22, U(drop=[0.25], body=[0, 0, -6], spine=[-3], neck=[-12], head=[8], tail=[-6]), "in"),
+    (1.40, U(drop=[0.28], body=[0, 0, -8], spine=[-4], neck=[-16], head=[10], tail=[-8])),
+    (1.60, GLIDE, "in"),
+]
+STOOP = U(carry=JUMP, body=[0.02, 0.02, -30], spine=[-5], neck=[-34], head=[0], hl=[0, -0.03, 0.07], hr=[0, -0.03, 0.07],
+          tail=[10])  # diving, head first (not so steep as the phoenix, nor its legs so far back: these birds' thighs)
+ALIGHT = [  # flaring, its feet brought under it, and landing on a ★★★'s hit with its neck thrown forward
+    (3.30, U(carry=JUMP, body=[0.02, 0.02, -10], spine=[-3], neck=[-28], head=[6], hl=[0, 0.04, 0.05], hr=[0, 0.02, 0.06],
+             tail=[16])),
+    (82 / 24, U(drop=[0.18], body=[0.03, 0, -12], spine=[-6], neck=[-30], head=[8], hl=[0, 0.07, 0], tail=[24]), "in"),
+    (3.62, U(drop=[0.14], body=[0.028, 0, -9], spine=[-5], neck=[-22], head=[6], hl=[0, 0.07, 0], tail=[14])),
+]
+
+# the Flamingo's
+STILTKICK = 2.0
+_stiltkick = rp.keyed([  # gathers, sprints in, leans back on one leg and snaps the other foot out (attack_kick's)
+    (0.0, U()),
+    (0.16, U(drop=[0.14], body=[-0.012, 0, 4], neck=[14], head=[-8], tail=[-8]), "out"),
+    (0.30, U(drop=[0.16], body=[-0.014, 0, 5], neck=[16], head=[-9], tail=[-10])),
+    (0.66, U(body=[-0.02, 0.004, 10, 0, 3, 0.012], spine=[4], neck=[-10], head=[6], hr=[0, -0.02, 0.14], tail=[-10]), "out"),
+    (19 / 24, U(body=[0.0, 0.006, 16, 0, 4, 0.014], spine=[6], neck=[-22], head=[10], hr=[0, 0.22, 0.14], tail=[-14]), "in"),
+    (0.90, U(body=[0.0, 0.006, 14, 0, 4, 0.014], spine=[5], neck=[-18], head=[8], hr=[0, 0.19, 0.13], tail=[-10]), "out"),
+    (1.12, U(body=[-0.005, 0.002, 4, 0, 1, 0.006], neck=[-4], hr=[0, 0.03, 0.05])),
+] + _hop(1.32, 0.4, STILTKICK))
+
+
+def power_stiltkick(t):
+    return _dash(_stiltkick, run_sprint, t, 0.3, 0.66)
+
+
+FLOCK = 6.0
+_flock = rp.keyed([  # sinks, throws its head up and calls the flock; springs up and flies with them, dives; bows
+    (0.0, U()),
+    (0.35, U(drop=[0.3], body=[0, 0, -8], spine=[-5], neck=[-30], head=[14], tail=[-8]), "out"),
+    (0.60, CRY, "in"),
+    (1.10, U(body=[0, 0.018, 11], spine=[6, 3], neck=[28, 4], head=[38, 4], tail=[16, 8])),
+] + SPRING_UP + [
+    (2.80, {**GLIDE, "body": [0, 0.02, -20], "spine": [-3], "neck": [-34], "head": [20], "tail": [-4]}),
+    (3.12, STOOP),
+] + ALIGHT[:1] + [(k[0], {**k[1], "drop": [0.1], "hl": [0, 0.04, 0]}, *k[2:]) for k in ALIGHT[1:]] + [  # (lighter: its thin legs)
+    (4.10, U(body=[0.01, 0, -1], neck=[-2], head=[0], hl=[0, 0.04, 0], tail=[6]), "out"),
+    (4.50, U(drop=[0.2], body=[0.01, 0, -12], spine=[-6], neck=[-80], head=[20], tail=[18]), "out"),  # its bow (win_bow's)
+    (4.78, U(drop=[0.22], body=[0.01, 0, -13], spine=[-6], neck=[-84], head=[24], tail=[20])),
+] + _hop(5.0, 0.6, FLOCK))
+
+
+def power_flamboyance(t):
+    return _cry(_flock(t), t, 0.55, 1.2, FLOCK)
+
+
+# the King Flamingo's
+CROWN = 2.0
+_crown = rp.keyed([  # draws itself up, prances in, coils its neck back and brings its beak down like a pickaxe (attack_peck's)
+    (0.0, U()),
+    (0.16, U(body=[0, 0.01, 6], spine=[4], neck=[14], head=[-10], tail=[10]), "out"),
+    (0.30, U(body=[0, 0.012, 7], spine=[4], neck=[16], head=[-12], tail=[12])),
+    (0.66, U(body=[-0.015, 0.006, 6], spine=[4], neck=[24], head=[-14], hr=[0, -0.02, 0], tail=[-6]), "out"),
+    (19 / 24, U(body=[0.04, -0.012, -12], spine=[-6], neck=[-58], head=[-16], hl=[0, 0.04, 0], hr=[0, -0.02, 0], tail=[16]), "in"),
+    (0.90, U(body=[0.038, -0.008, -10], spine=[-5], neck=[-50], head=[-10], hl=[0, 0.04, 0], hr=[0, -0.02, 0], tail=[10]), "out"),
+    (1.14, U(body=[0, 0.012, 6], spine=[4], neck=[16], head=[8], hl=[0, 0.04, 0], hr=[0, -0.02, 0], tail=[10]), "out"),
+] + _hop(1.32, 0.4, CROWN))
+
+
+def power_crownstrike(t):
+    return _dash(_crown, run_prance, t, 0.3, 0.66)
+
+
+CORONATION = 6.0
+STOMP = U(carry=JUMP, body=[-0.014, 0.012, 9, 0, -5, -0.016], spine=[5], neck=[16], head=[-12], hl=[0, 0.05, 0.22],
+          hr=[0, -0.04, 0.05], tail=[-10])  # in the air, one foot drawn up for the stomp (power_stomp's)
+_coronation_a = rp.keyed([  # a deep bow, and it rises to its full height as its fan opens
+    (0.0, U()),
+    (0.40, U(drop=[0.2], body=[0.01, 0, -12], spine=[-6], neck=[-80], head=[20], tail=[18]), "out"),
+    (0.70, U(drop=[0.22], body=[0.01, 0, -13], spine=[-6], neck=[-84], head=[24], tail=[20])),
+    (1.05, U(body=[0, 0.016, 7], spine=[5], neck=[20], head=[8], tail=[4]), "over"),
+    (1.32, U(body=[0, 0.014, 6], spine=[4], neck=[18], head=[6, 10], tail=[6])),
+    (1.45, U(drop=[0.12], body=[0, 0, -2], neck=[4], head=[0], tail=[8]), "in"),
+])
+_coronation_c = rp.keyed([  # the leap with one foot drawn up, the stomp, and its strut over them (win_strut's)
+    (2.86, U(drop=[0.2], body=[0, 0, -4], neck=[-8], head=[6], tail=[-6])),
+    (3.02, STOMP, "in"),
+    (3.26, {**STOMP, "body": [-0.01, 0.012, 6, 0, -5, -0.016], "hl": [0, 0.07, 0.2]}),
+    (82 / 24, U(drop=[0.22], body=[0.03, 0, -10], spine=[-6], neck=[-26], head=[10], hl=[0, 0.07, 0], tail=[24]), "in"),
+    (3.60, U(drop=[0.16], body=[0.028, 0, -8], spine=[-5], neck=[-20], head=[8], hl=[0, 0.07, 0], tail=[14]), "out"),
+    (3.95, U(body=[0.012, 0.006, 5], spine=[4], neck=[10], head=[-6], hl=[0, 0.07, 0], tail=[10]), "out"),
+    (4.15, U(body=[0.012, 0.008, 6, 0, 3, 0.01], spine=[4], neck=[12], head=[-10], hl=[0, 0.07, 0], hr=[0, 0.02, 0.12], tail=[10, 10])),
+    (4.40, U(body=[0.012, 0.008, 6, 0, -3, -0.01], spine=[4], neck=[10], head=[-8], hl=[0, 0.07, 0.12], hr=[0, 0.02, 0], tail=[10, -10])),
+    (4.65, U(body=[0.012, 0.008, 6, 0, 3, 0.01], spine=[4], neck=[12], head=[-10], hl=[0, 0.07, 0], hr=[0, 0.02, 0.12], tail=[10, 10])),
+    (4.88, U(body=[0.01, 0.01, 5], spine=[4], neck=[16], head=[10], hl=[0, 0.07, 0], hr=[0, 0.02, 0], tail=[8])),
+] + _hop(5.06, 0.48, CORONATION))
+
+
+def power_coronation(t):
+    if t < 1.45:
+        return _coronation_a(t)
+    if t >= 2.86:
+        return _coronation_c(t)
+    pose = mix(_coronation_a(1.45), run_sprint(t - 1.45), rp.ease((t - 1.45) / 0.14))
+    return mix(pose, _coronation_c(2.86), rp.ease((t - 2.72) / 0.14)) if t > 2.72 else pose
+
+
+# the Thunderbird Flamingo's
+CALL = 2.0
+PLANT = {"hl": [0.01, 0, 0], "hr": [-0.01, 0, 0]}
+_call = rp.keyed([  # sinks and gathers, then throws its head straight up and calls the bolt down (power_call's)
+    (0.0, U()),
+    (0.22, U(drop=[0.3], body=[0, 0, -8], spine=[-5], neck=[-30], head=[14], tail=[-8]), "out"),
+    (0.46, U(drop=[0.34], body=[0, 0, -10], spine=[-6], neck=[-36], head=[18], tail=[-10])),
+    (0.62, U(body=[0, 0.02, 10], spine=[6], neck=[26], head=[34], **PLANT, tail=[22]), "in"),
+    (19 / 24, U(body=[0, 0.018, 11], spine=[6, 3], neck=[28, 4], head=[38, 4], **PLANT, tail=[16, 8]), "out"),
+    (1.15, U(body=[0, 0.016, 9], spine=[5, -3], neck=[24, -4], head=[34, -4], **PLANT, tail=[14, -8])),
+    (1.45, U(body=[0, 0.01, 4], neck=[10], head=[6], **PLANT, tail=[8]), "out"),
+    (CALL, U())])
+
+
+def power_thundercall(t):
+    return _cry(_call(t), t, 0.6, 1.2, CALL)
+
+
+SKY = 6.0
+_sky = rp.keyed([  # stomps one foot, then the other, as the storm gathers; springs up into it, and comes down with the bolt
+    (0.0, U()),
+    (0.22, U(body=[-0.01, 0.006, 6, 0, -4, -0.014], spine=[3], neck=[10], head=[-8], hl=[0, 0.03, 0.16], tail=[-6]), "out"),
+    (0.42, U(drop=[0.16], body=[0.01, 0, -6], spine=[-4], neck=[-16], head=[8], hl=[0, 0.03, 0], tail=[16]), "in"),
+    (0.66, U(body=[-0.01, 0.006, 6, 0, 4, 0.014], spine=[3], neck=[10], head=[-8], hl=[0, 0.03, 0], hr=[0, 0.03, 0.16], tail=[-6]), "out"),
+    (0.86, U(drop=[0.16], body=[0.01, 0, -6], spine=[-4], neck=[-16], head=[8], hl=[0, 0.03, 0], hr=[0, 0.03, 0], tail=[16]), "in"),
+    (1.08, U(body=[0, 0.012, 6], spine=[4], neck=[16], head=[20], hl=[0, 0.03, 0], hr=[0, 0.03, 0], tail=[10]), "out"),
+] + SPRING_UP + [
+    (2.10, {**GLIDE, "body": [0, 0.02, 4], "spine": [2], "neck": [-14], "head": [10], "tail": [-12]}),  # climbing
+    (2.80, {**GLIDE, "body": [0, 0.02, -6], "spine": [0], "neck": [-22], "head": [16], "tail": [-8]}),
+    (3.10, STOOP),
+] + ALIGHT + [
+    (4.20, U(body=[0.01, 0, -1], neck=[-2], head=[0], hl=[0, 0.03, 0], tail=[6]), "out"),
+    (4.70, CRY, "out"),
+    (4.88, U(body=[0, 0.016, 9], spine=[5], neck=[24], head=[32], tail=[16])),
+] + _hop(5.0, 0.6, SKY))
+
+
+def power_skybreaker(t):
+    return _cry(_sky(t), t, 4.45, 4.95, SKY)
+
+
+CLIPS["power_stiltkick"] = ("Stilt kick", "power", "Gathers, sprints in, leans back on one leg and snaps the other foot out; "
+                            "hops back home.", STILTKICK, power_stiltkick, False)
+CLIPS["power_flamboyance"] = ("Flamboyance", "power", "Throws its head up and calls the flock, springs up and flies with them, "
+                              "dives head first onto the foes; bows, and hops back home.", FLOCK, power_flamboyance, False)
+CLIPS["power_crownstrike"] = ("Crown strike", "power", "Draws itself up, prances in, coils its neck back and brings its beak "
+                              "down like a pickaxe; rises tall, and hops back home.", CROWN, power_crownstrike, False)
+CLIPS["power_coronation"] = ("Coronation", "power", "Bows deep and rises to its full height, runs, leaps with one foot drawn up "
+                             "and stomps down on the foes; struts over them, and hops back home.", CORONATION, power_coronation,
+                             False)
+CLIPS["power_thundercall"] = ("Thunder call", "power", "Sinks and gathers, then throws its head straight up and calls; holds the "
+                              "call as the bolt lands.", CALL, power_thundercall, False)
+CLIPS["power_skybreaker"] = ("Skybreaker", "power", "Stomps one foot, then the other, springs up into the storm and dives head "
+                             "first onto the foes with the bolt; cries, and hops back home.", SKY, power_skybreaker, False)

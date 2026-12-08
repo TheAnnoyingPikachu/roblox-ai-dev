@@ -320,3 +320,204 @@ CLIPS["power_rake"] = ("Thunder rake", "power", "A blink of a crouch, a flat bur
 CLIPS["power_stormbreak"] = ("Stormbreak", "power", "Drops into the blocks as the storm gathers, yowls as the lightning takes "
                              "it, sprints, leaps and comes down forepaws first; holds low while the bolts fall, yowls, and "
                              "hops back home.", STORM, power_stormbreak, False)
+
+
+# --- the other cheetahs' staged power attacks (STATION-279), keyed to the same books ---------------------------------
+def _rush(a, c, t, root=None):  # a ★★★ on CRASH's path: the keyed opening to 1.45 s, the sprint, the keyed finish from 2.86
+    if t < 1.45:
+        return a(t)
+    if t >= 2.86:
+        return c(t)
+    run = storm_sprint(t - 1.45)
+    if root:
+        run["root"] = root
+    pose = mix(a(1.45), run, rp.ease((t - 1.45) / 0.12))
+    return mix(pose, c(2.86), rp.ease((t - 2.72) / 0.14)) if t > 2.72 else pose
+
+
+def _turned(keys, root):  # the same keys on a body that has already spun round (a turn kept is a turn not unwound)
+    return [(k[0], {**k[1], "root": root}, *k[2:]) for k in keys]
+
+
+CROUCH, LEAP, DIVE = STORM_C[0], STORM_C[1], STORM_C[2]  # CRASH's leap, as seen in Studio on the Thunder Cheetah
+STAND = {"fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.03, 0], "hr": [0, 0.03, 0]}
+
+# the Cheetah's
+SKYPOUNCE = 2.0
+power_skypounce = rp.keyed([  # coils; the battle throws it on an arc: up stretched, tucked, and down forepaws first
+    (0.0, {}),
+    (0.26, {"body": [-0.03, -0.042, -5], "spine": [-9], "neck": [-10], "head": [10], "tail": [-12]}, "out"),
+    (0.40, {"body": [-0.033, -0.045, -5.5], "spine": [-9.5], "neck": [-10], "head": [11], "tail": [-12, 10]}),
+    (0.52, {**LEAP[1], "body": [0.03, 0.03, 20]}, "out"),
+    (0.68, {**DIVE[1], "body": [0.04, 0.02, -8]}),
+    (19 / 24, {"body": [0.09, -0.03, -11], "spine": [-8], **LAND, "neck": [-14], "head": [-6], "tail": [38, 0, 12]}, "in"),
+    (0.90, {"body": [0.085, -0.02, -7], **LAND, "neck": [-8], "tail": [22, 10]}, "out"),
+    (1.14, {"body": [0.04, 0.0, 5], "spine": [4], **STAND, "neck": [8], "head": [10], "tail": [26, -10, 14]}, "out"),
+] + _home(1.26, SKYPOUNCE))
+
+GALE = 6.0
+GALE_A = [  # a long bow of a stretch, haunches up; then down into the blocks, its haunches swaying as the wind gathers
+    (0.0, {}),
+    (0.40, {"body": [-0.02, -0.018, -9], "spine": [-8], "neck": [8], "head": [12], "tail": [40, 0, 20]}, "out"),
+    (0.70, {"body": [-0.024, -0.02, -10], "spine": [-9], "neck": [10], "head": [14], "tail": [40, 15, 20]}),
+    (0.95, {"body": [0.012, -0.036, -6], "spine": [-6], "neck": [-8], "head": [12], "tail": [-6, 0, 14]}, "out"),
+    (1.12, {"body": [0.012, -0.04, -7, 0, 0, 0.012], "spine": [-7, 4], "neck": [-8], "head": [13], "tail": [-6, 18, 14]}),
+    (1.28, {"body": [0.012, -0.04, -7, 0, 0, -0.012], "spine": [-7, -4], "neck": [-8], "head": [13], "tail": [-6, -18, 14]}),
+    (1.45, {"body": [0.0, -0.04, -7], "spine": [-9], "neck": [-8], "head": [11], "tail": [-10, 0, 12]}),
+]
+GALE_C = [  # the leap; down with its forepaws crossed; low while the wind turns; one prance; home
+    (2.86, {**CROUCH[1], "body": [0, -0.04, 2]}), LEAP, DIVE,  # (its legs are the shortest: it crouches less)
+    (82 / 24, {"body": [0.09, -0.03, -10], "spine": [-7], "fl": [-0.025, 0.12, 0], "fr": [0.025, 0.12, 0],
+               "hl": [0, 0.06, 0], "hr": [0, 0.06, 0], "neck": [-14], "head": [-6], "tail": [38, 0, 12]}, "in"),
+    (3.56, {"body": [0.085, -0.024, -8], "spine": [-5], **LAND, "neck": [-10], "head": [-2], "tail": [26, 12, 10]}, "out"),
+    (4.05, {"body": [0.08, -0.022, -7], "spine": [-5], **LAND, "neck": [-9], "head": [0], "tail": [22, -12, 10]}),
+    (4.28, {"body": [0.07, -0.016, -3], **LAND, "head": [-4], "tail": [10]}, "out"),
+    (4.48, {"body": [0.07, 0.03, 12], "spine": [6], "carry": [1, 1, 0, 0], "fl": [0, 0.13, 0.05], "fr": [0, 0.14, 0.06],
+            "hl": [0, 0.06, 0], "hr": [0, 0.06, 0], "neck": [8], "head": [12, 8], "tail": [28, 14, 12]}, "out"),
+    (4.66, {"body": [0.07, -0.018, -4], **LAND, "head": [-4], "tail": [10]}, "in"),
+    (4.95, {"body": [0.02, 0, 4], "spine": [3], **STAND, "neck": [8], "head": [10], "tail": [22, 0, 12]}),
+] + _home(5.06, GALE)
+_gale_a, _gale_c = rp.keyed(GALE_A), rp.keyed(GALE_C)
+
+
+def power_galerush(t):
+    return _rush(_gale_a, _gale_c, t)
+
+
+# the Lightning Cheetah's
+ZIGZAG = 2.0
+_zigzag = rp.keyed([  # a blink of a crouch; the dash is a zigzag; low under its guard, then up and in, jaws snapping
+    (0.0, {}),
+    (0.14, {"body": [-0.03, -0.04, -5], "spine": [-8], "neck": [-6], "head": [10], "tail": [-10, 0, 12]}, "out"),
+    (0.30, {"body": [-0.035, -0.045, -6], "spine": [-9], "neck": [-6], "head": [11], "tail": [-10, 14, 12]}),
+    (0.68, {"body": [0.04, -0.04, -6], "spine": [-5], "fl": [0, 0.08, 0], "fr": [0, 0.07, 0], "neck": [-10], "head": [6], "tail": [10]}),
+    (19 / 24, {"body": [0.1, -0.012, 6], "spine": [5], "fl": [0, 0.12, 0], "fr": [0, 0.11, 0], "hl": [0, 0.06, 0],
+               "hr": [0, 0.06, 0], "neck": [8], "head": [18], "tail": [30, 0, 12]}, "in"),
+    (0.90, {"body": [0.095, -0.004, 4], "fl": [0, 0.12, 0], "fr": [0, 0.11, 0], "hl": [0, 0.06, 0], "hr": [0, 0.06, 0],
+            "neck": [2], "head": [4], "tail": [20, 12, 8]}, "out"),
+    (1.14, {"body": [0.04, 0.0, 6], "spine": [4], **STAND, "neck": [8], "head": [10], "tail": [26, -10, 14]}, "out"),
+] + _home(1.26, ZIGZAG))
+
+
+def _lean(pose, s):  # a running pose thrown into a feint to one side (s from -1 to 1: power_blitz's feints)
+    b = (list(pose.get("body", [])) + [0.0] * 6)[:6]
+    b[3] -= 12 * s
+    b[4] -= 8 * s
+    b[5] += 0.07 * s
+    sp = (list(pose.get("spine", [])) + [0.0, 0.0])[:2]
+    sp[1] -= 8 * s
+    return {**pose, "body": b, "spine": sp}
+
+
+def power_zigzag(t):
+    if t < 0.3 or t >= 0.68:
+        return _zigzag(t)
+    s = math.sin(TAU * (t - 0.3) / 0.25)  # left, right, and through the middle
+    pose = mix(_zigzag(0.3), _lean(rake_dash(t - 0.3), s), rp.ease((t - 0.3) / 0.06))
+    return mix(pose, _zigzag(0.68), rp.ease((t - 0.60) / 0.08)) if t > 0.60 else pose
+
+
+LIGHT = 6.0
+LIGHT_A = [  # its tail arched over its back, the tip shaking; it cracks it down on itself and is charged; into the blocks
+    (0.0, {}),
+    (0.25, {"body": [0.01, -0.03, -8], "spine": [-6], "neck": [6], "head": [8], "tail": [56, 0, -20]}, "out"),
+    (0.50, {"body": [0.01, -0.032, -8], "spine": [-6], "neck": [6], "head": [9], "tail": [62, 10, -24]}),
+    (0.72, {"body": [0.012, -0.034, -9], "spine": [-7], "neck": [6], "head": [10], "tail": [64, -10, -26]}),
+    (0.92, {"body": [0.0, -0.036, -9], "spine": [-7], "neck": [6], "head": [10], "tail": [58, 6, -30]}),
+    (1.02, {"body": [0.0, -0.02, -2], "spine": [-2], "neck": [8], "head": [14], "tail": [110, 0, -6]}, "in"),
+    (1.22, {"body": [0.0, -0.01, 2], "spine": [2], "neck": [8], "head": [12], "tail": [70, 0, -14]}, "out"),
+    (1.36, {"body": [-0.01, -0.042, -6], "spine": [-8], "neck": [-8], "head": [10], "tail": [-10, 0, 12]}, "in"),
+    (1.45, {"body": [0.0, -0.045, -7], "spine": [-9], "neck": [-8], "head": [11], "tail": [-10, 0, 12]}),
+]
+LIGHT_C = [  # the leap, its tail arching; it lands and cracks its tail forward over its head; holds; shakes the static off
+    CROUCH, LEAP,
+    (3.20, {**DIVE[1], "tail": [64, 0, -26]}),
+    (82 / 24, {"body": [0.09, -0.03, -10], "spine": [-6], **LAND, "neck": [-8], "head": [-2], "tail": [118, 0, -6]}, "in"),
+    (3.56, {"body": [0.085, -0.024, -8], "spine": [-4], **LAND, "neck": [-6], "head": [2], "tail": [86, 0, -14]}, "out"),
+    (4.10, {"body": [0.08, -0.022, -7], "spine": [-4], **LAND, "neck": [-5], "head": [4], "tail": [70, 10, -18]}),
+    (4.45, {"body": [0.04, 0.0, 3], "spine": [2], "fl": [0, 0.08, 0], "fr": [0, 0.08, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0],
+            "neck": [6], "head": [8], "tail": [30, 0, 10]}, "out"),
+    (4.95, {"body": [0.02, 0, 4], "spine": [3], **STAND, "neck": [8], "head": [10], "tail": [22, 0, 12]}),
+] + _home(5.06, LIGHT)
+_light_a, _light_c = rp.keyed(LIGHT_A), rp.keyed(LIGHT_C)
+
+
+def power_lightspeed(t):
+    pose = _rush(_light_a, _light_c, t)
+    if 1.6 < t < 2.7:  # the sprint is a bolt's path: it jinks from side to side
+        pose = _lean(pose, 0.6 * math.sin(TAU * (t - 1.6) / 0.44))
+    return shake(pose, 5 * span(t, 4.4, 4.9, LIGHT) * math.sin(TAU * 6 * t))  # shaking the static off
+
+
+# the Hurricane Cheetah's
+TWISTER = 2.0
+_twister = rp.keyed([  # stands tall, its tail straight up stirring the air; winds it back and cracks it forward like a whip
+    (0.0, {}),
+    (0.20, {"body": [-0.01, 0.008, 5], "spine": [4], "neck": [8], "head": [14], "tail": [70, 0, 10]}, "out"),
+    (0.44, {"body": [-0.015, 0.01, 6], "spine": [5], "neck": [9], "head": [16], "tail": [78, 0, 14]}),
+    (0.52, {"body": [-0.02, -0.02, 2], "spine": [-3], "neck": [2], "head": [8], "tail": [50, 0, -24]}, "out"),
+    (0.60, {"body": [0.04, -0.03, -10], "spine": [-4], "neck": [-4], "head": [0], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0],
+            "tail": [118, 0, -6]}, "in"),  # (the twister takes until the book's hit, 19/24 s, to get there)
+    (0.90, {"body": [0.035, -0.024, -8], "spine": [-3], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "tail": [86, 0, -14]}, "out"),
+    (1.25, {"body": [0.012, -0.006, -2], "fl": [0, 0.01, 0], "fr": [0, 0.01, 0], "tail": [30, 8]}),
+    (1.60, {"body": [0, 0.006, 4], "spine": [3], "neck": [8], "head": [8], "tail": [26, -10, 16]}, "out"),
+    (2.0, {}),
+])
+
+
+def power_twister(t):
+    pose = _twister(t)
+    w = span(t, 0.16, 0.5, TWISTER)
+    if w > 0:  # the tail goes round and round
+        tail = (list(pose.get("tail", [])) + [0.0] * 3)[:3]
+        pose["tail"] = [tail[0] + 8 * w * math.cos(TAU * 5 * t), tail[1] + 28 * w * math.sin(TAU * 5 * t), tail[2]]
+    return pose
+
+
+LANDFALL = 6.0
+TURN1, TURN2 = [0, 0, 0, 0, 360], [0, 0, 0, 0, 720]
+LANDFALL_A = [  # its whirl, to raise the wind; stands in the eye of it, head up; into the blocks
+    (0.0, {}),
+    (0.24, {"body": [0, -0.05, -3], "spine": [-7, 6], "head": [6, 10], "tail": [-8, -24]}, "out"),
+    (0.42, {"root": [0, 0, 0, 0.14, 60], **TUCK, "tail": [10, 30, 20]}, "out"),
+    (0.76, {"root": [0, 0, 0, 0.16, 300], **TUCK, "tail": [10, 34, 20]}, "linear"),
+    (0.90, {"root": TURN1, "body": [0, -0.04, -6], "spine": [-6], "neck": [-6], "head": [4], "tail": [30, 0, 12]}, "in"),
+] + _turned([
+    (1.15, {"body": [0, 0.008, 5], "spine": [4], "neck": [10], "head": [14], "tail": [34, 12, 20]}, "out"),
+    (1.36, {"body": [-0.01, -0.042, -6], "spine": [-8], "neck": [-8], "head": [10], "tail": [-10, 0, 12]}, "in"),
+    (1.45, {"body": [0.0, -0.045, -7], "spine": [-9], "neck": [-8], "head": [11], "tail": [-10, 0, 12]}),
+], TURN1)
+LANDFALL_C = _turned([CROUCH], TURN1) + [  # the leap is a second whirl; lands; stands in the wind, tail high; home
+    (2.98, {"root": [0, 0, 0, 0, 385], **TUCK, "body": [0.02, 0.03, 8], "tail": [10, 30, 20]}, "in"),
+    (3.30, {"root": [0, 0, 0, 0, 690], **TUCK, "body": [0.03, 0.03, 0], "tail": [10, 34, 20]}, "linear"),
+] + _turned([
+    (82 / 24, {"body": [0.09, -0.03, -10], "spine": [-7], **LAND, "neck": [-14], "head": [-6], "tail": [38, 0, 12]}, "in"),
+    (3.56, {"body": [0.085, -0.024, -8], "spine": [-5], **LAND, "neck": [-10], "head": [-2], "tail": [26, 14, 10]}, "out"),
+    (4.10, {"body": [0.08, -0.022, -7], "spine": [-5], **LAND, "neck": [-9], "head": [0], "tail": [24, -16, 10]}),
+    (4.55, {"body": [0.03, 0.008, 7], "spine": [5], "fl": [0, 0.08, 0], "fr": [0, 0.08, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0],
+            "neck": [10], "head": [8], "tail": [30, 0, 25]}, "out"),
+    (4.95, {"body": [0.02, 0, 4], "spine": [3], **STAND, "neck": [8], "head": [10], "tail": [22, 0, 12]}),
+] + _home(5.06, LANDFALL), TURN2)
+_landfall_a, _landfall_c = rp.keyed(LANDFALL_A), rp.keyed(LANDFALL_C)
+
+
+def power_landfall(t):
+    return _rush(_landfall_a, _landfall_c, t, TURN1)
+
+
+CLIPS["power_skypounce"] = ("Sky pounce", "power", "Coils, goes up on a high arc, and comes down on the foe forepaws first; "
+                            "stands over it, and hops back home.", SKYPOUNCE, power_skypounce, False)
+CLIPS["power_galerush"] = ("Gale rush", "power", "A long bow of a stretch, down into the blocks, a sprint and a leap; lands "
+                           "with its forepaws crossed, holds low in the wind, prances once, and hops back home.", GALE,
+                           power_galerush, False)
+CLIPS["power_zigzag"] = ("Zigzag bolt", "power", "A blink of a crouch and a dash that jinks left and right; low under the "
+                         "foe's guard, then up and in with its jaws; hops back home.", ZIGZAG, power_zigzag, False)
+CLIPS["power_lightspeed"] = ("Lightspeed", "power", "Arches its tail over its back and cracks it down on itself; sprints "
+                             "jinking like a bolt, leaps, and cracks its tail forward as it lands; shakes the static off, and "
+                             "hops back home.", LIGHT, power_lightspeed, False)
+CLIPS["power_twister"] = ("Twister tail", "power", "Stands tall with its tail straight up, stirring the air round and round; "
+                          "winds it back and cracks it forward like a whip, and watches the twister go.", TWISTER,
+                          power_twister, False)
+CLIPS["power_landfall"] = ("Landfall", "power", "Its whirl raises the wind; it stands in the eye of it, sprints, and leaps in "
+                           "a second whirl; lands, stands in the wind with its tail high, and hops back home.", LANDFALL,
+                           power_landfall, False)

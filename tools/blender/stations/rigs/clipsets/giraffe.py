@@ -269,15 +269,165 @@ def cut_gallop(t):  # run_gallop, a little quicker: the forelegs reach together 
                            "head": [8 * math.sin(TAU * c + 0.6)], "tail": [10, 10 * math.sin(TAU * c), 8]})
 
 
-def power_cut(t):
+def _charge(a, c, t):  # a ★★★ that gallops up: its opening `a` to 1.45, cut_gallop, and its finish `c` from 2.70
     if t < 1.45:
-        return _cut_a(t)
+        return a(t)
     if t >= 2.70:
-        return _cut_c(t)
-    pose = mix(_cut_a(1.45), cut_gallop(t - 1.45), rp.ease((t - 1.45) / 0.18))
-    return mix(pose, _cut_c(2.70), rp.ease((t - 2.54) / 0.16)) if t > 2.54 else pose
+        return c(t)
+    pose = mix(a(1.45), cut_gallop(t - 1.45), rp.ease((t - 1.45) / 0.18))
+    return mix(pose, c(2.70), rp.ease((t - 2.54) / 0.16)) if t > 2.54 else pose
+
+
+def power_cut(t):
+    return _charge(_cut_a, _cut_c, t)
 
 
 CLIPS["power_cut"] = ("Brilliant cut", "power", "Lifts its head at the sky while the great diamond forms, gallops up to the "
                       "foes, rears to its full height and comes down on them hooves and horns together; holds, stands "
                       "tall, and hops back home.", CUT, power_cut, False)
+
+
+# --- the other giraffes' staged power attacks (STATION-279) ---------------------------------------------------------
+def _rush(keyed, t, t0=0.3, t1=0.62):  # a ★ that gallops in: the keyed clip, with cut_gallop between its keys at t0 and t1
+    if t < t0 or t >= t1:
+        return keyed(t)
+    pose = mix(keyed(t0), cut_gallop(t - t0), rp.ease((t - t0) / 0.1))
+    return mix(pose, keyed(t1), rp.ease((t - t1 + 0.12) / 0.12)) if t > t1 - 0.12 else pose
+
+
+GATHER = [  # sinks onto its legs to run
+    (0.0, {}),
+    (0.18, {"body": [-0.01, -0.012, -2], "neck": [-4], "head": [-4], "tail": [-8]}, "out"),
+    (0.30, {"body": [-0.012, -0.014, -2], "neck": [-6], "head": [-4], "tail": [-8]}),
+]
+FORE = {"fl": [0, 0.03, 0], "fr": [0, 0.03, 0]}  # its forefeet where _home leaves from
+WIDE = {"fl": [0, 0.04, 0], "fr": [0, 0.05, 0]}  # and where it pulls up out of the gallop
+
+# the Giraffe's
+_skykick = rp.keyed(GATHER + [  # gallops in, rocks back with a foreleg cocked high and chops the hoof down (attack_kick's)
+    (0.64, {"body": [-0.03, 0.03, 15], "spine": [5], "carry": [1, 1, 0, 0], "fl": [0, 0.0, 0.05], "fr": [0, 0.07, 0.17],
+            "neck": [12], "head": [-10], "tail": [18]}, "out"),
+    (19 / 24, {"body": [0.03, -0.012, -4], "spine": [-3], "fl": [0, 0.03, 0], "fr": [0, 0.16, 0.0], "neck": [-10], "head": [8],
+               "tail": [30, 0, 8]}, "in"),
+    (0.90, {"body": [0.028, -0.006, -2], "fl": [0, 0.03, 0], "fr": [0, 0.15, 0], "neck": [-6], "head": [4], "tail": [14]}, "out"),
+    (1.14, {"body": [0.012, 0, 0], **FORE, "neck": [-2]}),
+] + _home(1.30, 2.0))
+
+
+def power_skykick(t):
+    return _rush(_skykick, t)
+
+
+CLIPS["power_skykick"] = ("Sky kick rush", "power", "Gallops up to the foe, rocks back onto its hind legs with a foreleg "
+                          "cocked high and chops the hoof down; hops back home.", 2.0, power_skykick, False)
+
+RAIN_C = CUT_C[:5] + [  # CUT_C's rear and fall; then its head straight at the sky while the lances rain, and a nod; home
+    (3.80, {"body": [0.026, -0.012, -4], "spine": [-3], **DOWN, "neck": [-30], "head": [-12], "tail": [14, 8]}),
+    (4.10, {"body": [0.012, 0.008, 4], "spine": [3], **FORE, "neck": [20], "head": [44], "tail": [14]}, "out"),
+    (4.70, {"body": [0.01, 0.01, 5], "spine": [3], **FORE, "neck": [22, 3], "head": [48, 4], "tail": [16, 8]}),
+    (4.94, {"body": [0.008, 0.002, 1], **FORE, "neck": [-4], "head": [2], "tail": [6]}, "in"),
+] + _home(5.06, 6.0)
+_rain_c = rp.keyed(RAIN_C)
+
+
+def power_lancerain(t):
+    return _charge(_cut_a, _rain_c, t)
+
+
+CLIPS["power_lancerain"] = ("Rain of lances", "power", "Lifts its head at the sky while the lances form, gallops up to the "
+                            "foes, rears and comes down on them; lifts its head at the sky again while the lances rain, "
+                            "nods, and hops back home.", 6.0, power_lancerain, False)
+
+# the Acacia Giraffe's
+CLIPS["power_thornlash"] = ("Thorn lash", "power", "Winds its neck back as far as it goes while the vine grows off its horns, "
+                            "and cracks it over and down like a whip; stands tall. It stays on its spot.", 2.0, rp.keyed([
+    (0.0, {}),
+    (0.16, {"body": [0.004, -0.006, -2], "neck": [-8], "head": [-4], "tail": [-6]}, "out"),
+    (0.50, {"body": [-0.012, 0.006, 4], "spine": [3], "neck": [26], "head": [-18], "tail": [-10]}, "out"),
+    (0.62, {"body": [-0.014, 0.007, 5], "spine": [3], "neck": [29], "head": [-20], "tail": [-12]}),
+    (0.74, {"body": [0.03, -0.016, -6], "spine": [-4], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0], "neck": [-44], "head": [-26],
+            "tail": [34, 0, 8]}, "in"),
+    (19 / 24, {"body": [0.03, -0.015, -6], "spine": [-4], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0], "neck": [-42], "head": [-22],
+               "tail": [28, 0, 6]}),
+    (0.95, {"body": [0.028, -0.01, -4], "spine": [-3], "fl": [0, 0.05, 0], "fr": [0, 0.03, 0], "neck": [-34], "head": [-16],
+            "tail": [16]}, "out"),
+    (1.30, {"body": [0.012, -0.002, -1], "fl": [0, 0.02, 0], "fr": [0, 0.012, 0], "neck": [-10], "head": [-4]}),
+    (1.60, {"body": [0, 0.006, 2], "neck": [8], "head": [8], "tail": [10]}, "out"),
+    (1.85, {"neck": [3], "head": [3]}),
+    (2.0, {})]), False)
+
+ACACIA_A = [  # rears and stamps both forefeet down (power_grove's), leans over them while the roots run; lowers its neck
+    (0.0, {}),
+    (0.22, {"body": [-0.008, -0.01, -2], "neck": [-4], "head": [-4], "tail": [-6]}, "out"),
+    (0.50, {"body": [-0.028, 0.026, 13], "spine": [5], **UP, "neck": [10], "head": [-6], "tail": [16]}, "out"),
+    (0.62, {"body": [0.0, -0.016, -5], "spine": [-3], "neck": [-16], "head": [-10], "tail": [30, 0, 8]}, "in"),
+    (0.76, {"body": [0.0, -0.01, -4], "spine": [-2], "neck": [-12, 0, 4], "head": [-6], "tail": [14]}, "out"),
+    (1.15, {"body": [0.0, -0.012, -4], "spine": [-2], "neck": [-14, 0, -4], "head": [-8], "tail": [10, 8]}),
+] + CUT_A[4:]
+ACACIA_C = CUT_C[:3] + [  # CUT_C's rear; stamps both forefeet down, throws its head up as the tree breaks out and
+    # watches it; home
+    (82 / 24, {"body": [0.03, -0.02, -6], "spine": [-4], **DOWN, "neck": [-18], "head": [-10], "tail": [36, 0, 10]}, "in"),
+    (3.52, {"body": [0.028, -0.014, -5], "spine": [-3], **DOWN, "neck": [-14], "head": [-8], "tail": [20]}, "out"),
+    (3.74, {"body": [0.02, 0.006, 3], "spine": [2], **DOWN, "neck": [16], "head": [22], "tail": [26]}, "in"),
+    (4.40, {"body": [0.02, 0.008, 4], "spine": [2], **DOWN, "neck": [18, 4], "head": [26, 6], "tail": [18, 8]}),
+    (4.94, {"body": [0.008, 0, 0], **FORE, "neck": [2], "head": [2], "tail": [6]}),
+] + _home(5.06, 6.0)
+_acacia_a, _acacia_c = rp.keyed(ACACIA_A), rp.keyed(ACACIA_C)
+
+
+def power_greatacacia(t):
+    return _charge(_acacia_a, _acacia_c, t)
+
+
+CLIPS["power_greatacacia"] = ("Great acacia", "power", "Rears and stamps its forefeet down to send the roots running, gallops "
+                              "up to the foes, rears and stamps again; throws its head up as the tree breaks out under "
+                              "them, watches it, and hops back home.", 6.0, power_greatacacia, False)
+
+# the Amber Giraffe's
+_hammer = rp.keyed(GATHER + [  # gallops in, rears its neck back as far as it goes and drives its horns down (attack_slam's)
+    (0.64, {"body": [-0.012, 0.006, 4], "spine": [3], "neck": [26], "head": [-18], "tail": [-10]}, "out"),
+    (19 / 24, {"body": [0.03, -0.016, -6], "spine": [-4], **FORE, "neck": [-44], "head": [-26], "tail": [34, 0, 8]}, "in"),
+    (0.90, {"body": [0.028, -0.01, -4], "spine": [-3], **FORE, "neck": [-34], "head": [-16], "tail": [16]}, "out"),
+    (1.14, {"body": [0.014, -0.004, -2], **FORE, "neck": [-14], "head": [-6]}),
+] + _home(1.30, 2.0))
+
+
+def power_amberhammer(t):
+    return _rush(_hammer, t)
+
+
+CLIPS["power_amberhammer"] = ("Amber hammer", "power", "Gallops up to the foe, rears its neck back as far as it goes and "
+                              "drives its horns down on it; hops back home.", 2.0, power_amberhammer, False)
+
+SCYTHE_A = [  # lowers its horns while the resin wells up on them (power_prison's), flicks them up; lowers its neck to run
+    (0.0, {}),
+    (0.30, {"body": [0.006, -0.008, -3], "spine": [-2], "neck": [-26], "head": [-30], "tail": [-8]}, "out"),
+    (0.95, {"body": [0.008, -0.01, -4], "spine": [-2], "neck": [-30, 0, 3], "head": [-34, 0, 3], "tail": [-10, 8]}),
+    (1.12, {"body": [-0.01, 0.008, 4], "spine": [3], "neck": [16], "head": [26], "tail": [24]}, "in"),
+    (1.24, {"body": [-0.01, 0.008, 4], "spine": [3], "neck": [18], "head": [28], "tail": [20, 6]}, "out"),
+] + CUT_A[4:]
+SCYTHE_C = CUT_C[:1] + [  # pulls up, swings its neck far out to one side and brings its head across them like a scythe
+    # (power_lash's); holds; its neck comes back over the top and it stands tall; home
+    (3.04, {"body": [-0.01, 0, 0, -6, -3, -0.014], "spine": [0, -6, -4], **WIDE, "neck": [10, -12, -38], "head": [-8, -18, -16],
+            "tail": [0, -26]}, "out"),
+    (3.28, {"body": [-0.011, 0, 0, -6.5, -3, -0.015], "spine": [0, -6, -4], **WIDE, "neck": [11, -13, -40],
+            "head": [-8, -19, -17], "tail": [0, -28]}),
+    (82 / 24, {"body": [0.022, -0.006, -3, 7, 3, 0.014], "spine": [-3, 7, 4], **WIDE, "neck": [-24, 9, 32], "head": [8, 16, 18],
+               "tail": [8, 32]}, "in"),
+    (3.54, {"body": [0.02, -0.004, -2, 6, 3, 0.012], "spine": [-2, 6, 4], **WIDE, "neck": [-20, 8, 27], "head": [6, 13, 14],
+            "tail": [6, 22]}, "out"),
+    (4.10, {"body": [0.018, -0.003, -2, 5, 2, 0.01], "spine": [-2, 5, 3], **WIDE, "neck": [-16, 7, 24], "head": [5, 11, 12],
+            "tail": [4, 14, 8]}),
+    (4.50, {"body": [0.012, 0.008, 3], "spine": [2], **FORE, "neck": [16], "head": [18], "tail": [16]}, "out"),
+    (4.94, {"body": [0.008, 0.002, 1], **FORE, "neck": [4], "head": [4], "tail": [6]}),
+] + _home(5.06, 6.0)
+_scythe_a, _scythe_c = rp.keyed(SCYTHE_A), rp.keyed(SCYTHE_C)
+
+
+def power_amberscythe(t):
+    return _charge(_scythe_a, _scythe_c, t)
+
+
+CLIPS["power_amberscythe"] = ("Amber scythe", "power", "Lowers its horns while the resin wells up on them, gallops up to the "
+                              "foes, swings its neck far out to one side and brings its head across them like a scythe; "
+                              "holds, stands tall, and hops back home.", 6.0, power_amberscythe, False)

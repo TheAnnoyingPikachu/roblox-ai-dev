@@ -84,8 +84,9 @@ local active: { [number]: Player } = {} -- whose show is on each arena (decision
 local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
 
 -- A team to try the waves with: the three starters, or one of the strongest teams there are ("mythics"; "pharaohs",
--- "storms" and "ravens", the later ones whose power attacks its models perform, STATION-276 to 278), all stats trained
--- to 70 (the best a player can reach), so waves up to the 60s are fair.
+-- "storms" and "ravens", the later ones whose power attacks its models perform, STATION-276 to 278; "cheetahs" to
+-- "tortoises", the 21 animals STATION-279 gave theirs, which are not the strongest), all stats trained to 70 (the
+-- best a player can reach), so waves up to the 60s are fair.
 local STRONG: { [string]: { { string | boolean } } } = {
 	mythics = {
 		{ "lion", "sun_lion" },
@@ -111,7 +112,57 @@ local STRONG: { [string]: { { string | boolean } } } = {
 		{ "flamingo", "frost_flamingo" },
 		{ "elephant", "frost_elephant" },
 	},
+	cheetahs = {
+		{ "cheetah", false },
+		{ "cheetah", "lightning_cheetah" },
+		{ "cheetah", "hurricane_cheetah" },
+		{ "elephant", "frost_elephant" },
+	},
+	lions = {
+		{ "lion", false },
+		{ "lion", "moon_lion" },
+		{ "lion", "shadow_lion" },
+		{ "elephant", "frost_elephant" },
+	},
+	flamingos = {
+		{ "flamingo", false },
+		{ "flamingo", "peacock_flamingo" },
+		{ "flamingo", "thunderbird_flamingo" },
+		{ "elephant", "frost_elephant" },
+	},
+	giraffes = {
+		{ "giraffe", false },
+		{ "giraffe", "acacia_giraffe" },
+		{ "giraffe", "amber_giraffe" },
+		{ "elephant", "frost_elephant" },
+	},
+	meerkats = {
+		{ "meerkat", false },
+		{ "meerkat", "storm_meerkat" },
+		{ "meerkat", "star_meerkat" },
+		{ "elephant", "frost_elephant" },
+	},
+	jackals = {
+		{ "jackal", false },
+		{ "jackal", "zeus_jackal" },
+		{ "rhino", false },
+		{ "elephant", "frost_elephant" },
+	},
+	tortoises = {
+		{ "tortoise", false },
+		{ "tortoise", "mesa_tortoise" },
+		{ "rhino", "earth_rhino" },
+		{ "elephant", "frost_elephant" },
+	},
 }
+function WaveShow.asked(items: string): string? -- the test team rumble_start's list names, if any
+	for name in STRONG do
+		if string.find(items, name, 1, true) then
+			return name
+		end
+	end
+	return nil
+end
 function WaveShow.team(which: string): { Owned }
 	local ids = STRONG[which] or { { "jackal", false }, { "tortoise", false }, { "meerkat", false } }
 	local out = {}

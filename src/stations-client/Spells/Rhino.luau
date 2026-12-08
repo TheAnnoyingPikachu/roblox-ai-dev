@@ -27,6 +27,9 @@ return function(S: any)
 		{ 2.72, 0.88, 0.8 },
 	}
 	local near = S.near
+	-- the Rhino's and the Earth Rhino's staged power attacks (STATION-279): their hits are the books' too
+	local HIT1, HIT3 = GORE, CRASH
+	local own, bez = S.own, S.bez
 	-- the Crystal Rhino's staged power attacks (STATION-277): Crystal Spires' stamp and hit, Shatterhorn's hit
 	local STAMP, SPIRES, SHATTER = 0.6, 19 / 24, 82 / 24
 	local crystal: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own
@@ -623,6 +626,226 @@ return function(S: any)
 			if flash > 0 then -- its salute: its horn flashes
 				kit:orb(horn, 0.5 * k * flash, C.WHITE, 9, flash, nil, 3 * flash)
 				kit:star(horn, 2.5 * k * flash, C.DIAMOND, flash)
+			end
+		end,
+
+		-- Shoulder Charge (STATION-279: the Rhino's ★, performed by its model): dust at its heels on the charge, its
+		-- shoulder lit as it turns it in, and the blow goes through the foe in a wave, stone chips off it
+		["creature_rhino_forge@shouldercharge"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local heels = S.ground(f, (f.A.wing_l + f.A.wing_r) / 2)
+			if t >= 0.3 and t < HIT1 then
+				S.streak(f, st.trail, heels + UP * 0.03 * L, 10, 0.07 * L, C.SAND, 1, 0.6)
+				kit:burst(heels + UP * 0.05 * H, (t * 4) % 1, 8, 0.18 * L, C.SAND, 213, 0.015 * L, nil, 0)
+			end
+			local brace = env(t, 0.55, 0.7, HIT1, HIT1 + 0.1)
+			if brace > 0 then
+				kit:orb(f.A.chest, 0.12 * L * brace, C.AMBER, 6, 0.5 * brace, false)
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				S.hit(f, u, C.AMBER, 1.2, 215)
+				kit:crescent(
+					f.TC + f.fwd * 0.2 * L * u,
+					(0.2 + 0.25 * ease(u)) * L,
+					0.05 * L,
+					C.AMBER,
+					f.right,
+					f.fwd,
+					7,
+					1 - u
+				)
+				kit:burst(f.TC, u, 12, 0.35 * L, C.ROCK, 217, 0.02 * L, nil, 0)
+			end
+		end,
+
+		-- Stampede (the Rhino's ★★★): each stamp rings the ground and its bellow calls up its herd, three rhinos of amber
+		-- light behind it and on its far side, in its own stride; they charge the whole way together, the ground thrown
+		-- up behind them, and as its horn hooks up through the foes the herd runs on through them and is gone
+		["creature_rhino_forge@stampede"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local horn = f.A.horn
+			st.far = st.far or (if near(st.home + f.right * L, st.home) then -1 else 1)
+			for i, at in { 0.34, 0.66 } do
+				local u = seg(t, at, at + 0.35)
+				if u ~= nil then
+					local paw = S.ground(f, if i == 1 then f.A.paw_l else f.A.paw_r)
+					kit:shock(paw + UP * 0.08, (0.05 + 0.4 * ease(u)) * L, 0.015 * L, C.AMBER, 1 - u)
+					kit:burst(paw + UP * 0.03 * H, u, 8, 0.2 * L, C.SAND, 219 + i, 0.015 * L, nil, 0)
+				end
+			end
+			for i = 0, 2 do -- its bellow
+				local u = seg(t, 0.92 + 0.1 * i, 1.3 + 0.1 * i)
+				if u ~= nil then
+					local way = (f.fwd + UP * 0.5).Unit
+					kit:ring(
+						horn + way * (0.05 + 0.3 * u) * L,
+						(0.04 + 0.2 * ease(u)) * L,
+						0.01 * L,
+						C.AMBER,
+						8,
+						1 - u,
+						way
+					)
+				end
+			end
+			local herd = env(t, 0.95, 1.35, HIT3 + 0.2, HIT3 + 0.6)
+			if herd > 0 then
+				local now = f.model:GetPivot()
+				local _, yaw = (now.Rotation * st.at.Rotation:Inverse()):ToOrientation()
+				local on = f.fwd * math.max(0, t - HIT3) * 3.5 * L -- (on through the foes)
+				-- (a length apart along the battle or across it: nearer, the shot from the side sees one blur)
+				for i, o in { { 1.2, 0.5 }, { 0.3, 1.25 }, { 1.3, 1.85 } } do
+					local at = now.Position - st.at.Position + f.right * st.far * o[1] * L - f.fwd * o[2] * L + on
+					kit:ghost("herd" .. i, nil, at - UP * 0.04 * H, C.AMBER, 5, 0.2 * herd, 0.92, yaw)
+				end
+			end
+			if t >= 1.45 and t < HIT3 then
+				if t - st.last >= 0.09 then
+					st.last = t
+					local heels = S.ground(f, (f.A.wing_l + f.A.wing_r) / 2)
+					table.insert(st.prints, { p = heels - f.fwd * 0.6 * L + f.right * st.far * 0.5 * L, t = t })
+				end
+				S.streak(f, st.trail, horn, 8, 0.03 * L, C.AMBER, 7, 0.7)
+			end
+			for i, m in st.prints do -- the dust they raise
+				local v = (t - m.t) / 0.9
+				if v < 1 then
+					kit:ball(m.p + UP * (0.08 + 0.25 * v) * H, (0.1 + 0.16 * v) * L, C.SAND, 0, 0.55 * (1 - v))
+					local off = f.fwd * 0.3 * L + f.right * math.sin(i * 2.4) * 0.3 * L
+					kit:ball(m.p + off + UP * (0.05 + 0.2 * v) * H, (0.07 + 0.12 * v) * L, C.SAND, 0, 0.45 * (1 - v))
+				end
+			end
+			if t >= HIT3 - 0.1 and t < HIT3 + 0.2 then -- the hook: its horn's sweep
+				table.insert(st.low, horn)
+			end
+			local u = seg(t, HIT3 - 0.1, HIT3 + 0.7)
+			if u ~= nil and #st.low >= 2 then
+				kit:trail(st.low, 0.06 * L, C.AMBER, 7, 0.8 * (1 - u))
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then
+				S.hit(f, u, C.AMBER, 1.8, 223)
+				kit:burst(f.T + UP * 0.1 * H, u, 18, 0.7 * L, C.SAND, 225, 0.03 * L, nil, 0)
+				for i = 0, 5 do -- the ground they tore up
+					local a = i / 6 * TAU + 0.5
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.15 + 0.5 * u) * L
+						+ UP * (1.6 * u - 1.8 * u * u) * H
+					kit:diamond(f.T + out, 0.03 * L, 0.06 * L, C.ROCK, 0, 1 - u, t * 6 + i)
+				end
+			end
+			local flash = env(t, 4.5, 4.62, 4.75, 4.95)
+			if flash > 0 then -- its salute
+				kit:star(horn, 0.2 * L * flash, C.AMBER, flash)
+			end
+		end,
+
+		-- Upheaval (the Earth Rhino's ★): it charges with its horn in the ground, a furrow behind it and earth thrown off
+		-- it; its heave brings the ground up under the foe in a fan of rock, stones thrown high
+		["creature_rhino_earth_forge@upheaval"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			if t >= 0.3 and t < HIT1 then
+				local at = S.ground(f, f.A.horn)
+				S.streak(f, st.trail, at + UP * 0.02 * L, 12, 0.05 * L, C.ROCK, 0, 0.9)
+				S.streak(f, st.high, at + UP * 0.03 * L, 8, 0.035 * L, C.AMBER, 7, 0.8) -- (lit: brown on the ground is lost)
+				kit:burst(at + UP * 0.04 * H, (t * 5) % 1, 10, 0.2 * L, C.SAND, 227, 0.015 * L, nil, 0)
+			end
+			local u = seg(t, HIT1 - 0.03, HIT1 + 0.75)
+			if u ~= nil then
+				local up = ease(math.min(1, u * 5)) * (1 - ease(math.max(0, (u - 0.65) / 0.35)))
+				for i = -2, 2 do -- the fan, side-on to the battle's shot
+					local lean = math.rad(20 * i)
+					local base = f.T + f.fwd * i * 0.06 * L
+					local h = (0.9 + 0.25 * ((i * 0.618) % 1)) * H * up
+					kit:spike(base, base + (UP * math.cos(lean) + f.fwd * math.sin(lean)) * h, 0.06 * L, C.ROCK, 0, 1)
+				end
+				for i = 0, 6 do
+					local a = i / 7 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.1 + 0.45 * u) * L
+						+ UP * (2.6 * u - 2.4 * u * u) * H
+					kit:diamond(f.T + out, 0.025 * L, 0.05 * L, C.ROCK, 0, 1 - u, t * 7 + i)
+				end
+				kit:burst(f.T + UP * 0.1 * H, u, 14, 0.5 * L, C.SAND, 229, 0.02 * L, nil, 0)
+			end
+			u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				S.hit(f, u, C.AMBER, 1.2, 231)
+			end
+		end,
+
+		-- Earthsplitter (the Earth Rhino's ★★★): each heave of its horn brings rocks up out of the ground round it; they
+		-- hang over it on the charge and are thrown down on the foes ahead of it as it leaps; where it lands the ground
+		-- splits under them, a glowing crack along the battle with rock thrown up along its far lip
+		["creature_rhino_earth_forge@earthsplitter"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			st.far = st.far or (if near(st.home + f.right * L, st.home) then -1 else 1)
+			st.rocks = st.rocks or {}
+			for i, at in { 0.4, 0.84 } do -- each heave
+				local u = seg(t, at, at + 0.4)
+				if u ~= nil then
+					local p = S.ground(f, f.A.horn)
+					kit:shock(p + UP * 0.08, (0.05 + 0.45 * ease(u)) * L, 0.015 * L, C.AMBER, 1 - u)
+					kit:burst(p + UP * 0.05 * H, u, 10, 0.25 * L, C.SAND, 239 + i, 0.02 * L, nil, 0)
+				end
+			end
+			S.prints(f, st, C.AMBER, 1.45, 2.9)
+			local lift = 0.45 * ease(math.clamp((t - 0.4) / 0.25, 0, 1))
+				+ 0.55 * ease(math.clamp((t - 0.84) / 0.3, 0, 1))
+			local now = S.ground(f, f.A.back)
+			for i = 0, 4 do
+				local a = i / 5 * TAU + 0.5 * t
+				local r = (0.035 + 0.02 * ((i * 0.618) % 1)) * L
+				local ring = Vector3.new(math.cos(a), 0, math.sin(a)) * 0.55 * L
+				local risen = st.home + ring + UP * (lift * 1.2 * H - r)
+				local p: Vector3 = risen
+				if t >= 2.9 then -- thrown
+					local from: Vector3 = st.rocks[i] or now
+					local to = f.T + Vector3.new(math.cos(i * 2.4), 0, math.sin(i * 2.4)) * 0.3 * L
+					local land = HIT3 - 0.14 + 0.05 * i
+					local u = math.clamp((t - 2.9) / (land - 2.9), 0, 1)
+					p = bez(from, (from + to) / 2 + UP * 0.8 * H, to, u * u)
+					local w = seg(t, land, land + 0.4)
+					if w ~= nil then
+						kit:burst(to + UP * 0.1 * H, w, 6, 0.2 * L, C.ROCK, 233 + i, 0.02 * L, nil, 0)
+					end
+					if u >= 1 then
+						continue
+					end
+				elseif t >= 1.45 then -- over it on the charge
+					local over = now + ring * 0.6 + UP * (1.35 + 0.06 * math.sin(t * 5 + i)) * H
+					p = risen:Lerp(over, ease(math.min(1, (t - 1.45) / 0.3)))
+					st.rocks[i] = p
+				end
+				if lift > 0 then
+					kit:diamond(p, r, 2.2 * r, C.ROCK, 0, 1, t * 2 + i)
+					kit:orb(p, 1.7 * r, C.AMBER, 5, 0.3, false) -- (lit: dark rock before the dark castle is lost)
+				end
+			end
+			local u = seg(t, HIT3, HIT3 + 1.3)
+			if u ~= nil then -- the ground splits
+				local open = ease(math.min(1, u * 6))
+				local fade = 1 - ease(math.max(0, (u - 0.6) / 0.4))
+				local pts = {}
+				for s = -5, 5 do
+					local side = if s == -5 or s == 5 then 0 elseif s % 2 == 0 then 0.03 else -0.03
+					table.insert(pts, f.T + f.fwd * s * 0.22 * open * L + f.right * side * L + UP * 0.05 * H)
+				end
+				kit:tube(pts, 0.02 * L, C.LAVA, 7, fade)
+				for s = -4, 4 do
+					local base = f.T + f.fwd * s * 0.26 * open * L + f.right * st.far * 0.08 * L
+					local h = (0.55 + 0.35 * ((s * 0.618) % 1)) * H * open * fade
+					local lean = (UP + f.fwd * 0.25 * math.sign(s) + f.right * st.far * 0.2).Unit
+					kit:spike(base, base + lean * h, 0.05 * L, C.ROCK, 0, 1)
+				end
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then
+				S.hit(f, u, C.AMBER, 1.8, 241)
+				kit:burst(f.T + UP * 0.1 * H, u, 18, 0.8 * L, C.SAND, 243, 0.03 * L, nil, 0)
 			end
 		end,
 	}

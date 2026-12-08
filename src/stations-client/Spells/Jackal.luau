@@ -35,6 +35,10 @@ return function(S: any)
 	-- the Odin Jackal's (STATION-278): its books' hits, and when the spear leaves it
 	local GUNGNIR, RAGNAROK, CAST = 19 / 24, 82 / 24, 0.64
 	local INK = Color3.new(0.12, 0.08, 0.2)
+	-- the Jackal's and the Zeus Jackal's staged power attacks (STATION-279): their hits are the books' too
+	local HIT1, HIT3 = FANG, HUNT
+	local own, hit = S.own, S.hit
+	local STORM = Color3.new(0.25, 0.25, 0.35) -- the Zeus Jackal's thunderhead
 	-- a raven at `p` flying along `d`, its wings held up in a V and beating
 	local function raven(f: any, p: Vector3, d: Vector3, alpha: number, phase: number)
 		local k, kit = 1.8 * f.k, f.kit
@@ -503,6 +507,226 @@ return function(S: any)
 					end
 				end
 			end
+		end,
+
+		-- Snap Bite (STATION-279: the Jackal's ★, performed by its model): dust off its run, and jaws of pale light that
+		-- snap shut on the foe with its bite, and once more, smaller, with its second
+		["creature_jackal_forge@snapbite"] = function(f)
+			local t, kit, L = f.t, f.kit, f.L
+			local st = own(f)
+			if t >= 0.3 and t < HIT1 + 0.1 then
+				S.streak(f, st.trail, S.ground(f, f.A.chest) + UP * 0.05 * L, 9, 0.06 * L, C.SAND, 2, 0.5)
+			end
+			for i, at in { HIT1, 1.08 } do -- each snap: an upper and a lower row of fangs closing
+				local u = seg(t, at - 0.08, at + 0.3)
+				if u ~= nil then
+					local size = (if i == 1 then 0.16 else 0.11) * L
+					local gap = (0.1 + 1.6 * (1 - ease(math.min(1, u / 0.22)))) * size
+					local fade = 1 - ease(math.max(0, (u - 0.5) / 0.5))
+					for j = -1, 1 do
+						local x = f.V(0, 0.7 * j * size, 0)
+						kit:spike(f.TC + x + UP * (gap + size), f.TC + x + UP * gap, 0.3 * size, SPIRIT, 8, fade)
+						kit:spike(f.TC + x - UP * (gap + size), f.TC + x - UP * gap, 0.3 * size, C.WHITE, 8, fade)
+					end
+				end
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.AQUA, 1, 201)
+			end
+		end,
+
+		-- Pack Ambush (the Jackal's ★★★): it finds the scent and howls; its pack answers from where it lies up round the
+		-- foes, a spirit flame each with eyes in it; as it gallops in they spring on the foes one after another, the last as it lands on
+		-- them itself, and spirit flames go up round them; it howls
+		["creature_jackal_forge@ambush"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			howl(f, 0.9, C.AQUA)
+			howl(f, 4.5, C.AQUA)
+			kit:aura(C.AQUA, 0.12 * env(t, 0.8, 1.2, HIT3, HIT3 + 0.4))
+			S.prints(f, st, C.AQUA, 1.45, 2.9)
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back + UP * 0.05 * L, 9, 0.07 * L, C.AQUA, 6, 0.6)
+			end
+			-- (none of them on the camera's side of the foes, nor beyond them, where the battle's shot ends)
+			-- (asked from home: from the foes the opening shot's camera is back down the field, on neither side)
+			st.far = st.far or (if S.near(st.home + f.right * L, st.home) then -1 else 1)
+			local far: Vector3 = f.right * st.far
+			for i, lie in { far * 0.95 + f.fwd * 0.2, far * 0.55 - f.fwd * 0.85, far * 0.9 - f.fwd * 0.45 } do
+				local from = f.T + lie * 1.1 * L
+				local go = HIT3 - 0.62 + 0.14 * i
+				local wait = env(t, 1.0 + 0.1 * i, 1.3 + 0.1 * i, go, go + 0.1)
+				if wait > 0 then -- a spirit flame with eyes in it
+					local eyes = from + UP * 0.45 * H
+					local side = lie:Cross(UP).Unit * 0.06 * L
+					kit:spark(eyes + side, 0.04 * L, C.WHITE, 9, wait)
+					kit:spark(eyes - side, 0.04 * L, C.WHITE, 9, wait)
+					kit:spike(from, from + UP * (0.8 + 0.1 * math.sin(t * 9 + i)) * H, 0.12 * L, SPIRIT, 5, 0.4 * wait)
+					kit:disc(from, 0.25 * L, SPIRIT, 3, 0.3 * wait)
+				end
+				local u = seg(t, go, go + 0.42)
+				if t < go + 0.42 then
+					-- (kept from the start, unseen: a copy stands where the animal did when it was made, and that must be home)
+					local p = bez(from, (from + f.T) / 2 + UP * 0.9 * H, f.T + UP * 0.2 * H, ease(u or 0))
+					local turn = CFrame.lookAt(Vector3.zero, -lie) * CFrame.lookAt(Vector3.zero, f.fwd):Inverse()
+					local _, yaw = turn:ToOrientation()
+					local o = p - f.mid
+					local fade = if u then env(u, 0, 0.2, 0.8, 1) else 0
+					kit:ghost(
+						"pack" .. i,
+						SPIRIT_LEAP,
+						Vector3.new(o.X, p.Y - f.T.Y, o.Z),
+						SPIRIT,
+						5,
+						0.9 * fade,
+						0.85,
+						yaw
+					)
+					kit:spark(p + UP * 0.3 * H, 0.05 * L, C.AQUA, 8, 0.6 * fade)
+				end
+				u = seg(t, go + 0.42, go + 0.8)
+				if u ~= nil then
+					kit:burst(f.TC, u, 8, 0.4 * L, SPIRIT, 203 + i, 0.02 * L)
+				end
+			end
+			local u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.AQUA, 1.6, 207)
+				for i = 0, 5 do -- spirit flames round them
+					local a = i / 6 * TAU + t * 3
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local tip = f.T + d * 0.15 * L + UP * (0.5 + 0.3 * math.sin(i)) * H * (1 - u)
+					kit:spike(f.T + d * 0.3 * L, tip, 0.06 * L, C.AQUA, 6, 0.7 * (1 - u))
+				end
+			end
+		end,
+
+		-- Storm Fang (the Zeus Jackal's ★): the charge takes it, a spark on its brow and lightning over its back; it springs
+		-- in a streak of it, and as it bites it earths through its jaws, into the ground and out along it
+		["creature_jackal_zeus_forge@stormfang"] = function(f)
+			local t, kit, L = f.t, f.kit, f.L
+			local st = own(f)
+			local seed = math.floor(t * 30)
+			local g = env(t, 0.05, 0.3, 0.42, 0.55)
+			if g > 0 then
+				kit:orb(f.A.crown, 0.05 * L * g, C.YELLOW, 9, g, nil, 4 * g)
+				kit:bolt(f.A.crown, f.A.back, C.YELLOW, 0.008 * L, 0.2, 5, seed, 8, g)
+				kit:bolt(f.A.back, f.A.tail, C.YELLOW, 0.008 * L, 0.2, 5, seed + 3, 8, g)
+			end
+			if t >= 0.42 and t < HIT1 + 0.1 then
+				S.streak(f, st.trail, f.A.chest, 8, 0.07 * L, C.YELLOW, 8, 0.7)
+				S.streak(f, st.high, f.A.chest, 5, 0.03 * L, C.WHITE, 9, 0.9)
+			end
+			local hold = env(t, HIT1, HIT1 + 0.03, 1.02, 1.1)
+			if hold > 0 then
+				local base = S.ground(f, f.A.nose)
+				kit:bolt(f.A.nose, base, C.YELLOW, 0.015 * L, 0.2, 4, seed, 9, hold)
+				for i = 0, 4 do
+					local a = i / 5 * TAU + 0.7
+					local to = base + f.V(math.cos(a), math.sin(a), 0) * (0.5 + 0.3 * ((i * 0.37) % 1)) * L
+					if not S.near(to, base) then
+						kit:bolt(
+							base + UP * 0.03 * L,
+							to + UP * 0.03 * L,
+							C.YELLOW,
+							0.01 * L,
+							0.18,
+							5,
+							seed + i,
+							8,
+							hold,
+							1
+						)
+					end
+				end
+				kit:light(f.A.nose, C.YELLOW, 8 * hold)
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.YELLOW, 1, 209)
+			end
+		end,
+
+		-- Wrath of Olympus (the Zeus Jackal's ★★★): its storm gathers over it as it rears, and the thunder answers its
+		-- stamp; the storm rides over it on the gallop, striking the ground at its heels; it leaps, and as it lands the
+		-- sky falls on the foes in three bolts, one after another, and runs out along the ground; it howls
+		["creature_jackal_zeus_forge@olympus"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local seed = math.floor(t * 30)
+			local roof = st.home + UP * 1.25 * H -- (higher is out of its opening shot)
+			local gather = env(t, 0.45, 0.9, 1.4, 1.7)
+			if gather > 0 then
+				kit:cloud(roof, 0.5 * L * gather, STORM, 7, gather)
+			end
+			local u = seg(t, 0.92, 1.25)
+			if u ~= nil then -- the thunder answers its stamp
+				local a = 1 - u
+				local paws = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+				kit:bolt(roof, paws, C.YELLOW, 0.03 * L, 0.15, 7, seed, 10, a, 2)
+				kit:shock(paws + UP * 0.08, (0.1 + 0.9 * ease(u)) * L, 0.02 * L, C.YELLOW, a)
+				kit:light(paws, C.YELLOW, 10 * a)
+			end
+			local ride = env(t, 1.45, 1.7, HIT3, HIT3 + 0.5)
+			local over = S.ground(f, f.A.back) + UP * 2.4 * H
+			if ride > 0 then -- its storm rides over it, flickering inside
+				kit:cloud(over, 0.6 * L * ride, STORM, 11, ride)
+				kit:bolt(over - f.fwd * 0.3 * L, over + f.fwd * 0.3 * L, C.YELLOW, 0.012 * L, 0.2, 5, seed, 7, ride)
+			end
+			if t >= 1.5 and t < 2.9 and t - st.last >= 0.16 then -- and strikes at its heels
+				st.last = t
+				table.insert(st.prints, { p = S.ground(f, f.A.tail) - f.fwd * 0.2 * L, t = t, from = over })
+			end
+			for _, m in st.prints do
+				local v = (t - m.t) / 0.22
+				if v < 1 then
+					kit:bolt(m.from, m.p, C.YELLOW, 0.025 * L, 0.15, 6, seed, 9, 1 - v, 1)
+					kit:light(m.p, C.YELLOW, 6 * (1 - v))
+				end
+				local scorch = 1 - (t - m.t) / 1.2
+				if scorch > 0 then
+					kit:disc(m.p, 0.08 * L, C.YELLOW, 5, 0.7 * scorch)
+				end
+			end
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back, 8, 0.06 * L, C.YELLOW, 7, 0.6)
+			end
+			kit:aura(C.YELLOW, 0.1 * env(t, 0.9, 1.3, HIT3, HIT3 + 0.4))
+			for i = 0, 2 do -- the sky falls
+				local v = seg(t, HIT3 - 0.03 + 0.12 * i, HIT3 + 0.4 + 0.12 * i)
+				if v ~= nil then
+					local a = (1 - v) ^ 1.5
+					local to = f.T + f.fwd * (i - 1) * 0.35 * L
+					local from = to + UP * 5 * H + f.fwd * (1 - i) * 0.2 * L
+					kit:bolt(from, to, C.YELLOW, 0.03 * L, 0.1, 9, seed + i, 10, a, 3)
+					kit:beam(from, to, 0.035 * L * math.max(0.05, a), C.WHITE, 9, 0.6 * a)
+					kit:disc(to + UP * 0.05, 0.3 * L, C.YELLOW, 5, 0.6 * a)
+				end
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then
+				hit(f, u, C.YELLOW, 1.8, 211)
+				for i = 0, 5 do -- and runs out along the ground (none across the shot)
+					local a = i / 6 * TAU + 0.4
+					local to = f.T + f.V(math.cos(a), math.sin(a), 0) * (0.7 + 0.4 * ((i * 0.37) % 1)) * L
+					if not S.near(to, f.T) then
+						kit:bolt(
+							f.T + UP * 0.05 * L,
+							to + UP * 0.03 * L,
+							C.YELLOW,
+							0.012 * L,
+							0.18,
+							6,
+							seed + i,
+							8,
+							1 - u,
+							1
+						)
+					end
+				end
+			end
+			howl(f, 4.5, C.YELLOW)
 		end,
 	}
 end
