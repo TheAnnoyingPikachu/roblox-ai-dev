@@ -104,7 +104,7 @@ end
 function Flipbook.play(loaded: Loaded, options: Options)
 	local book, frame, labels = loaded.book, loaded.frame, loaded.labels
 	local screen = frame.Parent :: Frame?
-	if screen == nil then
+	if screen == nil or #labels == 0 then -- (a book with no film: its model performs it, PowerFlipbooks' `staged`)
 		return
 	end
 	-- fractions of the screen, not pixels: the HUD's root is scaled (a UIScale) and would scale pixels again

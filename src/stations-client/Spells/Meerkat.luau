@@ -4,6 +4,26 @@ return function(S: any)
 	local C, Z, ease, seg, env = S.C, S.Z, S.ease, S.seg, S.env
 	local TAU = S.TAU
 
+	-- the staged power attacks' (STATION-276): their books' hits, which the server times its hits by
+	local STAR, HORIZON = 19 / 24, 82 / 24
+	local UP = Vector3.yAxis
+	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its streaks
+	-- a black hole of radius `r` at `p`: a dark ball in a violet rim, a ring of light tipped to the battle's shot
+	-- turning round it, dust falling in along the ring
+	local function hole(f: any, p: Vector3, r: number)
+		local kit = f.kit
+		local n = (UP + f.right * 0.45).Unit
+		local side = n:Cross(f.fwd)
+		kit:ball(p, r, C.DARK, 0, 1)
+		kit:shell(p, 1.12 * r, C.VIOLET, 0.9)
+		kit:ring(p, 1.6 * r, math.min(0.1 * r, 0.16 * f.k), C.LAV, 8, 0.9, n)
+		for i = 0, 7 do
+			local a = i / 8 * TAU + f.t * 9
+			local d = (2.6 - ((f.t * 2.5 + i * 0.13) % 1) * 1.5) * r
+			kit:spark(p + (f.fwd * math.cos(a) + side * math.sin(a)) * d, math.min(0.1 * r, 0.14 * f.k), C.LAV, 7, 0.9)
+		end
+	end
+
 	return {
 		-- Sun Orb: Holds its paws up and gathers a little sun overhead, rays turning round it, then hurls it at the
 		-- target.
@@ -133,6 +153,115 @@ return function(S: any)
 				f.kit:ring(f.T + Z(0.1 * k), (1 + 4 * ease(u)) * k, 0.12 * k, C.VIOLET, 7, 1 - u)
 			end
 			S.impact(f, C.VIOLET, 3, 107, nil, false)
+		end,
+
+		-- Dark Star (STATION-276: the Black Hole Meerkat's ★, performed by its model): a dark star grows before its
+		-- chest as it hunches over it and winds up; it hurls it, and the star swallows the foe for a moment and bursts
+		["creature_meerkat_blackhole_forge@star"] = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			local st = staged[f]
+			if st == nil then
+				st = { from = nil }
+				staged[f] = st
+			end
+			local hold = f.A.chest + f.fwd * 0.7 * k + UP * 0.3 * k
+			local grow = seg(t, 0.05, 0.56)
+			if grow ~= nil then
+				hole(f, hold, (0.12 + 0.4 * ease(grow)) * k)
+				kit:converge(hold, 1.6 * k, C.VIOLET, grow)
+			elseif st.from == nil and t > 0.56 then
+				st.from = hold
+			end
+			if st.from then
+				S.flight(f, st.from, f.TC, 0.56, STAR, 1.2 * k, function(p: Vector3)
+					hole(f, p, 0.8 * k)
+				end, { C.VIOLET, 0.7 * k })
+			end
+			local u = seg(t, STAR, STAR + 0.7)
+			if u ~= nil then
+				local open = ease(math.min(1, u * 5)) * (1 - ease(math.clamp((u - 0.45) / 0.3, 0, 1)))
+				if open > 0 then
+					hole(f, f.TC, 0.8 * (f.TC - f.T).Y * open)
+				end
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.VIOLET, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.VIOLET, 1 - u)
+				kit:burst(f.TC, u, 16, 4.5 * k, C.LAV, 109, 0.15 * k, 0.8)
+				kit:light(f.TC, C.VIOLET, 9 * (1 - u))
+			end
+		end,
+
+		-- Event Horizon (STATION-276: the Black Hole Meerkat's ★★★, performed by its model): a hole opens under it as
+		-- it barks the alarm and it drops in; its black hole closes over it and carries it up over the foes, lets it
+		-- go and it comes down on them fists first; the hole falls on them after it, and a dark floor spreads under
+		-- them, shards of it pulled up and in; it stands tall and bounds home
+		["creature_meerkat_blackhole_forge@horizon"] = function(f)
+			local k, t, kit, H = f.k, f.t, f.kit, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), top = nil, way = {}, back = {} }
+				staged[f] = st
+			end
+			local body = (f.A.nose + f.A.tail) / 2 -- its middle now, curled or not: between its nose and its tail's end
+			local R, foe = 0.65 * H, (f.TC - f.T).Y
+			kit:aura(C.VIOLET, 0.08 * env(t, 0.4, 0.8, 1.1, 1.3)) -- (stronger hides its own dark coat)
+			local pit = env(t, 0.35, 1.0, 1.35, 1.6)
+			if pit > 0 then -- the hole opening under it
+				kit:disc(st.home, R * pit, C.DARK, 0, 1, nil, 0.06)
+				kit:ring(st.home + UP * 0.1 * k, R * pit, 0.12 * k, C.VIOLET, 8, pit)
+				for i = 0, 7 do
+					local a = i / 8 * TAU + t * 7
+					local d = R * pit * (1.5 - ((t * 2 + i * 0.13) % 1) * 1.2)
+					kit:spark(st.home + f.V(math.cos(a), math.sin(a), 0) * d + UP * 0.25 * k, 0.12 * k, C.LAV, 7, pit)
+				end
+			end
+			-- its black hole: it closes over it as it drops in (it is curled inside, unseen) and carries it up over the
+			-- foes; once it has let it go it hangs over them, smaller, and falls on them as it lands
+			local closed = ease(math.clamp((t - 1.12) / 0.26, 0, 1))
+			if closed > 0 and t < 2.9 then
+				st.top = body
+				hole(f, body, R * closed)
+				if t > 1.45 then
+					S.streak(f, st.way, body, 10, 0.5 * R, C.VIOLET, 5, 0.5)
+				end
+			elseif st.top and t < HORIZON + 0.55 then
+				local top = st.top :: Vector3
+				local out = ease(math.clamp((t - 2.9) / 0.2, 0, 1))
+				local fall = ease(math.clamp((t - HORIZON + 0.12) / 0.12, 0, 1))
+				local p = top:Lerp(Vector3.new(f.T.X, top.Y, f.T.Z), out):Lerp(f.TC, fall)
+				local u = math.clamp((t - HORIZON) / 0.55, 0, 1)
+				local r = R * (1 - 0.5 * out)
+				if u > 0 then -- it swallows them for a moment
+					r = math.max(r, 0.8 * foe) * (1 - ease(math.clamp((u - 0.25) / 0.45, 0, 1)))
+				end
+				if r > 0.02 then
+					hole(f, p, r)
+				end
+			end
+			if t >= 2.9 and t < HORIZON + 0.1 then -- the drop: darkness streaming off it
+				S.streak(f, st.way, f.A.chest, 10, 0.5 * k, C.VIOLET, 6, 0.6)
+			end
+			local u = seg(t, HORIZON, HORIZON + 0.7)
+			if u ~= nil then
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.LAV, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3 * H / k * ease(u)) * k, 0.14 * k, C.VIOLET, 1 - u)
+				kit:burst(f.TC, u, 20, 6 * k, C.LAV, 111, 0.18 * k, 0.6)
+				kit:light(f.TC, C.VIOLET, 12 * (1 - u))
+			end
+			local floor = env(t, HORIZON, HORIZON + 0.25, 4.1, 4.6)
+			if floor > 0 then -- the horizon: a dark floor under them ringed in violet, shards of it pulled up and in
+				local wide = 0.9 * H * floor
+				kit:disc(f.T, wide, C.DARK, 0, 1, nil, 0.06)
+				kit:ring(f.T + UP * 0.1 * k, wide, 0.14 * k, C.VIOLET, 8, floor)
+				for i = 0, 9 do
+					local a = i / 10 * TAU + t * 2
+					local v = (t * 0.9 + i * 0.37) % 1
+					local q = f.T + f.V(math.cos(a), math.sin(a), 0) * wide * (1 - 0.8 * v) + UP * (0.2 + 2.4 * v) * foe
+					kit:diamond(q, 0.18 * k, 0.5 * k, C.LAV, 6, floor * (1 - v), t * 6 + i)
+				end
+			end
+			if t >= 5.0 and t < 5.7 then -- bounding home
+				S.streak(f, st.back, f.A.chest, 8, 0.4 * k, C.VIOLET, 6, 0.5)
+			end
 		end,
 	}
 end

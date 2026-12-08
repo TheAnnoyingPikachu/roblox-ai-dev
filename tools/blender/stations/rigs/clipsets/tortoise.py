@@ -5,7 +5,7 @@ tucked legs are lifted with the body ("carry") while "drop" sets the shell on th
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, mix, span, TAU
 
 SPRING = (3.2, 0.4)  # a stub of a tail
 LOOP = 4.8
@@ -195,3 +195,100 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-276): performed over the battle on the Island Tortoise's power cards, keyed to
+# their books (PowerFlipbooks.STAGES; the battle moves the tortoise along the path, these key only its body). It goes
+# home as a tortoise would: shut in its shell, spinning on its plate (whole turns, so it ends facing the foes) --------
+# everything in, down on its belly plate, its legs drawn up further than TUCK's: those hang a leg's length under the
+# plate, which the ground hides but the crest of a wave does not (drawn right up, a thigh nears the half turn the
+# export's packing cannot hold)
+SHELL = {"drop": [0.92], "pull": [IN], "carry": JUMP,
+         "fl": [0, 0.02, 0.12], "fr": [0, 0.02, 0.12], "hl": [0, -0.02, 0.12], "hr": [0, -0.02, 0.12]}
+
+
+def _spin(turns):
+    return {"root": [0, 0, 0, 0, 360 * turns]}
+
+
+RAM = 2.0
+_ram = rp.keyed([  # braces with its head in; the dash is ram_dash; drives the rim of its shell in; looks; spins home
+    (0.0, {}),
+    (0.18, {"body": [-0.03, -0.01, 4], "pull": [0.05], "hl": [0, -0.015, 0], "hr": [0, -0.015, 0], "tail": [-8]}, "out"),
+    (0.30, {"body": [-0.04, -0.014, 5], "pull": [IN], "hl": [0, -0.02, 0], "hr": [0, -0.02, 0], "tail": [-10]}),
+    (0.70, {"body": [0.03, -0.006, -4], "pull": [IN], "fl": [0, 0.04, 0], "fr": [0, 0.03, 0], "tail": [14]}),
+    (19 / 24, {"body": [0.11, -0.008, -8], "pull": [IN], "fl": [0, 0.1, 0], "fr": [0, 0.09, 0], "hl": [0, 0.07, 0],
+               "hr": [0, 0.08, 0], "tail": [20]}, "in"),
+    (0.90, {"body": [0.10, -0.002, -4], "pull": [IN], "fl": [0, 0.1, 0], "fr": [0, 0.09, 0], "hl": [0, 0.07, 0],
+            "hr": [0, 0.08, 0], "tail": [12]}, "out"),
+    (1.10, {"body": [0.07, 0.006, 3], "pull": [-0.03], "fl": [0, 0.08, 0], "fr": [0, 0.07, 0], "hl": [0, 0.05, 0],
+            "hr": [0, 0.06, 0], "neck": [8], "head": [10], "tail": [6]}, "out"),
+    (1.24, SHELL, "in"),
+    (1.32, {**SHELL, **_spin(0.1)}, "in"),
+    (1.72, {**SHELL, **_spin(1.9)}, "linear"),
+    (1.80, {**SHELL, **_spin(2)}, "out"),
+    (1.92, {"drop": [0.3], "pull": [0.03], **_spin(2)}),
+    (RAM, _spin(2)),
+])
+
+
+def ram_dash(t):  # run_trundle, quicker, the head in and the rim of the shell down: a burst of a charge
+    return gait(t, 0.3, {"hl": 0.0, "fr": 0.04, "hr": 0.5, "fl": 0.54}, 0.56, 0.06, 0.03,
+                lambda c: {"body": [0.01, 0.008 * abs(math.cos(TAU * c)), -4, 0, 3 * math.sin(TAU * c)],
+                           "pull": [IN], "tail": [12, 8 * math.sin(TAU * c), 0]})
+
+
+def power_ram(t):
+    if t < 0.3 or t >= 0.7:
+        return _ram(t)
+    pose = mix(_ram(0.3), ram_dash(t - 0.3), rp.ease((t - 0.3) / 0.08))
+    return mix(pose, _ram(0.7), rp.ease((t - 0.62) / 0.08)) if t > 0.62 else pose
+
+
+BREAKER = 6.0
+REAR = {"carry": [1, 1, 0, 0], "neck": [5], "head": [10], "pull": [-0.02]}  # power_surge's: its front end heaved up
+BREAKER_A = [  # sinks as the water gathers, heaves its front end up, stamps both forefeet: the wave rises behind it
+    (0.0, {}),
+    (0.40, {"body": [-0.006, -0.008, -2], "pull": [0.04], "tail": [-6]}, "out"),
+    (0.95, {**REAR, "body": [-0.012, 0.016, 13], "fl": [0, 0.01, 0.04], "fr": [0, 0.01, 0.05], "tail": [-10]}, "out"),
+    (1.18, {**REAR, "body": [-0.014, 0.018, 14], "fl": [0, 0.012, 0.045], "fr": [0, 0.008, 0.04], "tail": [-10, 6]}),
+    (1.30, {"body": [0.022, -0.012, -5], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [-6], "head": [-8], "pull": [0.02],
+            "tail": [16]}, "in"),
+    (1.45, {"body": [0.02, -0.004, -2], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "head": [-2], "tail": [8]}, "out"),
+]
+BREAKER_C = [  # thrown off the crest still shut and spinning, it comes down on the foes like a boulder; looks about; spins home
+    (2.90, {**SHELL, **_spin(2)}),
+    (82 / 24, {**SHELL, "drop": [1.0], **_spin(3)}, "linear"),
+    (3.52, {**SHELL, "drop": [0.85], **_spin(3)}, "out"),
+    (3.70, {**SHELL, "drop": [0.97], **_spin(3)}, "in"),
+    (4.20, {"drop": [0.3], "pull": [0.03], **_spin(3)}),
+    (4.60, {"body": [0, 0.012, 6], "neck": [14, -8], "head": [12, -12], "pull": [-0.04], "tail": [10], **_spin(3)}, "out"),
+    (4.92, {"body": [0, 0.014, 7], "neck": [15, 8], "head": [13, 14], "pull": [-0.04], "tail": [10, 8], **_spin(3)}),
+    (5.04, {**SHELL, **_spin(3)}, "in"),
+    (5.10, {**SHELL, **_spin(3.1)}, "in"),
+    (5.50, {**SHELL, **_spin(4.9)}, "linear"),
+    (5.58, {**SHELL, **_spin(5)}, "out"),
+    (5.74, {"drop": [0.3], "pull": [0.03], **_spin(5)}),
+    (BREAKER, _spin(5)),
+]
+_breaker_a, _breaker_c = rp.keyed(BREAKER_A), rp.keyed(BREAKER_C)
+
+
+def breaker_ride(t):  # shut in its shell on the crest of its wave, turning twice on the way and rocking with the water
+    return {**SHELL, **_spin(2 * t / 1.45), "body": [0, 0.004 * math.sin(TAU * t / 0.4), 0, 0, 4 * math.sin(TAU * t / 0.7)]}
+
+
+def power_breaker(t):
+    if t < 1.45:
+        return _breaker_a(t)
+    if t < 2.9:
+        return mix(_breaker_a(1.45), breaker_ride(t - 1.45), rp.ease((t - 1.45) / 0.2))
+    return _breaker_c(t)
+
+
+CLIPS["power_ram"] = ("Reef ram", "power", "Braces with its head in, bursts into a charge and drives the rim of its shell "
+                      "into the foe; puts its head out for a look, shuts up and spins back home on its plate.", RAM,
+                      power_ram, False)
+CLIPS["power_breaker"] = ("Tidal breaker", "power", "Heaves its front end up and stamps as the wave rises, shuts itself in "
+                          "its shell and rides the crest, is thrown off it and comes down on the foes like a boulder; looks "
+                          "about, and spins back home.", BREAKER, power_breaker, False)

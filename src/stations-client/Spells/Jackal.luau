@@ -16,6 +16,22 @@ return function(S: any)
 	}
 	local SPIRIT = Color3.new(0.3, 0.75, 1.0)
 
+	-- the staged power attacks' (STATION-276): their books' hits, which the server times its hits by
+	local FANG, HUNT = 19 / 24, 82 / 24
+	local UP = Vector3.yAxis
+	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its prints
+	-- a howl from `t0`: three rings of light leaving its muzzle up and forward, one after another
+	local function howl(f: any, t0: number)
+		local way = (UP + f.fwd * 0.35).Unit
+		for i = 0, 2 do
+			local u = seg(f.t, t0 + 0.12 * i, t0 + 0.45 + 0.12 * i)
+			if u ~= nil then
+				local p = f.A.nose + way * (0.4 + 2.4 * u) * f.k
+				f.kit:ring(p, (0.3 + 1.5 * ease(u)) * f.k, 0.08 * f.k, C.TURQ, 8, 1 - u, way)
+			end
+		end
+	end
+
 	return {
 		-- Spirit Pack: howls up two ghostly jackals of blue light, which leap from its sides and tear through the target
 		jackal = function(f)
@@ -89,6 +105,137 @@ return function(S: any)
 				end
 			end
 			S.impact(f, C.TURQ, 4, 41)
+		end,
+
+		-- Tomb Fang (STATION-276: the Pharaoh Jackal's ★, performed by its model): its brow gem draws in turquoise light
+		-- as it coils; it springs in a streak of it and golden jaws snap shut on the foe; it howls
+		["creature_jackal_pharaoh_forge@fang"] = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			local st = staged[f]
+			if st == nil then
+				st = { trail = {} }
+				staged[f] = st
+			end
+			local g = env(t, 0.05, 0.35, 0.42, 0.6)
+			if g > 0 then -- its brow gem drawing light in
+				kit:orb(f.A.crown, 0.3 * k * g, C.TURQ, 8, g, nil, 3 * g)
+				kit:converge(f.A.crown, 0.35 * f.L, C.TURQ, seg(t, 0.05, 0.42) or 1)
+			end
+			local fly = env(t, 0.4, 0.5, FANG, FANG + 0.15)
+			if fly > 0 then -- the spring: a streak of turquoise
+				S.streak(f, st.trail, f.A.chest, 8, 0.6 * k, C.TURQ, 6, 0.6 * fly)
+			end
+			local u = seg(t, FANG - 0.1, FANG + 0.45)
+			if u ~= nil then -- golden jaws snapping shut on it, both rows of fangs side-on to the battle's shot
+				local gap = (0.05 + 1.5 * (1 - ease(math.min(1, u / 0.18)))) * k
+				local fade = 1 - ease(math.max(0, (u - 0.5) / 0.5))
+				for j = -2, 2 do
+					local long = (if j % 2 == 0 then 1.3 else 0.8) * k
+					local upper = f.TC + f.V(0, 0.42 * j * k, 0) + UP * gap
+					local lower = f.TC + f.V(0, (0.42 * j + 0.21) * k, 0) - UP * gap
+					kit:spike(upper + UP * long, upper, 0.2 * k, C.GOLD, 8, fade)
+					kit:spike(lower - UP * long, lower, 0.2 * k, C.GOLD, 8, fade)
+				end
+			end
+			u = seg(t, FANG, FANG + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.TURQ, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.TURQ, 1 - u)
+				kit:burst(f.TC, u, 14, 4 * k, C.GOLD, 113, 0.14 * k, 0.8)
+				kit:light(f.TC, C.TURQ, 9 * (1 - u))
+			end
+			howl(f, 1.02)
+		end,
+
+		-- Pharaoh's Hunt (STATION-276: the Pharaoh Jackal's ★★★, performed by its model): it sits like a temple statue
+		-- in a circle of glyphs and howls up two spirit jackals; the pack gallops, a golden pyramid gathering point
+		-- down in the sky over the foes; it leaps and bites as the tomb falls on them in a pillar of light and obelisks
+		-- rise round them; it howls
+		["creature_jackal_pharaoh_forge@hunt"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), at = f.model:GetPivot(), prints = {}, last = -1, trail = {} }
+				staged[f] = st
+			end
+			local now = f.model:GetPivot()
+			local moved = now.Position - st.at.Position
+			local g = env(t, 0.3, 0.7, 1.3, 1.6)
+			if g > 0 then -- the statue: a circle of glyphs turning under it, glyphs rising round it
+				kit:circle(st.home, 0.6 * L * g, C.TURQ, t * 2, 6, g)
+				for i = 0, 7 do
+					local a = i / 8 * TAU + t
+					local v = (t * 0.6 + i * 0.37) % 1
+					local q = st.home + f.V(math.cos(a), math.sin(a), 0) * 0.6 * L + UP * (0.2 + 1.2 * v) * H
+					kit:box(q, { 0.4 * k, 0.1 * k, 0.6 * k }, if i % 2 ~= 0 then C.GOLD else C.TURQ, 6, g * (1 - v))
+				end
+			end
+			howl(f, 0.85)
+			-- its pack: two spirit jackals the howl calls up at its flanks, in its own stride and turned as it is (the
+			-- far one a little behind it, the near one most of a length: the side shot sees all three), gone as it bites
+			local pack = env(t, 0.95, 1.35, HUNT - 0.12, HUNT + 0.12)
+			if pack > 0 then
+				local near = if S.near(st.home + f.right, st.home) then 1 else -1
+				local _, yaw = (now.Rotation * st.at.Rotation:Inverse()):ToOrientation()
+				for _, side in { 1, -1 } do
+					local back = f.fwd * (if side == near then 0.75 else 0.3) * L
+					local at = moved + f.right * side * 0.5 * L - back - UP * 0.075 * H -- (its feet on the ground)
+					kit:ghost(if side > 0 then "right" else "left", nil, at, C.TURQ, 5, 0.45 * pack, 0.85, yaw)
+				end
+			end
+			-- the gallop: turquoise pawprints, light streaming off it
+			if t >= 1.45 and t < HUNT then
+				if t - st.last >= 0.08 and t < 2.9 then
+					st.last = t
+					table.insert(st.prints, { p = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2), t = t })
+				end
+				S.streak(f, st.trail, f.A.back + UP * 0.2 * k, 9, 0.5 * k, C.TURQ, 6, 0.6)
+			end
+			for _, m in st.prints do
+				local a = 1 - (t - m.t) / 1.2
+				if a > 0 then
+					kit:disc(m.p, 0.35 * k, C.TURQ, 4, 0.7 * a)
+				end
+			end
+			kit:aura(C.TURQ, 0.07 * env(t, 0.5, 0.9, 4.4, 5.0)) -- (stronger hides its own dark coat)
+			-- the tomb: a golden pyramid gathering point down in the sky over the foes, its eye open, until it falls
+			local high = f.T + UP * 1.2 * f.sky
+			local s = ease(math.clamp((t - 1.35) / 1.8, 0, 1)) * (1 - ease(math.clamp((t - HUNT - 0.05) / 0.2, 0, 1)))
+			if s > 0 then
+				local tip = high:Lerp(f.T, ease(math.clamp((t - HUNT + 0.14) / 0.14, 0, 1)))
+				local r = 0.32 * L * s
+				local eye = tip + UP * 1.9 * r
+				kit:spike(tip + UP * 1.3 * r, tip, r, C.GOLD, 7, math.min(1, 1.5 * s))
+				kit:orb(eye, 0.3 * r, C.TURQ, 8, s, nil, 3 * s)
+				kit:ring(eye, 0.6 * r, 0.07 * r, C.GOLD, 8, s, f.right)
+				kit:light(tip, C.GOLD, 6 * s)
+			end
+			local pillar = env(t, HUNT - 0.05, HUNT + 0.05, 4.0, 4.6)
+			if pillar > 0 then -- the crash: a pillar of light where it fell
+				kit:beam(high, f.T, 0.3 * L * pillar, C.TURQ, 8, 0.5 * pillar)
+				kit:beam(high, f.T, 0.08 * L * pillar, C.GOLD, 9, 0.8 * pillar)
+				kit:disc(f.T, 0.7 * L * pillar, C.TURQ, 4, 0.35 * pillar)
+				kit:light(f.TC, C.TURQ, 12 * pillar)
+			end
+			local u = seg(t, HUNT, HUNT + 0.7)
+			if u ~= nil then
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.8 + 3 * L / k * ease(u)) * k, 0.14 * k, C.TURQ, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, C.GOLD, 8, 1 - u, f.fwd)
+				kit:burst(f.TC, u, 18, 6 * k, C.GOLD, 115, 0.18 * k, 0.6)
+			end
+			for j = 0, 5 do -- golden obelisks rising round them (but not between them and the camera, or it)
+				local up = ease(math.clamp((t - HUNT - 0.03 * j) / 0.2, 0, 1))
+					* (1 - ease(math.clamp((t - 4.3 - 0.04 * j) / 0.5, 0, 1)))
+				local a = (j + 0.5) / 6 * TAU
+				local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.8 * L
+				if up > 0 and not S.near(base, f.T) and (base - f.T):Dot(f.fwd) > -0.4 * L then
+					local h = (0.9 + 0.4 * (j % 2)) * H * up
+					kit:box(base + UP * h / 2, { 0.1 * L, 0.1 * L, h }, C.GOLD, 5, 0.9)
+					kit:spike(base + UP * h, base + UP * (h + 0.14 * L), 0.07 * L, C.TURQ, 8, 0.9)
+				end
+			end
+			howl(f, 4.5)
 		end,
 
 		-- Sandstorm Riddle: The sun disc between its ears blazes as a sandstorm with golden glyphs whirls round the

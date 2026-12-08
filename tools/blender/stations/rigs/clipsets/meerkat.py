@@ -5,7 +5,7 @@ from where they hang, and always ride with the body; a positive body pitch leans
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, span, TAU
+from clipsets.quad import cyc, gait, shake, span, TAU
 
 SPRING = (2.8, 0.3)  # a thin stiff tail it props itself on: it barely lags
 LOOP = 4.8
@@ -196,3 +196,69 @@ CLIPS = {
 for kind, table in (("attack", ATTACKS), ("power", POWERS), ("hit", HITS), ("fall", FALLS), ("win", WINS)):
     for k, (name, desc, secs, keys) in table.items():
         CLIPS[k] = (name, kind, desc, secs, rp.keyed(keys), False)
+
+
+# --- staged power attacks (STATION-276): performed over the battle on the Black Hole Meerkat's power cards, keyed to
+# their books (PowerFlipbooks.STAGES; the battle moves the meerkat along the path, these key only its body; the dark
+# star and the black hole are its spell's) -----------------------------------------------------------------------------
+TALL = U(body=[0, 0.016, 5], spine=[6], neck=[6], head=[10], fl=[0.03, -0.03, 0.03], fr=[-0.03, -0.03, 0.03], tail=[6])  # win_tall's
+
+STAR = 2.0
+power_star = rp.keyed([  # hunches over the dark star in its paw, winds it up over its shoulder, hurls it; stands tall
+    (0.0, U()),
+    (0.24, U(drop=[0.3], body=[0, 0, -10], spine=[-8], neck=[6], head=[8], fr=[0.02, 0.03, 0.04], tail=[-6]), "out"),
+    (0.46, U(body=[-0.025, 0.008, 16, 12], spine=[8, 10], neck=[2, -8], head=[4, -10], fr=[-0.06, -0.05, 0.22], fl=[0, 0.03, 0.03],
+             tail=[0, -14]), "out"),
+    (0.58, U(body=[0.045, -0.014, -24, -14], spine=[-12, -14], neck=[0, 8], head=[6, 12], fr=[0.2, 0.18, 0.06], fl=[0, -0.02, 0.02],
+             hr=[0, 0.03, 0], tail=[0, 22]), "in"),
+    (0.68, U(body=[0.045, -0.01, -20, -16], spine=[-10, -15], head=[6, 14], fr=[0.24, 0.13, 0.0], fl=[0, -0.02, 0.02],
+             hr=[0, 0.03, 0], tail=[0, 26]), "out"),
+    (0.98, U(body=[0.015, 0, -4, -6], spine=[-2, -5], head=[8], fr=[0.1, 0.05, 0], hr=[0, 0.015, 0], tail=[0, 8])),
+    (1.34, TALL, "out"),
+    (1.70, U(body=[0, 0.014, 4], spine=[5, 6], neck=[6, 8], head=[9, 10], fl=[0.03, -0.03, 0.03], fr=[-0.03, -0.03, 0.03],
+             tail=[6, 8])),
+    (STAR, U())])
+
+HORIZON = 6.0
+CURLED = U(carry=JUMP, body=[0, 0.01, -40], spine=[-24], neck=[-10], head=[-14], fl=[0, 0.1, -0.06], fr=[0, 0.1, -0.06],
+           hl=[0, 0.05, 0.08], hr=[0, 0.05, 0.08], tail=[30, 0, 24])  # small inside its black hole
+FISTS = U(carry=JUMP, body=[0.02, 0.04, 10], spine=[8], head=[10], fl=[-0.08, 0.02, 0.42], fr=[0.08, 0.02, 0.42],
+          hl=[0, -0.02, 0.03], hr=[0, -0.02, 0.03], tail=[20])  # power_slam's: both fists over its head
+_horizon = rp.keyed([
+    (0.0, U()),
+    (0.30, U(drop=[0.2], body=[0, 0, -8], spine=[-6], neck=[-4], head=[-6], fl=[-0.04, 0.04, 0.04], fr=[0.04, 0.04, 0.04]), "out"),
+    (0.75, U(body=[-0.01, 0.014, 6], spine=[6], neck=[8], head=[14], fl=[0.02, -0.02, 0.1], fr=[-0.02, -0.02, 0.1], tail=[6]), "out"),
+    (1.10, U(body=[-0.012, 0.016, 7], spine=[7, 3], neck=[9, 4], head=[18, 4], fl=[0.03, -0.03, 0.12], fr=[-0.03, -0.03, 0.12],
+             tail=[6, 8])),  # barks the alarm as the hole opens under it
+    (1.30, U(drop=[0.9], body=[0, 0, -30], spine=[-20], neck=[-10], head=[-12], fl=[0, 0.08, -0.04], fr=[0, 0.08, -0.04],
+             tail=[20, 0, 16]), "in"),  # drops into it, curled small
+    (1.45, CURLED),
+    (2.78, CURLED),
+    (2.92, FISTS, "out"),  # bursts out of it over the foes
+    (3.22, U(carry=JUMP, body=[0.03, 0.03, 4], spine=[4], head=[8], fl=[-0.07, 0.06, 0.4], fr=[0.07, 0.06, 0.4],
+             hl=[0, -0.01, 0.03], hr=[0, -0.01, 0.03], tail=[26])),
+    (82 / 24, U(drop=[0.4], body=[0.05, 0, -34], spine=[-16], neck=[10], head=[8], fl=[-0.05, 0.2, -0.06], fr=[0.05, 0.2, -0.06],
+                hl=[0, 0.03, 0], hr=[0, 0.03, 0], tail=[30]), "in"),  # and comes down on them, fists first
+    (3.60, U(drop=[0.3], body=[0.045, 0, -28], spine=[-13], neck=[10], head=[10], fl=[-0.05, 0.19, -0.03], fr=[0.05, 0.19, -0.03],
+             hl=[0, 0.03, 0], hr=[0, 0.03, 0], tail=[18]), "out"),
+    (4.15, U(body=[0.02, 0, -6], spine=[-3], fl=[0, 0.05, 0], fr=[0, 0.05, 0], hl=[0, 0.015, 0], hr=[0, 0.015, 0]), "out"),
+    (4.60, U(body=[0, 0.018, 6], spine=[6, -8], neck=[6, -12], head=[10, -14], fl=[0.03, -0.03, 0.03], fr=[-0.03, -0.03, 0.03],
+             tail=[6]), "out"),  # stands tall over what is left
+    (4.92, U(body=[0, 0.016, 5], spine=[6, 6], neck=[6, 8], head=[10, 10], fl=[0.03, -0.03, 0.03], fr=[-0.03, -0.03, 0.03],
+             tail=[6, 8])),
+    (5.00, U(drop=[0.25], body=[0, 0, -6], spine=[-4], fl=[0, 0.02, 0.02], fr=[0, 0.02, 0.02], tail=[-4]), "out"),
+    (5.10, U(carry=JUMP, body=[0, 0.05, 6], spine=[5], head=[8], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[14]), "in"),  # bounds home
+    (5.48, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[10])),
+    (5.60, U(drop=[0.2], body=[0, 0, -5], spine=[-3], tail=[-4]), "in"),
+    (HORIZON, U())])
+
+
+def power_horizon(t):
+    return shake(_horizon(t), 4 * span(t, 0.7, 1.2, HORIZON) * math.sin(TAU * 7 * t))  # the bark
+
+
+CLIPS["power_star"] = ("Dark star", "power", "Hunches over the dark star in its paw, winds it up over its shoulder and "
+                       "hurls it; stands tall to watch it land.", STAR, power_star, False)
+CLIPS["power_horizon"] = ("Event horizon", "power", "Barks the alarm as a black hole opens under it and drops in, curled "
+                          "small; bursts out of it over the foes with both fists high and comes down on them; stands "
+                          "tall, and bounds back home.", HORIZON, power_horizon, False)

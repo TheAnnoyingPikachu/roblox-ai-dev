@@ -83,23 +83,31 @@ local pending: { [Player]: () -> () } = {} -- the result report, owed once per s
 local active: { [number]: Player } = {} -- whose show is on each arena (decision 0147: one at a time each): its host
 local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
 
--- A team to try the waves with: the three starters, or the strongest team there is, all stats
--- trained to 70 (the best a player can reach), so waves up to the 60s are fair.
+-- A team to try the waves with: the three starters, or one of the strongest teams there are ("mythics"; "pharaohs",
+-- the second whose power attacks its models perform, STATION-276), all stats trained to 70 (the best a player can
+-- reach), so waves up to the 60s are fair.
+local STRONG: { [string]: { { string | boolean } } } = {
+	mythics = {
+		{ "lion", "sun_lion" },
+		{ "rhino", "lava_rhino" },
+		{ "flamingo", "phoenix_flamingo" },
+		{ "elephant", "frost_elephant" },
+	},
+	pharaohs = {
+		{ "jackal", "pharaoh_jackal" },
+		{ "tortoise", "island_tortoise" },
+		{ "meerkat", "blackhole_meerkat" },
+		{ "elephant", "frost_elephant" },
+	},
+}
 function WaveShow.team(which: string): { Owned }
-	local ids: { { string | boolean } } = if which == "mythics"
-		then {
-			{ "lion", "sun_lion" },
-			{ "rhino", "lava_rhino" },
-			{ "flamingo", "phoenix_flamingo" },
-			{ "elephant", "frost_elephant" },
-		}
-		else { { "jackal", false }, { "tortoise", false }, { "meerkat", false } }
+	local ids = STRONG[which] or { { "jackal", false }, { "tortoise", false }, { "meerkat", false } }
 	local out = {}
 	for _, id in ids do
 		local v = if id[2] then id[2] :: string else nil
 		local a: Owned =
 			{ s = id[1] :: string, v = v, stats = StationRules.versionStats(id[1] :: string, v) :: StationConfig.Stats }
-		if which == "mythics" then
+		if STRONG[which] then
 			for _, st in StationConfig.STATIONS do
 				a = StationRules.train(a, st.id, 1e12)
 			end

@@ -175,7 +175,13 @@ end
 local SHAPES = { ball = Enum.PartType.Ball, block = Enum.PartType.Block, cyl = Enum.PartType.Cylinder }
 local MAX_LIGHTS = 3 -- a spell's point lights, at most (the brightest asked for win)
 
-type Ghost = { model: Model, bones: { { bone: Bone, turn: CFrame } }, scale: number, base: CFrame, mid: Vector3 }
+type Ghost = {
+	model: Model,
+	bones: { { bone: Bone, turn: CFrame, from: Bone? } }, -- (`from`: the animal's own bone of that name)
+	scale: number,
+	base: CFrame,
+	mid: Vector3,
+}
 
 type KitData = {
 	folder: Folder,
@@ -890,12 +896,13 @@ local function turned(v: { number }, scale: number): CFrame
 		* CFrame.Angles(math.rad(v[1] or 0), math.rad(v[2] or 0), math.rad(v[3] or 0))
 end
 
--- a see-through copy of the animal (`key` names it, so it is the same copy from frame to frame) in `pose`, moved by
--- `offset`, scaled by `scale` and turned `yaw` about its middle
+-- a see-through copy of the animal (`key` names it, so it is the same copy from frame to frame) in `pose` (none: as
+-- the animal itself is posed now, so it runs or leaps beside it), moved by `offset`, scaled by `scale` and turned `yaw`
+-- about its middle
 function Kit.ghost(
 	self: Kit,
 	key: string,
-	pose: { [string]: { number } },
+	pose: { [string]: { number } }?,
 	offset: Vector3,
 	colour: Color3,
 	_glow: number?,
@@ -931,12 +938,21 @@ function Kit.ghost(
 				d:RemoveTag(tag)
 			end
 		end
+		local own: { [string]: Bone } = {}
+		for _, d in caster:GetDescendants() do
+			if d:IsA("Bone") then
+				own[d.Name] = d
+			end
+		end
 		local bones = {}
 		local base = copy.PrimaryPart or root
 		for _, d in copy:GetDescendants() do
 			if d:IsA("Bone") then
 				d.Transform = CFrame.identity
-				table.insert(bones, { bone = d, turn = base.CFrame.Rotation:Inverse() * d.WorldCFrame.Rotation })
+				table.insert(
+					bones,
+					{ bone = d, turn = base.CFrame.Rotation:Inverse() * d.WorldCFrame.Rotation, from = own[d.Name] }
+				)
 			end
 		end
 		g = {
@@ -959,8 +975,13 @@ function Kit.ghost(
 	ghost.model:PivotTo(CFrame.new(at) * turn * ghost.base.Rotation)
 	local unit = ((caster:GetAttribute("Scale") :: number?) or 1) * s
 	for _, b in ghost.bones do
-		local v = pose[b.bone.Name]
-		b.bone.Transform = if v then b.turn:Inverse() * turned(v, unit) * b.turn else CFrame.identity
+		if pose == nil then
+			local now = if b.from then b.from.Transform else CFrame.identity
+			b.bone.Transform = now.Rotation + now.Position * s
+		else
+			local v = pose[b.bone.Name]
+			b.bone.Transform = if v then b.turn:Inverse() * turned(v, unit) * b.turn else CFrame.identity
+		end
 	end
 	local a = 1 - math.clamp((alpha or 0.4) * 1.4, 0, 0.85)
 	for _, d in ghost.model:GetChildren() do
@@ -1224,6 +1245,22 @@ function Spells.flight(
 		f.kit:trail(pts, trail[2], trail[1], 4, 0.55)
 	end
 	return p
+end
+
+-- a streak behind something that moves: `p` joins `pts` (the newest first, `n` of them kept), drawn thinning to its end
+function Spells.streak(
+	f: Frame,
+	pts: { Vector3 },
+	p: Vector3,
+	n: number,
+	w: number,
+	colour: Color3,
+	glow: number?,
+	alpha: number?
+)
+	table.insert(pts, 1, p)
+	pts[n + 1] = nil
+	f.kit:trail(pts, w, colour, glow, alpha)
 end
 
 -- the point under p on the target's ground

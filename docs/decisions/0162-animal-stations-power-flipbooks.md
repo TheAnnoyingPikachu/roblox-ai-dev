@@ -183,3 +183,48 @@ enemies when they rush at them".
 - **Fact** (`measure.py`): the new clips' worst stretch is 8.2 % (Sunfall) and 7.7 % (Solar Pounce), against 7.7 % in
   the lion's own landing; the flamingo's trailing legs keep its thigh under a half turn, which the export's packed
   turns cannot hold.
+
+## Amendment, 2026-12-07: three more animals, performed by their models with no films (STATION-276)
+
+SHANNON, 2026-12-07: "can you do what you did for the last three models for three more? make them three levels of
+power attacks and make their actual model do it". SHANNON named no animals. Claude took one of each role whose mythic
+model is in the game: the Pharaoh Jackal (attack), the Island Tortoise (defence) and the Black Hole Meerkat (utility).
+
+- **Decision.** Their nine books are `staged(stars, title, stage)`: the standard timing of their stars (48, 84 and 144
+  frames at 24 fps, the hit on frame 19, 34 and 82) and no sheets. No film was rendered or uploaded for them: only the
+  model performs the attack. `Flipbook.play` returns at once for a book with no sheets.
+- **Decision.** As before, ★ and ★★★ are new clips keyed to the books, each with its spell `<asset>@<stage>`, and ★★
+  replays the animal's own `magic` clip and spell, slowed so its hit lands on the book's impact:
+  - Pharaoh Jackal: Tomb Fang (leaps and bites as golden jaws snap shut on the foe), Judgement of Anubis, Pharaoh's
+    Hunt (howls up a spirit pack that runs beside it, and crashes on the foes as a golden pyramid falls on them).
+  - Island Tortoise: Reef Ram (charges behind a bow wave), Island Surge, Tidal Breaker (stamps up a wave, rides it shut
+    in its shell and is thrown onto the foes).
+  - Black Hole Meerkat: Dark Star (throws a small black hole from home), Singularity, Event Horizon (curls into a dark
+    sphere, rises over the foes and drops on them as a black hole).
+- **Decision.** Two additions to the spell kit: `kit:ghost` with no pose copies the animal's own pose each frame (the
+  spirit pack), and `Spells.streak` keeps a trail behind something that moves.
+- **Decision.** A second test team, `pharaohs` (`WaveShow.team`: these three and the Frost Elephant as Titan). The
+  admin's picker has a Team button (mine, `mythics`, `pharaohs`); `rumble_start`'s item list carries the team's name.
+- **Fact** (Studio, 2026-12-07, local build `52725c0`): all nine played on the models through a Studio-only driver
+  that mirrors `perform()`, were looked at on stills at their key moments, and ended with the animal on its home spot
+  to the stud and unturned; Judgement of Anubis was also played as a real card in a real turn (its title up, 3.48 s
+  for a 3.5 s book, 876 to the Shadow Knight); the picker's Team button fielded the Pharaoh team; no script errors.
+- **Fact** (computed from the stages' reach and the Hit sizes read in Studio, not measured at the hit): the attacker's
+  front stops 1.1 studs (jackal), 2.2 (tortoise) and 1.0 (meerkat) short of the near side of the foes it rushes.
+- **Fact** (skin measured every 0.1 s, share of the skin changed in length): Pharaoh's Hunt 16.4 % and Tomb Fang
+  12.8 %, against 24.5 % in the jackal's `fall_slump`; Event Horizon 17.6 % and Dark Star 7.0 %, against 20.5 % in the
+  meerkat's `fall_sit`. The tortoise's legs fold no further than they do: beyond that a thigh nears the half turn the
+  export's packed turns cannot hold (`export_game.py`'s self-check refused it).
+- **Decision** (SHANNON, 2026-12-07, on seeing the attacks: "his legs in general are twisted, fixing that should fix
+  it in the attack as well"). The Island Tortoise's legs were wrung in every clip: standing as made, the IK had turned
+  each foreleg 107 degrees and each hind leg 68 degrees about its own length, between a shell and a foot that did not
+  turn. Its stumps are made all but straight and bend, as far as they bend, out to the side, while the rig's knee
+  poles stand before and behind the legs; the IK rolled each leg to face its pole. `rigpose.Rig.untwist` now stands
+  such a leg's pole where the leg was made to bend and sets the pole angle that leaves the leg as made (0.04 degrees
+  left). It acts only on a leg turned 45 degrees or more, so every other animal's clips bake as before. The model and
+  its bones are unchanged: all nine of the tortoise's clips were baked again, nothing was uploaded.
+- **Fact** (Studio, 2026-12-07): standing and walking, its legs are the straight stumps of its model, toes forward;
+  shut in its shell on the wave they fold out to its sides. Skin changed at worst, now measured against the model as
+  made: Tidal Breaker 22.4 % and Reef Ram 22.0 %, against 18.6 % in the tortoise's own `hit_tuck`.
+- **Fact** (the same measure on the other rigs): the hind legs of the plain, Mesa and Woodland tortoises are turned
+  75 to 77 degrees in the same way (their forelegs 11 to 13). Their clips were not baked again here.

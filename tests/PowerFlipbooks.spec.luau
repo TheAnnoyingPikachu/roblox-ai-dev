@@ -9,14 +9,18 @@ describe("PowerFlipbooks", function()
 		for _, set in PowerFlipbooks.BOOKS do
 			expect(#set).toBe(3)
 			for _, book in set do
-				expect(#book.sheets == (book.frames + 7) // 8).toBeTruthy()
 				expect(book.impact > 0 and book.impact + book.hold < book.frames).toBeTruthy()
 				expect(book.look == "clear" or book.look == "domain").toBeTruthy()
 				-- every film is side-on now (STATION-270): clear, its hit's reach and its own pin inside the picture
 				expect(book.look).toBe("clear")
-				expect((book.reach or 0) > 0).toBeTruthy()
-				local own = book.pin :: PowerFlipbooks.Pin
-				expect(own ~= nil and own.x > 0 and own.x < 1 and own.y > 0 and own.y <= 1 and own.scale > 1).toBeTruthy()
+				if #book.sheets == 0 then -- no film was made (STATION-276): only its model performs it
+					expect(book.stage ~= nil and book.reach == nil and book.pin == nil).toBeTruthy()
+				else
+					expect(#book.sheets == (book.frames + 7) // 8).toBeTruthy()
+					expect((book.reach or 0) > 0).toBeTruthy()
+					local own = book.pin :: PowerFlipbooks.Pin
+					expect(own ~= nil and own.x > 0 and own.x < 1 and own.y > 0 and own.y <= 1 and own.scale > 1).toBeTruthy()
+				end
 				for _, id in book.sheets do
 					expect(string.match(id, "^rbxassetid://%d+$") ~= nil).toBeTruthy()
 				end
@@ -32,6 +36,10 @@ describe("PowerFlipbooks", function()
 		expect((rhino :: PowerFlipbooks.Book).title).toBe("Caldera Crash")
 		expect((rhino :: PowerFlipbooks.Book).look).toBe("clear")
 		expect(PowerFlipbooks.of("rhino", "lava_rhino", 4)).toBeNil()
+		local meerkat = PowerFlipbooks.of("meerkat", "blackhole_meerkat", 3) :: PowerFlipbooks.Book -- (one without a film)
+		expect(meerkat.title).toBe("Event Horizon")
+		expect(#meerkat.sheets).toBe(0)
+		expect(PowerFlipbooks.timing(meerkat)).toBe(82 / 24) -- the hit every ★★★ book keeps
 		expect(PowerFlipbooks.of("jackal", nil, 1)).toBeNil()
 	end)
 
@@ -71,7 +79,7 @@ describe("PowerFlipbooks", function()
 				end
 			end
 		end
-		expect(staged).toBe(9)
+		expect(staged).toBe(18)
 	end)
 
 	it("charges a crash faster and faster, leaps on at its speed, lands on the hit and hops home", function()
