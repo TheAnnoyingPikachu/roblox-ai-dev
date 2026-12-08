@@ -84,8 +84,9 @@ local active: { [number]: Player } = {} -- whose show is on each arena (decision
 local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
 
 -- A team to try the waves with: the three starters, or one of the strongest teams there are ("mythics"; "pharaohs",
--- "storms" and "ravens", the later ones whose power attacks its models perform, STATION-276 to 278), all stats trained
--- to 70 (the best a player can reach), so waves up to the 60s are fair.
+-- "storms" and "ravens", the later ones whose power attacks its models perform, STATION-276 to 278; "cheetahs" to
+-- "tortoises", the 21 animals STATION-279 gave theirs, which are not the strongest), all stats trained to 70 (the
+-- best a player can reach), so waves up to the 60s are fair.
 local STRONG: { [string]: { { string | boolean } } } = {
 	mythics = {
 		{ "lion", "sun_lion" },

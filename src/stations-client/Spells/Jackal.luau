@@ -537,7 +537,7 @@ return function(S: any)
 		end,
 
 		-- Pack Ambush (the Jackal's ★★★): it finds the scent and howls; its pack answers from where it lies up round the
-		-- foes, a pair of eyes each; as it gallops in they spring on the foes one after another, the last as it lands on
+		-- foes, a spirit flame each with eyes in it; as it gallops in they spring on the foes one after another, the last as it lands on
 		-- them itself, and spirit flames go up round them; it howls
 		["creature_jackal_forge@ambush"] = function(f)
 			local t, kit, L, H = f.t, f.kit, f.L, f.H
