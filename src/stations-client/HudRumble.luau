@@ -31,6 +31,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -2789,7 +2790,7 @@ local TEAMS = {
 	{ "tortoises", "Team: Tortoise, Mesa Tortoise, Earth Rhino" },
 }
 local fielded = 1
-local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 356))
+local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 408))
 picker.AnchorPoint, picker.Position, picker.Visible, picker.ZIndex =
 	Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), false, 26
 label(picker, "RUMBLE TURNS", 26, C.ink, UDim2.fromOffset(22, 16), UDim2.new(1, -44, 0, 32))
@@ -2803,10 +2804,23 @@ label(
 )
 local pickerRow = row(picker, UDim2.fromOffset(18, 104), UDim2.new(1, -36, 0, 110))
 local pickerTeam = row(picker, UDim2.fromOffset(18, 222), UDim2.new(1, -36, 0, 48))
+local pickerStage = row(picker, UDim2.fromOffset(18, 274), UDim2.new(1, -36, 0, 48))
 local pickerFoot = row(picker, UDim2.new(0, 18, 1, -60), UDim2.new(1, -36, 0, 48))
+local staged = 1 -- the campaign's stage to start at (decision 0166)
 local function drawPicker()
 	Style.clear(pickerRow)
 	Style.clear(pickerTeam)
+	Style.clear(pickerStage)
+	RumbleArt.button(
+		pickerStage,
+		`Region {staged} of {#RumbleRules.STAGES}: {LevelRules.STAGE_NAMES[staged]}`,
+		function()
+			staged = staged % #RumbleRules.STAGES + 1
+			drawPicker()
+		end,
+		if staged > 1 then "tabon" else "tab",
+		UDim2.fromOffset(520, 44)
+	)
 	RumbleArt.button(pickerTeam, TEAMS[fielded][2], function()
 		fielded = fielded % #TEAMS + 1
 		drawPicker()
@@ -2835,6 +2849,7 @@ RumbleArt.button(pickerFoot, "Start", function()
 		end
 	end
 	table.insert(ids, TEAMS[fielded][1])
+	table.insert(ids, tostring(staged))
 	picker.Visible = false
 	local ok, code = request:InvokeServer("rumble_start", table.concat(ids, ","))
 	if not ok then

@@ -68,6 +68,7 @@ export type Dodge = { foe: number, unit: number, press: Press, dmg: number, name
 export type Event = { [string]: any }
 export type Battle = {
 	seed: number,
+	stage: number, -- which of STAGES (decision 0166)
 	level: number,
 	wave: number,
 	waves: { { string } }, -- this level's waves: foe ids, "!" before an elite's, "*" before the boss
@@ -232,12 +233,96 @@ RumbleRules.KINDS = {
 } :: { [string]: { hp: number, dmg: number, attack: Hit } }
 RumbleRules.CARD = { name = "Doom Slam", kind = "stop", hits = 2, mult = 1.6 } :: Hit -- an elite's or boss's card
 RumbleRules.CARD_EVERY = 2 -- it plays it every second turn
-RumbleRules.POOLS = {
-	{ "shadow_knight", "shadow_archer", "heavy_knight" },
-	{ "shadow_knight", "shadow_archer", "darkcaster", "shieldbearer", "berserker" },
-	{ "berserker", "crossbow_troop", "darkcaster", "ogre_enforcer", "cavalry", "battle_priest" },
-}
-RumbleRules.BOSS_ID = "ogre_commander"
+-- The campaign (decision 0166): ten stages, a region of the War Map each (LevelRules.STAGE_NAMES names them), every
+-- one ten levels of WAVES. `pools`: the foes of its levels 1 to 3, 4 to 6 and 7 to 10 (the last one given serves the
+-- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10,
+-- named `title` where it stands in for a foe with no model yet. Each region's trick (decision 0166) is not built.
+export type Stage = { pools: { { string } }, elites: { string }?, boss: string, title: string? }
+RumbleRules.STAGES = {
+	{ -- 1 The Vanguard
+		pools = { { "shadow_knight", "shadow_archer", "heavy_knight" } },
+		boss = "ogre_enforcer",
+	},
+	{ -- 2 The Charge
+		pools = {
+			{ "shadow_knight", "shadow_archer", "cavalry" },
+			{ "cavalry", "berserker", "shadow_archer" },
+			{ "cavalry", "berserker", "shadow_archer", "heavy_knight" },
+		},
+		boss = "cavalry_commander",
+	},
+	{ -- 3 The Siege
+		pools = {
+			{ "shadow_knight", "shieldbearer", "shadow_archer" },
+			{ "shieldbearer", "crossbow_troop", "berserker" },
+			{ "shieldbearer", "crossbow_troop", "cavalry", "heavy_knight" },
+		},
+		boss = "dark_drake",
+	},
+	{ -- 4 The Dark Host
+		pools = {
+			{ "shadow_knight", "darkcaster", "battle_priest" },
+			{ "darkcaster", "battle_priest", "shieldbearer", "berserker" },
+			{ "darkcaster", "battle_priest", "crossbow_troop", "cavalry", "shieldbearer" },
+		},
+		boss = "necromancer",
+	},
+	{ -- 5 The Black Banners
+		pools = {
+			{ "berserker", "shadow_archer", "battle_priest" },
+			{ "berserker", "ogre_enforcer", "crossbow_troop", "battle_priest" },
+			{ "ogre_enforcer", "cavalry", "darkcaster", "shieldbearer", "battle_priest" },
+		},
+		boss = "berserker",
+		title = "The Banner Lord",
+	},
+	{ -- 6 The Drake's Shadow
+		pools = {
+			{ "shadow_archer", "darkcaster", "berserker" },
+			{ "darkcaster", "crossbow_troop", "cavalry", "ogre_enforcer" },
+			{ "darkcaster", "crossbow_troop", "ogre_enforcer", "cavalry", "battle_priest" },
+		},
+		elites = { "dark_drake", "necromancer" },
+		boss = "shadow_dragon",
+	},
+	{ -- 7 The Iron Tide
+		pools = {
+			{ "heavy_knight", "shieldbearer", "crossbow_troop" },
+			{ "heavy_knight", "shieldbearer", "crossbow_troop", "cavalry", "battle_priest" },
+			{ "heavy_knight", "shieldbearer", "crossbow_troop", "cavalry", "darkcaster", "battle_priest" },
+		},
+		elites = { "cavalry_commander" },
+		boss = "shieldbearer_commander",
+	},
+	{ -- 8 The Ogre March
+		pools = {
+			{ "ogre_enforcer", "berserker", "shadow_archer" },
+			{ "ogre_enforcer", "berserker", "crossbow_troop", "battle_priest" },
+			{ "ogre_enforcer", "berserker", "cavalry", "darkcaster", "battle_priest" },
+		},
+		elites = { "ogre_enforcer", "necromancer" },
+		boss = "ogre_commander",
+	},
+	{ -- 9 The Golem Wall
+		pools = {
+			{ "heavy_knight", "shieldbearer", "darkcaster" },
+			{ "shieldbearer", "ogre_enforcer", "crossbow_troop", "battle_priest" },
+			{ "ogre_enforcer", "shieldbearer", "darkcaster", "cavalry", "battle_priest" },
+		},
+		elites = { "ogre_commander", "shieldbearer_commander" },
+		boss = "siege_golem",
+	},
+	{ -- 10 The Burning Fields
+		pools = {
+			{ "berserker", "cavalry", "darkcaster", "crossbow_troop" },
+			{ "ogre_enforcer", "cavalry", "darkcaster", "shieldbearer", "battle_priest" },
+			{ "ogre_enforcer", "cavalry", "crossbow_troop", "shieldbearer", "darkcaster", "battle_priest" },
+		},
+		elites = { "cavalry_commander", "shieldbearer_commander", "ogre_commander", "necromancer", "siege_golem" },
+		boss = "ancient_alpha_dragon",
+		title = "The Warlord's Dragon",
+	},
+} :: { Stage }
 RumbleRules.WAVES = { -- foes in each wave of each level
 	{ 3, 3 },
 	{ 3, 4 },
@@ -456,6 +541,7 @@ local function foesOf(b: Battle, k: number): { Foe }
 		dmg += u.dmg / #b.start
 	end
 	local L = b.level
+	local title = RumbleRules.STAGES[b.stage].title
 	local out = {}
 	for _, code in b.waves[k] do
 		local boss, elite = string.sub(code, 1, 1) == "*", string.sub(code, 1, 1) == "!"
@@ -467,7 +553,7 @@ local function foesOf(b: Battle, k: number): { Foe }
 			math.max(1, math.floor(dmg * (RumbleRules.HITS + RumbleRules.HITS_LEVEL * L) * kind.hp * extra.hp))
 		table.insert(out, {
 			id = id,
-			name = if cfg then cfg.name else id,
+			name = if boss and title then title elseif cfg then cfg.name else id,
 			hp = maxHp,
 			maxHp = maxHp,
 			dmg = math.max(
@@ -485,22 +571,23 @@ local function foesOf(b: Battle, k: number): { Foe }
 	return out
 end
 
--- Level `L`'s waves of foe ids.
+-- Level `L`'s waves of foe ids, from the battle's stage.
 local function wavesOf(b: Battle, L: number): { { string } }
 	local r = seeded(b, 1)
-	local pool = RumbleRules.POOLS[math.min(#RumbleRules.POOLS, (L - 1) // 3 + 1)]
+	local st = RumbleRules.STAGES[b.stage]
+	local pool = st.pools[math.min(#st.pools, (L - 1) // 3 + 1)]
 	local out = {}
 	local sizes = RumbleRules.WAVES[math.min(L, #RumbleRules.WAVES)]
 	for k, n in sizes do
 		local wave = {}
 		if n == 0 then -- the boss and two of its guard
-			wave = { pool[roll(r, #pool)], "*" .. RumbleRules.BOSS_ID, pool[roll(r, #pool)] }
+			wave = { pool[roll(r, #pool)], "*" .. st.boss, pool[roll(r, #pool)] }
 		else
 			for _ = 1, n do
 				table.insert(wave, pool[roll(r, #pool)])
 			end
 			if L >= 4 and k == #sizes then -- the last wave of the later levels has an elite
-				wave[1] = "!" .. wave[1]
+				wave[1] = "!" .. (if st.elites then st.elites[roll(r, #st.elites)] else wave[1])
 			end
 		end
 		table.insert(out, wave)
@@ -563,8 +650,8 @@ local function stage(b: Battle)
 end
 
 -- A new battle for `team` (the player's three and their Titan, whose index is `titan`), with the two items
--- `items` (ids of ITEMS) in its slots.
-function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, seed: number): Battle
+-- `items` (ids of ITEMS) in its slots, at stage `at` of the campaign (STAGES; the first when not given).
+function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, seed: number, at: number?): Battle
 	local start, roomFrom = {}, 0
 	for i, a in team do
 		local u = RumbleRules.unit(a, i == titan)
@@ -590,6 +677,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 	end
 	local b: Battle = {
 		seed = math.max(1, math.floor(seed) % 2147483646),
+		stage = math.clamp(math.floor(at or 1), 1, #RumbleRules.STAGES),
 		level = 1,
 		wave = 1,
 		waves = {},

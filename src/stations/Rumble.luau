@@ -425,14 +425,15 @@ local function play(L: Live, events: { any })
 end
 
 -- Start a battle for `player` with `team` (its Titan at `titan`) and `items`, in arena `arena`; `send` sends
--- the "rumble" message. Refused without the arena's stand.
+-- the "rumble" message, at `stage` of the campaign (decision 0166). Refused without the arena's stand.
 function Rumble.start(
 	player: Player,
 	team: { Owned },
 	titan: number?,
 	items: { string },
 	arena: number,
-	send: (any) -> ()
+	send: (any) -> (),
+	stage: number?
 ): (boolean, string?)
 	Rumble.stop(player)
 	local s = stand(arena)
@@ -447,7 +448,7 @@ function Rumble.start(
 	land.FilterType = Enum.RaycastFilterType.Include
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
 	local L: Live = {
-		battle = RumbleRules.new(team, titan, items, os.time() + counter * 7919),
+		battle = RumbleRules.new(team, titan, items, os.time() + counter * 7919, stage),
 		arena = arena,
 		folder = folder,
 		centre = CFrame.new(s.Position) * CFrame.new(0, 0, -Rumble.AHEAD),
