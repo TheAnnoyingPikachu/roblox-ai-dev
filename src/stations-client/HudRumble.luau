@@ -649,7 +649,9 @@ local function perform(
 	-- as it stops clear of them)
 	local reach = way.Magnitude
 	local top = PowerFlipbooks.top(stage)
-	local wide = side(home.Position + dir * reach / 2, math.max(reach + 2.6 * long, tall * (1.4 + top) / 0.7 * aspect))
+	-- (no less than 14 studs to spare: a meerkat's own length would leave the foes at the picture's edge)
+	local spare = math.max(2.6 * long, 14)
+	local wide = side(home.Position + dir * reach / 2, math.max(reach + spare, tall * (1.4 + top) / 0.7 * aspect))
 	local crash = side(land:Lerp(under, 0.5), math.max(3.2 * long, close))
 	-- the foes between that shot's camera and where it lands or its middle, bar those it struck, faded while it is
 	-- there (as a film's: inFront)
@@ -2777,6 +2779,15 @@ local TEAMS = {
 	{ "", "Team: mine" },
 	{ "mythics", "Team: Sun Lion, Lava Rhino, Phoenix Flamingo" },
 	{ "pharaohs", "Team: Pharaoh Jackal, Island Tortoise, Black Hole Meerkat" },
+	{ "storms", "Team: Thunder Cheetah, Crystal Rhino, Diamond Giraffe" },
+	{ "ravens", "Team: Odin Jackal, Woodland Tortoise, Frost Phoenix Flamingo" },
+	{ "cheetahs", "Team: Cheetah, Lightning Cheetah, Hurricane Cheetah" },
+	{ "lions", "Team: Lion, Moon Lion, Shadow Lion" },
+	{ "flamingos", "Team: Flamingo, King Flamingo, Thunderbird Flamingo" },
+	{ "giraffes", "Team: Giraffe, Acacia Giraffe, Amber Giraffe" },
+	{ "meerkats", "Team: Meerkat, Alien Meerkat, Comet Meerkat" },
+	{ "jackals", "Team: Jackal, Zeus Jackal, Rhino" },
+	{ "tortoises", "Team: Tortoise, Mesa Tortoise, Earth Rhino" },
 }
 local fielded = 1
 local picker = RumbleArt.panel(root, UDim2.fromOffset(560, 408))

@@ -8,6 +8,25 @@ return function(S: any)
 	local RAM, BREAKER = 19 / 24, 82 / 24
 	local UP = Vector3.yAxis
 	local FOAM = Color3.new(0.9, 0.97, 1)
+	-- the Tortoise's and the Mesa Tortoise's staged power attacks (STATION-279): their hits are the books' too
+	local HIT1, HIT3 = RAM, BREAKER
+	local own = S.own
+	local MESA, BAND = Color3.new(0.72, 0.3, 0.16), Color3.new(0.88, 0.55, 0.3) -- the Mesa Tortoise's red rock
+	-- its butte: bands of red rock `h` high on `base`, `w` wide and narrower upward, under a wider cap
+	local function butte(f: any, base: Vector3, h: number, w: number)
+		for i = 0, 3 do
+			local wide = (1 - 0.08 * i) * w
+			f.kit:box(
+				base + UP * h * (i + 0.5) / 4,
+				{ wide, wide, h / 4 },
+				if i % 2 == 0 then MESA else BAND,
+				0,
+				1,
+				0.4
+			)
+		end
+		f.kit:box(base + UP * (h + 0.02 * w), { 1.1 * w, 1.1 * w, 0.04 * w }, MESA, 0, 1, 0.4)
+	end
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began
 	-- a curling wall of water `h` high across its path at `p`: `n` tubes side by side (each from the bottom, up the
 	-- back and over the top; a taller wall's are thicker), foam on their crests
@@ -68,6 +87,19 @@ return function(S: any)
 			local q = c + f.V(math.cos(a), math.sin(a), 0) * 0.55 * f.L + UP * 0.3 * f.k
 			f.kit:spark(q, 0.16 * f.k, FOAM, 6, 0.8 * alpha)
 		end
+	end
+
+	-- the Woodland Tortoise's (STATION-278): its books' hits, and when the acorns leave its trees
+	local VOLLEY, OAK, TOSS = 19 / 24, 82 / 24, 0.6
+	local BARK, CAP, GREEN = Color3.new(0.35, 0.22, 0.1), Color3.new(0.9, 0.15, 0.1), Color3.new(0.2, 0.55, 0.15)
+	-- a sprout at `p`, `g` of the way grown to `h` high: a stem and a flower
+	local function sprout(f: any, p: Vector3, h: number, g: number, i: number)
+		if g <= 0 then
+			return
+		end
+		local top = p + UP * h * g + f.right * math.sin(i * 2.1) * 0.25 * h * g
+		f.kit:tube({ p, p:Lerp(top, 0.5) + f.fwd * 0.12 * h * g, top }, 0.06 * h, C.LEAF, 1, 1)
+		f.kit:ball(top, 0.22 * h * g, if i % 3 == 0 then C.PINK elseif i % 3 == 1 then C.STAR else C.JADE, 3, 1)
 	end
 
 	return {
@@ -283,7 +315,6 @@ return function(S: any)
 		-- Sprouting Grove: pulls into its shell; saplings burst up round the target and close over it
 		creature_tortoise_woodland_forge = function(f)
 			local k, t = f.k, f.t
-			local BARK = Color3.new(0.35, 0.22, 0.1)
 			local g0 = env(t, 0.3, 0.6, 0.8, 0.9)
 			if g0 > 0 then
 				f.kit:ring(S.ground(f, f.mid) + Z(0.1 * k), f.L * 0.6 * g0, 0.1 * k, C.LEAF, 5, g0)
@@ -315,7 +346,7 @@ return function(S: any)
 		-- Rising Butte: the ground rumbles and a flat-topped tower of red rock shoots up under the target, then sinks
 		creature_tortoise_mesa_forge = function(f)
 			local k, t = f.k, f.t
-			local RED, BAND = Color3.new(0.72, 0.3, 0.16), Color3.new(0.88, 0.55, 0.3)
+			local RED = MESA
 			local g0 = env(t, 0.5, 0.7, 0.85, 0.92)
 			if g0 > 0 then
 				f.kit:ring(f.T + Z(0.1 * k), 2.2 * k, 0.1 * k, C.AMBER, 5, g0)
@@ -333,6 +364,367 @@ return function(S: any)
 				f.kit:burst(f.T + Z(0.5 * k), u, 14, 4.5 * k, RED, 115, 0.22 * k, nil, 0)
 			end
 			S.impact(f, C.AMBER, 4, 117)
+		end,
+
+		-- Acorn Volley (STATION-278: the Woodland Tortoise's ★, performed by its model; it stays on its spot): its
+		-- trees shake as it rocks its shell, its buck throws their acorns in a high lob onto the foe, and where they
+		-- crack, sprouts and toadstools come up
+		["creature_tortoise_woodland_forge@volley"] = function(f)
+			local k, t, kit, H = f.k, f.t, f.kit, f.H
+			local st = staged[f]
+			if st == nil then
+				st = {}
+				staged[f] = st
+			end
+			local back = f.A.back + UP * 0.25 * H
+			local g = env(t, 0.15, 0.3, TOSS, TOSS + 0.1)
+			if g > 0 then -- leaves coming off its trees
+				kit:orb(back, 0.5 * k * g, C.LEAF, 6, 0.6 * g)
+				for i = 0, 7 do
+					local v = (t * 2.2 + i * 0.37) % 1
+					local out = f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * (0.3 + 0.6 * v) * 0.3 * f.L
+					kit:spark(back + out - UP * v * 0.5 * H, 0.1 * k, C.LEAF, 5, g * (1 - v))
+				end
+			end
+			if st.from == nil and t >= TOSS then
+				st.from = back
+			end
+			local from: Vector3? = st.from
+			if from then
+				for i = 0, 4 do -- five acorns, one after another; the last lands on the hit
+					local land = VOLLEY - 0.022 * (4 - i)
+					local to = f.TC + f.V(math.cos(i * 2.2), math.sin(i * 2.2), 0) * 0.5 * k
+					local ctrl = (from + to) / 2 + UP * (1.1 + 0.15 * i) * H
+					local u = seg(t, TOSS + 0.012 * i, land)
+					if u ~= nil then
+						local p = bez(from, ctrl, to, u)
+						kit:ball(p, 0.5 * k, BARK, 0, 1)
+						kit:ball(p + UP * 0.28 * k, 0.4 * k, GREEN, 0, 1)
+						local pts = {}
+						for m = 0, 4 do
+							table.insert(pts, bez(from, ctrl, to, math.max(0, u - m * 0.06)))
+						end
+						kit:trail(pts, 0.22 * k, C.LEAF, 3, 0.5)
+					end
+					local h = seg(t, land, land + 0.25)
+					if h ~= nil then
+						kit:spark(to, 0.5 * k * (1 - h), C.STAR, 8, 1 - h)
+					end
+				end
+			end
+			local u = seg(t, VOLLEY, VOLLEY + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.LEAF, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, C.LEAF, 1 - u)
+				kit:burst(f.TC, u, 16, 4.5 * k, C.LEAF, 181, 0.16 * k, 0.8)
+				kit:light(f.TC, C.LEAF, 8 * (1 - u))
+			end
+			local grow = env(t, VOLLEY, VOLLEY + 0.25, 1.35, 1.7)
+			if grow > 0 then
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.5
+					local p = f.T + f.V(math.cos(a), math.sin(a), 0) * (1.2 + 0.5 * (i % 2)) * k
+					if i % 2 == 0 then
+						sprout(f, p, 1.6 * k, grow, i)
+					else -- a toadstool
+						kit:beam(p, p + UP * 0.7 * k * grow, 0.1 * k, C.WHITE, 1, 1)
+						kit:ball(p + UP * 0.7 * k * grow, 0.32 * k * grow, CAP, 1, 1)
+					end
+				end
+			end
+		end,
+
+		-- Great Oak (STATION-278: the Woodland Tortoise's ★★★, performed by its model): it sets a seed of light in the
+		-- earth with its nose; flowers come up in its steps as it marches on the foes; the ground under them splits
+		-- with light as it rears, and on its stamp a great oak comes up under them, throwing earth and leaves; its
+		-- leaves come down over them, and it sinks back into the ground
+		["creature_tortoise_woodland_forge@oak"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { steps = {}, last = 0 }
+				staged[f] = st
+			end
+			local nose = f.A.nose
+			local seed = env(t, 0.3, 0.5, 0.85, 1.0)
+			if seed > 0 then
+				local at = nose:Lerp(S.ground(f, nose), ease(math.clamp((t - 0.5) / 0.35, 0, 1)))
+				kit:orb(at, 0.35 * k * seed, C.STAR, 9, seed, nil, 3 * seed)
+			end
+			if st.seed == nil and t >= 0.85 then
+				st.seed = S.ground(f, nose)
+			end
+			local sown: Vector3? = st.seed
+			if sown then
+				local u = seg(t, 0.85, 1.5)
+				if u ~= nil then -- it takes
+					kit:shock(sown + UP * 0.08, 0.4 * k + 0.5 * L * ease(u), 0.08 * k, C.LEAF, 1 - u)
+					kit:ring(sown + UP * 0.1, 0.3 * k + 0.25 * L * ease(u), 0.06 * k, C.STAR, 6, 1 - u)
+				end
+				sprout(f, sown, 1.4 * k, env(t, 0.9, 1.3, 4.6, 5.0), 1)
+			end
+			if t >= 1.45 and t < 2.75 and t - st.last >= 0.11 then -- the march
+				st.last = t
+				local side = f.right * (((#st.steps * 0.618) % 1) - 0.5) * 0.5 * L
+				table.insert(st.steps, { S.ground(f, f.A.back) - f.fwd * 0.3 * L + side, t }) -- (f.mid: where it began)
+			end
+			for i, step in st.steps do
+				sprout(f, step[1], (1.1 + 0.6 * ((i * 0.37) % 1)) * k, env(t, step[2], step[2] + 0.3, 4.6, 5.0), i)
+			end
+			local crack = seg(t, 2.6, OAK)
+			if crack ~= nil then -- its roots run under the foes
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.2
+					local d, side = f.V(math.cos(a), math.sin(a), 0), f.V(-math.sin(a), math.cos(a), 0)
+					local pts = {}
+					for s = 0, 4 do
+						local out = d * s / 4 * ease(crack) * 0.6 * L + side * math.sin(s * 1.7 + i) * 0.05 * L
+						table.insert(pts, f.T + UP * 0.1 + out)
+					end
+					kit:tube(pts, 0.07 * k, C.STAR, 7, 0.9)
+				end
+				local v = (t * 1.5) % 1
+				kit:ring(f.T + UP * 0.1, 0.6 * L * v, 0.05 * k, C.LEAF, 6, 1 - v)
+			end
+			local g = ease(math.clamp((t - OAK) / 0.3, 0, 1)) * (1 - ease(math.clamp((t - 4.85) / 0.35, 0, 1)))
+			if t >= OAK and g > 0 then -- the great oak
+				local tall = 1.25 * H * g
+				local top = f.T + UP * tall
+				local function taper(x: number): number
+					return 1.25 - 0.8 * x
+				end
+				local trunk = { f.T - UP * 0.1, f.T + UP * 0.5 * tall + f.right * 0.03 * L, top }
+				kit:tube(trunk, 0.085 * L * g, BARK, 0, 1, nil, taper)
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.5
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local root =
+						{ f.T + UP * 0.25 * tall, f.T + d * 0.12 * L * g + UP * 0.08 * tall, f.T + d * 0.3 * L * g }
+					kit:tube(root, 0.035 * L * g, BARK, 0, 1, nil, taper)
+					local from = f.T + UP * (0.55 + 0.06 * (i % 3)) * tall
+					local tip = f.T + d * 0.24 * L * g + UP * (0.8 + 0.08 * (i % 2)) * tall
+					kit:tube({ from, from:Lerp(tip, 0.5) + UP * 0.05 * tall, tip }, 0.03 * L * g, BARK, 0, 1)
+					kit:ball(tip, 0.16 * L * g, if i % 2 == 0 then C.LEAF else GREEN, 0, 1)
+				end
+				kit:ball(top, 0.2 * L * g, GREEN, 0, 1)
+				kit:ball(top + UP * 0.1 * L * g + f.right * 0.08 * L * g, 0.15 * L * g, C.LEAF, 0, 1)
+				kit:light(top, C.STAR, 6 * g)
+			end
+			local u = seg(t, OAK, OAK + 0.9)
+			if u ~= nil then
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.STAR, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.8 * k + 1.1 * L * ease(u), 0.14 * k, C.LEAF, 1 - u)
+				kit:ring(f.T + UP * 0.1, 0.6 * k + 0.7 * L * ease(u), 0.1 * k, C.STAR, 7, 1 - u)
+				kit:burst(f.TC + UP * H, u, 24, 0.6 * L, C.LEAF, 183, 0.18 * k, 0.5)
+				kit:burst(f.T, u, 12, 0.5 * L, BARK, 185, 0.2 * k, 1.2)
+				kit:light(f.TC, C.STAR, 12 * (1 - u))
+			end
+			local fall = env(t, OAK + 0.3, OAK + 0.6, 4.9, 5.3)
+			if fall > 0 then -- its leaves coming down
+				for i = 0, 13 do
+					local v = (t * 0.45 + i * 0.29) % 1
+					local out = f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * 0.3 * L * (0.3 + 0.7 * ((i * 0.618) % 1))
+					local sway = f.right * math.sin(t * 3 + i) * 0.03 * L
+					local colour = if i % 3 == 0 then C.STAR else C.LEAF
+					kit:spark(f.T + out + sway + UP * (1 - v) * 1.4 * H, 0.11 * k, colour, 4, fall * (1 - v * v))
+				end
+			end
+		end,
+
+		-- Spin Dash (STATION-279: the Tortoise's ★, performed by its model): its runes wind it up; it skates in on its
+		-- plate, the rim of its shell a ring of jade light, and chips of jade fly off it where it strikes; it skates home
+		["creature_tortoise_forge@spindash"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local shell = (f.A.chest + f.A.tail) / 2
+			local under = S.ground(f, shell)
+			local g = env(t, 0.1, 0.25, 0.32, 0.5)
+			if g > 0 then
+				kit:circle(st.home, 0.6 * L * g, C.JADE, t * 8, 6, g)
+			end
+			local spin = env(t, 0.2, 0.32, 1.76, 1.9)
+			if spin > 0 then -- (tipped to the camera: flat, the battle's shot sees it edge-on)
+				st.cam = st.cam or (if S.near(st.home + f.right * L, st.home) then 1 else -1)
+				kit:ring(shell, 0.62 * L, 0.03 * L, C.JADE, 7, 0.8 * spin, (UP + f.right * st.cam * 0.5).Unit)
+				for i = 0, 2 do
+					local a = t * 22 + i / 3 * TAU
+					local rim = Vector3.new(math.cos(a), 0, math.sin(a)) * 0.6 * L
+					kit:spark(under + rim + UP * 0.1 * H, 0.03 * L, C.WHITE, 9, spin)
+				end
+			end
+			if t >= 0.3 and t < HIT1 + 0.05 then
+				S.streak(f, st.trail, under + UP * 0.04 * H, 10, 0.12 * L, C.JADE, 5, 0.6)
+			end
+			if t >= 1.32 and t < 1.76 then
+				S.streak(f, st.low, under + UP * 0.04 * H, 8, 0.08 * L, C.JADE, 4, 0.4)
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				S.hit(f, u, C.JADE, 1.2, 245)
+				for i = 0, 5 do
+					local a = i / 6 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.1 + 0.4 * u) * L
+						+ UP * (1.5 * u - 1.6 * u * u) * H
+					kit:diamond(f.TC + out, 0.02 * L, 0.05 * L, C.JADE, 7, 1 - u, t * 8 + i)
+				end
+			end
+		end,
+
+		-- Jade Cannonball (the Tortoise's ★★★): its runes wind it up, the circle turning faster and the shell brighter,
+		-- while a second circle opens under the foes; it is shot off and comes over the field as a comet of jade, and
+		-- where it lands its nova goes off, a dome of jade light and shards of it thrown up
+		["creature_tortoise_forge@cannonball"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local shell = (f.A.chest + f.A.tail) / 2
+			local wind = env(t, 0.8, 1.2, 2.3, 2.45)
+			if wind > 0 then
+				local w = math.clamp((t - 0.9) / 1.4, 0, 1)
+				kit:circle(st.home, (0.5 + 0.35 * w) * L, C.JADE, t * t * 3, 6, wind)
+				kit:ring(st.home + UP * 0.1, (0.55 + 0.35 * w) * L, 0.015 * L, C.WHITE, 7, 0.6 * wind)
+				kit:converge(shell, 0.6 * L, C.JADE, (t * (1 + 2 * w)) % 1)
+				kit:orb(shell, 0.45 * L, C.JADE, 3 + 4 * w, 0.25 * w * wind, false)
+			end
+			kit:aura(C.JADE, 0.35 * env(t, 0.9, 2.2, HIT3, HIT3 + 0.3))
+			local mark = env(t, 1.3, 1.8, HIT3, HIT3 + 0.6)
+			if mark > 0 then -- where it will fall
+				kit:circle(f.T, 0.6 * L * mark, C.JADE, -t * 2, 6, 0.8 * mark)
+			end
+			local u = seg(t, 2.3, 2.75)
+			if u ~= nil then -- it is shot off
+				kit:shock(st.home + UP * 0.08, (0.3 + 0.9 * ease(u)) * L, 0.03 * L, C.JADE, 1 - u)
+				kit:spike(st.home, st.home + UP * 1.2 * H * (1 - u), 0.3 * L * (1 - u), C.JADE, 6, 0.6 * (1 - u))
+				kit:burst(st.home + UP * 0.2 * H, u, 14, 0.7 * L, C.JADE, 247, 0.02 * L)
+			end
+			if t >= 2.3 and t < HIT3 + 0.1 then -- the comet
+				kit:orb(shell, 0.5 * L, C.JADE, 7, 0.45, nil, 4)
+				S.streak(f, st.trail, shell, 12, 0.3 * L, C.JADE, 6, 0.6)
+				S.streak(f, st.high, shell, 8, 0.1 * L, C.WHITE, 8, 0.8)
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then -- its nova
+				S.hit(f, u, C.JADE, 1.8, 249)
+				local R = (0.3 + 1.0 * ease(u)) * L
+				kit:orb(f.T, R, C.JADE, 2, 0.14 * (1 - u), false)
+				kit:ring(f.T + UP * 0.1, R, 0.03 * L, C.JADE, 7, 1 - u)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.15 + 0.6 * u) * L + UP * (2 * u - 2.2 * u * u) * H
+					kit:diamond(f.T + out, 0.025 * L, 0.06 * L, C.JADE, 7, 1 - u, t * 8 + i)
+				end
+			end
+			local crater = env(t, HIT3, HIT3 + 0.1, 4.4, 5.0)
+			if crater > 0 then
+				kit:disc(f.T, 0.45 * L * crater, C.DARK, 0, 0.6 * crater)
+			end
+		end,
+
+		-- Boulder Roll (the Mesa Tortoise's ★; it stays on its spot): its stamp brings a boulder of red rock up out of
+		-- the ground before it; it rams it off and it bounds down the field, its seams lit, and breaks on the foe
+		["creature_tortoise_mesa_forge@boulderroll"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local r = 0.3 * H
+			local rest = st.home + f.fwd * (0.5 * L + 1.3 * r) -- where it comes up, before its nose
+			local u = seg(t, 0.22, 0.55)
+			if u ~= nil then -- its stamp
+				local paws = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+				kit:shock(paws + UP * 0.08, (0.05 + 0.4 * ease(u)) * L, 0.015 * L, C.AMBER, 1 - u)
+				kit:burst(rest + UP * 0.1 * H, u, 10, 0.25 * L, MESA, 251, 0.02 * L, nil, 0)
+			end
+			local p: Vector3? = nil
+			local roll = 0
+			if t >= 0.22 and t < 0.5 then -- it comes up
+				p = rest + UP * r * (2 * ease(math.min(1, (t - 0.22) / 0.22)) - 1)
+			elseif t >= 0.5 and t < HIT1 then -- rammed off
+				local v = (t - 0.5) / (HIT1 - 0.5)
+				local at = rest:Lerp(f.T - f.fwd * r, v)
+				p = at + UP * (r + 0.5 * H * math.abs(math.sin(v * math.pi * 3)) * (1 - v))
+				roll = v * 14
+				S.streak(f, st.trail, at + UP * 0.03 * H, 10, 0.5 * r, C.SAND, 1, 0.6)
+			end
+			if p then
+				kit:ball(p, r, MESA, 0, 1)
+				st.cam = st.cam or (if S.near(st.home + f.right * L, st.home) then 1 else -1)
+				for i = 0, 2 do -- its seams, on the face the camera sees: they show it turning
+					local a = i / 3 * TAU - roll
+					local on = (f.fwd * math.cos(a) + UP * math.sin(a)) * 0.65 + f.right * st.cam * 0.75
+					kit:spark(p + on * r, 0.2 * r, C.AMBER, 8, 1)
+				end
+			end
+			u = seg(t, HIT1, HIT1 + 0.7)
+			if u ~= nil then -- it breaks on the foe
+				S.hit(f, u, C.AMBER, 1.2, 253)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.1 + 0.5 * u) * L + UP * (1.8 * u - 2 * u * u) * H
+					kit:ball(f.TC + out, (0.3 - 0.15 * u) * r, if i % 2 == 0 then MESA else BAND, 0, 1 - u * u)
+				end
+				kit:burst(f.TC, u, 14, 0.5 * L, C.SAND, 255, 0.02 * L, nil, 0)
+			end
+		end,
+
+		-- Landslide (the Mesa Tortoise's ★★★): its stamp breaks the ground and its butte comes up under it, lifting it
+		-- high over the field; the butte's side gives way under it as it shuts itself in, and it rides the slope down on
+		-- the foes with the rubble; butte and slope sink back into the ground
+		["creature_tortoise_mesa_forge@landslide"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local now: Vector3 = f.model:GetPivot().Position
+			local lift = math.max(0, now.Y - st.at.Position.Y)
+			if t < 2.6 then
+				st.peak = lift -- how high its butte stands, once it has left it
+			end
+			local stand = 1 - ease(math.clamp((t - 4.1) / 0.8, 0, 1)) -- (both sink back from 4.1 s)
+			local peak: number = st.peak * stand
+			local u = seg(t, 1.3, 1.7)
+			if u ~= nil then -- its stamp
+				kit:shock(st.home + UP * 0.08, (0.2 + 0.7 * ease(u)) * L, 0.02 * L, C.AMBER, 1 - u)
+			end
+			if peak > 0.01 then
+				butte(f, st.home, peak, 1.1 * L)
+				if t < 2.4 then
+					kit:burst(st.home + UP * 0.05 * H, (t * 2.5) % 1, 10, 0.9 * L, MESA, 257, 0.02 * L, nil, 0)
+				end
+			end
+			if t >= 2.6 and peak > 0.01 then -- the slope, as far as it has slid
+				if t < HIT3 + 0.05 then
+					st.foot = S.ground(f, now) + UP * lift
+				end
+				local foot: Vector3 = st.foot
+				local toe = S.ground(f, foot)
+				local top = st.home + UP * peak
+				local on = toe + UP * (foot.Y - toe.Y) * stand
+				kit:triangle(top, st.home, toe, MESA, 0, 1, 0.5 * L)
+				if (on - toe).Magnitude > 0.05 then
+					kit:triangle(top, on, toe, BAND, 0, 1, 0.5 * L)
+				end
+				if t < HIT3 then
+					st.cam = st.cam or (if S.near(st.home + f.right * L, st.home) then 1 else -1)
+					kit:burst(foot, (t * 4) % 1, 10, 0.3 * L, C.SAND, 259, 0.02 * L, nil, 0)
+					for i = 0, 3 do -- the rubble going down with it, on the face the camera sees
+						local v = (t * 1.6 + i * 0.27) % 1
+						local q = top:Lerp(foot, v) + f.right * st.cam * 0.27 * L
+						local hop = UP * 0.12 * H * math.abs(math.sin(v * 9 + i))
+						kit:ball(q + hop, 0.035 * L, if i % 2 == 0 then BAND else MESA, 0, 1)
+					end
+				end
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then
+				S.hit(f, u, C.AMBER, 1.8, 261)
+				kit:burst(f.T + UP * 0.1 * H, u, 18, 0.8 * L, C.SAND, 263, 0.03 * L, nil, 0)
+				for i = 0, 7 do -- its rubble, thrown on over them
+					local a = i / 8 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.15 + 0.6 * u) * L
+						+ UP * (1.6 * u - 1.8 * u * u) * H
+					kit:ball(f.T + out, 0.04 * L, if i % 2 == 0 then MESA else BAND, 0, 1 - u * u)
+				end
+			end
+			u = seg(t, 4.1, 4.9)
+			if u ~= nil then -- they go back into the ground
+				kit:burst(st.home + UP * 0.1 * H, u, 12, 0.9 * L, C.SAND, 265, 0.025 * L, nil, 0)
+			end
 		end,
 	}
 end

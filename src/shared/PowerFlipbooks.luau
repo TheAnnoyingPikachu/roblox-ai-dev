@@ -300,6 +300,141 @@ BOOKS.creature_meerkat_blackhole_forge = { -- Black Hole Meerkat
 	staged(2, "Singularity", "singularity"),
 	staged(3, "Event Horizon", "horizon"),
 }
+BOOKS.creature_cheetah_thunder_forge = { -- Thunder Cheetah (STATION-277)
+	staged(1, "Thunder Rake", "rake"),
+	staged(2, "Thunderhead", "thunderhead"),
+	staged(3, "Stormbreak", "stormbreak"),
+}
+BOOKS.creature_rhino_crystal_forge = { -- Crystal Rhino
+	staged(1, "Crystal Spires", "spires"),
+	staged(2, "Prism Beam", "prism"),
+	staged(3, "Shatterhorn", "shatterhorn"),
+}
+BOOKS.creature_giraffe_diamond_forge = { -- Diamond Giraffe
+	staged(1, "Diamond Lash", "lash"),
+	staged(2, "Diamond Prison", "prison"),
+	staged(3, "Brilliant Cut", "cut"),
+}
+BOOKS.creature_jackal_odin_forge = { -- Odin Jackal (STATION-278)
+	staged(1, "Gungnir", "gungnir"),
+	staged(2, "Ravens", "ravens"),
+	staged(3, "Ragnarok", "ragnarok"),
+}
+BOOKS.creature_tortoise_woodland_forge = { -- Woodland Tortoise
+	staged(1, "Acorn Volley", "volley"),
+	staged(2, "Sprouting Grove", "grove"),
+	staged(3, "Great Oak", "oak"),
+}
+BOOKS.creature_flamingo_frost_forge = { -- Frost Phoenix Flamingo
+	staged(1, "Frost Crescent", "crescent"),
+	staged(2, "Frozen Pyre", "pyre"),
+	staged(3, "Absolute Zero", "zero"),
+}
+BOOKS.creature_cheetah_forge = { -- Cheetah (STATION-279: every animal left with baked clips)
+	staged(1, "Sky Pounce", "skypounce"),
+	staged(2, "Wind Blades", "blades"),
+	staged(3, "Gale Rush", "galerush"),
+}
+BOOKS.creature_cheetah_lightning_forge = { -- Lightning Cheetah
+	staged(1, "Zigzag Bolt", "zigzag"),
+	staged(2, "Chain Lightning", "chain"),
+	staged(3, "Lightspeed", "lightspeed"),
+}
+BOOKS.creature_cheetah_hurricane_forge = { -- Hurricane Cheetah
+	staged(1, "Twister Tail", "twister"),
+	staged(2, "Eye of the Storm", "eye"),
+	staged(3, "Landfall", "landfall"),
+}
+BOOKS.creature_lion_forge = { -- Lion
+	staged(1, "Claw Rush", "clawrush"),
+	staged(2, "Golden Roar", "goldroar"),
+	staged(3, "Royal Maul", "maul"),
+}
+BOOKS.creature_lion_moon_forge = { -- Moon Lion
+	staged(1, "Crescent Claw", "moonclaw"),
+	staged(2, "Moonfall", "moonfall"),
+	staged(3, "Lunar Eclipse", "eclipse"),
+}
+BOOKS.creature_lion_shadow_forge = { -- Shadow Lion
+	staged(1, "Night Fang", "nightfang"),
+	staged(2, "Shadow Claws", "shadowclaws"),
+	staged(3, "Pride of Shadows", "shadowpride"),
+}
+BOOKS.creature_flamingo_forge = { -- Flamingo
+	staged(1, "Stilt Kick", "stiltkick"),
+	staged(2, "Feather Darts", "darts"),
+	staged(3, "Flamboyance", "flamboyance"),
+}
+BOOKS.creature_flamingo_peacock_forge = { -- King Flamingo
+	staged(1, "Crown Strike", "crownstrike"),
+	staged(2, "Royal Fan", "royalfan"),
+	staged(3, "Coronation", "coronation"),
+}
+BOOKS.creature_flamingo_thunderbird_forge = { -- Thunderbird Flamingo
+	staged(1, "Thunder Call", "thundercall"),
+	staged(2, "Storm Stomp", "stormstomp"),
+	staged(3, "Skybreaker", "skybreaker"),
+}
+BOOKS.creature_giraffe_forge = { -- Giraffe
+	staged(1, "Sky Kick", "skykick"),
+	staged(2, "Sky Lance", "skylance"),
+	staged(3, "Rain of Lances", "lancerain"),
+}
+BOOKS.creature_giraffe_acacia_forge = { -- Acacia Giraffe
+	staged(1, "Thorn Lash", "thornlash"),
+	staged(2, "Thorn Grove", "thorngrove"),
+	staged(3, "Great Acacia", "greatacacia"),
+}
+BOOKS.creature_giraffe_amber_forge = { -- Amber Giraffe
+	staged(1, "Amber Hammer", "amberhammer"),
+	staged(2, "Amber Burst", "amberburst"),
+	staged(3, "Amber Scythe", "amberscythe"),
+}
+BOOKS.creature_meerkat_forge = { -- Meerkat
+	staged(1, "Quick Claw", "quickclaw"),
+	staged(2, "Sun Orb", "sunorb"),
+	staged(3, "Burrow Blitz", "burrow"),
+}
+BOOKS.creature_meerkat_storm_forge = { -- Alien Meerkat
+	staged(1, "Ray Blast", "rayblast"),
+	staged(2, "Abduction Beam", "abduction"),
+	staged(3, "Mothership", "mothership"),
+}
+BOOKS.creature_meerkat_star_forge = { -- Comet Meerkat
+	staged(1, "Comet Dash", "cometdash"),
+	staged(2, "Comet Strike", "cometstrike"),
+	staged(3, "Shooting Star", "shootingstar"),
+}
+BOOKS.creature_jackal_forge = { -- Jackal
+	staged(1, "Snap Bite", "snapbite"),
+	staged(2, "Spirit Pack", "spiritpack"),
+	staged(3, "Pack Ambush", "ambush"),
+}
+BOOKS.creature_jackal_zeus_forge = { -- Zeus Jackal
+	staged(1, "Storm Fang", "stormfang"),
+	staged(2, "Thunderbolt", "thunderbolt"),
+	staged(3, "Wrath of Olympus", "olympus"),
+}
+BOOKS.creature_rhino_forge = { -- Rhino
+	staged(1, "Shoulder Charge", "shouldercharge"),
+	staged(2, "Horn Lance", "hornlance"),
+	staged(3, "Stampede", "stampede"),
+}
+BOOKS.creature_rhino_earth_forge = { -- Earth Rhino
+	staged(1, "Upheaval", "upheaval"),
+	staged(2, "Fault Line", "faultline"),
+	staged(3, "Earthsplitter", "earthsplitter"),
+}
+BOOKS.creature_tortoise_forge = { -- Tortoise
+	staged(1, "Spin Dash", "spindash"),
+	staged(2, "Shell Nova", "shellnova"),
+	staged(3, "Jade Cannonball", "cannonball"),
+}
+BOOKS.creature_tortoise_mesa_forge = { -- Mesa Tortoise
+	staged(1, "Boulder Roll", "boulderroll"),
+	staged(2, "Rising Butte", "risingbutte"),
+	staged(3, "Landslide", "landslide"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -361,14 +496,57 @@ local CRASH_SHOTS: { Shot } = {
 	{ t = 4.91, on = "land" },
 	{ t = 5.36, on = "wide" },
 }
--- the ★ that dash or pounce onto a foe from `go` (seconds) and come back
-local function strike(go: number, arc: number): { Key }
+-- the ★★★ that rise high over home and dive onto the foes (the phoenix's)
+local SOAR: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.4, along = 0 },
+	{ t = 2.85, along = -0.05, up = 1.7 }, -- it rises as a phoenix
+	{ t = HIT3, along = 1, ease = "in" }, -- and dives onto them
+	{ t = 5.0, along = 1 },
+	{ t = 5.6, along = 0, arc = 0.6 },
+}
+local SOAR_SHOTS: { Shot } = {
+	{ t = 0, on = "home" },
+	{ t = 1.2, on = "home" },
+	{ t = 2.0, on = "wide" },
+	{ t = HIT3 - 0.1, on = "wide" },
+	{ t = HIT3 + 0.2, on = "land" },
+	{ t = 4.85, on = "land" },
+	{ t = 5.3, on = "wide" },
+}
+-- the ★★★ that charge the whole way and strike with no leap (the Crystal Rhino's Shatterhorn)
+local CHARGE: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.45, along = 0 },
+	{ t = HIT3, along = 1, ease = "accel" },
+	{ t = 5.06, along = 1 },
+	{ t = 5.54, along = 0, arc = 0.9 },
+}
+-- the ★★★ that gallop up and rear over the foes, with no leap (the giraffes')
+local REAR: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.45, along = 0 },
+	{ t = 2.75, along = 1 },
+	{ t = 5.06, along = 1 },
+	{ t = 5.54, along = 0, arc = 0.2 },
+}
+local REAR_SHOTS: { Shot } = {
+	{ t = 0, on = "home" },
+	{ t = 1.25, on = "home" },
+	{ t = 1.9, on = "wide" },
+	{ t = 2.6, on = "wide" },
+	{ t = 3.0, on = "land" },
+	{ t = 4.91, on = "land" },
+	{ t = 5.36, on = "wide" },
+}
+-- the ★ that dash or pounce onto a foe from `go` (seconds) and come back (`back`: its arc home, low for a tall one)
+local function strike(go: number, arc: number, back: number?): { Key }
 	return {
 		{ t = 0, along = 0 },
 		{ t = go, along = 0 },
 		{ t = HIT1, along = 1, arc = arc, ease = if arc > 0 then "linear" else "accel" },
 		{ t = 1.32, along = 1 },
-		{ t = 1.72, along = 0, arc = 0.6 },
+		{ t = 1.72, along = 0, arc = back or 0.6 },
 	}
 end
 PowerFlipbooks.STAGES = {
@@ -397,24 +575,9 @@ PowerFlipbooks.STAGES = {
 	firebird = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
 	rebirth = {
 		clip = "rebirth",
-		path = {
-			{ t = 0, along = 0 },
-			{ t = 1.4, along = 0 },
-			{ t = 2.85, along = -0.05, up = 1.7 }, -- it rises as a phoenix
-			{ t = HIT3, along = 1, ease = "in" }, -- and dives onto them
-			{ t = 5.0, along = 1 },
-			{ t = 5.6, along = 0, arc = 0.6 },
-		},
+		path = SOAR,
 		reach = 0.7,
-		shots = {
-			{ t = 0, on = "home" },
-			{ t = 1.2, on = "home" },
-			{ t = 2.0, on = "wide" },
-			{ t = HIT3 - 0.1, on = "wide" },
-			{ t = HIT3 + 0.2, on = "land" },
-			{ t = 4.85, on = "land" },
-			{ t = 5.3, on = "wide" },
-		},
+		shots = SOAR_SHOTS,
 		shakes = { { 1.2, 0.3, 0.4 }, { HIT3, 0.8, 1.6 } },
 	},
 	-- the Pharaoh Jackal (STATION-276)
@@ -472,6 +635,384 @@ PowerFlipbooks.STAGES = {
 		reach = 0.7,
 		shots = CRASH_SHOTS,
 		shakes = { { 1.2, 0.3, 0.3 }, { HIT3, 0.8, 1.5 } },
+	},
+	-- the Thunder Cheetah (STATION-277)
+	rake = { clip = "rake", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	thunderhead = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	stormbreak = {
+		clip = "stormbreak",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.2, 0.3, 0.6 }, { HIT3, 0.8, 1.6 }, { HIT3 + 0.3, 0.6, 0.8 } },
+	},
+	-- the Crystal Rhino: its spires go to the foe, and its ★★★ is one long charge (it does not leap)
+	spires = { clip = "spires", shots = WIDE, shakes = { { 0.6, 0.25, 0.5 }, { HIT1, 0.35, 0.8 } } },
+	prism = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	shatterhorn = {
+		clip = "shatterhorn",
+		path = CHARGE,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.45, 1.9, 0.2 }, { HIT3, 0.8, 1.7 } },
+	},
+	-- the Diamond Giraffe: its shards fly to the foe, and for its ★★★ it gallops up to them, pulls up, rears and comes
+	-- down on them (it does not leap; a low hop home, as it is tall)
+	lash = { clip = "lash", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	prison = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	cut = {
+		clip = "cut",
+		path = REAR,
+		reach = 0.8,
+		shots = REAR_SHOTS,
+		shakes = { { 1.45, 1.3, 0.15 }, { HIT3, 0.8, 1.7 } },
+	},
+	-- the Odin Jackal (STATION-278): it throws its spear from home
+	gungnir = { clip = "gungnir", shots = WIDE, shakes = { { HIT1, 0.35, 0.8 } } },
+	ravens = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	ragnarok = {
+		clip = "ragnarok",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.34, 0.2, 0.2 }, { 0.6, 0.2, 0.2 }, { HIT3, 0.8, 1.7 }, { HIT3 + 0.35, 0.6, 0.6 } },
+	},
+	-- the Woodland Tortoise: it marches up and stops well short, as its oak comes up under the foes; it goes home
+	-- shut in its shell, spinning on its plate
+	volley = { clip = "volley", shots = WIDE, shakes = { { 0.6, 0.2, 0.3 }, { HIT1, 0.3, 0.6 } } },
+	grove = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	oak = {
+		clip = "oak",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.75, along = 1 },
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.8,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.25, on = "home" },
+			{ t = 1.9, on = "wide" },
+			{ t = 2.6, on = "wide" },
+			{ t = 3.0, on = "land" },
+			{ t = 4.91, on = "land" },
+			{ t = 5.36, on = "wide" },
+		},
+		shakes = { { 1.45, 1.3, 0.12 }, { 2.75, 0.65, 0.25 }, { HIT3, 0.9, 1.6 } },
+	},
+	-- the Frost Phoenix Flamingo: it flies at them low, pulls up short, and lands as the cold goes out
+	crescent = { clip = "crescent", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	pyre = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	zero = {
+		clip = "zero",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.4, along = 0 },
+			{ t = 2.95, along = 1, up = 0.45 },
+			{ t = 3.24, along = 1, up = 0.45 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.8,
+		shots = {
+			{ t = 0, on = "home" },
+			{ t = 1.2, on = "home" },
+			{ t = 2.0, on = "wide" },
+			{ t = 2.8, on = "wide" },
+			{ t = 3.2, on = "land" },
+			{ t = 4.85, on = "land" },
+			{ t = 5.3, on = "wide" },
+		},
+		shakes = { { HIT3, 0.7, 1.1 }, { 4.15, 0.5, 1.2 } },
+	},
+	-- STATION-279, the cheetahs: the Cheetah pounces on an arc, the Lightning Cheetah dashes, the Hurricane Cheetah's
+	-- twister goes for it; all three ★★★ are CRASH's sprint and leap
+	skypounce = {
+		clip = "skypounce",
+		path = strike(0.42, 0.8),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	blades = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	galerush = { clip = "galerush", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.7, 1.4 } } },
+	zigzag = { clip = "zigzag", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	chain = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	lightspeed = {
+		clip = "lightspeed",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.02, 0.3, 0.5 }, { HIT3, 0.8, 1.6 } },
+	},
+	twister = { clip = "twister", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	eye = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	landfall = {
+		clip = "landfall",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.9, 0.3, 0.4 }, { HIT3, 0.9, 1.5 }, { HIT3 + 0.5, 0.5, 0.5 } },
+	},
+	-- the Lion's, the Moon Lion's and the Shadow Lion's: the Lion bounds in and the Shadow Lion goes in with its shadow,
+	-- the Moon Lion throws its crescent from home; all three ★★★ are CRASH's gallop and leap
+	clawrush = { clip = "clawrush", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	goldroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	maul = {
+		clip = "maul",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.8, 1.4 }, { 3.82, 0.4, 0.5 }, { 4.1, 0.4, 0.5 } },
+	},
+	moonclaw = { clip = "moonclaw", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	moonfall = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	eclipse = { clip = "eclipse", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.9, 1.5 } } },
+	nightfang = {
+		clip = "nightfang",
+		path = strike(0.34, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	shadowclaws = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	shadowpride = {
+		clip = "shadowpride",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.26, 0.3, 0.4 }, { HIT3, 0.9, 1.5 } },
+	},
+	-- the Flamingo's, the King Flamingo's and the Thunderbird Flamingo's: the Flamingo sprints in to kick and the King
+	-- prances in to peck, the Thunderbird calls its bolt from home; the Flamingo flies with its flock and dives, the
+	-- King is CRASH's run and leap, the Thunderbird rises into its storm and dives as the phoenix does
+	stiltkick = {
+		clip = "stiltkick",
+		path = strike(0.3, 0),
+		reach = 0.6, -- (as near as a rush may stop: its kick is short)
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	darts = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	flamboyance = {
+		clip = "flamboyance",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.4, along = 0 },
+			{ t = 2.85, along = 0.55, up = 1.3 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { HIT3, 0.8, 1.4 } },
+	},
+	crownstrike = {
+		clip = "crownstrike",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	royalfan = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	coronation = {
+		clip = "coronation",
+		path = CRASH,
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.9, 1.5 } },
+	},
+	thundercall = { clip = "thundercall", shots = WIDE, shakes = { { HIT1, 0.5, 0.7 } } },
+	stormstomp = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	skybreaker = {
+		clip = "skybreaker",
+		path = SOAR,
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { 0.42, 0.3, 0.3 }, { 0.86, 0.3, 0.3 }, { HIT3, 1.0, 1.6 } },
+	},
+	-- the Giraffe's, the Acacia Giraffe's and the Amber Giraffe's: the Giraffe gallops in to kick and the Amber to bring
+	-- its horns down, the Acacia cracks its vine from home; all three gallop up and rear as the Diamond Giraffe does
+	skykick = {
+		clip = "skykick",
+		path = strike(0.3, 0, 0.2),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	skylance = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	lancerain = { clip = "lancerain", path = REAR, reach = 0.8, shots = REAR_SHOTS, shakes = { { HIT3, 0.8, 1.6 } } },
+	thornlash = { clip = "thornlash", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	thorngrove = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	greatacacia = {
+		clip = "greatacacia",
+		path = REAR,
+		reach = 0.8,
+		shots = REAR_SHOTS,
+		shakes = { { 0.62, 0.3, 0.4 }, { HIT3, 0.9, 1.7 } },
+	},
+	amberhammer = {
+		clip = "amberhammer",
+		path = strike(0.3, 0, 0.2),
+		reach = 0.8,
+		shots = WIDE,
+		shakes = { { HIT1, 0.35, 0.8 } },
+	},
+	amberburst = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	amberscythe = {
+		clip = "amberscythe",
+		path = REAR,
+		reach = 0.7,
+		shots = REAR_SHOTS,
+		shakes = { { HIT3, 0.8, 1.6 } },
+	},
+	-- the Meerkat's, the Alien Meerkat's and the Comet Meerkat's: the Meerkat and the Comet dash in, the Alien fires from
+	-- home; the Meerkat goes under the ground to the foes and is thrown up out of it, the Alien's saucer carries it as
+	-- the Black Hole Meerkat's hole does (lower), the Comet rises over home and falls on them as the phoenix does
+	quickclaw = {
+		clip = "quickclaw",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.6 } },
+	},
+	sunorb = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	burrow = {
+		clip = "burrow",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.2, along = 0 },
+			{ t = 1.5, along = 0, up = -1.4 }, -- down its hole
+			{ t = 2.75, along = 1, up = -1.4 }, -- under the ground to them
+			{ t = 2.95, along = 1, up = 1.1, ease = "linear" }, -- thrown up out of it
+			{ t = HIT3, along = 1, ease = "in" }, -- and down onto them
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { 2.8, 0.5, 0.5 }, { HIT3, 0.8, 1.5 } },
+	},
+	rayblast = { clip = "rayblast", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	abduction = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	mothership = {
+		clip = "mothership",
+		path = { -- (the Black Hole Meerkat's, lower: its saucer over its head stays in the picture)
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.9, along = 1, up = 1.1 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.9, 1.6 } },
+	},
+	cometdash = {
+		clip = "cometdash",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	cometstrike = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	shootingstar = {
+		clip = "shootingstar",
+		path = SOAR,
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { HIT3, 1.0, 1.6 } },
+	},
+	-- the Jackal and the Zeus Jackal: the Jackal runs in and the Zeus Jackal springs; both chase as the Pharaoh Jackal does
+	snapbite = { clip = "snapbite", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	spiritpack = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	ambush = { clip = "ambush", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.7, 1.3 } } },
+	stormfang = {
+		clip = "stormfang",
+		path = strike(0.42, 0.7),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.35, 0.7 } },
+	},
+	thunderbolt = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.6, 0.8 } } },
+	olympus = {
+		clip = "olympus",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.92, 0.4, 0.4 }, { HIT3, 0.9, 1.7 }, { HIT3 + 0.24, 0.6, 0.6 } },
+	},
+	-- the Rhino and the Earth Rhino: both charge in for their ★; the Rhino charges the whole way as the Crystal Rhino does,
+	-- the Earth Rhino leaps and crashes as the Lava Rhino does
+	shouldercharge = {
+		clip = "shouldercharge",
+		path = strike(0.3, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.4, 0.9 } },
+	},
+	hornlance = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	stampede = {
+		clip = "stampede",
+		path = CHARGE,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.34, 0.25, 0.25 }, { 0.66, 0.25, 0.25 }, { 1.45, 1.9, 0.3 }, { HIT3, 0.9, 1.8 } },
+	},
+	upheaval = { clip = "upheaval", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.4, 0.9 } } },
+	faultline = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	earthsplitter = {
+		clip = "earthsplitter",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.46, 0.2, 0.3 }, { 0.9, 0.3, 0.3 }, { 1.45, 1.45, 0.15 }, { HIT3, 0.9, 1.8 } },
+	},
+	-- the Tortoise and the Mesa Tortoise: the Tortoise skates in and home on its plate, and for its ★★★ is shot over the
+	-- field from home; the Mesa Tortoise rolls its boulder from home, and for its ★★★ its butte lifts it and it slides
+	-- down on the foes. Neither hops home
+	spindash = {
+		clip = "spindash",
+		path = strike(0.3, 0, 0),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.4, 0.8 } },
+	},
+	shellnova = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	cannonball = {
+		clip = "cannonball",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 2.3, along = 0 },
+			{ t = HIT3, along = 1, arc = 3.2, ease = "linear" }, -- shot high over the field
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 2.3, 0.4, 0.4 }, { HIT3, 0.9, 1.8 } },
+	},
+	boulderroll = { clip = "boulderroll", shots = WIDE, shakes = { { 0.22, 0.25, 0.3 }, { HIT1, 0.4, 0.8 } } },
+	risingbutte = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	landslide = {
+		clip = "landslide",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.3, along = 0 },
+			{ t = 2.35, along = 0, up = 1.5 }, -- its butte lifts it
+			{ t = 2.62, along = 0, up = 1.5 },
+			{ t = HIT3, along = 1, ease = "in" }, -- and it slides down on them
+			{ t = 5.06, along = 1 },
+			{ t = 5.56, along = 0 },
+		},
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.3, 1.05, 0.25 }, { 2.62, 0.8, 0.3 }, { HIT3, 0.9, 1.8 } },
 	},
 } :: { [string]: Stage }
 
