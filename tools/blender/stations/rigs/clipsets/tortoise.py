@@ -292,3 +292,147 @@ CLIPS["power_ram"] = ("Reef ram", "power", "Braces with its head in, bursts into
 CLIPS["power_breaker"] = ("Tidal breaker", "power", "Heaves its front end up and stamps as the wave rises, shuts itself in "
                           "its shell and rides the crest, is thrown off it and comes down on the foes like a boulder; looks "
                           "about, and spins back home.", BREAKER, power_breaker, False)
+
+
+# --- the Woodland Tortoise's (STATION-278) --------------------------------------------------------------------------
+VOLLEY = 2.0
+power_volley = rp.keyed([  # sinks and shakes its shell from side to side, then bucks: the acorns fly off its trees; looks
+    (0.0, {}),
+    (0.20, {"drop": [0.3], "body": [-0.008, 0, 0], "pull": [0.06], "tail": [-6]}, "out"),
+    (0.30, {"drop": [0.34], "body": [-0.008, 0, 0, 0, 6], "pull": [0.08], "tail": [-6, 8]}),
+    (0.40, {"drop": [0.34], "body": [-0.008, 0, 0, 0, -6], "pull": [0.08], "tail": [-6, -8]}),
+    (0.50, {"drop": [0.36], "body": [-0.01, 0, 2, 0, 5], "pull": [0.09], "tail": [-8, 8]}),
+    (0.60, {"body": [0.012, 0.02, -9], "carry": [0, 0, 1, 1], "hl": [0, -0.01, 0.03], "hr": [0, -0.01, 0.03], "neck": [-4],
+            "head": [6], "pull": [-0.03], "tail": [18]}, "in"),
+    (0.70, {"body": [0.014, 0.022, -10], "carry": [0, 0, 1, 1], "hl": [0, -0.01, 0.035], "hr": [0, -0.01, 0.035],
+            "neck": [-4], "head": [8], "pull": [-0.03], "tail": [20]}),
+    (19 / 24, {"drop": [0.2], "body": [0.008, 0, 1], "pull": [-0.02], "head": [4], "tail": [8]}, "in"),
+    (0.95, {"body": [0.004, 0.004, 2], "pull": [-0.03], "neck": [4], "head": [6], "tail": [4]}, "out"),
+    (1.30, {"body": [0, 0.01, 5], "neck": [12, -6], "head": [10, -10], "pull": [-0.04], "tail": [8]}, "out"),
+    (1.62, {"body": [0, 0.01, 5], "neck": [12, 6], "head": [10, 10], "pull": [-0.04], "tail": [8, 6]}),
+    (VOLLEY, {})])
+
+OAK = 6.0
+# shut in its shell on the ground, which hides its legs: TUCK's, as SHELL's fold changes 29 % of this one's skin
+SHUT = {"drop": [0.92], "pull": [IN], **TUCK}
+OAK_A = [  # puts its nose to the earth and plants the seed, lifts its head as it takes, and sets off
+    (0.0, {}),
+    (0.45, {"body": [0.012, -0.012, -6], "neck": [-12], "head": [-14], "pull": [-0.05], "tail": [8]}, "out"),
+    (0.85, {"body": [0.014, -0.014, -7], "neck": [-14], "head": [-16], "pull": [-0.055], "tail": [10]}),
+    (1.15, {"body": [0, 0.008, 4], "neck": [10], "head": [10], "pull": [-0.03], "tail": [-4]}, "out"),
+    (1.45, {"body": [0.006, 0, -2], "neck": [-2], "head": [2], "pull": [-0.02]}),
+]
+OAK_C = [  # pulls up, heaves its front end up and hangs, stamps: the oak comes up; looks up at it; shuts up and spins home
+    (2.75, {"body": [0, 0, -2], "pull": [-0.02]}),
+    (3.05, {**REAR, "body": [-0.012, 0.018, 14], "fl": [0, 0.01, 0.045], "fr": [0, 0.01, 0.05], "tail": [-10]}, "out"),
+    (3.28, {**REAR, "body": [-0.014, 0.02, 15], "fl": [0, 0.012, 0.05], "fr": [0, 0.008, 0.045], "tail": [-10, 6]}),
+    (82 / 24, {"body": [0.022, -0.014, -6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [-6], "head": [-8],
+               "pull": [0.02], "tail": [16]}, "in"),
+    (3.56, {"body": [0.02, -0.006, -3], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "head": [-2], "tail": [8]}, "out"),
+    (4.10, {"body": [0.01, 0.01, 6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [16], "head": [16], "pull": [-0.05],
+            "tail": [6]}, "out"),
+    (4.80, {"body": [0.01, 0.012, 7], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [18, 5], "head": [18, 8],
+            "pull": [-0.05], "tail": [6, 6]}),
+    (5.04, SHUT, "in"),
+    (5.10, {**SHUT, **_spin(0.1)}, "in"),
+    (5.50, {**SHUT, **_spin(1.9)}, "linear"),
+    (5.58, {**SHUT, **_spin(2)}, "out"),
+    (5.74, {"drop": [0.3], "pull": [0.03], **_spin(2)}),
+    (OAK, _spin(2)),
+]
+_oak_a, _oak_c = rp.keyed(OAK_A), rp.keyed(OAK_C)
+
+
+def power_oak(t):  # (the march between is run_trundle)
+    if t < 1.45:
+        return _oak_a(t)
+    if t < 2.75:
+        pose = mix(_oak_a(1.45), run_trundle(t - 1.45), rp.ease((t - 1.45) / 0.2))
+        return mix(pose, _oak_c(2.75), rp.ease((t - 2.6) / 0.15)) if t > 2.6 else pose
+    return _oak_c(t)
+
+
+CLIPS["power_volley"] = ("Acorn volley", "power", "Sinks and shakes its shell from side to side, then bucks and the acorns "
+                         "fly off its trees; puts its head out and looks.", VOLLEY, power_volley, False)
+CLIPS["power_oak"] = ("Great oak", "power", "Puts its nose to the earth and plants a seed, marches on the foes, heaves its "
+                      "front end up and stamps as the oak comes up under them; looks up at it, shuts up and spins back "
+                      "home.", OAK, power_oak, False)
+
+
+# --- the Tortoise's and the Mesa Tortoise's (STATION-279) -------------------------------------------------------------
+# (both keep their legs TUCKed, as SHUT does: SHELL's fold changes a third of their skin)
+def _onward(keys, turns):  # the Island Tortoise's `keys` with the legs TUCKed, `turns` whole turns further round
+    return [(k[0], {**k[1], **(TUCK if "carry" in k[1] else {}), **_spin(k[1]["root"][4] / 360 + turns)}, *k[2:]) for k in keys]
+
+
+SPINDASH = 2.0
+power_spindash = rp.keyed([  # shuts up and spins on its plate; skates in spinning (the battle carries it from 0.3 s) and strikes
+    # with the rim of its shell; is thrown up off it, comes down still turning, and skates home
+    (0.0, {}),
+    (0.20, SHUT, "out"),
+    (0.30, {**SHUT, **_spin(0.15)}, "in"),
+    (19 / 24, {**SHUT, **_spin(2.5)}, "linear"),
+    (0.92, {**SHUT, "drop": [0.5], "body": [-0.01, 0.02, 0, 0, 10], **_spin(3.1)}, "out"),
+    (1.06, {**SHUT, **_spin(3.7)}, "in"),
+    (1.20, {**SHUT, **_spin(4)}, "out"),
+    (1.32, {**SHUT, **_spin(4.1)}, "in"),
+    (1.72, {**SHUT, **_spin(5.9)}, "linear"),
+    (1.80, {**SHUT, **_spin(6)}, "out"),
+    (1.92, {"drop": [0.3], "pull": [0.03], **_spin(6)}),
+    (SPINDASH, _spin(6)),
+])
+
+CANNONBALL = 6.0
+power_cannonball = rp.keyed([  # looks up at where it will fall, shuts up, and spins on its plate faster and faster as its runes
+    # wind it up; is shot off at 2.3 s and comes down on the foes still spinning (the battle carries it); the Island
+    # Tortoise's landing, look about and spin home
+    (0.0, {}),
+    (0.35, {"body": [0, 0.012, 6], "neck": [14], "head": [12], "pull": [-0.04], "tail": [10]}, "out"),
+    (0.62, {"body": [0, 0.013, 7], "neck": [15, 6], "head": [13, 8], "pull": [-0.04], "tail": [10, 6]}),
+    (0.86, SHUT, "in"),
+    (0.95, {**SHUT, **_spin(0.05)}, "in"),
+    (2.30, {**SHUT, **_spin(5)}, "in"),
+] + _onward(BREAKER_C[1:], 6))  # (it lands on its ninth turn)
+
+BOULDER = 2.0
+power_boulder = rp.keyed([  # heaves its front end up and stamps: the boulder comes up before it; draws back and rams it off down
+    # the field (attack_ram's); puts its head out and watches it go. It stays on its spot
+    (0.0, {}),
+    (0.12, {**REAR, "body": [-0.01, 0.014, 12], "fl": [0, 0.01, 0.035], "fr": [0, 0.01, 0.045], "tail": [-8]}, "out"),
+    (0.22, {"body": [0.012, -0.012, -5], "fl": [0, 0.02, 0], "fr": [0, 0.02, 0], "neck": [-6], "head": [-8], "pull": [0.02],
+            "tail": [16]}, "in"),
+    (0.38, {"body": [-0.035, -0.008, 3], "pull": [0.05], "fl": [0, 0.01, 0], "fr": [0, 0.01, 0], "hl": [0, -0.01, 0],
+            "hr": [0, -0.01, 0], "tail": [-6]}, "out"),
+    (0.50, {"body": [0.08, -0.004, -6], "pull": [IN], "fl": [0, 0.07, 0], "fr": [0, 0.07, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "tail": [16]}, "in"),
+    (0.58, {"body": [0.074, 0, -3], "pull": [IN], "fl": [0, 0.07, 0], "fr": [0, 0.07, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "tail": [10]}, "out"),
+    (0.95, {"body": [0.06, 0.006, 3], "pull": [-0.03], "fl": [0, 0.07, 0], "fr": [0, 0.07, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "neck": [8], "head": [10], "tail": [6]}, "out"),
+    (1.40, {"body": [0.05, 0.008, 4], "pull": [-0.04], "fl": [0, 0.06, 0], "fr": [0, 0.06, 0], "hl": [0, 0.035, 0],
+            "hr": [0, 0.035, 0], "neck": [10, 4], "head": [12, 6], "tail": [6, 6]}),
+    (1.72, {"body": [0.02, 0, 0], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "hl": [0, 0.015, 0], "hr": [0, 0.015, 0]}),
+    (BOULDER, {})])
+
+LANDSLIDE = 6.0
+power_landslide = rp.keyed(BREAKER_A + [  # the Island Tortoise's rear and stamp: its butte comes up under it and it rides it
+    # up, looking down on them from the top; shuts up and slides down on them, turning (the battle carries it), and its
+    # landing, look about and spin home
+    (2.10, {"body": [0.01, 0.012, 6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [14, -6], "head": [12, -10], "pull": [-0.04],
+            "tail": [10]}, "out"),
+    (2.40, {"body": [0.01, 0.013, 6], "fl": [0, 0.035, 0], "fr": [0, 0.035, 0], "neck": [14, 4], "head": [14, 6], "pull": [-0.04],
+            "tail": [10, 6]}),
+    (2.56, SHUT, "in"),
+    (2.62, {**SHUT, **_spin(0.1)}, "in"),
+] + _onward(BREAKER_C[1:], 0))
+
+CLIPS["power_spindash"] = ("Spin dash", "power", "Shuts up and spins on its plate, skates into the foe spinning and strikes "
+                           "with the rim of its shell; is thrown up off it, and skates back home.", SPINDASH, power_spindash, False)
+CLIPS["power_cannonball"] = ("Jade cannonball", "power", "Looks up, shuts itself in and spins faster and faster until it is "
+                             "shot into the sky; comes down on the foes still spinning; looks about, and spins back home.",
+                             CANNONBALL, power_cannonball, False)
+CLIPS["power_boulder"] = ("Boulder roll", "power", "Heaves its front end up and stamps a boulder out of the ground, draws back "
+                          "and rams it off down the field; puts its head out and watches it go.", BOULDER, power_boulder, False)
+CLIPS["power_landslide"] = ("Landslide", "power", "Rears and stamps; rides its butte up and looks down on the foes, shuts "
+                            "itself in and slides down on them, turning; looks about, and spins back home.", LANDSLIDE,
+                            power_landslide, False)

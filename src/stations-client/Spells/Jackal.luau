@@ -21,15 +21,44 @@ return function(S: any)
 	local UP = Vector3.yAxis
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its prints
 	-- a howl from `t0`: three rings of light leaving its muzzle up and forward, one after another
-	local function howl(f: any, t0: number)
+	local function howl(f: any, t0: number, colour: Color3?)
 		local way = (UP + f.fwd * 0.35).Unit
 		for i = 0, 2 do
 			local u = seg(f.t, t0 + 0.12 * i, t0 + 0.45 + 0.12 * i)
 			if u ~= nil then
 				local p = f.A.nose + way * (0.4 + 2.4 * u) * f.k
-				f.kit:ring(p, (0.3 + 1.5 * ease(u)) * f.k, 0.08 * f.k, C.TURQ, 8, 1 - u, way)
+				f.kit:ring(p, (0.3 + 1.5 * ease(u)) * f.k, 0.08 * f.k, colour or C.TURQ, 8, 1 - u, way)
 			end
 		end
+	end
+
+	-- the Odin Jackal's (STATION-278): its books' hits, and when the spear leaves it
+	local GUNGNIR, RAGNAROK, CAST = 19 / 24, 82 / 24, 0.64
+	local INK = Color3.new(0.12, 0.08, 0.2)
+	-- the Jackal's and the Zeus Jackal's staged power attacks (STATION-279): their hits are the books' too
+	local HIT1, HIT3 = FANG, HUNT
+	local own, hit = S.own, S.hit
+	local STORM = Color3.new(0.25, 0.25, 0.35) -- the Zeus Jackal's thunderhead
+	-- a raven at `p` flying along `d`, its wings held up in a V and beating
+	local function raven(f: any, p: Vector3, d: Vector3, alpha: number, phase: number)
+		local k, kit = 1.8 * f.k, f.kit
+		local side = d:Cross(UP)
+		side = if side.Magnitude > 0.01 then side.Unit else f.right
+		local flap = 0.5 + 0.6 * math.sin(f.t * 30 + phase)
+		kit:ball(p, 0.4 * k, INK, 0, alpha)
+		kit:spike(p, p + d * 0.9 * k, 0.18 * k, INK, 0, alpha)
+		for s = -1, 1, 2 do
+			local tip = p + side * s * 1.3 * k + UP * flap * k
+			kit:triangle(p + d * 0.3 * k, p - d * 0.5 * k, tip, INK, 0, alpha, 0.06 * k)
+		end
+	end
+	-- the spear Gungnir, `len` long, its point at `tip`, flying along `d`
+	local function spear(f: any, tip: Vector3, d: Vector3, len: number, alpha: number)
+		local kit = f.kit
+		kit:beam(tip - d * len, tip - d * 0.2 * len, 0.022 * len, C.SILVER, 6, alpha)
+		kit:spike(tip - d * 0.26 * len, tip, 0.07 * len, C.AQUA, 9, alpha)
+		kit:spike(tip - d * 0.26 * len, tip - d * 0.36 * len, 0.07 * len, C.AQUA, 9, alpha)
+		kit:ring(tip - d * 0.4 * len, 0.08 * len, 0.012 * len, C.WHITE, 8, alpha, d)
 	end
 
 	return {
@@ -268,7 +297,6 @@ return function(S: any)
 		-- Ravens: howls; two ravens of shadow dive at the target from either side and cross through it
 		creature_jackal_odin_forge = function(f)
 			local k, t = f.k, f.t
-			local INK = Color3.new(0.12, 0.08, 0.2)
 			local g = env(t, 0.2, 0.5, 0.7, 0.85)
 			if g > 0 then
 				f.kit:orb(f.A.nose, 0.4 * k * g, C.SHADOW, 7, g)
@@ -337,6 +365,368 @@ return function(S: any)
 				f.kit:disc(f.T + Z(0.05 * k), 2.5 * k, C.YELLOW, 5, a * 0.6)
 			end
 			S.impact(f, C.YELLOW, 4.5, 103)
+		end,
+
+		-- Gungnir (STATION-278: the Odin Jackal's ★, performed by its model; it stays on its spot): the spear forms over
+		-- its back, its runes turning on the ground under it; the snap of its head throws it, and it goes through the foe
+		["creature_jackal_odin_forge@gungnir"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { trail = {} }
+				staged[f] = st
+			end
+			local hold = f.A.back + UP * 0.9 * H
+			local way = (f.TC - hold).Unit
+			local len = 1.2 * L
+			local g = env(t, 0.12, 0.5, CAST, CAST + 0.02)
+			if g > 0 then -- the spear forms
+				spear(f, hold + way * 0.5 * len * g, way, len * g, g)
+				kit:converge(hold, 2.5 * k, C.AQUA, (t * 2.5) % 1)
+				kit:circle(S.ground(f, f.mid) + UP * 0.1, 0.7 * L * g, C.AQUA, t * 2, 6, 0.8 * g, 6)
+				kit:orb(f.A.nose, 0.3 * k * g, C.AQUA, 8, g)
+			end
+			local u = seg(t, CAST, GUNGNIR)
+			if u ~= nil then -- thrown
+				local tip = (hold + way * 0.5 * len):Lerp(f.TC, u)
+				spear(f, tip, way, len, 1)
+				S.streak(f, st.trail, tip - way * len, 6, 0.5 * k, C.AQUA, 6, 0.6)
+			end
+			u = seg(t, GUNGNIR, GUNGNIR + 0.7)
+			if u ~= nil then -- through it
+				spear(f, f.TC + way * 0.25 * len, way, len, 1 - u * u)
+				kit:star(f.TC, 4.5 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.AQUA, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4.5 * ease(u)) * k, 0.1 * k, C.AQUA, 1 - u)
+				kit:circle(f.T + UP * 0.1, (1 + 2 * ease(u)) * k, C.WHITE, -t * 3, 7, 1 - u, 6)
+				kit:burst(f.TC, u, 14, 4.5 * k, C.SILVER, 171, 0.15 * k, 0.8)
+				kit:light(f.TC, C.AQUA, 10 * (1 - u))
+			end
+			howl(f, 1.2, C.AQUA)
+		end,
+
+		-- Ragnarok (STATION-278: the Odin Jackal's ★★★, performed by its model): it paws the earth and its runes turn
+		-- under it; its howl brings its two ravens down out of the sky. They fly beside it on the gallop while the spear
+		-- forms, point down, over the foes, and go in ahead of it; the spear falls on its landing, the runes break in
+		-- lightning round it, and the ravens wheel over it until it howls
+		["creature_jackal_odin_forge@ragnarok"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), trail = {}, from = {} }
+				staged[f] = st
+			end
+			local home: Vector3 = st.home
+			local runes = env(t, 0.2, 0.6, 1.3, 1.6)
+			if runes > 0 then
+				kit:circle(home + UP * 0.1, 0.8 * L * runes, C.AQUA, t * 1.5, 6, 0.8 * runes, 6)
+				kit:ring(home + UP * 0.1, 0.85 * L * runes, 0.06 * k, C.WHITE, 7, 0.6 * runes)
+			end
+			for _, at in { 0.34, 0.6 } do -- each scrape of its paw
+				local u = seg(t, at, at + 0.3)
+				if u ~= nil then
+					kit:shock(S.ground(f, f.A.paw_l) + UP * 0.08, (0.3 + 1.6 * ease(u)) * k, 0.07 * k, C.AQUA, 1 - u)
+				end
+			end
+			howl(f, 0.8, C.AQUA)
+			howl(f, 4.45, C.AQUA)
+			local over = f.T + UP * 1.5 * H
+			local fade = env(t, 0.7, 1.1, 4.5, 4.9)
+			for i = -1, 1, 2 do -- its ravens
+				if fade <= 0 then
+					break
+				end
+				local function wheel(c: Vector3, R: number, tt: number): Vector3
+					local a = tt * 4 + i * math.pi / 2
+					return c + f.V(math.cos(a), math.sin(a), 0) * R
+				end
+				local roost = home + UP * (1.6 * H + (1 - ease(math.clamp((t - 0.7) / 0.6, 0, 1))) * f.sky)
+				local beside = f.A.back -- (f.mid is where the cast began)
+					+ UP * (0.6 * H + 0.15 * H * math.sin(t * 7 + i))
+					+ f.right * i * 0.5 * L
+					+ f.fwd * 0.3 * L
+				local p: Vector3, d: Vector3 = beside, f.fwd
+				if t < 1.45 then
+					p = wheel(roost, 0.7 * L, t)
+					d = (wheel(roost, 0.7 * L, t + 0.03) - p).Unit
+				elseif t < 2.86 then
+					p = wheel(roost, 0.7 * L, 1.45):Lerp(beside, ease(math.min(1, (t - 1.45) / 0.3)))
+				elseif t < RAGNAROK then
+					st.from[i] = st.from[i] or beside
+					local from: Vector3 = st.from[i]
+					local to = f.TC + f.right * i * 0.3 * L
+					local ctrl = (from + to) / 2 + UP * 1.2 * H
+					local u = ease(math.clamp((t - 2.86) / (RAGNAROK - 0.06 - 2.86), 0, 1))
+					p = bez(from, ctrl, to, u)
+					local ahead = bez(from, ctrl, to, math.min(1, u + 0.04)) - p
+					d = if ahead.Magnitude > 0.01 then ahead.Unit else f.fwd
+				else
+					local to = wheel(over, 0.6 * L, t)
+					p = (f.TC + f.right * i * 0.3 * L):Lerp(to, ease(math.min(1, (t - RAGNAROK) / 0.3)))
+					d = (wheel(over, 0.6 * L, t + 0.03) - to).Unit
+				end
+				raven(f, p, d, fade, i)
+			end
+			local len = 1.1 * L
+			local form = ease(math.clamp((t - 1.5) / 1.0, 0, 1))
+			local fall = math.clamp((t - RAGNAROK + 0.14) / 0.14, 0, 1)
+			local tip = (f.T + UP * 0.9 * f.sky):Lerp(f.T - UP * 0.25 * len, fall * fall)
+			local stay = env(t, 1.5, 1.6, 4.4, 4.8)
+			if stay > 0 and form > 0 then -- the spear: it forms over the foes, falls, and stands in the ground
+				spear(f, tip, -UP, len * form, stay)
+				kit:light(tip + UP * 0.3 * len, C.AQUA, 6 * form * stay)
+				if t < RAGNAROK then
+					kit:ring(tip + UP * 0.5 * len * form, 0.9 * k * form, 0.05 * k, C.WHITE, 7, 0.7 * form, UP)
+					for i = 0, 3 do
+						local a = i / 4 * TAU + t * 4
+						local q = tip + UP * 0.5 * len * form + f.V(math.cos(a), math.sin(a), 0) * 0.9 * k
+						kit:spark(q, 0.12 * k, C.AQUA, 9, form)
+					end
+				end
+			end
+			if t >= 1.45 and t < RAGNAROK then -- the gallop
+				S.streak(f, st.trail, f.A.back, 8, 0.45 * k, C.AQUA, 6, 0.5)
+			end
+			local u = seg(t, RAGNAROK, RAGNAROK + 0.9)
+			if u ~= nil then
+				local thin = (1 - u) ^ 2
+				kit:beam(f.T + UP * 2.4 * f.sky, f.T, 0.3 * k * thin, C.WHITE, 10, thin)
+				kit:star(f.TC, 7 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.AQUA, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.8 * k + 1.4 * L * ease(u), 0.14 * k, C.AQUA, 1 - u)
+				kit:circle(f.T + UP * 0.1, (0.4 + 0.5 * ease(u)) * L, C.AQUA, -t * 2, 6, 0.7 * (1 - u), 8)
+				kit:burst(f.TC, u, 20, 6 * k, C.SILVER, 173, 0.18 * k, 0.6)
+				kit:light(f.TC, C.AQUA, 14 * (1 - u))
+			end
+			u = seg(t, RAGNAROK + 0.1, RAGNAROK + 0.7)
+			if u ~= nil then -- the runes break: lightning from the spear to the ground round it (none across the shot)
+				local head = tip + UP * 0.8 * len
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.4
+					local to = f.T + f.V(math.cos(a), math.sin(a), 0) * (0.5 + 0.4 * ((i * 0.37) % 1)) * L
+					if not S.near(to, f.T) then
+						kit:bolt(head, to, C.AQUA, 0.05 * k, 0.4 * k, 6, i + math.floor(t * 20), 8, 1 - u, 1)
+					end
+				end
+			end
+		end,
+
+		-- Snap Bite (STATION-279: the Jackal's ★, performed by its model): dust off its run, and jaws of pale light that
+		-- snap shut on the foe with its bite, and once more, smaller, with its second
+		["creature_jackal_forge@snapbite"] = function(f)
+			local t, kit, L = f.t, f.kit, f.L
+			local st = own(f)
+			if t >= 0.3 and t < HIT1 + 0.1 then
+				S.streak(f, st.trail, S.ground(f, f.A.chest) + UP * 0.05 * L, 9, 0.06 * L, C.SAND, 2, 0.5)
+			end
+			for i, at in { HIT1, 1.08 } do -- each snap: an upper and a lower row of fangs closing
+				local u = seg(t, at - 0.08, at + 0.3)
+				if u ~= nil then
+					local size = (if i == 1 then 0.16 else 0.11) * L
+					local gap = (0.1 + 1.6 * (1 - ease(math.min(1, u / 0.22)))) * size
+					local fade = 1 - ease(math.max(0, (u - 0.5) / 0.5))
+					for j = -1, 1 do
+						local x = f.V(0, 0.7 * j * size, 0)
+						kit:spike(f.TC + x + UP * (gap + size), f.TC + x + UP * gap, 0.3 * size, SPIRIT, 8, fade)
+						kit:spike(f.TC + x - UP * (gap + size), f.TC + x - UP * gap, 0.3 * size, C.WHITE, 8, fade)
+					end
+				end
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.AQUA, 1, 201)
+			end
+		end,
+
+		-- Pack Ambush (the Jackal's ★★★): it finds the scent and howls; its pack answers from where it lies up round the
+		-- foes, a spirit flame each with eyes in it; as it gallops in they spring on the foes one after another, the last as it lands on
+		-- them itself, and spirit flames go up round them; it howls
+		["creature_jackal_forge@ambush"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			howl(f, 0.9, C.AQUA)
+			howl(f, 4.5, C.AQUA)
+			kit:aura(C.AQUA, 0.12 * env(t, 0.8, 1.2, HIT3, HIT3 + 0.4))
+			S.prints(f, st, C.AQUA, 1.45, 2.9)
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back + UP * 0.05 * L, 9, 0.07 * L, C.AQUA, 6, 0.6)
+			end
+			-- (none of them on the camera's side of the foes, nor beyond them, where the battle's shot ends)
+			-- (asked from home: from the foes the opening shot's camera is back down the field, on neither side)
+			st.far = st.far or (if S.near(st.home + f.right * L, st.home) then -1 else 1)
+			local far: Vector3 = f.right * st.far
+			for i, lie in { far * 0.95 + f.fwd * 0.2, far * 0.55 - f.fwd * 0.85, far * 0.9 - f.fwd * 0.45 } do
+				local from = f.T + lie * 1.1 * L
+				local go = HIT3 - 0.62 + 0.14 * i
+				local wait = env(t, 1.0 + 0.1 * i, 1.3 + 0.1 * i, go, go + 0.1)
+				if wait > 0 then -- a spirit flame with eyes in it
+					local eyes = from + UP * 0.45 * H
+					local side = lie:Cross(UP).Unit * 0.06 * L
+					kit:spark(eyes + side, 0.04 * L, C.WHITE, 9, wait)
+					kit:spark(eyes - side, 0.04 * L, C.WHITE, 9, wait)
+					kit:spike(from, from + UP * (0.8 + 0.1 * math.sin(t * 9 + i)) * H, 0.12 * L, SPIRIT, 5, 0.4 * wait)
+					kit:disc(from, 0.25 * L, SPIRIT, 3, 0.3 * wait)
+				end
+				local u = seg(t, go, go + 0.42)
+				if t < go + 0.42 then
+					-- (kept from the start, unseen: a copy stands where the animal did when it was made, and that must be home)
+					local p = bez(from, (from + f.T) / 2 + UP * 0.9 * H, f.T + UP * 0.2 * H, ease(u or 0))
+					local turn = CFrame.lookAt(Vector3.zero, -lie) * CFrame.lookAt(Vector3.zero, f.fwd):Inverse()
+					local _, yaw = turn:ToOrientation()
+					local o = p - f.mid
+					local fade = if u then env(u, 0, 0.2, 0.8, 1) else 0
+					kit:ghost(
+						"pack" .. i,
+						SPIRIT_LEAP,
+						Vector3.new(o.X, p.Y - f.T.Y, o.Z),
+						SPIRIT,
+						5,
+						0.9 * fade,
+						0.85,
+						yaw
+					)
+					kit:spark(p + UP * 0.3 * H, 0.05 * L, C.AQUA, 8, 0.6 * fade)
+				end
+				u = seg(t, go + 0.42, go + 0.8)
+				if u ~= nil then
+					kit:burst(f.TC, u, 8, 0.4 * L, SPIRIT, 203 + i, 0.02 * L)
+				end
+			end
+			local u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.AQUA, 1.6, 207)
+				for i = 0, 5 do -- spirit flames round them
+					local a = i / 6 * TAU + t * 3
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local tip = f.T + d * 0.15 * L + UP * (0.5 + 0.3 * math.sin(i)) * H * (1 - u)
+					kit:spike(f.T + d * 0.3 * L, tip, 0.06 * L, C.AQUA, 6, 0.7 * (1 - u))
+				end
+			end
+		end,
+
+		-- Storm Fang (the Zeus Jackal's ★): the charge takes it, a spark on its brow and lightning over its back; it springs
+		-- in a streak of it, and as it bites it earths through its jaws, into the ground and out along it
+		["creature_jackal_zeus_forge@stormfang"] = function(f)
+			local t, kit, L = f.t, f.kit, f.L
+			local st = own(f)
+			local seed = math.floor(t * 30)
+			local g = env(t, 0.05, 0.3, 0.42, 0.55)
+			if g > 0 then
+				kit:orb(f.A.crown, 0.05 * L * g, C.YELLOW, 9, g, nil, 4 * g)
+				kit:bolt(f.A.crown, f.A.back, C.YELLOW, 0.008 * L, 0.2, 5, seed, 8, g)
+				kit:bolt(f.A.back, f.A.tail, C.YELLOW, 0.008 * L, 0.2, 5, seed + 3, 8, g)
+			end
+			if t >= 0.42 and t < HIT1 + 0.1 then
+				S.streak(f, st.trail, f.A.chest, 8, 0.07 * L, C.YELLOW, 8, 0.7)
+				S.streak(f, st.high, f.A.chest, 5, 0.03 * L, C.WHITE, 9, 0.9)
+			end
+			local hold = env(t, HIT1, HIT1 + 0.03, 1.02, 1.1)
+			if hold > 0 then
+				local base = S.ground(f, f.A.nose)
+				kit:bolt(f.A.nose, base, C.YELLOW, 0.015 * L, 0.2, 4, seed, 9, hold)
+				for i = 0, 4 do
+					local a = i / 5 * TAU + 0.7
+					local to = base + f.V(math.cos(a), math.sin(a), 0) * (0.5 + 0.3 * ((i * 0.37) % 1)) * L
+					if not S.near(to, base) then
+						kit:bolt(
+							base + UP * 0.03 * L,
+							to + UP * 0.03 * L,
+							C.YELLOW,
+							0.01 * L,
+							0.18,
+							5,
+							seed + i,
+							8,
+							hold,
+							1
+						)
+					end
+				end
+				kit:light(f.A.nose, C.YELLOW, 8 * hold)
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.YELLOW, 1, 209)
+			end
+		end,
+
+		-- Wrath of Olympus (the Zeus Jackal's ★★★): its storm gathers over it as it rears, and the thunder answers its
+		-- stamp; the storm rides over it on the gallop, striking the ground at its heels; it leaps, and as it lands the
+		-- sky falls on the foes in three bolts, one after another, and runs out along the ground; it howls
+		["creature_jackal_zeus_forge@olympus"] = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			local seed = math.floor(t * 30)
+			local roof = st.home + UP * 1.25 * H -- (higher is out of its opening shot)
+			local gather = env(t, 0.45, 0.9, 1.4, 1.7)
+			if gather > 0 then
+				kit:cloud(roof, 0.5 * L * gather, STORM, 7, gather)
+			end
+			local u = seg(t, 0.92, 1.25)
+			if u ~= nil then -- the thunder answers its stamp
+				local a = 1 - u
+				local paws = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+				kit:bolt(roof, paws, C.YELLOW, 0.03 * L, 0.15, 7, seed, 10, a, 2)
+				kit:shock(paws + UP * 0.08, (0.1 + 0.9 * ease(u)) * L, 0.02 * L, C.YELLOW, a)
+				kit:light(paws, C.YELLOW, 10 * a)
+			end
+			local ride = env(t, 1.45, 1.7, HIT3, HIT3 + 0.5)
+			local over = S.ground(f, f.A.back) + UP * 2.4 * H
+			if ride > 0 then -- its storm rides over it, flickering inside
+				kit:cloud(over, 0.6 * L * ride, STORM, 11, ride)
+				kit:bolt(over - f.fwd * 0.3 * L, over + f.fwd * 0.3 * L, C.YELLOW, 0.012 * L, 0.2, 5, seed, 7, ride)
+			end
+			if t >= 1.5 and t < 2.9 and t - st.last >= 0.16 then -- and strikes at its heels
+				st.last = t
+				table.insert(st.prints, { p = S.ground(f, f.A.tail) - f.fwd * 0.2 * L, t = t, from = over })
+			end
+			for _, m in st.prints do
+				local v = (t - m.t) / 0.22
+				if v < 1 then
+					kit:bolt(m.from, m.p, C.YELLOW, 0.025 * L, 0.15, 6, seed, 9, 1 - v, 1)
+					kit:light(m.p, C.YELLOW, 6 * (1 - v))
+				end
+				local scorch = 1 - (t - m.t) / 1.2
+				if scorch > 0 then
+					kit:disc(m.p, 0.08 * L, C.YELLOW, 5, 0.7 * scorch)
+				end
+			end
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back, 8, 0.06 * L, C.YELLOW, 7, 0.6)
+			end
+			kit:aura(C.YELLOW, 0.1 * env(t, 0.9, 1.3, HIT3, HIT3 + 0.4))
+			for i = 0, 2 do -- the sky falls
+				local v = seg(t, HIT3 - 0.03 + 0.12 * i, HIT3 + 0.4 + 0.12 * i)
+				if v ~= nil then
+					local a = (1 - v) ^ 1.5
+					local to = f.T + f.fwd * (i - 1) * 0.35 * L
+					local from = to + UP * 5 * H + f.fwd * (1 - i) * 0.2 * L
+					kit:bolt(from, to, C.YELLOW, 0.03 * L, 0.1, 9, seed + i, 10, a, 3)
+					kit:beam(from, to, 0.035 * L * math.max(0.05, a), C.WHITE, 9, 0.6 * a)
+					kit:disc(to + UP * 0.05, 0.3 * L, C.YELLOW, 5, 0.6 * a)
+				end
+			end
+			u = seg(t, HIT3, HIT3 + 0.9)
+			if u ~= nil then
+				hit(f, u, C.YELLOW, 1.8, 211)
+				for i = 0, 5 do -- and runs out along the ground (none across the shot)
+					local a = i / 6 * TAU + 0.4
+					local to = f.T + f.V(math.cos(a), math.sin(a), 0) * (0.7 + 0.4 * ((i * 0.37) % 1)) * L
+					if not S.near(to, f.T) then
+						kit:bolt(
+							f.T + UP * 0.05 * L,
+							to + UP * 0.03 * L,
+							C.YELLOW,
+							0.012 * L,
+							0.18,
+							6,
+							seed + i,
+							8,
+							1 - u,
+							1
+						)
+					end
+				end
+			end
+			howl(f, 4.5, C.YELLOW)
 		end,
 	}
 end

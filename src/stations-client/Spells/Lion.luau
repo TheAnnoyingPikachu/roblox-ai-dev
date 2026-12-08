@@ -7,6 +7,22 @@ return function(S: any)
 	-- the staged power attacks' (STATION-272): their books' hits, which the server times its hits by
 	local POUNCE, SUNFALL = 19 / 24, 82 / 24
 	local UP = Vector3.yAxis
+	-- STATION-279's (the Lion, the Moon Lion, the Shadow Lion): every ★ and ★★★ book hits on these
+	local HIT1, HIT3 = POUNCE, SUNFALL
+	local own, prints, hit = S.own, S.prints, S.hit
+	-- three claw marks raked down through the foe, leaning toward the lion (`lean` 1) or away from it (-1)
+	local function claws(f: any, u: number, colour: Color3, lean: number)
+		local w = ease(math.min(1, u * 3))
+		for j = -1, 1 do
+			local top = f.TC + f.V(0, (0.15 * j - 0.15 * lean) * f.L, 0.8 * f.H)
+			local bottom = f.T + f.V(0, (0.15 * j + 0.2 * lean) * f.L, 0.05)
+			f.kit:beam(top, top:Lerp(bottom, w), 0.22 * f.k, colour, 9, 1 - u)
+		end
+	end
+	local function roar(f: any, u: number, colour: Color3) -- a ring of light rolling off its head
+		local k = f.k
+		f.kit:ring(f.A.crown + f.fwd * 0.5 * k, (0.5 + 3.5 * ease(u)) * k, 0.12 * k, colour, 8, 1 - u, f.fwd)
+	end
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its prints
 	-- the sunbeams that fall round Sunfall's gallop: when, how far along the way to the foes, to which side (its lengths)
 	local BEAMS =
@@ -444,6 +460,256 @@ return function(S: any)
 			u = seg(t, 4.35, 4.9)
 			if u ~= nil then -- the roar: a ring of light rolling off its head
 				kit:ring(f.A.crown + f.fwd * 0.5 * k, (0.5 + 3.5 * ease(u)) * k, 0.12 * k, C.SUN, 8, 1 - u, f.fwd)
+			end
+		end,
+
+		-- Claw Rush (the Lion's ★): gold gathers on its right forepaw as it bounds in, and three claws of gold light rake
+		-- down through the foe; it snarls
+		["creature_lion_forge@clawrush"] = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			local st = own(f)
+			local go = env(t, 0.3, 0.4, HIT1, HIT1 + 0.15)
+			if go > 0 then
+				S.streak(f, st.trail, f.A.chest, 8, 0.6 * k, C.GOLD, 6, 0.6 * go)
+				kit:orb(f.A.paw_r, 0.5 * k, C.YELLOW, 8, 0.9 * go, false, 3 * go)
+			end
+			local u = seg(t, HIT1 - 0.05, HIT1 + 0.4)
+			if u ~= nil then
+				claws(f, u, C.GOLD, 1)
+			end
+			u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.GOLD, 1, 161)
+			end
+			u = seg(t, 1.0, 1.4)
+			if u ~= nil then
+				roar(f, u, C.GOLD)
+			end
+		end,
+
+		-- Royal Maul (the Lion's ★★★): its claws strike sparks from the ground as it rakes it, and stay alight; it
+		-- gallops in gold, leaps and crashes down on the foes, and each swipe after rakes three claws of gold through
+		-- them; it roars
+		["creature_lion_forge@maul"] = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			local st = own(f)
+			for i, at in { 0.6, 0.96 } do -- the rakes: sparks off the ground under the paw
+				local u = seg(t, at - 0.1, at + 0.3)
+				if u ~= nil then
+					local paw = S.ground(f, if i == 1 then f.A.paw_r else f.A.paw_l)
+					kit:burst(paw + UP * 0.2 * k, u, 8, 2 * k, C.YELLOW, 170 + i, 0.12 * k, 0.9)
+					kit:shock(paw + UP * 0.08, (0.3 + 1.6 * ease(u)) * k, 0.07 * k, C.GOLD, 1 - u)
+				end
+			end
+			local lit = env(t, 0.5, 1.2, 4.3, 5.0)
+			kit:aura(C.GOLD, 0.16 * lit)
+			if lit > 0 then -- its claws alight
+				kit:orb(f.A.paw_l, 0.35 * k, C.YELLOW, 8, 0.8 * lit, false, 2 * lit)
+				kit:orb(f.A.paw_r, 0.35 * k, C.YELLOW, 8, 0.8 * lit, false, 2 * lit)
+			end
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back + UP * 0.2 * k, 9, 0.5 * k, C.GOLD, 6, 0.6)
+			end
+			prints(f, st, C.GOLD, 1.45, 2.9)
+			local u = seg(t, HIT3, HIT3 + 0.7)
+			if u ~= nil then
+				hit(f, u, C.GOLD, 1.5, 173)
+			end
+			for i, at in { 3.82, 4.1 } do -- the swipes: one from each side
+				u = seg(t, at - 0.04, at + 0.4)
+				if u ~= nil then
+					claws(f, u, C.GOLD, if i == 1 then -1 else 1)
+					kit:burst(f.TC, u, 8, 3 * k, C.YELLOW, 175 + i, 0.14 * k, 0.8)
+				end
+			end
+			u = seg(t, 4.4, 4.95)
+			if u ~= nil then
+				roar(f, u, C.GOLD)
+			end
+		end,
+
+		-- Crescent Claw (the Moon Lion's ★): moonlight gathers on its raised forepaw; the swipe throws a crescent of it
+		-- that flies to the foe, growing, and bursts on it in a ring of pale light
+		["creature_lion_moon_forge@moonclaw"] = function(f)
+			local k, t, kit, L = f.k, f.t, f.kit, f.L
+			local st = own(f)
+			local g = env(t, 0.08, 0.4, 0.5, 0.56)
+			if g > 0 then
+				kit:orb(f.A.paw_r, 0.5 * k * g, C.MOON, 8, 0.9 * g, false, 3 * g)
+				kit:converge(f.A.paw_r, 1.6 * k, C.SILVER, seg(t, 0.08, 0.5) or 1)
+			end
+			if t < 0.52 then
+				st.from = f.A.paw_r
+			end
+			local go = seg(t, 0.52, HIT1)
+			if go ~= nil then
+				local p = st.from:Lerp(f.TC, go)
+				kit:crescent(p, (0.12 + 0.2 * go) * L, 0.035 * L, C.MOON, f.right, f.fwd, 9, 1)
+				kit:crescent(p, (0.12 + 0.2 * go) * L, 0.012 * L, C.WHITE, f.right, f.fwd, 10, 1)
+				S.streak(f, st.trail, p, 6, 0.5 * k, C.SILVER, 6, 0.5)
+				kit:light(p, C.MOON, 5)
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.MOON, 1, 181)
+				kit:ring(f.TC, (0.5 + 3 * ease(u)) * k, 0.1 * k, C.SILVER, 8, 1 - u, f.fwd)
+				kit:crescent(
+					f.TC + f.fwd * 0.2 * L * u,
+					0.32 * L,
+					0.035 * L * (1 - u),
+					C.MOON,
+					f.right,
+					f.fwd,
+					9,
+					1 - u
+				)
+			end
+		end,
+
+		-- Lunar Eclipse (the Moon Lion's ★★★): a full moon rises over the foes as it bows; its roar draws a shadow
+		-- across it, and it gallops under the black moon's ring, its pawprints alight; it leaps, and as it crashes down
+		-- the ring bursts and the light falls on the foes in a pillar; the moon comes back as it lifts its head to it
+		["creature_lion_moon_forge@eclipse"] = function(f)
+			local k, t, kit, L = f.k, f.t, f.kit, f.L
+			local st = own(f)
+			local up = ease(math.clamp((t - 0.2) / 0.75, 0, 1)) * (1 - ease(math.clamp((t - 5.0) / 0.5, 0, 1)))
+			local dark = ease(math.clamp((t - 0.95) / 0.5, 0, 1)) * (1 - ease(math.clamp((t - HIT3 - 0.7) / 0.6, 0, 1)))
+			-- it rises small behind the lion, where the opening's shot can see it, and crosses the sky to the foes, growing
+			local cross = ease(math.clamp((t - 1.2) / 0.7, 0, 1))
+			local R = (0.1 + 0.14 * cross) * L
+			local moon = (st.home + UP * (0.85 + 0.35 * up) * f.H - f.fwd * 0.15 * L):Lerp(
+				f.T + UP * 1.25 * f.sky,
+				cross
+			)
+			if up > 0 then
+				kit:orb(moon, R * up, C.SILVER, 6, up, nil, 5 * up * (1 - dark))
+				if dark > 0 then -- the shadow slides over it from one side, and off it to the other
+					local side = if t < HIT3 then 1 else -1
+					kit:ball(moon + f.V(0, 2.2 * R * (1 - dark) * side, 0), 1.04 * R, C.DARK, 0, math.min(1, 4 * dark))
+					kit:ring(moon, 1.14 * R, 0.07 * R, C.WHITE, 10, dark, f.right)
+				end
+			end
+			kit:aura(C.MOON, 0.2 * env(t, 0.95, 1.45, 4.3, 5.0))
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back + UP * 0.2 * k, 9, 0.5 * k, C.SILVER, 6, 0.6)
+			end
+			prints(f, st, C.MOON, 1.45, 2.9)
+			local u = seg(t, 0.95, 1.5)
+			if u ~= nil then
+				roar(f, u, C.MOON)
+			end
+			local pillar = env(t, HIT3 - 0.05, HIT3 + 0.08, 3.9, 4.5)
+			if pillar > 0 then -- the light falls on the foes
+				kit:beam(moon, f.T, 0.3 * L * pillar, C.MOON, 8, 0.5 * pillar)
+				kit:beam(moon, f.T, 0.12 * L * pillar, C.WHITE, 9, 0.8 * pillar)
+				kit:disc(f.T, 0.9 * L * pillar, C.MOON, 4, 0.6 * pillar)
+				kit:light(f.TC, C.MOON, 12 * pillar)
+			end
+			u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.MOON, 1.6, 183)
+				kit:ring(moon, (1.14 + 3 * ease(u)) * R, 0.07 * R * (1 - u), C.WHITE, 10, 1 - u, f.right)
+			end
+			for j = 0, 5 do -- shards of moonlight thrown up round them (but not between them and the camera)
+				local v = seg(t, HIT3 + 0.03 * j, HIT3 + 0.9 + 0.03 * j)
+				local base = f.T + f.V(math.cos(j / 6 * TAU), math.sin(j / 6 * TAU), 0) * 0.7 * L
+				if v ~= nil and not S.near(base, f.T) then
+					kit:diamond(base + UP * 1.2 * f.H * ease(v), 0.05 * L, 0.14 * L, C.SILVER, 8, 1 - v, 3 * v, UP)
+				end
+			end
+			u = seg(t, 4.45, 4.95)
+			if u ~= nil then
+				roar(f, u, C.MOON)
+			end
+		end,
+
+		-- Night Fang (the Shadow Lion's ★): a pool of shadow opens under it and it goes with it across the ground, dark
+		-- as its shadow; under the foe fangs of shadow snap shut as it bites
+		["creature_lion_shadow_forge@nightfang"] = function(f)
+			local k, t, kit, L = f.k, f.t, f.kit, f.L
+			local st = own(f)
+			local under = S.ground(f, f.A.back)
+			local pool = env(t, 0.05, 0.3, 1.2, 1.5)
+			if pool > 0 then
+				kit:disc(under + UP * 0.06, 0.5 * L * pool, C.DARK, 0, 0.85 * pool)
+				kit:ring(under + UP * 0.1, 0.5 * L * pool, 0.05 * k, C.SHADOW, 6, 0.8 * pool, UP)
+			end
+			local go = env(t, 0.3, 0.4, HIT1 - 0.06, HIT1 + 0.04)
+			if go > 0 then
+				S.streak(f, st.trail, under + UP * 0.15, 9, 0.9 * k, C.DARK, 0, 0.8 * go)
+				S.streak(f, st.low, f.A.back, 7, 0.4 * k, C.SHADOW, 6, 0.6 * go)
+				kit:aura(C.DARK, 0.6 * go)
+			end
+			local u = seg(t, HIT1 - 0.08, HIT1 + 0.35)
+			if u ~= nil then -- the fangs: a pair from above and a pair from below, closing on its middle
+				local shut = ease(math.min(1, u * 4))
+				for j = -1, 1, 2 do
+					local at = f.TC + f.V(0, 0.11 * L * j, 0)
+					for _, from in { at + UP * 0.9 * f.H, S.ground(f, at) } do
+						kit:spike(from, from:Lerp(at, 0.9 * shut), 0.05 * L, C.SHADOW, 8, 1 - u)
+					end
+				end
+			end
+			u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.SHADOW, 1, 191)
+			end
+		end,
+
+		-- Pride of Shadows (the Shadow Lion's ★★★): its shadow spreads, and two lions of shadow rise out of it beside it
+		-- as it looks about; the roar sends all three, and they gallop and leap together; the shadows go on
+		-- through the foes as it crashes down, claws of shadow raking up after them, and sink away as it roars
+		["creature_lion_shadow_forge@shadowpride"] = function(f)
+			local k, t, kit, L = f.k, f.t, f.kit, f.L
+			local st = own(f)
+			local now = f.model:GetPivot()
+			local _, yaw = (now.Rotation * st.at.Rotation:Inverse()):ToOrientation()
+			local pool = env(t, 0.1, 0.6, 1.3, 1.7)
+			if pool > 0 then
+				kit:disc(st.home + UP * 0.06, 0.9 * L * pool, C.DARK, 0, 0.8 * pool)
+				kit:ring(st.home + UP * 0.1, 0.9 * L * pool, 0.06 * k, C.SHADOW, 6, 0.8 * pool, UP)
+			end
+			local through = ease(math.clamp((t - HIT3) / 0.35, 0, 1))
+			local gone = ease(math.clamp((t - 4.2) / 0.5, 0, 1))
+			-- (both on the side away from the camera: one nearer it fills the shot)
+			st.far = st.far or (if S.near(st.home + f.right * L, st.home) then -1 else 1)
+			for i = 1, 2 do
+				local rise = ease(math.clamp((t - (if i == 1 then 0.3 else 0.8)) / 0.4, 0, 1))
+				if rise > 0 and gone < 1 then
+					local off = f.right * 0.75 * L * i * st.far
+						+ f.fwd * (0.9 * through + 0.3 - 0.5 * i) * L
+						- UP * (1 - rise + gone) * f.H
+					kit:ghost("pride" .. i, nil, now.Position - st.at.Position + off, C.DARK, 0, 0.8, 1, yaw)
+				end
+			end
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, S.ground(f, f.A.back) + UP * 0.15, 9, 0.9 * k, C.DARK, 0, 0.7)
+			end
+			prints(f, st, C.SHADOW, 1.45, 2.9)
+			local u = seg(t, 1.26, 1.7)
+			if u ~= nil then
+				roar(f, u, C.SHADOW)
+			end
+			local dark = env(t, HIT3 - 0.1, HIT3 + 0.1, 4.2, 4.7)
+			if dark > 0 then
+				kit:disc(f.T + UP * 0.06, 0.8 * L * dark, C.DARK, 0, 0.85 * dark)
+				kit:ring(f.T + UP * 0.1, 0.8 * L * dark, 0.06 * k, C.SHADOW, 6, 0.8 * dark, UP)
+			end
+			u = seg(t, HIT3, HIT3 + 0.7)
+			if u ~= nil then
+				hit(f, u, C.SHADOW, 1.6, 193)
+			end
+			for j = -1, 1 do -- the claws of shadow, raking up out of the pool one after another
+				local v = seg(t, HIT3 + 0.12 + 0.1 * (j + 1), HIT3 + 0.9 + 0.1 * (j + 1))
+				if v ~= nil then
+					local base = f.T + f.V(0, 0.22 * L * j, 0)
+					local h = 1.5 * f.H * ease(math.min(1, v * 4)) * (1 - ease(math.max(0, 2 * v - 1)))
+					kit:spike(base, base + (UP - f.fwd * 0.25).Unit * h, 0.06 * L, C.SHADOW, 7, 0.85)
+				end
+			end
+			u = seg(t, 4.45, 4.95)
+			if u ~= nil then
+				roar(f, u, C.SHADOW)
 			end
 		end,
 	}

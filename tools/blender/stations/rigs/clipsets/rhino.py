@@ -299,23 +299,28 @@ def _mix(a, b, w):
     return out
 
 
-def power_caldera(t):
+def _charged(a, c, t, lead=2.72, until=2.86):  # a ★★★ in three parts: its opening `a` to 1.45, this gallop, and its
+    # finish `c` from `until` (blended in from `lead`)
     if t < 1.45:
-        pose = _caldera_a(t)
-    elif t < 2.86:
-        pose = _mix(_caldera_a(1.45), caldera_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
-        if t > 2.72:
-            pose = _mix(pose, _caldera_c(2.86), rp.ease((t - 2.72) / 0.14))
-    else:
-        pose = _caldera_c(t)
-    # the bellow as it rears, and the roar after: the head shakes
-    shake = 6 * span(t, 0.95, 1.25, CALDERA) * math.sin(TAU * 6 * t) + 5 * span(t, 4.45, 4.9, CALDERA) * math.sin(TAU * 5 * t)
+        return a(t)
+    if t >= until:
+        return c(t)
+    pose = _mix(a(1.45), caldera_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+    return _mix(pose, c(until), rp.ease((t - lead) / 0.14)) if t > lead else pose
+
+
+def _bellow(pose, shake):  # its head shaking with a bellow
     if shake:
         head = (list(pose.get("head", [])) + [0.0, 0.0, 0.0])[:3]
         head[1] += shake
         head[2] += 0.5 * shake
         pose["head"] = head
     return pose
+
+
+def power_caldera(t):  # (the bellow as it rears, and the roar after)
+    return _bellow(_charged(_caldera_a, _caldera_c, t),
+                   6 * span(t, 0.95, 1.25, CALDERA) * math.sin(TAU * 6 * t) + 5 * span(t, 4.45, 4.9, CALDERA) * math.sin(TAU * 5 * t))
 
 
 CLIPS["power_caldera"] = ("Caldera crash", "power", "Bellows and rears in a ring of fire, stamps, charges head-down, leaps "
@@ -356,12 +361,165 @@ def cinder_dash(t):  # caldera_gallop, shorter and quicker: a burst of a charge
                            "head": [-15 + 3 * math.sin(TAU * c + 0.4)], "tail": [32, 6 * math.sin(TAU * c), -6]})
 
 
-def power_cinder(t):
+def _burst(keyed, t):  # a ★ that charges in: the keyed clip, with cinder_dash between its keys at 0.3 and 0.7
     if t < 0.3 or t >= 0.7:
-        return _cinder(t)
-    pose = _mix(_cinder(0.3), cinder_dash(t - 0.3), rp.ease((t - 0.3) / 0.08))
-    return _mix(pose, _cinder(0.7), rp.ease((t - 0.62) / 0.08)) if t > 0.62 else pose
+        return keyed(t)
+    pose = _mix(keyed(0.3), cinder_dash(t - 0.3), rp.ease((t - 0.3) / 0.08))
+    return _mix(pose, keyed(0.7), rp.ease((t - 0.62) / 0.08)) if t > 0.62 else pose
+
+
+def power_cinder(t):
+    return _burst(_cinder, t)
 
 
 CLIPS["power_cinder"] = ("Cinder gore", "power", "Rocks back with its head low, bursts into a charge, hooks its horn up "
                          "through the foe; braces, and hops back home.", CINDER, power_cinder, False)
+
+
+# --- the Crystal Rhino's staged power attacks (STATION-277) ----------------------------------------------------------
+SPIRES = 2.0
+CLIPS["power_spires"] = ("Crystal spires", "power", "Rears and drives both forefeet into the ground, and throws its horn up "
+                         "as the spires break out under the foe; braces, and settles. It stays on its spot.", SPIRES, rp.keyed([
+    (0.0, {}),
+    (0.16, {"body": [-0.02, -0.03, -4], "neck": [-8], "head": [-8], "tail": [-6]}, "out"),
+    (0.40, {"body": [-0.035, 0.022, 26], "spine": [8], "carry": [1, 1, 0, 0], "fl": [0, 0, 0.045], "fr": [0, -0.015, 0.03],
+            "neck": [10], "head": [14], "tail": [32]}, "out"),
+    (0.50, {"body": [-0.035, 0.024, 28], "spine": [9], "carry": [1, 1, 0, 0], "fl": [0, -0.01, 0.04], "fr": [0, 0.005, 0.05],
+            "neck": [11], "head": [17], "tail": [34, 8]}),
+    (0.60, {"body": [0.03, -0.026, -7], "spine": [-4], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-12], "head": [-10],
+            "tail": [42, 0, 10]}, "in"),
+    (0.70, {"body": [0.03, -0.02, -5], "spine": [-3], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-10], "head": [-12],
+            "tail": [26]}, "out"),
+    (19 / 24, {"body": [0.035, -0.012, 3], "spine": [3], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [14], "head": [26],
+               "tail": [32, 0, -8]}, "in"),
+    (0.90, {"body": [0.035, -0.01, 4], "spine": [4], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [17], "head": [31],
+            "tail": [34, 0, -10]}, "out"),
+    (1.30, {"body": [0.03, -0.014, -3], "spine": [-2], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [-6], "head": [-6], "tail": [14]}),
+    (1.70, {"body": [0.012, -0.004, 0], "fl": [0, 0.025, 0], "fr": [0, 0.025, 0], "head": [2], "tail": [6]}),
+    (SPIRES, {})]), False)
+
+SHATTER = 6.0
+SHATTER_A = [  # grinds its horn on the ground from side to side as the crystal grows on it, scrapes a forefoot, coils back
+    (0.0, {}),
+    (0.28, {"body": [0.004, -0.008, -3], "spine": [0, 3], "neck": [-13, 9], "head": [-12, 16, 5], "tail": [6, 10]}, "out"),
+    (0.58, {"body": [0.004, -0.008, -3], "spine": [0, -3], "neck": [-13, -9], "head": [-12, -16, -5], "tail": [6, -10]}),
+    (0.88, {"body": [0.004, -0.008, -3], "spine": [0, 3], "neck": [-13, 9], "head": [-12, 16, 5], "tail": [6, 10]}),
+    (1.04, {"body": [-0.01, -0.012, -3], "neck": [-11], "head": [-14], "fr": [0, 0.035, 0.035], "tail": [12]}, "out"),
+    (1.16, {"body": [-0.015, -0.014, -4], "neck": [-12], "head": [-15], "fr": [0, -0.04, 0], "tail": [16]}, "in"),
+    (1.32, {"body": [-0.04, -0.016, -5], "neck": [-15], "head": [-17], "fr": [0, -0.02, 0], "tail": [24]}, "out"),
+    (1.45, {"body": [-0.045, -0.018, -6], "neck": [-16], "head": [-18], "fr": [0, -0.02, 0], "tail": [28]}),
+]
+SHATTER_C = [  # (it does not leap) hooks its horn up through them on the hit and holds it high; lowers it, salutes; home
+    (3.24, {"body": [0.03, -0.014, -6], "neck": [-16], "head": [-18], "fl": [0, 0.04, 0], "fr": [0, 0.03, 0], "tail": [30]}),
+    (82 / 24, {"body": [0.07, 0.006, 7], "spine": [5], "neck": [16], "head": [28], "fl": [0, 0.05, 0], "fr": [0, 0.04, 0],
+               "tail": [34, 0, -10]}, "in"),
+    (3.54, {"body": [0.068, 0.008, 8], "spine": [5], "neck": [18], "head": [32], "fl": [0, 0.05, 0], "fr": [0, 0.04, 0],
+            "tail": [36, 0, -10]}, "out"),
+    (4.05, {"body": [0.06, 0.004, 6], "spine": [4], "neck": [15], "head": [26], "fl": [0, 0.05, 0], "fr": [0, 0.04, 0], "tail": [24]}),
+    (4.30, {"body": [0.03, -0.018, -4], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-8], "head": [-10], "tail": [12]}, "out"),
+    (4.62, {"body": [0.0, 0.014, 15], "spine": [6], "carry": [1, 1, 0, 0], "fl": [0, 0.03, 0.03], "fr": [0, 0.04, 0.04],
+            "neck": [14], "head": [28], "tail": [30, 0, 8]}, "out"),
+    (4.95, {"body": [0, 0.004, 3], "spine": [1], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "neck": [4], "head": [5], "tail": [16]}, "in"),
+] + _home(5.06, SHATTER)
+_shatter_a, _shatter_c = rp.keyed(SHATTER_A), rp.keyed(SHATTER_C)
+
+
+def power_shatterhorn(t):  # (one long charge, the whole way; the bellow as it salutes)
+    return _bellow(_charged(_shatter_a, _shatter_c, t, 3.10, 3.24), 5 * span(t, 4.45, 4.9, SHATTER) * math.sin(TAU * 5 * t))
+
+
+CLIPS["power_shatterhorn"] = ("Shatterhorn", "power", "Grinds its horn on the ground as the crystal grows on it, scrapes a "
+                              "forefoot, charges the whole way head-down and hooks its horn up through the foes; holds it "
+                              "high, salutes, and hops back home.", SHATTER, power_shatterhorn, False)
+
+
+# --- the Rhino's and the Earth Rhino's (STATION-279) ------------------------------------------------------------------
+# the Rhino's ★: rocks back with its head low, charges (the battle carries it from 0.3 s), turns and throws its shoulder
+# into the foe on the hit (attack_slam's); braces, and hops home
+_shouldercharge = rp.keyed([
+    (0.0, {}),
+    (0.18, {"body": [-0.035, -0.012, -4], "neck": [-13], "head": [-15], "tail": [18], "fr": [0, -0.02, 0]}, "out"),
+    (0.30, {"body": [-0.04, -0.014, -5], "neck": [-15], "head": [-17], "tail": [22], "fr": [0, -0.02, 0]}),
+    (0.70, {"body": [0.02, -0.012, -2, 11, -5, -0.035], "neck": [-8], "head": [-6, 12], "fl": [0, 0.03, 0], "tail": [14, -24]}),
+    (19 / 24, {"body": [0.06, 0, 0, -15, 9, 0.065], "spine": [0, -6], "head": [-5, -12, 6], "fl": [0.05, 0.05, 0], "fr": [0, 0.03, 0],
+               "hl": [0.03, 0.02, 0], "tail": [14, 30]}, "in"),
+    (0.90, {"body": [0.062, 0.002, 0, -17, 10, 0.07], "spine": [0, -7], "head": [-6, -15, 8], "fl": [0.05, 0.05, 0],
+            "fr": [0, 0.03, 0], "hl": [0.03, 0.02, 0], "tail": [14, 36]}, "out"),
+    (1.15, {"body": [0.03, -0.01, -2], "neck": [-4], "head": [-6], "fl": [0, 0.03, 0], "fr": [0, 0.03, 0], "tail": [16]}),
+] + _home(1.26, 2.0))
+
+
+def power_shouldercharge(t):
+    return _burst(_shouldercharge, t)
+
+
+STAMPEDE_A = [  # stamps its left forefoot, then its right (power_stomp's), throws its head up and bellows the herd in; coils
+    (0.0, {}),
+    (0.22, {"body": [0, 0.004, 2, 0, 4, -0.01], "fl": [0, 0.01, 0.06], "head": [4, -6]}, "out"),
+    (0.34, {"body": [0, -0.012, -2, 0, -2, 0.004], "fl": [0, 0.02, 0], "head": [-6, -4]}, "in"),
+    (0.54, {"body": [0, 0.004, 2, 0, -4, 0.01], "fl": [0, 0.02, 0], "fr": [0, 0.01, 0.06], "head": [4, 6]}, "out"),
+    (0.66, {"body": [0, -0.012, -2, 0, 2, -0.004], "fl": [0, 0.02, 0], "fr": [0, 0.02, 0], "head": [-6, 4]}, "in"),
+    (0.92, {"body": [-0.01, 0.01, 8], "spine": [4], "fl": [0, 0.02, 0], "fr": [0, 0.02, 0], "neck": [14], "head": [24],
+            "tail": [30, 0, 8]}, "out"),
+    (1.20, {"body": [-0.012, 0.012, 9], "spine": [4], "fl": [0, 0.02, 0], "fr": [0, 0.02, 0], "neck": [15], "head": [27],
+            "tail": [32, 6, 8]}),
+    SHATTER_A[-2], SHATTER_A[-1],  # (the coil back)
+]
+_stampede_a = rp.keyed(STAMPEDE_A)
+
+
+def power_stampede(t):  # (Shatterhorn's charge the whole way, its horn hooked up through them, its salute and its hop home)
+    return _bellow(_charged(_stampede_a, _shatter_c, t, 3.10, 3.24),
+                   6 * span(t, 0.85, 1.25, 6.0) * math.sin(TAU * 6 * t) + 5 * span(t, 4.45, 4.9, 6.0) * math.sin(TAU * 5 * t))
+
+
+# the Earth Rhino's ★: its head goes right down; it charges with its horn in the ground and heaves it up under the foe
+# on the hit, forefeet off the ground (attack_toss's); comes down, and hops home
+_upheaval = rp.keyed([
+    (0.0, {}),
+    (0.18, {"body": [-0.035, -0.022, -7], "neck": [-17], "head": [-20], "tail": [14]}, "out"),
+    (0.30, {"body": [-0.04, -0.026, -8], "neck": [-19], "head": [-24], "tail": [18]}),
+    (0.70, {"body": [0.03, -0.026, -8], "neck": [-19], "head": [-24], "fl": [0, 0.03, 0], "tail": [24]}),
+    (19 / 24, {"body": [0.05, 0.018, 13], "spine": [6], "carry": [1, 1, 0, 0], "fl": [0, 0.03, 0.03], "fr": [0, 0.04, 0.045],
+               "neck": [18], "head": [30], "tail": [32, 0, -10]}, "in"),
+    (0.90, {"body": [0.05, 0.022, 15], "spine": [7], "carry": [1, 1, 0, 0], "fl": [0, 0.03, 0.035], "fr": [0, 0.04, 0.05],
+            "neck": [20], "head": [37], "tail": [36, 0, -12]}, "out"),
+    (1.10, {"body": [0.04, -0.012, -3], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-4], "head": [2], "tail": [12]}, "in"),
+] + _home(1.26, 2.0))
+
+
+def power_upheaval(t):
+    return _burst(_upheaval, t)
+
+
+SPLIT_A = [  # puts its horn to the ground and heaves it up, twice: the rocks come up with it; then its head goes down to charge
+    (0.0, {}),
+    (0.22, {"body": [0, -0.022, -7], "neck": [-17], "head": [-20], "tail": [14]}, "out"),
+    (0.46, {"body": [0.01, 0.014, 11], "spine": [5], "carry": [1, 1, 0, 0], "fl": [0, 0.01, 0.03], "fr": [0, 0.02, 0.04],
+            "neck": [16], "head": [28], "tail": [30, 0, -8]}, "in"),
+    (0.66, {"body": [0, -0.022, -7], "fl": [0, 0.02, 0], "fr": [0, 0.02, 0], "neck": [-17], "head": [-20], "tail": [14]}, "in"),
+    (0.90, {"body": [0.01, 0.018, 14], "spine": [6], "carry": [1, 1, 0, 0], "fl": [0, 0.02, 0.035], "fr": [0, 0.03, 0.05],
+            "neck": [19], "head": [34], "tail": [34, 0, -10]}, "in"),
+    (1.12, {"body": [0.012, 0.02, 15], "spine": [7], "carry": [1, 1, 0, 0], "fl": [0, 0.02, 0.04], "fr": [0, 0.03, 0.05],
+            "neck": [20], "head": [36], "tail": [36, 0, -10]}),
+    (1.30, {"body": [0.02, -0.024, -6], "spine": [-4], "fl": [0, 0.04, 0], "fr": [0, 0.04, 0], "neck": [-12], "head": [-10],
+            "tail": [40, 0, 10]}, "in"),
+    CALDERA_A[-1],  # (settled, its head down)
+]
+_split_a = rp.keyed(SPLIT_A)
+
+
+def power_earthsplitter(t):  # (Caldera Crash's charge, leap, crash, brace, roar and hop home)
+    return _bellow(_charged(_split_a, _caldera_c, t), 5 * span(t, 4.45, 4.9, 6.0) * math.sin(TAU * 5 * t))
+
+
+CLIPS["power_shouldercharge"] = ("Shoulder charge", "power", "Rocks back with its head low, bursts into a charge, turns and "
+                                 "throws its shoulder into the foe; braces, and hops back home.", 2.0, power_shouldercharge, False)
+CLIPS["power_stampede"] = ("Stampede", "power", "Stamps each forefoot and bellows, coils back, charges the whole way head-down "
+                           "and hooks its horn up through the foes; holds it high, salutes, and hops back home.", 6.0,
+                           power_stampede, False)
+CLIPS["power_upheaval"] = ("Upheaval", "power", "Puts its head right down, charges with its horn in the ground and heaves it up "
+                           "under the foe, forefeet off the ground; comes down, and hops back home.", 2.0, power_upheaval, False)
+CLIPS["power_earthsplitter"] = ("Earthsplitter", "power", "Heaves its horn up out of the ground twice, charges head-down, leaps "
+                                "and crashes both forefeet into the foes; braces, roars, and hops back home.", 6.0,
+                                power_earthsplitter, False)

@@ -23,21 +23,85 @@ return function(S: any)
 	-- the staged power attacks' (STATION-272): their books' hits, which the server times its hits by
 	local QUILLS, REBIRTH = 19 / 24, 82 / 24
 	local UP = Vector3.yAxis
+	-- STATION-279's (the Flamingo, the King Flamingo, the Thunderbird Flamingo): every ★ and ★★★ book hits on these
+	local HIT1, HIT3 = QUILLS, REBIRTH
+	local own, hit = S.own, S.hit
+	local HUES = { C.TURQ, C.GOLD, C.SEA } -- the eyes of the King's fan
+	local THUNDERHEAD = Color3.new(0.32, 0.32, 0.48)
+	-- `n` feathers thrown out from `p` as far as `reach`, turning, and sinking as they fade
+	local function feathers(f: any, p: Vector3, u: number, n: number, reach: number, seed: number, colour: Color3)
+		for i = 1, n do
+			local a = ((i * 0.618 + seed * 0.37) % 1) * TAU
+			local r = (0.5 + 0.5 * ((i * 0.37 + seed) % 1)) * reach * ease(math.min(1, u * 2.5))
+			local q = p + f.V(0.5 * math.cos(a), math.cos(1.7 * a), math.sin(a)) * r - UP * 0.5 * reach * u * u
+			local axis = f.V(math.sin(a), 0.3, math.cos(a)).Unit
+			f.kit:diamond(
+				q,
+				0.035 * reach,
+				0.14 * reach,
+				if i % 3 == 0 then C.WHITE else colour,
+				6,
+				1 - u,
+				4 * u + i,
+				axis
+			)
+		end
+	end
+	-- a crown of light at `p`: a band of radius `R`, five points on it and a jewel on each
+	local function crown(f: any, p: Vector3, R: number, alpha: number)
+		f.kit:ring(p, R, 0.1 * R, C.GOLD, 8, alpha, UP)
+		for i = 0, 4 do
+			local a = i / 5 * TAU
+			local b = p + f.V(math.cos(a), math.sin(a), 0) * R
+			f.kit:spike(b, b + UP * 0.75 * R, 0.17 * R, C.GOLD, 8, alpha)
+			f.kit:orb(b + UP * 0.8 * R, 0.1 * R, HUES[i % 3 + 1], 8, alpha)
+		end
+	end
+	-- a call: three rings rolling up off its beak, the first from `t0` to `t1`
+	local function call(f: any, t0: number, t1: number, colour: Color3)
+		for i = 0, 2 do
+			local u = seg(f.t, t0 + 0.15 * i, t1 + 0.15 * i)
+			if u ~= nil then
+				local k = f.k
+				f.kit:ring(f.A.nose + UP * (0.3 + 2.5 * u) * k, (0.3 + 1.8 * u) * k, 0.08 * k, colour, 8, 1 - u, UP)
+			end
+		end
+	end
 	local staged: { [any]: any } = setmetatable({}, { __mode = "k" }) -- each cast's own: where it began, its trail
 	-- its wings of fire: a fan of flames `s` studs long from each wing, back and up, in the plane the side shot sees
-	local function wings(f: any, s: number, alpha: number)
+	local function wings(f: any, s: number, alpha: number, outer: Color3?, inner: Color3?, at: Vector3?)
 		if alpha <= 0 then
 			return
 		end
 		for side = -1, 1, 2 do
-			local base = if side < 0 then f.A.wing_l else f.A.wing_r
+			local base = at or (if side < 0 then f.A.wing_l else f.A.wing_r)
 			for i = 0, 4 do
 				local a = math.rad(25 + 22 * i)
 				local d = f.V(0.25 * side, math.cos(a), math.sin(a)).Unit
 				local len = (0.9 + 0.2 * math.sin(f.t * 13 + i * 1.7 + side)) * (1.1 - 0.12 * math.abs(i - 2)) * s
-				f.kit:spike(base, base + d * len, 0.12 * s, C.FIRE, 7, alpha)
-				f.kit:spike(base, base + d * len * 0.7, 0.05 * s, C.YELLOW, 8, alpha)
+				f.kit:spike(base, base + d * len, 0.12 * s, outer or C.FIRE, 7, alpha)
+				f.kit:spike(base, base + d * len * 0.7, 0.05 * s, inner or C.YELLOW, 8, alpha)
 			end
+		end
+	end
+
+	-- the Frost Phoenix Flamingo's (STATION-278): its books' hits, when the crescent leaves its foot, and when the
+	-- ice on the foes breaks
+	local CRESCENT, ZERO, KICK, BREAK = 19 / 24, 82 / 24, 0.68, 4.15
+	local ICE = Color3.new(0.8, 0.96, 1)
+	-- ice at `p`: a tall spike and `n` round it leaning out, `g` of the way grown to `h` high
+	local function ice(f: any, p: Vector3, h: number, n: number, g: number, alpha: number)
+		if g <= 0 or alpha <= 0 then
+			return
+		end
+		f.kit:spike(p, p + UP * h * g, 0.16 * h, C.FROST, 3, alpha)
+		f.kit:spike(p, p + UP * h * g * 0.7, 0.07 * h, ICE, 6, alpha)
+		for i = 0, n - 1 do
+			local a = i / n * TAU + 0.4
+			local d = f.V(math.cos(a), math.sin(a), 0)
+			local len = (0.45 + 0.3 * ((i * 0.37) % 1)) * h * g
+			local tip = p + d * (0.1 * h + 0.45 * len) + UP * len
+			f.kit:spike(p + d * 0.1 * h, tip, 0.11 * h, if i % 2 == 0 then C.FROST else ICE, 3, alpha)
 		end
 	end
 
@@ -335,6 +399,422 @@ return function(S: any)
 				end
 			end
 			wings(f, 0.8 * H, 0.7 * env(t, 4.2, 4.6, 4.95, 5.3)) -- as it cries
+		end,
+
+		-- Frost Crescent (STATION-278: the Frost Phoenix Flamingo's ★, performed by its model; it stays on its spot):
+		-- snow winds up round its pirouette and frost spreads under its foot; its kick throws a crescent of ice, a line
+		-- of frost on the ground under it; the foe is frozen where it stands, and the ice breaks
+		["creature_flamingo_frost_forge@crescent"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { foot = S.ground(f, f.mid) }
+				staged[f] = st
+			end
+			local foot: Vector3 = st.foot
+			local spin = env(t, 0.2, 0.44, KICK, KICK + 0.12)
+			if spin > 0 then
+				kit:vortex(foot, 0.45 * L, 0.9 * H, C.FROST, t, 6, 5, 0.5 * spin, 2, 0.05 * k)
+				kit:ring(foot + UP * 0.1, 0.5 * L * spin, 0.07 * k, ICE, 6, 0.8 * spin)
+				kit:disc(foot + UP * 0.05, 0.5 * L * spin, C.FROST, 2, 0.3 * spin)
+			end
+			if st.from == nil and t >= KICK then
+				st.from = f.mid + f.fwd * 0.45 * L
+			end
+			local from: Vector3? = st.from
+			local u = seg(t, KICK, CRESCENT)
+			if u ~= nil and from then
+				local way = (f.TC - from).Unit
+				local p = from:Lerp(f.TC, u)
+				local R = (0.3 + 0.2 * u) * H
+				kit:crescent(p, R, 0.14 * R, C.FROST, f.right, way, 8, 0.95)
+				kit:crescent(p - way * 0.15 * R, 0.8 * R, 0.08 * R, C.WHITE, f.right, way, 9, 0.9)
+				kit:tube({ S.ground(f, from) + UP * 0.08, S.ground(f, p) + UP * 0.08 }, 0.1 * k, ICE, 5, 0.7)
+				for i = 0, 4 do
+					local q = from:Lerp(f.TC, math.max(0, u - 0.08 * i)) + UP * math.sin(i * 2.3 + t * 20) * 0.3 * R
+					kit:spark(q, 0.12 * k, C.WHITE, 8, 1 - i / 5)
+				end
+			end
+			u = seg(t, CRESCENT, CRESCENT + 0.6)
+			if u ~= nil then
+				kit:star(f.TC, 4 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.FROST, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, (0.6 + 4 * ease(u)) * k, 0.1 * k, ICE, 1 - u)
+				kit:burst(f.TC, u, 14, 4.5 * k, C.WHITE, 191, 0.15 * k, 0.8)
+				kit:light(f.TC, C.FROST, 9 * (1 - u))
+			end
+			if t >= CRESCENT and t < 1.3 then -- frozen
+				ice(f, f.T, 2.3 * (f.TC - f.T).Y, 5, ease(math.min(1, (t - CRESCENT) / 0.12)), 0.75)
+			end
+			u = seg(t, 1.3, 1.9)
+			if u ~= nil then -- and the ice breaks
+				kit:burst(f.TC, u, 16, 5 * k, ICE, 193, 0.16 * k, 0.6)
+				kit:shock(f.T + UP * 0.08, (0.5 + 3 * ease(u)) * k, 0.08 * k, C.WHITE, 1 - u)
+				for i = 0, 6 do
+					local a = i / 7 * TAU
+					local q = f.TC
+						+ f.V(math.cos(a), math.sin(a), 0) * (0.5 + 2.6 * u) * k
+						+ UP * (2.4 * u - 3.4 * u * u) * k
+					kit:diamond(q, 0.16 * k, 0.55 * k, C.FROST, 6, 1 - u, t * 9 + i)
+				end
+			end
+		end,
+
+		-- Absolute Zero (STATION-278: the Frost Phoenix Flamingo's ★★★, performed by its model): the sweep of its beak
+		-- lays frost round it, and wings of ice open as it rises. It flies at the foes low, snow off its tail and a wake
+		-- of ice coming up under it; pulled up short before them it draws the cold to its beak, and lets it go as it
+		-- lands: they stand in a glacier, which breaks, and snow comes down over them
+		["creature_flamingo_frost_forge@zero"] = function(f)
+			local k, t, kit, L, H = f.k, f.t, f.kit, f.L, f.H
+			local st = staged[f]
+			if st == nil then
+				st = { home = S.ground(f, f.mid), trail = {}, wake = {}, last = 0 }
+				staged[f] = st
+			end
+			local home: Vector3 = st.home
+			local nose = f.A.nose
+			local frost = env(t, 0.25, 0.8, 1.5, 2.2)
+			if frost > 0 then
+				kit:disc(home + UP * 0.05, 0.8 * L * frost, C.FROST, 2, 0.3 * frost)
+				kit:ring(home + UP * 0.1, 0.8 * L * frost, 0.07 * k, ICE, 6, 0.8 * frost)
+				if t < 1.0 then
+					kit:spark(S.ground(f, nose) + UP * 0.15, 0.3 * k, C.WHITE, 9, frost)
+				end
+			end
+			-- (this one's wing anchors are under it)
+			wings(f, 0.6 * H, 0.6 * env(t, 0.95, 1.2, BREAK, BREAK + 0.3), C.FROST, C.WHITE, f.A.back)
+			if t >= 1.5 and t < 3.0 then -- the flight
+				S.streak(f, st.trail, f.A.tail, 9, 0.5 * k, C.WHITE, 6, 0.5)
+				if t - st.last >= 0.1 then
+					st.last = t
+					table.insert(st.wake, { S.ground(f, f.A.back), t }) -- (f.mid: where it began)
+				end
+			end
+			for i, w in st.wake do
+				local g = ease(math.clamp((t - w[2] - 0.05) / 0.2, 0, 1))
+					* (1 - ease(math.clamp((t - 4.5) / 0.4, 0, 1)))
+				ice(f, w[1], (0.16 + 0.1 * ((i * 0.37) % 1)) * H, 2, g, 0.8)
+			end
+			local gather = env(t, 2.9, 3.2, ZERO, ZERO + 0.05)
+			if gather > 0 then
+				kit:orb(nose, 0.55 * k * gather, C.FROST, 9, gather, nil, 4 * gather)
+				kit:converge(nose, 3 * k, C.WHITE, (t * 2.5) % 1)
+			end
+			local u = seg(t, ZERO, ZERO + 0.5)
+			if u ~= nil then -- the cold goes out
+				local thin = (1 - u) ^ 2
+				kit:beam(nose, f.TC, 0.5 * k * thin, C.FROST, 8, 0.8 * thin)
+				kit:beam(nose, f.TC, 0.2 * k * thin, C.WHITE, 10, thin)
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.WHITE, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.8 * k + 1.1 * L * ease(u), 0.14 * k, ICE, 1 - u)
+				kit:light(f.TC, C.FROST, 14 * (1 - u))
+			end
+			if t >= ZERO and t < BREAK then -- the glacier
+				local g = ease(math.min(1, (t - ZERO) / 0.22))
+				ice(f, f.T, 1.05 * H, 7, g, 0.72)
+				kit:disc(f.T + UP * 0.05, 0.55 * L * g, C.FROST, 2, 0.4)
+				kit:cloud(f.T + UP * 0.1 * H, 0.35 * L, C.WHITE, 197, 0.25 * g, 1)
+				for i = 0, 5 do
+					local v = (t * 1.3 + i * 0.31) % 1
+					local a = i * 2.4
+					local q = f.T
+						+ f.V(math.cos(a), math.sin(a), 0) * 0.25 * L
+						+ UP * (0.2 + 0.7 * ((i * 0.37) % 1)) * H
+					kit:spark(q, 0.14 * k * math.sin(v * math.pi), C.WHITE, 9, g)
+				end
+			end
+			u = seg(t, BREAK, BREAK + 0.9)
+			if u ~= nil then -- and it breaks
+				kit:star(f.TC, 6 * k * (0.6 + 0.4 * ease(math.min(1, u * 4))), C.FROST, (1 - u) ^ 1.5)
+				kit:shock(f.T + UP * 0.08, 0.6 * k + 0.9 * L * ease(u), 0.12 * k, C.WHITE, 1 - u)
+				kit:ring(f.TC, (0.6 + 2.6 * ease(u)) * k, 0.12 * k, ICE, 8, 1 - u, f.fwd)
+				kit:burst(f.TC, u, 22, 6 * k, ICE, 199, 0.18 * k, 0.6)
+				for i = 0, 9 do
+					local a = i / 10 * TAU + 0.3
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.3 + ((i * 0.37) % 1)) * 0.7 * L * u
+					local q = f.T + out + UP * (0.4 * H + 1.3 * H * u - 1.7 * H * u * u)
+					kit:diamond(q, 0.045 * L, 0.14 * H, if i % 2 == 0 then C.FROST else ICE, 6, 1 - u, t * 7 + i)
+				end
+				kit:light(f.TC, C.WHITE, 12 * (1 - u))
+			end
+			local snow = env(t, ZERO, ZERO + 0.4, 4.6, 5.1)
+			if snow > 0 then
+				for i = 0, 11 do
+					local v = (t * 0.5 + i * 0.29) % 1
+					local out = f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * 0.5 * L * (0.3 + 0.7 * ((i * 0.618) % 1))
+					kit:spark(f.T + out + UP * (1 - v) * 1.3 * H, 0.09 * k, C.WHITE, 9, snow * (1 - v))
+				end
+			end
+		end,
+
+		-- Stilt Kick (the Flamingo's ★): it sprints in trailing pink, and its kick lands in a crescent of pink light and
+		-- a puff of feathers
+		["creature_flamingo_forge@stiltkick"] = function(f)
+			local k, t, kit, H = f.k, f.t, f.kit, f.H
+			local st = own(f)
+			local go = env(t, 0.3, 0.4, HIT1, HIT1 + 0.15)
+			if go > 0 then
+				S.streak(f, st.trail, f.A.back, 8, 0.5 * k, C.PINK, 6, 0.6 * go)
+			end
+			local u = seg(t, HIT1 - 0.06, HIT1 + 0.35)
+			if u ~= nil then -- the kick's arc, up through the foe
+				local p, way = f.TC - f.fwd * 0.3 * H, (f.fwd + UP).Unit -- (from its foot: it stops short of them)
+				kit:crescent(p, (0.3 + 0.25 * u) * H, 0.05 * H * (1 - u), C.PINK, f.right, way, 9, 1 - u)
+				kit:crescent(p, (0.3 + 0.25 * u) * H, 0.02 * H * (1 - u), C.WHITE, f.right, way, 10, 1 - u)
+			end
+			u = seg(t, HIT1, HIT1 + 0.7)
+			if u ~= nil then
+				hit(f, u, C.PINK, 1, 201)
+				feathers(f, f.TC, u, 10, 0.5 * H, 203, C.PINK)
+			end
+		end,
+
+		-- Flamboyance (the Flamingo's ★★★): its call rolls up off its beak and a flock of pink flamingos answers, falling
+		-- in behind it as it takes off; they fly as one and close up in the dive, each landing in a burst of feathers,
+		-- which drift down over the foes as it bows
+		["creature_flamingo_forge@flamboyance"] = function(f)
+			local k, t, kit, H, L = f.k, f.t, f.kit, f.H, f.L
+			local st = own(f)
+			call(f, 0.6, 1.1, C.PINK)
+			local join = ease(math.clamp((t - 1.3) / 0.6, 0, 1))
+			if join > 0 and t < HIT3 then
+				local now = f.model:GetPivot()
+				local _, yaw = (now.Rotation * st.at.Rotation:Inverse()):ToOrientation()
+				local spread = 1 - 0.6 * ease(math.clamp((t - 2.85) / (HIT3 - 2.85), 0, 1))
+				for i = 1, 4 do -- a V behind it: two rows, a bird to each side
+					local row, side = math.ceil(i / 2), if i % 2 == 0 then 1 else -1
+					local off = f.right * 0.9 * L * row * side * spread
+						- f.fwd * (0.9 * L * row * spread + 3 * L * (1 - join))
+						+ UP * (0.15 * row * spread + 1.5 * (1 - join)) * H
+					kit:ghost("flock" .. i, nil, now.Position - st.at.Position + off, C.PINK, 5, 0.55 * join, 1, yaw)
+				end
+			end
+			if t >= 1.5 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back, 9, 0.5 * k, C.PINK, 6, 0.6)
+			end
+			-- (its own wings stay folded: wings of light carry it)
+			wings(f, 0.55 * H, 0.8 * env(t, 1.5, 1.7, HIT3 - 0.05, HIT3 + 0.15), C.PINK, C.WHITE, f.A.back)
+			local u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.PINK, 1.6, 211)
+				feathers(f, f.TC, u, 14, 0.9 * H, 213, C.PINK)
+			end
+			for i = 1, 4 do -- the flock landing round them, one after another
+				local v = seg(t, HIT3 + 0.06 * i, HIT3 + 0.06 * i + 0.6)
+				if v ~= nil then
+					local a = i / 4 * TAU + 0.6
+					local p = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.8 * L + UP * 0.3 * H
+					kit:star(p, 0.3 * H * (0.6 + 0.4 * ease(math.min(1, v * 4))), C.PINK, (1 - v) ^ 1.5)
+					feathers(f, p, v, 5, 0.4 * H, 215 + i, C.ROSE)
+				end
+			end
+			for i = 0, 9 do -- feathers drifting down over the foes
+				local v = seg(t, 3.6 + 0.07 * i, 4.9 + 0.07 * i)
+				if v ~= nil then
+					local a = 2.4 * i
+					local p = f.T
+						+ f.V(math.cos(a), math.sin(a), 0) * (0.3 + 0.08 * i) * L
+						+ UP * 1.6 * (1 - v) * H
+						+ f.right * 0.3 * math.sin(6 * v + i)
+					local axis = f.V(math.sin(a), 0.3, math.cos(a)).Unit
+					local colour = if i % 3 == 0 then C.WHITE else C.PINK
+					kit:diamond(p, 0.03 * H, 0.12 * H, colour, 6, math.min(1, 4 * (1 - v)), 3 * v + i, axis)
+				end
+			end
+		end,
+
+		-- Crown Strike (the King Flamingo's ★): it prances in, gold off its fan; a crown of light forms over the foe as
+		-- it coils its neck back, and its beak drives the crown down onto it
+		["creature_flamingo_peacock_forge@crownstrike"] = function(f)
+			local k, t, H = f.k, f.t, f.H
+			local st = own(f)
+			local go = env(t, 0.3, 0.4, HIT1, HIT1 + 0.15)
+			if go > 0 then
+				S.streak(f, st.trail, f.A.tail, 8, 0.6 * k, C.GOLD, 6, 0.6 * go)
+			end
+			local form = seg(t, 0.45, HIT1)
+			if form ~= nil then -- the crown: it forms high and falls with the beak
+				local fall = ease(math.clamp((t - 0.68) / (HIT1 - 0.68), 0, 1))
+				crown(f, f.TC + UP * (1.0 - 0.6 * fall * fall) * H, 0.22 * H, math.min(1, 3 * form))
+			end
+			local u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.GOLD, 1, 221)
+				crown(f, f.TC + UP * 0.4 * H, (0.22 + 0.2 * ease(u)) * H, (1 - u) ^ 2)
+			end
+		end,
+
+		-- Coronation (the King Flamingo's ★★★): gold gathers as it bows, and as it rises a great fan of light opens
+		-- behind it, an eye on every ray; a crown as wide as the foes forms high over them while it runs, and falls on
+		-- them under its stomp in a pillar of gold; gold feathers fly at each step of its strut
+		["creature_flamingo_peacock_forge@coronation"] = function(f)
+			local k, t, kit, H, L = f.k, f.t, f.kit, f.H, f.L
+			local st = own(f)
+			local bow = seg(t, 0.2, 0.9)
+			if bow ~= nil then
+				kit:converge(f.A.back, 0.4 * H, C.GOLD, bow)
+			end
+			local show = env(t, 0.85, 1.15, 4.6, 5.0)
+			if show > 0 then -- the fan (Royal Fan's, in the plane the side shot sees): nine rays from its tail
+				local tail = f.A.tail
+				for i = 0, 8 do
+					local a = math.pi * (0.15 + 0.7 * i / 8)
+					local d = f.V(0.5, 0.85, 0) * math.cos(a) + f.V(0, 0.25, 0) + UP * math.sin(a)
+					local tip = tail + d * 0.95 * H * show
+					kit:beam(tail, tip, 0.025 * H, C.GOLD, 7, 0.45 * show)
+					kit:orb(tip, 0.07 * H * show, HUES[i % 3 + 1], 8, show)
+				end
+				kit:light(tail + UP * 0.5 * H, C.GOLD, 4 * show)
+			end
+			-- the crown over the foes: it grows while the King runs, and falls with the stomp
+			local grow = ease(math.clamp((t - 1.45) / 1.3, 0, 1))
+			local gone = seg(t, HIT3, HIT3 + 0.9)
+			if grow > 0 and t < HIT3 + 0.9 then
+				local fall = ease(math.clamp((t - HIT3 + 0.3) / 0.3, 0, 1))
+				local at = f.T + UP * (0.9 * f.sky * (1 - fall) + 0.5 * H * fall)
+				crown(f, at, 0.75 * L * grow * (1 + 0.6 * (gone or 0)), 1 - (gone or 0))
+			end
+			if t >= 1.45 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back, 9, 0.5 * k, C.GOLD, 6, 0.6)
+			end
+			local pillar = env(t, HIT3 - 0.05, HIT3 + 0.08, 3.9, 4.4)
+			if pillar > 0 then
+				kit:beam(f.T + UP * 1.3 * f.sky, f.T, 0.5 * L * pillar, C.GOLD, 8, 0.45 * pillar)
+				kit:disc(f.T, 1.2 * L * pillar, C.GOLD, 4, 0.6 * pillar)
+				kit:light(f.TC, C.GOLD, 12 * pillar)
+			end
+			local u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.GOLD, 1.7, 231)
+			end
+			for i, at in { 4.15, 4.4, 4.65 } do -- its strut: gold feathers at each step
+				u = seg(t, at, at + 0.5)
+				if u ~= nil then
+					feathers(f, S.ground(f, f.A.back) + UP * 0.2 * H, u, 6, 0.5 * H, 233 + i, C.GOLD)
+				end
+			end
+		end,
+
+		-- Thunder Call (the Thunderbird Flamingo's ★; it stays on its spot): a thundercloud gathers over the foe as it
+		-- sinks; it throws its head up and calls, and the bolt comes down
+		["creature_flamingo_thunderbird_forge@thundercall"] = function(f)
+			local k, t, kit, H = f.k, f.t, f.kit, f.H
+			local high = f.T + UP * 1.25 * f.sky
+			local seed = math.floor(t * 30)
+			local cloud = env(t, 0.1, 0.55, 1.1, 1.5)
+			if cloud > 0 then
+				for i = -1, 1 do
+					local p = high + f.V(0, 0.35 * H * i, -0.1 * H * math.abs(i))
+					kit:cloud(p, 0.35 * H * cloud, THUNDERHEAD, 240 + i, 0.9 * cloud, 1)
+				end
+				if (t * 14) % 1 < 0.3 and t < HIT1 then -- it flickers
+					kit:light(high, C.ELEC, 4)
+				end
+			end
+			call(f, 0.62, 1.0, C.YELLOW)
+			local u = seg(t, HIT1 - 0.04, HIT1 + 0.35)
+			if u ~= nil then
+				kit:bolt(high, f.T, C.YELLOW, 0.2 * k, 0.08, 7, seed, 10, 1 - u, 2)
+				kit:bolt(high, f.T, C.WHITE, 0.08 * k, 0.05, 7, seed + 1, 10, 1 - u)
+				kit:light(f.TC, C.YELLOW, 14 * (1 - u))
+			end
+			u = seg(t, HIT1, HIT1 + 0.6)
+			if u ~= nil then
+				hit(f, u, C.ELEC, 1, 241)
+			end
+			for j = 0, 3 do -- sparks left running over the ground
+				local v = seg(t, HIT1 + 0.1 + 0.1 * j, HIT1 + 0.5 + 0.1 * j)
+				if v ~= nil then
+					local from = f.T + UP * 0.15
+					local d = f.V(math.cos(1.9 * j), math.sin(1.9 * j), 0)
+					kit:bolt(from, from + d * (0.4 + 0.5 * v) * H, C.ELEC, 0.06 * k, 0.2, 5, seed + j, 8, 1 - v)
+				end
+			end
+		end,
+
+		-- Skybreaker (the Thunderbird Flamingo's ★★★): each stomp sends lightning out along the ground as a storm
+		-- gathers over it; it springs up into the cloud, which flickers round it, and comes down on the foes with the
+		-- bolt behind it; lightning runs out from where it lands, and sparks still crawl on it as it cries
+		["creature_flamingo_thunderbird_forge@skybreaker"] = function(f)
+			local k, t, kit, H, L = f.k, f.t, f.kit, f.H, f.L
+			local st = own(f)
+			local seed = math.floor(t * 30)
+			local low = st.home + UP * 0.15
+			for i, at in { 0.42, 0.86 } do -- the stomps
+				local u = seg(t, at, at + 0.45)
+				if u ~= nil then
+					kit:shock(st.home + UP * 0.08, (0.4 + 2.5 * ease(u)) * k, 0.08 * k, C.ELEC, 1 - u)
+					for j = 0, 3 do
+						local a = j / 4 * TAU + i
+						local d = f.V(math.cos(a), math.sin(a), 0)
+						kit:bolt(
+							low,
+							low + d * (0.3 + 0.7 * ease(u)) * H,
+							C.YELLOW,
+							0.07 * k,
+							0.2,
+							6,
+							seed + j,
+							8,
+							1 - u
+						)
+					end
+				end
+			end
+			local top = st.home + UP * 2.3 * H -- the storm over home: over the top of its rise
+			local storm = env(t, 0.3, 1.3, 3.0, HIT3 + 0.3)
+			if storm > 0 then
+				-- (behind where it flies, as the camera sees it: round it, the cloud hides it)
+				st.far = st.far or (if S.near(st.home + f.right * H, st.home) then -1 else 1)
+				for i = -2, 2 do
+					local p = top + f.V(0, 0.5 * H * i, -0.12 * H * math.abs(i)) + f.right * 0.7 * H * st.far
+					kit:cloud(p, 0.5 * H * storm, THUNDERHEAD, 250 + i, 0.9 * storm, 1)
+				end
+				if (t * 11) % 1 < 0.35 then -- lightning inside it
+					local across = f.V(0, 0.8 * H, 0)
+					kit:bolt(top - across, top + across, C.ELEC, 0.06 * k, 0.12, 6, seed, 8, 0.8 * storm)
+					kit:light(top, C.ELEC, 5 * storm)
+				end
+			end
+			kit:aura(C.ELEC, 0.25 * env(t, 1.5, 2.2, 4.3, 4.9))
+			if t >= 1.5 and t < HIT3 then
+				S.streak(f, st.trail, f.A.back, 9, 0.5 * k, C.YELLOW, 7, 0.7)
+			end
+			wings(f, 0.6 * H, 0.8 * env(t, 1.5, 1.7, HIT3 - 0.05, HIT3 + 0.15), C.ELEC, C.YELLOW, f.A.back)
+			if t >= 2.9 and t < HIT3 + 0.35 then -- the dive: the bolt from the cloud, behind it and then on the foes
+				local a = if t < HIT3 then 1 else 1 - (t - HIT3) / 0.35
+				-- (once it has landed the bolt comes straight down: from the cloud it would cross the close shot)
+				local from = if t < HIT3 then top else f.T + UP * 1.3 * f.sky
+				local to = if t < HIT3 then f.A.back else f.T
+				kit:bolt(from, to, C.YELLOW, 0.18 * k, 0.07, 9, seed, 10, a, 1)
+				kit:bolt(from, to, C.WHITE, 0.08 * k, 0.05, 9, seed + 1, 10, a)
+				kit:light(to, C.YELLOW, 12 * a)
+			end
+			local u = seg(t, HIT3, HIT3 + 0.8)
+			if u ~= nil then
+				hit(f, u, C.YELLOW, 1.8, 251)
+				for j = 0, 5 do -- lightning running out along the ground
+					local a = j / 6 * TAU + 0.3
+					local from = f.T + UP * 0.15
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					kit:bolt(
+						from,
+						from + d * (0.4 + 1.2 * ease(u)) * L,
+						C.ELEC,
+						0.1 * k,
+						0.15,
+						7,
+						seed + j,
+						9,
+						1 - u,
+						1
+					)
+				end
+			end
+			local crawl = env(t, HIT3, HIT3 + 0.2, 4.3, 4.7)
+			if crawl > 0 and (t * 9) % 1 < 0.5 then -- sparks still crawling on it
+				kit:bolt(f.A.back, f.A.crown, C.ELEC, 0.05 * k, 0.2, 6, seed, 8, 0.8 * crawl)
+			end
+			call(f, 4.6, 5.0, C.YELLOW)
 		end,
 	}
 end
