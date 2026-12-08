@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-280",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns, SHANNON 2026-12-08: 'lets start by making a new 100 waves in the new fight style for the campaign, can you plan 100 levels in the new combat system and 100 level campaign, and then after thats done we need a new introduction that fits with the new combat system'. The plan for the 100 battles (ten regions of ten levels) and for the new intro as decision 0166, with its questions for SHANNON, and the ten regions' foes and bosses as data the admin greybox can start.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "docs/decisions/0149-animal-stations-wave-portal-campaign.md",
+    "docs/decisions/0158-animal-stations-professor-intro.md"
+  ],
+  "dependencies": [
+    "STATION-275"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleRules.spec.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "RumbleRules.STAGES is ten stages; with LEVELS they make 100 battles; every foe of StationConfig.FOES is in a stage and no boss comes twice (the spec checks each)",
+    "RumbleRules.new(team, titan, items, seed, at) starts stage `at` (1 when not given, the last when past it): its first wave is drawn from that stage's first pool, the last wave of levels 4 to 9 is led by one of its elites, level 10 ends on its boss, and a restart keeps the stage (the spec checks each)",
+    "The admin picker's Region button cycles 1 to 10 and Start sends the number in rumble_start's string; the server passes it to Rumble.start",
+    "Decision 0166 holds the plan (the level shape, the ten regions, a trick each, strength, pay, the intro's three battles) and thirteen questions for SHANNON, each with a suggestion",
+    "Nothing is saved or paid and Rumble Turns stays admin only"
+  ],
+  "verification": "lune run tests/run: 954 of 954 pass (2026-12-08); stylua and selene clean. A scratch bot on the rules (not in the repo) played every stage 20 times with four grade profiles; its results are in decision 0166 under Measured. NOT run in Roblox Studio: the Region button and the later regions' line-ups have not been seen.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Decision 0166 (proposed). Remote contract: rumble_start's string may carry a number, the campaign's stage (1 to 10); the battle gains `stage`. RumbleRules.POOLS and BOSS_ID are gone (STAGES replaces them). Stage 1's pool is the old first pool and its boss is now the Ogre Enforcer. The plan's rules (tricks, strength by battle number, pay, saving, the intro) are not built and wait on SHANNON's answers."
+}

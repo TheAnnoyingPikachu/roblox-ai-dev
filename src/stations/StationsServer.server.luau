@@ -1761,7 +1761,7 @@ local router = Router.new({
 				makeWay(a, { player })
 				return Rumble.start(player, team, titan, picked, a, function(payload)
 					remotes.fx(player, "rumble", payload)
-				end)
+				end, tonumber(string.match(items, "%d+"))) -- the campaign's stage ("pods,horn,7"; decision 0166)
 			end,
 		},
 		rumble_turn = {
