@@ -324,3 +324,197 @@ CLIPS["power_sunfall"] = ("Sunfall", "power", "Growls, rears and roars as the su
                           power_sunfall, False)
 CLIPS["power_pounce"] = ("Solar pounce", "power", "Coils and wriggles, springs onto a foe with its near paw raised and rakes "
                          "it down; roars, and hops back home.", POUNCE, power_pounce, False)
+
+
+# --- the other lions' staged power attacks (STATION-279): the Sun Lion's gallop, leap and hop home, with their own
+# openings, blows and finishes ---------------------------------------------------------------------------------------
+def _charge(a, c, t):  # a ★★★: the keyed opening to 1.45 s, the gallop, the keyed finish from 2.86
+    if t < 1.45:
+        return a(t)
+    if t >= 2.86:
+        return c(t)
+    pose = _mix(a(1.45), sunfall_gallop(t - 1.45), rp.ease((t - 1.45) / 0.16))
+    return _mix(pose, c(2.86), rp.ease((t - 2.72) / 0.14)) if t > 2.72 else pose
+
+
+def _roars(pose, t, length, *beats):  # its head shaking through each roar (start, end)
+    return _shake(pose, sum(5.5 * span(t, a, b, length) for a, b in beats) * math.sin(TAU * 6 * t))
+
+
+LEAP = SUNFALL_C[:4]  # the crouch, the leap with its forepaws high, and the crash on a ★★★'s hit
+DOWN = {"fl": [0, 0.11, 0], "fr": [0, 0.11, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0]}  # its feet where the leap lands
+LAST = (4.95, {"body": [0, 0.006, 4], "fl": [0, 0.05, 0], "fr": [0, 0.05, 0], "neck": [6], "head": [8], "tail": [20]})
+
+# the Lion's
+CLAWRUSH = 2.0
+_clawrush = rp.keyed([  # sinks back, bounds in, its right forepaw drawn back in the last stride, and rakes it across
+    (0.0, {}),
+    (0.16, {"body": [-0.035, -0.05, -5], "spine": [-8], "neck": [-8], "head": [8], "tail": [-10, 0, 10]}, "out"),
+    (0.30, {"body": [-0.04, -0.055, -6], "spine": [-9], "neck": [-9], "head": [9], "tail": [-12, 0, 10]}),
+    (0.64, {"body": [0.04, 0.02, 12, 8], "spine": [5], "carry": [1, 0, 0, 0], "fl": [0, 0.07, 0.02], "fr": [-0.07, 0.12, 0.15],
+            "hl": [0, 0.04, 0], "hr": [0, 0.04, 0], "neck": [4, 10], "head": [-4, 14], "tail": [14, -18, 6]}, "out"),
+    (19 / 24, {"body": [0.085, 0.0, 6, -12], "spine": [-3], "carry": [1, 0, 0, 0], "fl": [0, 0.1, 0.01], "fr": [0.11, 0.2, 0.04],
+               "hl": [0, 0.05, 0], "hr": [0, 0.05, 0], "neck": [-4, -12], "head": [-8, -20], "tail": [10, 28, 8]}, "in"),
+    (0.90, {"body": [0.085, -0.008, 3, -15], "fl": [0, 0.1, 0], "fr": [0.12, 0.16, 0], "hl": [0, 0.05, 0], "hr": [0, 0.05, 0],
+            "head": [-6, -24], "tail": [8, 34]}, "out"),
+    (1.12, {"body": [0.06, 0.0, 5], "spine": [3], "fl": [0, 0.1, 0], "fr": [0, 0.1, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0],
+            "neck": [10], "head": [16], "tail": [26, 0, 12]}, "out"),
+] + _home(1.26, CLAWRUSH))
+
+
+def power_clawrush(t):
+    if t < 0.3 or t >= 0.64:
+        return _roars(_clawrush(t), t, CLAWRUSH, (1.0, 1.3))
+    pose = _mix(_clawrush(0.3), sunfall_gallop(t - 0.3), rp.ease((t - 0.3) / 0.07))
+    return _mix(pose, _clawrush(0.64), rp.ease((t - 0.55) / 0.09)) if t > 0.55 else pose
+
+
+MAUL = 6.0
+MAUL_A = [  # head low, it rakes the ground with one forepaw, then the other, and sinks onto its haunches, wriggling
+    (0.0, {}),
+    (0.25, {"body": [0.01, -0.025, -5], "neck": [-10], "head": [8], "tail": [-6, 0, 8]}, "out"),
+    (0.42, {"body": [0.012, -0.025, -5, -4], "fr": [0, 0.09, 0.05], "neck": [-10, -6], "head": [8, -8], "tail": [-6, 10, 8]}, "out"),
+    (0.60, {"body": [0.0, -0.03, -6, 4], "fr": [0, -0.03, 0, 1], "neck": [-12, 4], "head": [10, 6], "tail": [-8, -12, 10]}, "in"),
+    (0.78, {"body": [0.012, -0.025, -5, 4], "fr": [0, -0.03, 0], "fl": [0, 0.09, 0.05], "neck": [-10, 6], "head": [8, 8],
+            "tail": [-6, -10, 8]}, "out"),
+    (0.96, {"body": [0.0, -0.03, -6, -4], "fr": [0, -0.03, 0], "fl": [0, -0.03, 0, 1], "neck": [-12, -4], "head": [10, -6],
+            "tail": [-8, 12, 10]}, "in"),
+    (1.20, {"body": [-0.035, -0.06, -6, 0, 0, 0.008], "spine": [-10, 3], "fr": [0, -0.03, 0], "fl": [0, -0.03, 0],
+            "neck": [-10], "head": [9], "tail": [-12, 16]}, "out"),
+    (1.45, {"body": [-0.035, -0.06, -6, 0, 0, -0.008], "spine": [-10, -3], "fr": [0, -0.03, 0], "fl": [0, -0.03, 0],
+            "neck": [-10], "head": [9], "tail": [-12, -16]}),
+]
+MAUL_C = LEAP + [  # the crash, then a left swipe and a right swipe through what is left, and the roar
+    (3.56, {"body": [0.075, -0.022, -8], "spine": [-5], **DOWN, "neck": [-10], "head": [-5], "tail": [34, 0, 12]}),
+    (3.70, {"body": [0.065, 0.0, 9, -6], "carry": [0, 1, 0, 0], "fr": [0, 0.12, 0.02], "fl": [0.07, 0.18, 0.13], "hl": [0, 0.05, 0],
+            "hr": [0, 0.05, 0], "head": [-4, -12], "tail": [20, 12]}, "out"),
+    (3.82, {"body": [0.1, -0.008, 6, 10], "carry": [0, 1, 0, 0], "fl": [-0.1, 0.22, 0.04], "fr": [0, 0.13, 0.01], "hl": [0, 0.05, 0],
+            "hr": [0, 0.05, 0], "head": [-8, 18], "tail": [10, -24]}, "in"),
+    (3.98, {"body": [0.08, 0.0, 10, 8], "carry": [1, 0, 0, 0], "fl": [0, 0.13, 0.02], "fr": [-0.07, 0.18, 0.14], "hl": [0, 0.05, 0],
+            "hr": [0, 0.05, 0], "head": [-4, 14], "tail": [12, -10]}, "out"),
+    (4.10, {"body": [0.11, -0.008, 6, -11], "carry": [1, 0, 0, 0], "fl": [0, 0.13, 0.01], "fr": [0.11, 0.23, 0.04], "hl": [0, 0.05, 0],
+            "hr": [0, 0.05, 0], "head": [-8, -20], "tail": [10, 26]}, "in"),
+    (4.28, {"body": [0.08, -0.012, -2, -5], **DOWN, "head": [-3, -8], "tail": [8, 12]}, "out"),
+    (4.62, {"body": [0.02, 0.018, 12], "spine": [5], **DOWN, "neck": [14], "head": [22], "tail": [30, 0, 14]}, "out"),
+    LAST,
+] + _home(5.06, MAUL)
+_maul_a, _maul_c = rp.keyed(MAUL_A), rp.keyed(MAUL_C)
+
+
+def power_royalmaul(t):
+    return _roars(_charge(_maul_a, _maul_c, t), t, MAUL, (4.45, 4.9))
+
+
+# the Moon Lion's
+MOONCLAW = 2.0
+_moonclaw = rp.keyed([  # rears a little, its right forepaw high, and rakes a crescent of moonlight off its claws
+    (0.0, {}),
+    (0.22, {"body": [-0.025, 0.02, 14, 8], "carry": [1, 0, 0, 0], "fl": [0, 0.02, 0.02], "fr": [-0.07, 0.08, 0.14],
+            "neck": [4, 10], "head": [-4, 14], "tail": [10, -18]}, "out"),
+    (0.42, {"body": [-0.03, 0.024, 16, 10], "carry": [1, 0, 0, 0], "fl": [0, 0.02, 0.025], "fr": [-0.08, 0.07, 0.16],
+            "neck": [5, 12], "head": [-4, 16], "tail": [12, -22]}),
+    (0.52, {"body": [0.03, 0.005, 8, -12], "carry": [1, 0, 0, 0], "fl": [0, 0.03, 0.01], "fr": [0.11, 0.13, 0.04],
+            "neck": [-4, -12], "head": [-8, -20], "tail": [10, 28]}, "in"),
+    (0.62, {"body": [0.03, 0, 5, -15], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "head": [-6, -24], "tail": [8, 34]}, "out"),
+    (19 / 24, {"body": [0.028, 0, 4, -12], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "head": [-4, -16], "tail": [8, 26]}),
+    (1.10, {"body": [0.012, 0.006, 5, -3], "spine": [3], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "neck": [8], "head": [8, -4],
+            "tail": [22, 6, 14]}, "out"),
+    (1.50, {"body": [0.006, 0.006, 5], "spine": [3], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "neck": [9], "head": [8],
+            "tail": [24, 0, 16]}),
+    (2.0, {}),
+])
+
+
+def power_moonclaw(t):
+    return _moonclaw(t)
+
+
+ECLIPSE = 6.0
+ECLIPSE_A = [  # bows low to the rising moon, forepaws far forward, then throws its head back and roars it dark
+    (0.0, {}),
+    (0.40, {"body": [0.02, -0.02, -11], "spine": [-10], "fl": [0, 0.12, 0], "fr": [0, 0.12, 0], "neck": [8], "head": [12],
+            "tail": [40, 0, 20]}, "out"),
+    (0.68, {"body": [0.024, -0.024, -12], "spine": [-11], "fl": [0, 0.12, 0], "fr": [0, 0.12, 0], "neck": [10], "head": [14],
+            "tail": [40, 12, 20]}),
+    (0.95, {"body": [0.0, 0.01, 8], "spine": [6], "fl": [0, 0.12, 0], "fr": [0, 0.12, 0], "neck": [18], "head": [30],
+            "tail": [28, 0, 16]}, "out"),
+    (1.28, {"body": [-0.004, 0.012, 9], "spine": [7], "fl": [0, 0.12, 0], "fr": [0, 0.12, 0], "neck": [20], "head": [33],
+            "tail": [30, 0, 18]}),
+    (1.45, {"body": [0.02, -0.03, -3], "fl": [0, 0.12, 0], "fr": [0, 0.12, 0], "neck": [-6], "head": [4], "tail": [16]}, "in"),
+]
+ECLIPSE_C = LEAP + [  # the crash; it stays low in the dark, then lifts its head to the moon as the light comes back
+    (3.62, {"body": [0.07, -0.02, -8], "spine": [-5], **DOWN, "neck": [-10], "head": [-5], "tail": [34, 0, 12]}),
+    (4.10, {"body": [0.06, -0.03, -6], **DOWN, "neck": [-12], "head": [4], "tail": [10, 0, 8]}),
+    (4.48, {"body": [0.04, 0.012, 10], "spine": [6], **DOWN, "neck": [18], "head": [30], "tail": [30, 0, 16]}, "out"),
+    (4.82, {"body": [0.04, 0.014, 11], "spine": [7], **DOWN, "neck": [20, 4], "head": [33, 4], "tail": [32, 8, 18]}),
+    LAST,
+] + _home(5.06, ECLIPSE)
+_eclipse_a, _eclipse_c = rp.keyed(ECLIPSE_A), rp.keyed(ECLIPSE_C)
+
+
+def power_eclipse(t):
+    return _roars(_charge(_eclipse_a, _eclipse_c, t), t, ECLIPSE, (0.95, 1.4), (4.45, 4.9))
+
+
+# the Shadow Lion's
+NIGHTFANG = 2.0
+BITE = {"fl": [0, 0.1, 0], "fr": [0, 0.09, 0], "hl": [0, 0.04, 0], "hr": [0, 0.04, 0]}
+_nightfang = rp.keyed([  # sinks into its own shadow and goes with it; up out of it under the foe, jaws snapping, and shakes it
+    (0.0, {}),
+    (0.18, {"body": [-0.02, -0.042, -4], "spine": [-6], "neck": [-10], "head": [10], "tail": [-10, 0, 10]}, "out"),
+    (0.34, {"body": [-0.025, -0.048, -4], "spine": [-6], "neck": [-11], "head": [11], "tail": [-12, 10, 10]}),
+    (0.66, {"body": [0.05, -0.034, -5], "spine": [-3], **{k: v + [1] for k, v in BITE.items()}, "neck": [-14], "head": [-4],
+            "tail": [20, 0, 10]}),  # (its paws slide: it is going with its shadow, not running)
+    (19 / 24, {"body": [0.09, -0.02, -2], "spine": [3], **BITE, "neck": [6], "head": [20], "tail": [34, 0, 10]}, "in"),
+    (0.90, {"body": [0.085, -0.016, -3], **BITE, "neck": [2, 8], "head": [12, 12, 8], "tail": [28, 10, 10]}),
+    (1.00, {"body": [0.08, -0.014, -2], **BITE, "neck": [2, -8], "head": [12, -12, -8], "tail": [26, -10, 10]}),
+    (1.10, {"body": [0.08, -0.014, -2], **BITE, "neck": [2, 6], "head": [12, 10, 6], "tail": [24, 8, 10]}),
+    (1.20, {"body": [0.06, -0.006, 2], **BITE, "neck": [4], "head": [6], "tail": [20]}, "out"),
+] + _home(1.26, NIGHTFANG))
+
+
+def power_nightfang(t):
+    return _nightfang(t)
+
+
+PRIDE = 6.0
+PRIDE_A = [  # low and coiled, it looks to one side, then the other, as its shadows rise; a short roar sends them
+    (0.0, {}),
+    (0.28, {"body": [0.008, -0.04, -4], "spine": [-3], "neck": [-10, 14], "head": [8, 18], "tail": [-8, -14, 10]}, "out"),
+    (0.58, {"body": [0.008, -0.042, -4, 3], "spine": [-3, 3], "neck": [-10, 16], "head": [8, 22], "tail": [-8, -18, 10]}),
+    (0.80, {"body": [0.008, -0.04, -4, -3], "spine": [-3, -3], "neck": [-10, -14], "head": [8, -20], "tail": [-8, 16, 10]}, "out"),
+    (1.02, {"body": [0.008, -0.042, -4, -3], "spine": [-3, -3], "neck": [-10, -16], "head": [8, -22], "tail": [-8, 18, 10]}),
+    (1.14, {"body": [-0.04, 0.0, 7], "spine": [5], "neck": [10], "head": [14], "tail": [22, 0, 10]}, "out"),
+    (1.26, {"body": [0.04, -0.03, -6], "spine": [-4], "neck": [-4], "head": [10], "fl": [0, 0.04, 0], "fr": [0, 0.03, 0],
+            "tail": [38, 0, -8]}, "in"),
+    (1.45, {"body": [0.035, -0.03, -5], "neck": [-4], "head": [8], "fl": [0, 0.04, 0], "fr": [0, 0.03, 0], "tail": [26, 8]}, "out"),
+]
+PRIDE_C = LEAP[:3] + [  # the crash (not so deep: its skin); it stays over them, snarling one way and the other
+    (LEAP[3][0], {**LEAP[3][1], "body": [0.085, -0.022, -9], "spine": [-5]}, "in"),
+    (3.62, {"body": [0.07, -0.02, -8], "spine": [-5], **DOWN, "neck": [-10], "head": [-5], "tail": [34, 0, 12]}),
+    (3.95, {"body": [0.065, -0.03, -6, 4], **DOWN, "neck": [-10, 10], "head": [6, 16], "tail": [10, -16, 8]}, "out"),
+    (4.30, {"body": [0.065, -0.03, -6, -4], **DOWN, "neck": [-10, -10], "head": [6, -16], "tail": [10, 16, 8]}, "out"),
+    (4.62, {"body": [0.02, 0.016, 10], "spine": [5], **DOWN, "neck": [14], "head": [22], "tail": [30, 0, 14]}, "out"),
+    LAST,
+] + _home(5.06, PRIDE)
+_pride_a, _pride_c = rp.keyed(PRIDE_A), rp.keyed(PRIDE_C)
+
+
+def power_shadowpride(t):
+    return _roars(_charge(_pride_a, _pride_c, t), t, PRIDE, (1.2, 1.45), (4.45, 4.9))
+
+
+CLIPS["power_clawrush"] = ("Claw rush", "power", "Sinks back, bounds in and rakes its right forepaw across a foe; snarls, "
+                           "and hops back home.", CLAWRUSH, power_clawrush, False)
+CLIPS["power_royalmaul"] = ("Royal maul", "power", "Rakes the ground with each forepaw, gallops, leaps and crashes down on "
+                            "the foes; a left swipe, a right swipe, a roar, and hops back home.", MAUL, power_royalmaul, False)
+CLIPS["power_moonclaw"] = ("Crescent claw", "power", "Rears a little with its right forepaw high and rakes a crescent of "
+                           "moonlight off its claws; watches it land.", MOONCLAW, power_moonclaw, False)
+CLIPS["power_eclipse"] = ("Lunar eclipse", "power", "Bows to the rising moon and roars it dark, gallops, leaps and crashes "
+                          "down on the foes; lifts its head to the moon as the light comes back, and hops back home.", ECLIPSE,
+                          power_eclipse, False)
+CLIPS["power_nightfang"] = ("Night fang", "power", "Sinks into its own shadow and goes with it; comes up under a foe with its "
+                            "jaws snapping, shakes it, and hops back home.", NIGHTFANG, power_nightfang, False)
+CLIPS["power_shadowpride"] = ("Pride of shadows", "power", "Looks to each side as its shadows rise, roars, gallops, leaps and "
+                              "crashes down on the foes; snarls over them as its shadows go through, and hops back home.",
+                              PRIDE, power_shadowpride, False)

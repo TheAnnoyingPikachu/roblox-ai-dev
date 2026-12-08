@@ -228,3 +228,253 @@ model is in the game: the Pharaoh Jackal (attack), the Island Tortoise (defence)
   made: Tidal Breaker 22.4 % and Reef Ram 22.0 %, against 18.6 % in the tortoise's own `hit_tuck`.
 - **Fact** (the same measure on the other rigs): the hind legs of the plain, Mesa and Woodland tortoises are turned
   75 to 77 degrees in the same way (their forelegs 11 to 13). Their clips were not baked again here.
+
+## Amendment, 2026-12-07: the Thunder Cheetah, Crystal Rhino and Diamond Giraffe (STATION-277)
+
+SHANNON, 2026-12-07: "ok after this can you do it for the next three animals, and then if im not here when youre done
+with those 3 move onto the next 3". SHANNON named no animals. Claude took one of each role again, each of a species not
+yet done: the Thunder Cheetah (attack), the Crystal Rhino (defence) and the Diamond Giraffe (utility). An elephant
+cannot be one: a Titan takes no card (`RumbleRules.fits`).
+
+- **Decision.** Nine more `staged()` books with no sheets, as STATION-276's; ★ and ★★★ are new clips keyed to the
+  books, each with its spell `<asset>@<stage>`, and ★★ replays the animal's own `magic` clip and spell:
+  - Thunder Cheetah: Thunder Rake (a flat dash in a streak of storm light, three claw marks torn down through the foe
+    as a bolt falls on it), Thunderhead, Stormbreak (its thunderhead strikes it; it sprints leaving two of itself
+    behind while the cloud races ahead to hang over the foes; it leaps, and the storm breaks on them bolt after bolt).
+  - Crystal Rhino: Crystal Spires (it stays home: rears and stamps, and spires of crystal in the seven colours break
+    out of the ground one after another all the way to the foe), Prism Beam, Shatterhorn (a lance of crystal grows on
+    its horn as it grinds it on the ground; one long charge, crystals breaking out at its heels; it hooks its horn up
+    and the lance shatters through the foes as a crown of crystal bursts out under them).
+  - Diamond Giraffe: Diamond Lash (it stays home: its neck winds out and whips shards of diamond off its horns in a
+    fan), Diamond Prison, Brilliant Cut (a great diamond forms high over the foes while its head is at the sky; it
+    gallops up, rears to its full height, and the diamond falls point first on its horns' stroke).
+- **Decision.** Two of the ★★★ do not leap, so they keep paths of their own and not `CRASH`: the rhino charges the
+  whole way and is still gathering speed at the hit; the giraffe gallops up, stops and rears where it stands. The
+  giraffe goes home on a low hop (`arc = 0.2`): an arc is in its heights, and it is 24 studs tall. Its `reach` is 0.8,
+  as its neck comes down in front of it.
+- **Decision.** A third test team, `storms` (`WaveShow.team`: these three and the Frost Elephant as Titan), on the
+  picker's Team button after `pharaohs`.
+- **Fact** (Studio, 2026-12-07, local build `52725c0` with these modules synced): all nine played on the models
+  through the Studio-only driver that mirrors `perform()`, with its shots and shakes, were looked at on recordings
+  frame by frame, and ended with the animal put back on its home spot; no script errors. None was played as a real
+  card in a real turn.
+- **Fact** (computed from the stages' reach and the models' lengths of 13.5, 18.4 and 25.2 studs, not measured at the
+  hit): the attacker's front stops 2.0 studs (cheetah) and 2.8 (rhino) short of the near side of the foes it rushes;
+  the giraffe's 7.6, and on the recording its lowered head ends a few studs short of the nearest foe.
+- **Fact** (skin measured every 0.05 s, share of the skin changed in length): Stormbreak 20.4 % and Thunder Rake
+  17.9 %, against 19.4 % in the cheetah's own idle (`idle_blocks`) and 20.3 % in `win_stretch`; Shatterhorn 9.4 % and
+  Crystal Spires 9.7 %, against 9.4 % in the rhino's `power_prism`; Brilliant Cut 8.5 % and Diamond Lash 1.2 %,
+  against 4.7 % in the giraffe's walk and 41.0 % in its `fall_fold`.
+- **Fact.** The seven earlier clips of each of the three modules are unchanged (the export added lines and removed
+  none); no model, texture or upload changed.
+
+## Amendment, 2026-12-07: the Odin Jackal, Woodland Tortoise and Frost Phoenix Flamingo (STATION-278)
+
+The same request of SHANNON's (STATION-277: "...and then if im not here when youre done with those 3 move onto the
+next 3"). SHANNON was not there and named no animals. Claude took one of each role: the Odin Jackal (attack), the
+Woodland Tortoise (defence) and the Frost Phoenix Flamingo (utility), each a second animal of a species already done,
+so each reuses its family's clip set and spell file.
+
+- **Decision.** Nine more `staged()` books with no sheets; ★ and ★★★ are new clips keyed to the books, each with its
+  spell `<asset>@<stage>`, and ★★ replays the animal's own `magic` clip and spell:
+  - Odin Jackal: Gungnir (it stays home: a spear of light forms over its back in a ring of runes, it rocks back and
+    snaps its head forward, and the spear flies through the foe; it howls), Ravens, Ragnarok (it paws a rune circle
+    into the earth and howls; two ravens wheel over it and fly beside it as it gallops; the spear forms over the foes
+    and falls into them as it lands, with lightning off it to the ground; it howls again and hops home).
+  - Woodland Tortoise: Acorn Volley (it stays home: shakes the trees on its shell, bucks, and five acorns fly in an
+    arc onto the foe, where sprouts and toadstools come up), Sprouting Grove, Great Oak (it sets a seed in the earth
+    with its nose and marches, sprouts coming up in its steps; roots crack the ground under the foes; it rears and
+    stamps, and an oak bursts up through them; it looks up at it, shuts itself in its shell and spins home).
+  - Frost Phoenix Flamingo: Frost Crescent (it stays home: a pirouette in a whirl of snow, and its kick sends a
+    crescent of frost along the ground that locks the foe in ice, which then breaks), Frozen Pyre, Absolute Zero (wings
+    of ice open on its back; it flies low and fast, ice growing in its wake, brakes over the foes and stabs down with
+    its beak; a glacier closes on them, it bows, the glacier shatters, and it hops home).
+- **Decision.** The tortoise and the flamingo keep paths of their own for ★★★, not `CRASH`: the tortoise marches up
+  and does not leap (as STATION-277's rhino), and goes home spinning in its shell; the flamingo flies at 0.45 of its
+  height and drops onto the hit. Both stop at `reach` 0.8, the jackal at `CRASH`'s way with 0.65.
+- **Decision.** Two poses of the families' sets did not fit these two rigs and got one of their own, measured before
+  any clip used them. The tortoise's `SHELL` (the Island Tortoise's shut shell) changed 28.8 % of the Woodland
+  Tortoise's skin standing still; `SHUT` (its `TUCK` with the head pulled in) changes 17.7 %, the same as its own
+  `fall_shut`. The flamingo's `FLY` turned the Frost Phoenix's thigh 178 degrees (the export refuses a half turn) and
+  changed 15.6 to 20 % of its skin; `GLIDE` trails the legs less.
+- **Decision.** The Woodland Tortoise's hind legs were turned 75.9 degrees by the IK (STATION-276's finding);
+  `rigpose.Rig.untwist` now straightens them (0.11 degrees), so all nine of its clips were baked again and its seven
+  earlier ones changed with them. The plain and Mesa tortoises' hind legs are still turned and their clips are not
+  baked again.
+- **Decision.** A fourth test team, `ravens` (`WaveShow.team`: these three and the Frost Elephant as Titan), on the
+  picker's Team button after `storms`.
+- **Fact** (Studio, 2026-12-07, local build `52725c0` with these modules synced): all nine played on the models
+  through the Studio-only driver that mirrors `perform()`, with its shots and shakes, were recorded twice and looked
+  at frame by frame, and ended with the animal put back on its home spot; no script errors. None was played as a real
+  card in a real turn. After the first recording: the spear and the ravens were drawn larger (their sizes went by the
+  animal's `k`, which is 1 for a jackal; the spear's now go by its length), the spear hangs lower, the lightning is
+  fewer and thinner bolts, the oak is shorter and stays until the tortoise turns for home, the whirl of snow no longer
+  hides the bird, the ice wings sit on its back and not on its wing anchors (which are under it), and three effects
+  that follow the animal on its way (the ravens, the sprouts in the tortoise's steps, the ice in the flamingo's wake)
+  go by its `back` anchor: `f.mid` is where the cast began, not where the animal is.
+- **Fact** (seen on the recordings, not changed): a jackal is 7.4 studs long, so `perform()`'s wide shot, whose width
+  goes by the animal's length, puts the foes at its right edge and cuts part of Gungnir's hit off.
+- **Fact** (computed from the stages' reach and the models' lengths of 7.4, 14.8 and 9.9 studs, not measured at the
+  hit): the attacker's front stops 1.1 studs (jackal), 4.4 (tortoise) and 3.0 (flamingo) short of the near side of the
+  foes it rushes.
+- **Fact** (skin measured every 0.05 s, share of the skin changed in length): Gungnir 17.8 % and Ragnarok 18.0 %,
+  against 16.7 % in the Odin Jackal's `power_howl` and 18.5 % in its `fall_roll`; Acorn Volley 8.7 % and Great Oak
+  20.7 %, against 16.3 % in the Woodland Tortoise's `power_bulwark` and 17.7 % in its `fall_shut` (all with the
+  straightened legs); Frost Crescent 7.7 % and Absolute Zero 10.5 %, against 10.2 % in the Frost Phoenix's
+  `fall_topple`.
+- **Fact.** The seven earlier clips of the Odin Jackal's and the Frost Phoenix Flamingo's modules are unchanged (the
+  export added lines and removed none); no model, texture or upload changed.
+
+## Amendment, 2026-12-08: every animal left with baked clips (STATION-279)
+
+SHANNON, after STATION-278's three: "ok now do this for the rest of the animals".
+
+- **Decision.** "The rest" is every animal that has a baked clip module and no staged books yet, 21 of them: the
+  Cheetah, Lightning Cheetah and Hurricane Cheetah; the Lion, Moon Lion and Shadow Lion; the Flamingo, King Flamingo
+  and Thunderbird Flamingo; the Giraffe, Acacia Giraffe and Amber Giraffe; the Meerkat, Alien Meerkat and Comet
+  Meerkat; the Jackal and Zeus Jackal; the Rhino and Earth Rhino; the Tortoise and Mesa Tortoise. With the twelve
+  before them that is 99 books with a stage. Left out: the elephants (Titans take no card), and the animals with no
+  baked clip module, which are posed the old way (the retired Sphinx Jackal and Gemshell Tortoise; the Eternals, the
+  Sahara Guardian, Molten Sun Rhino and Sunfire War-Tortoise). Those would need a rig and an upload first, and
+  nothing is uploaded until SHANNON says go.
+- **Decision.** As in STATION-276 to 278: ★ and ★★★ are new clips keyed to the books (42 of them), each with its
+  spell `<asset>@<stage>`, ★★ replays the animal's own `magic` clip and spell, and no film is made:
+  - Cheetah: Sky Pounce (it coils, goes up and over on a streak of wind and comes down forepaws first, tearing a
+    cross through the foe), Wind Blades, Gale Rush (the wind gathers round it as it settles into the blocks; it
+    sprints trailing lines of it, leaps with a blade of wind on each forepaw and crosses them through the foes).
+  - Lightning Cheetah: Zigzag Bolt (its dash is a bolt along the ground, one of itself left behind it; its jaws shut
+    on the foe and the charge jumps to either side), Chain Lightning, Lightspeed (its tail cracks a charge down on
+    its own back; it sprints as a bolt with two of itself behind it, leaps, and its tail cracks forward: one bolt
+    through all the foes, which chains on round them).
+  - Hurricane Cheetah: Twister Tail (it stays home: its tail stirs a twister out of the air and cracks it off along
+    the ground to the foe, where it turns and unravels), Eye of the Storm, Landfall (its whirl raises a cyclone
+    round it; it sprints in the eye of it, and its leap throws the cyclone onto the foes, where it rages and blows
+    itself out).
+  - Lion: Claw Rush (it bounds in, gold on its forepaw, and three claws of gold light rake down through the foe),
+    Golden Roar, Royal Maul (its claws strike sparks from the ground and stay alight; it gallops, leaps and crashes
+    down on the foes, and each swipe after rakes three claws of gold through them; it roars).
+  - Moon Lion: Crescent Claw (it stays home: its swipe throws a crescent of moonlight that grows on its way and
+    bursts on the foe), Moonfall, Lunar Eclipse (a full moon rises over the foes as it bows; its roar draws a shadow
+    across it and it gallops under the black moon's ring; as it crashes down the ring bursts and the light falls on
+    them in a pillar).
+  - Shadow Lion: Night Fang (it goes across the ground with a pool of shadow, dark as its shadow, and fangs of shadow
+    snap shut under the foe as it bites), Shadow Claws, Pride of Shadows (two lions of shadow rise out of its shadow
+    beside it; all three gallop and leap together, and the shadows go on through the foes as it crashes down).
+  - Flamingo: Stilt Kick (it sprints in trailing pink, and its kick lands in a crescent of pink light and a puff of
+    feathers), Feather Darts, Flamboyance (its call brings a flock of pink flamingos that falls in behind it as it
+    takes off; they fly as one and dive, each landing in a burst of feathers).
+  - King Flamingo: Crown Strike (it prances in; a crown of light forms over the foe, and its beak drives the crown
+    down onto it), Royal Fan, Coronation (a great fan of light opens behind it, an eye on every ray; a crown as wide
+    as the foes forms over them while it runs, and falls on them under its stomp in a pillar of gold).
+  - Thunderbird Flamingo: Thunder Call (it stays home: a thundercloud gathers over the foe, it throws its head up
+    and calls, and the bolt comes down), Storm Stomp, Skybreaker (each stomp sends lightning out along the ground as
+    a storm gathers over it; it springs up into the cloud and comes down on the foes with the bolt behind it).
+  - Giraffe: Sky Kick (it gallops in and chops its hoof down in a crescent of light that goes through the foe as a
+    short lance), Sky Lance, Rain of Lances (a great lance forms over the foes, six more in a ring round it; the
+    great one falls on its stroke, and the six rain after it).
+  - Acacia Giraffe: Thorn Lash (it stays home: a thorny vine grows off its horns, and the crack of its neck throws
+    it out to the foe), Thorn Grove, Great Acacia (its stamp sends roots running ahead of its gallop; on its second
+    stamp a great acacia breaks out of the ground under the foes, and goes back to leaves).
+  - Amber Giraffe: Amber Hammer (a block of amber sets round its horns as it gallops in, and breaks on the foe),
+    Amber Burst, Amber Scythe (resin sets into a blade on its lowered horns; its stroke goes across the foes as a
+    great blade of light, amber breaking out of the ground in its wake).
+  - Meerkat: Quick Claw (it dashes in and rakes three lines of light down across the foe), Sun Orb, Burrow Blitz (it
+    digs and goes down its hole; a mound runs under the ground to the foes, and it bursts out in front of them, a
+    little sun gathering on its fists, and brings it down on them).
+  - Alien Meerkat: Ray Blast (it stays home: a charge builds between its paws and it fires it as a ray, rings left
+    hanging along it), Abduction Beam, Mothership (its saucer comes at its bark, takes it up in its beam, carries it
+    over the foes and lets it go; as it lands on them the saucer fires straight down, and is gone).
+  - Comet Meerkat: Comet Dash (it dashes in with a comet's tail behind it, and fangs of starlight close on the foe),
+    Comet Strike, Shooting Star (it points at the sky, springs up and becomes the comet, and falls on the foes; stars
+    are thrown up out of the crater).
+  - Jackal: Snap Bite (it runs in, and jaws of pale light snap shut on the foe with its bite, and once more, smaller,
+    with its second), Spirit Pack, Pack Ambush (it finds the scent and howls; its pack answers from where it lies up
+    round the foes, a spirit flame each with eyes in it; as it gallops in three spirit jackals spring on the foes one
+    after another, the last as it lands on them itself; it howls).
+  - Zeus Jackal: Storm Fang (lightning runs over its back; it springs in a streak of it, and as it bites it earths
+    through its jaws into the ground), Thunderbolt, Wrath of Olympus (its storm gathers over it as it rears, and the
+    thunder answers its stamp; the storm rides over it on the gallop, striking the ground at its heels; as it lands
+    the sky falls on the foes in three bolts; it howls).
+  - Rhino: Shoulder Charge (it charges and turns its shoulder in, and the blow goes through the foe in a wave), Horn
+    Lance, Stampede (each stamp rings the ground, and its bellow calls up three rhinos of amber light that charge the
+    whole way with it in its own stride and run on through the foes as its horn hooks up through them).
+  - Earth Rhino: Upheaval (it charges with its horn in the ground, and its heave brings the ground up under the foe
+    in a fan of rock), Fault Line, Earthsplitter (each heave of its horn brings rocks up out of the ground round it;
+    they hang over it on the charge and are thrown at the foes as it leaps; where it lands the ground splits under
+    them, a glowing crack along the battle).
+  - Tortoise: Spin Dash (its runes wind it up; it skates in on its plate, spinning, the rim of its shell a ring of
+    jade light, and skates home), Shell Nova, Jade Cannonball (its runes wind it up while a second circle opens under
+    the foes; it is shot off and comes over the field as a comet of jade, and where it lands its nova goes off).
+  - Mesa Tortoise: Boulder Roll (it stays home: its stamp brings a boulder of red rock up before it, and it rams it
+    off down the field onto the foe), Rising Butte, Landslide (its butte comes up under it and lifts it over the
+    field; the butte's side gives way as it shuts itself in, and it rides the slope down onto the foes; butte and
+    slope sink back into the ground).
+- **Decision.** The paths stages share are named in `PowerFlipbooks`. `CRASH` (STATION-277) carries the ★★★ of the
+  three cheetahs, the three lions, the King Flamingo, the two jackals and the Earth Rhino. `SOAR` is the Phoenix
+  Flamingo's `rebirth` (it rises over home and dives), now the Thunderbird Flamingo's and the Comet Meerkat's too.
+  `REAR` is the Diamond Giraffe's `cut` (it gallops up and rears, with no leap), now all three giraffes'. `CHARGE` is
+  the Crystal Rhino's `shatterhorn` (it charges the whole way), now the Rhino's Stampede too. `strike` takes the arc
+  of the hop home (`back`: 0.2 for a giraffe, none for the Tortoise, which skates). Five ★★★ keep a path of their
+  own: the Flamingo flies with its flock at 1.3 of its height and dives; the Meerkat goes 1.4 of its height under the
+  ground and comes up before the foes; the Alien Meerkat's saucer carries it as the Black Hole Meerkat's hole does,
+  but only 1.1 of its height up, where the saucer stays in the shot; the Tortoise is shot from home in one arc 3.2 of
+  its height high; the Mesa Tortoise is lifted 1.5 of its height on its spot and slides down. Six ★ are cast from
+  home (Twister Tail, Crescent Claw, Thunder Call, Thorn Lash, Ray Blast, Boulder Roll). The rushing stages stop 0.6
+  to 0.8 of the animal's length short of the foes.
+- **Decision.** `perform()`'s wide shot keeps no less than 14 studs to spare beside the way; it kept 2.6 of the
+  animal's lengths, and a meerkat is 3 to 5 studs long, so the foes stood at the picture's edge. Longer animals'
+  shots are unchanged (a 7.4 stud jackal's 2.6 lengths are 19 studs).
+- **Decision.** What the staged spells share is in `Spells/init.luau`: `Spells.own` (a cast's own state: where it
+  began, its prints and trails), `prints` (lit pawprints), `after` (copies of itself left behind it) and `hit` (the
+  star, ring, sparks and light of a hit). Two findings about
+  `Kit.ghost`, the see-through copy of the animal: a copy stands where the animal did when the copy was first drawn,
+  so one that must stand somewhere on the field (the Jackal's spirit pack) is drawn from the cast's start, while the
+  animal is still home; and a copy once drawn at alpha 0 stayed unseen for good (its loop leaves a part at
+  Transparency 1 alone), so its alpha no longer goes below 0.001.
+- **Decision.** Clip sets share keys where a new clip repeats an older animal's: the giraffes' `_charge` (the
+  Diamond Giraffe's gallop up), the meerkats' `HORIZON_KEYS`, the jackals' `_chase`, the rhinos' `_charged`,
+  `_bellow` and `_burst`, the tortoises' `_onward`. The Diamond Giraffe's, Black Hole Meerkat's, Pharaoh and Odin
+  Jackals' and Lava and Crystal Rhinos' modules, baked again from the changed sets, are byte-identical to the game's.
+- **Decision.** The plain and Mesa tortoises' hind legs were wrung 74.9 and 77.0 degrees at rest, as the Woodland
+  Tortoise's were (STATION-278 left them). `untwist` straightens every leg it bakes, so their new clips could only be
+  baked straight, and a straight clip beside a wrung one would pop: all nine clips of both modules are baked again
+  (heights 4.907 and 8.856 and the headers unchanged). The Island Tortoise's `SHELL` pose changed 34.7 % and 31.8 %
+  of their skin standing still, so both spin with their legs tucked (`SHUT`: 22.4 % and 16.2 %).
+- **Decision.** Seven more test teams (`WaveShow.team`, on the picker's Team button after `ravens`): `cheetahs`,
+  `lions`, `flamingos`, `giraffes` and `meerkats` (a family's three each), `jackals` (Jackal, Zeus Jackal, Rhino) and
+  `tortoises` (Tortoise, Mesa Tortoise, Earth Rhino), each with the Frost Elephant as Titan. `WaveShow.asked` finds
+  the team an item list names; the server no longer lists the names itself.
+- **Fact** (Studio, 2026-12-08, local build `52725c0` with these modules synced): all 63 played on the models
+  through the Studio-only driver that mirrors `perform()`, with its shots and shakes, were recorded at least twice
+  and looked at frame by frame, and ended with the animal put back on its home spot; no script errors. Then all
+  eleven test teams, the four earlier ones too, were played once more from the final code (99 films) with no script
+  error; those last plays were not looked at frame by frame. None was played as a real card in a real turn. The two
+  re-baked tortoises' idle stance was looked at from behind in the battle (hind legs straight); their walk, fall, win
+  and ranch idle were not looked at.
+- **Fact** (changed after a first recording): props and copies of the animal on the camera's side of a close shot
+  fill it, so they stand on the far side (`Spells.near`, asked from home: from the foes the opening shot's camera is
+  back down the field, on neither side); a flat ring is edge-on to the side shot, so it is tipped toward the camera;
+  sizes go by the animal's length or height, not its `k`; what stands high over home or the foes falls out of the
+  close shots (the saucer sits just over the meerkat's head); dark rock before the dark castle and brown on the
+  brown ground are lost without a lit core. The Jackal's spirit pack stood beyond the foes, outside the shot, and
+  was never drawn (the two findings above); the Rhino's herd, a length apart now, was one blur; the Zeus Jackal's
+  three bolts hid the foes and are thinner.
+- **Fact** (skin measured every 0.05 s, share of the skin changed in length; in brackets the worst of the animal's
+  own earlier clips named):
+  Cheetah Sky Pounce 29.3 and Gale Rush 28.7 (its attack_dash 28.0); Lightning Cheetah Zigzag Bolt 15.3 and
+  Lightspeed 17.6 (power_tailbolt 16.5); Hurricane Cheetah Twister Tail 12.9 and Landfall 16.9 (attack_sweep 19.8);
+  Lion Claw Rush 10.9 and Royal Maul 13.3 (win_roar 14.3); Moon Lion Crescent Claw 23.5 and Lunar Eclipse 23.7
+  (fall_slump 28.4); Shadow Lion Night Fang 13.4 and Pride of Shadows 14.2 (power_claws 15.5); Flamingo Stilt Kick
+  5.2 and Flamboyance 10.5 at one frame (fall_fold 8.0); King Flamingo Crown Strike 1.9 and Coronation 3.1
+  (fall_topple 3.3); Thunderbird Flamingo Thunder Call 3.4 and Skybreaker 4.8 (power_stomp 5.0); Giraffe Sky Kick
+  7.7 and Rain of Lances 9.0 (attack_kick 7.7, fall_topple 13.9); Acacia Giraffe Thorn Lash 2.3 and Great Acacia 3.7
+  (fall_fold 16.0); Amber Giraffe Amber Hammer 4.5 and Amber Scythe 6.0 (power_stampede 6.5); Meerkat Quick Claw
+  13.2 and Burrow Blitz 17.7 while curled under the ground, unseen (power_dig 14.3); Alien Meerkat Ray Blast 11.8
+  and Mothership 17.1 (power_call 8.4, fall_sit 21.1); Comet Meerkat Comet Dash 11.3 and Shooting Star 11.5
+  (power_slam 14.7); Jackal Snap Bite 11.7 and Pack Ambush 16.3 (power_howl 15.0, win_howl 21.7); Zeus Jackal Storm
+  Fang 18.6 and Wrath of Olympus 23.3 in the gallop (power_pounce 25.9, fall_slump 31.4); Rhino Shoulder Charge 14.4
+  and Stampede 11.0 (fall_topple 16.2); Earth Rhino Upheaval 17.6 and Earthsplitter 17.5 (fall_topple 20.9);
+  Tortoise Spin Dash 27.1 and Jade Cannonball 27.1, both while shut and spinning (power_nova 25.4, the shut pose
+  alone 22.4); Mesa Tortoise Boulder Roll 10.2 and Landslide 20.7 (win_twirl 20.6).
+- **Fact.** The twelve earlier animals' clip modules are unchanged. Nineteen of the 21 modules gained two clips (256
+  lines) and lost no line; the two tortoises' were written whole. No model, texture or upload changed.
