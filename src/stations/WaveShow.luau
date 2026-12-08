@@ -111,7 +111,21 @@ local STRONG: { [string]: { { string | boolean } } } = {
 		{ "flamingo", "frost_flamingo" },
 		{ "elephant", "frost_elephant" },
 	},
+	cheetahs = {
+		{ "cheetah", false },
+		{ "cheetah", "lightning_cheetah" },
+		{ "cheetah", "hurricane_cheetah" },
+		{ "elephant", "frost_elephant" },
+	},
 }
+function WaveShow.asked(items: string): string? -- the test team rumble_start's list names, if any
+	for name in STRONG do
+		if string.find(items, name, 1, true) then
+			return name
+		end
+	end
+	return nil
+end
 function WaveShow.team(which: string): { Owned }
 	local ids = STRONG[which] or { { "jackal", false }, { "tortoise", false }, { "meerkat", false } }
 	local out = {}

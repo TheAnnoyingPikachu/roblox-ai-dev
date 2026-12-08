@@ -85,6 +85,12 @@ local STAGED = {
 	oak = true,
 	crescent = true,
 	zero = true,
+	skypounce = true,
+	galerush = true,
+	zigzag = true,
+	lightspeed = true,
+	twister = true,
+	landfall = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

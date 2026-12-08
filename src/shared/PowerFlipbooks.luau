@@ -330,6 +330,21 @@ BOOKS.creature_flamingo_frost_forge = { -- Frost Phoenix Flamingo
 	staged(2, "Frozen Pyre", "pyre"),
 	staged(3, "Absolute Zero", "zero"),
 }
+BOOKS.creature_cheetah_forge = { -- Cheetah (STATION-279: every animal left with baked clips)
+	staged(1, "Sky Pounce", "skypounce"),
+	staged(2, "Wind Blades", "blades"),
+	staged(3, "Gale Rush", "galerush"),
+}
+BOOKS.creature_cheetah_lightning_forge = { -- Lightning Cheetah
+	staged(1, "Zigzag Bolt", "zigzag"),
+	staged(2, "Chain Lightning", "chain"),
+	staged(3, "Lightspeed", "lightspeed"),
+}
+BOOKS.creature_cheetah_hurricane_forge = { -- Hurricane Cheetah
+	staged(1, "Twister Tail", "twister"),
+	staged(2, "Eye of the Storm", "eye"),
+	staged(3, "Landfall", "landfall"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -614,6 +629,35 @@ PowerFlipbooks.STAGES = {
 			{ t = 5.3, on = "wide" },
 		},
 		shakes = { { HIT3, 0.7, 1.1 }, { 4.15, 0.5, 1.2 } },
+	},
+	-- STATION-279, the cheetahs: the Cheetah pounces on an arc, the Lightning Cheetah dashes, the Hurricane Cheetah's
+	-- twister goes for it; all three ★★★ are CRASH's sprint and leap
+	skypounce = {
+		clip = "skypounce",
+		path = strike(0.42, 0.8),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	blades = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	galerush = { clip = "galerush", path = CRASH, reach = 0.65, shots = CRASH_SHOTS, shakes = { { HIT3, 0.7, 1.4 } } },
+	zigzag = { clip = "zigzag", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
+	chain = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	lightspeed = {
+		clip = "lightspeed",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 1.02, 0.3, 0.5 }, { HIT3, 0.8, 1.6 } },
+	},
+	twister = { clip = "twister", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	eye = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	landfall = {
+		clip = "landfall",
+		path = CRASH,
+		reach = 0.65,
+		shots = CRASH_SHOTS,
+		shakes = { { 0.9, 0.3, 0.4 }, { HIT3, 0.9, 1.5 }, { HIT3 + 0.5, 0.5, 0.5 } },
 	},
 } :: { [string]: Stage }
 
