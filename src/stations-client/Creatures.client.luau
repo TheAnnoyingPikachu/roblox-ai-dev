@@ -103,6 +103,12 @@ local STAGED = {
 	coronation = true,
 	thundercall = true,
 	skybreaker = true,
+	skykick = true,
+	lancerain = true,
+	thornlash = true,
+	greatacacia = true,
+	amberhammer = true,
+	amberscythe = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

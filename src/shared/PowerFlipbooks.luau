@@ -375,6 +375,21 @@ BOOKS.creature_flamingo_thunderbird_forge = { -- Thunderbird Flamingo
 	staged(2, "Storm Stomp", "stormstomp"),
 	staged(3, "Skybreaker", "skybreaker"),
 }
+BOOKS.creature_giraffe_forge = { -- Giraffe
+	staged(1, "Sky Kick", "skykick"),
+	staged(2, "Sky Lance", "skylance"),
+	staged(3, "Rain of Lances", "lancerain"),
+}
+BOOKS.creature_giraffe_acacia_forge = { -- Acacia Giraffe
+	staged(1, "Thorn Lash", "thornlash"),
+	staged(2, "Thorn Grove", "thorngrove"),
+	staged(3, "Great Acacia", "greatacacia"),
+}
+BOOKS.creature_giraffe_amber_forge = { -- Amber Giraffe
+	staged(1, "Amber Hammer", "amberhammer"),
+	staged(2, "Amber Burst", "amberburst"),
+	staged(3, "Amber Scythe", "amberscythe"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -454,14 +469,31 @@ local SOAR_SHOTS: { Shot } = {
 	{ t = 4.85, on = "land" },
 	{ t = 5.3, on = "wide" },
 }
--- the ★ that dash or pounce onto a foe from `go` (seconds) and come back
-local function strike(go: number, arc: number): { Key }
+-- the ★★★ that gallop up and rear over the foes, with no leap (the giraffes')
+local REAR: { Key } = {
+	{ t = 0, along = 0 },
+	{ t = 1.45, along = 0 },
+	{ t = 2.75, along = 1 },
+	{ t = 5.06, along = 1 },
+	{ t = 5.54, along = 0, arc = 0.2 },
+}
+local REAR_SHOTS: { Shot } = {
+	{ t = 0, on = "home" },
+	{ t = 1.25, on = "home" },
+	{ t = 1.9, on = "wide" },
+	{ t = 2.6, on = "wide" },
+	{ t = 3.0, on = "land" },
+	{ t = 4.91, on = "land" },
+	{ t = 5.36, on = "wide" },
+}
+-- the ★ that dash or pounce onto a foe from `go` (seconds) and come back (`back`: its arc home, low for a tall one)
+local function strike(go: number, arc: number, back: number?): { Key }
 	return {
 		{ t = 0, along = 0 },
 		{ t = go, along = 0 },
 		{ t = HIT1, along = 1, arc = arc, ease = if arc > 0 then "linear" else "accel" },
 		{ t = 1.32, along = 1 },
-		{ t = 1.72, along = 0, arc = 0.6 },
+		{ t = 1.72, along = 0, arc = back or 0.6 },
 	}
 end
 PowerFlipbooks.STAGES = {
@@ -583,23 +615,9 @@ PowerFlipbooks.STAGES = {
 	prison = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
 	cut = {
 		clip = "cut",
-		path = {
-			{ t = 0, along = 0 },
-			{ t = 1.45, along = 0 },
-			{ t = 2.75, along = 1 },
-			{ t = 5.06, along = 1 },
-			{ t = 5.54, along = 0, arc = 0.2 },
-		},
+		path = REAR,
 		reach = 0.8,
-		shots = {
-			{ t = 0, on = "home" },
-			{ t = 1.25, on = "home" },
-			{ t = 1.9, on = "wide" },
-			{ t = 2.6, on = "wide" },
-			{ t = 3.0, on = "land" },
-			{ t = 4.91, on = "land" },
-			{ t = 5.36, on = "wide" },
-		},
+		shots = REAR_SHOTS,
 		shakes = { { 1.45, 1.3, 0.15 }, { HIT3, 0.8, 1.7 } },
 	},
 	-- the Odin Jackal (STATION-278): it throws its spear from home
@@ -769,6 +787,41 @@ PowerFlipbooks.STAGES = {
 		reach = 0.7,
 		shots = SOAR_SHOTS,
 		shakes = { { 0.42, 0.3, 0.3 }, { 0.86, 0.3, 0.3 }, { HIT3, 1.0, 1.6 } },
+	},
+	-- the Giraffe's, the Acacia Giraffe's and the Amber Giraffe's: the Giraffe gallops in to kick and the Amber to bring
+	-- its horns down, the Acacia cracks its vine from home; all three gallop up and rear as the Diamond Giraffe does
+	skykick = {
+		clip = "skykick",
+		path = strike(0.3, 0, 0.2),
+		reach = 0.65,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	skylance = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	lancerain = { clip = "lancerain", path = REAR, reach = 0.8, shots = REAR_SHOTS, shakes = { { HIT3, 0.8, 1.6 } } },
+	thornlash = { clip = "thornlash", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	thorngrove = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	greatacacia = {
+		clip = "greatacacia",
+		path = REAR,
+		reach = 0.8,
+		shots = REAR_SHOTS,
+		shakes = { { 0.62, 0.3, 0.4 }, { HIT3, 0.9, 1.7 } },
+	},
+	amberhammer = {
+		clip = "amberhammer",
+		path = strike(0.3, 0, 0.2),
+		reach = 0.8,
+		shots = WIDE,
+		shakes = { { HIT1, 0.35, 0.8 } },
+	},
+	amberburst = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	amberscythe = {
+		clip = "amberscythe",
+		path = REAR,
+		reach = 0.7,
+		shots = REAR_SHOTS,
+		shakes = { { HIT3, 0.8, 1.6 } },
 	},
 } :: { [string]: Stage }
 
