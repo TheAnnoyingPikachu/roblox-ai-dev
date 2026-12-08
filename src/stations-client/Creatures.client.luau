@@ -109,6 +109,12 @@ local STAGED = {
 	greatacacia = true,
 	amberhammer = true,
 	amberscythe = true,
+	quickclaw = true,
+	burrow = true,
+	rayblast = true,
+	mothership = true,
+	cometdash = true,
+	shootingstar = true,
 }
 
 -- Horn attack: crouch back with the head down, lunge and throw the horn up, settle.

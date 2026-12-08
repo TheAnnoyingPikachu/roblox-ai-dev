@@ -5,7 +5,7 @@ from where they hang, and always ride with the body; a positive body pitch leans
 import math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rigpose as rp
-from clipsets.quad import cyc, gait, shake, span, TAU
+from clipsets.quad import cyc, gait, mix, shake, span, TAU
 
 SPRING = (2.8, 0.3)  # a thin stiff tail it props itself on: it barely lags
 LOOP = 4.8
@@ -224,7 +224,7 @@ CURLED = U(carry=JUMP, body=[0, 0.01, -40], spine=[-24], neck=[-10], head=[-14],
            hl=[0, 0.05, 0.08], hr=[0, 0.05, 0.08], tail=[30, 0, 24])  # small inside its black hole
 FISTS = U(carry=JUMP, body=[0.02, 0.04, 10], spine=[8], head=[10], fl=[-0.08, 0.02, 0.42], fr=[0.08, 0.02, 0.42],
           hl=[0, -0.02, 0.03], hr=[0, -0.02, 0.03], tail=[20])  # power_slam's: both fists over its head
-_horizon = rp.keyed([
+HORIZON_KEYS = [
     (0.0, U()),
     (0.30, U(drop=[0.2], body=[0, 0, -8], spine=[-6], neck=[-4], head=[-6], fl=[-0.04, 0.04, 0.04], fr=[0.04, 0.04, 0.04]), "out"),
     (0.75, U(body=[-0.01, 0.014, 6], spine=[6], neck=[8], head=[14], fl=[0.02, -0.02, 0.1], fr=[-0.02, -0.02, 0.1], tail=[6]), "out"),
@@ -250,7 +250,8 @@ _horizon = rp.keyed([
     (5.10, U(carry=JUMP, body=[0, 0.05, 6], spine=[5], head=[8], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[14]), "in"),  # bounds home
     (5.48, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[10])),
     (5.60, U(drop=[0.2], body=[0, 0, -5], spine=[-3], tail=[-4]), "in"),
-    (HORIZON, U())])
+    (HORIZON, U())]
+_horizon = rp.keyed(HORIZON_KEYS)
 
 
 def power_horizon(t):
@@ -262,3 +263,134 @@ CLIPS["power_star"] = ("Dark star", "power", "Hunches over the dark star in its 
 CLIPS["power_horizon"] = ("Event horizon", "power", "Barks the alarm as a black hole opens under it and drops in, curled "
                           "small; bursts out of it over the foes with both fists high and comes down on them; stands "
                           "tall, and bounds back home.", HORIZON, power_horizon, False)
+
+
+# --- the other meerkats' staged power attacks (STATION-279) ---------------------------------------------------------
+def _bound(t0, dur, end):  # the bound back home (power_horizon's): a crouch, off the ground from t0 for `dur`, the landing
+    return [(t0 - 0.1, U(drop=[0.25], body=[0, 0, -6], spine=[-4], fl=[0, 0.02, 0.02], fr=[0, 0.02, 0.02], tail=[-4]), "out"),
+            (t0, U(carry=JUMP, body=[0, 0.05, 6], spine=[5], head=[8], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[14]), "in"),
+            (t0 + dur - 0.02, U(carry=JUMP, body=[0, 0.04, 2], hl=[0, 0, 0.03], hr=[0, 0, 0.03], tail=[10])),
+            (t0 + dur + 0.1, U(drop=[0.2], body=[0, 0, -5], spine=[-3], tail=[-4]), "in"),
+            (end, U())]
+
+
+def _rush(keyed, t, t0=0.3, t1=0.62):  # a ★ that dashes in: the keyed clip, with run_dash between its keys at t0 and t1
+    if t < t0 or t >= t1:
+        return keyed(t)
+    pose = mix(keyed(t0), run_dash(t - t0), rp.ease((t - t0) / 0.07))
+    return mix(pose, keyed(t1), rp.ease((t - t1 + 0.09) / 0.09)) if t > t1 - 0.09 else pose
+
+
+GATHER = [  # sinks onto its heels to run
+    (0.0, U()),
+    (0.16, U(drop=[0.2], body=[-0.01, 0, 4], spine=[2], head=[-4], fl=[-0.03, -0.02, 0.04], fr=[0.03, -0.02, 0.04], tail=[-6]), "out"),
+    (0.30, U(drop=[0.22], body=[-0.012, 0, 5], spine=[2], head=[-4], fl=[-0.03, -0.02, 0.04], fr=[0.03, -0.02, 0.04], tail=[-6])),
+]
+
+# the Meerkat's
+_quickclaw = rp.keyed(GATHER + [  # dashes in, winds its right hand back over its shoulder and rakes it down (attack_claw's)
+    (0.64, U(body=[-0.015, 0.004, 5, 10], spine=[3, 10], neck=[0, -8], head=[0, -10], fr=[-0.06, -0.05, 0.2], fl=[0, 0.03, 0.03],
+             tail=[0, -12]), "out"),
+    (19 / 24, U(body=[0.03, -0.012, -10, -14], spine=[-6, -14], neck=[0, 8], head=[4, 12], fr=[0.22, 0.16, 0.0], fl=[0, -0.02, 0.02],
+                hr=[0, 0.03, 0], tail=[0, 20]), "in"),
+    (0.88, U(body=[0.03, -0.008, -8, -17], spine=[-5, -16], head=[4, 14], fr=[0.25, 0.12, -0.03], fl=[0, -0.02, 0.02],
+             hr=[0, 0.03, 0], tail=[0, 26]), "out"),
+    (1.12, U(body=[0.01, 0, -2, -5], spine=[-1, -5], fr=[0.08, 0.04, 0], hr=[0, 0.015, 0], tail=[0, 8])),
+] + _bound(1.36, 0.32, 2.0))
+
+
+def power_quickclaw(t):
+    return _rush(_quickclaw, t)
+
+
+CLIPS["power_quickclaw"] = ("Quick claw", "power", "Dashes up to the foe, winds its right hand back over its shoulder and "
+                            "rakes it down and across; bounds back home.", 2.0, power_quickclaw, False)
+
+DIG_A = U(drop=[0.3], body=[0.02, 0, -30], spine=[-16], neck=[10], head=[12], fl=[-0.04, 0.12, -0.08], fr=[0.04, 0.06, -0.02],
+          tail=[10])  # power_dig's two strokes
+DIG_B = U(drop=[0.3], body=[0.02, 0, -31], spine=[-16], neck=[10], head=[12], fl=[-0.04, 0.05, -0.02], fr=[0.04, 0.13, -0.08],
+          tail=[12, 8])
+power_burrow = rp.keyed(  # digs like a machine and goes down its hole, curled small (the battle takes it under the ground
+    # to the foes and throws it up out of it); comes down on them fists first, stands tall, and bounds home (power_horizon's)
+    [(0.0, U()), (0.26, DIG_A, "out")] + [(0.26 + 0.14 * i, DIG_B if i % 2 else DIG_A) for i in range(1, 7)] + HORIZON_KEYS[4:])
+CLIPS["power_burrow"] = ("Burrow blitz", "power", "Digs like a machine and goes down its hole; bursts out of the ground at "
+                         "the foes with both fists high and comes down on them; stands tall, and bounds back home.",
+                         6.0, power_burrow, False)
+
+# the Alien Meerkat's
+CLIPS["power_rayblast"] = ("Ray blast", "power", "Gathers both paws at its chest while the charge builds, thrusts them out "
+                           "together and holds them on the foe through the kick of it; stands tall. It stays on its spot.",
+                           2.0, rp.keyed([
+    (0.0, U()),
+    (0.22, U(drop=[0.25], body=[-0.01, 0, 6], spine=[4], neck=[-4], head=[-4], fl=[-0.03, -0.02, 0.08], fr=[0.03, -0.02, 0.08],
+             tail=[-6]), "out"),
+    (0.56, U(drop=[0.3], body=[-0.02, 0, 9], spine=[5], neck=[-4], head=[-2], fl=[-0.04, -0.04, 0.1], fr=[0.04, -0.04, 0.1],
+             tail=[-8])),
+    (0.70, U(body=[0.03, -0.004, -10], spine=[-5], neck=[6], head=[10], fl=[-0.04, 0.2, 0.12], fr=[0.04, 0.2, 0.12],
+             hl=[0, 0.02, 0], tail=[18]), "in"),
+    (19 / 24, U(body=[0.02, -0.002, -4], spine=[-2], neck=[6], head=[12], fl=[-0.04, 0.19, 0.14], fr=[0.04, 0.19, 0.14],
+                hl=[0, 0.02, 0], tail=[14]), "out"),
+    (1.10, U(body=[0.022, -0.002, -6], spine=[-3], head=[10], fl=[-0.04, 0.19, 0.12], fr=[0.04, 0.19, 0.12], hl=[0, 0.02, 0],
+             tail=[12])),
+    (1.40, TALL, "out"),
+    (1.75, U(body=[0, 0.014, 4], spine=[5, 6], neck=[6, 8], head=[9, 10], fl=[0.03, -0.03, 0.03], fr=[-0.03, -0.03, 0.03],
+             tail=[6, 8])),
+    (2.0, U())]), False)
+
+FLOAT = U(carry=JUMP, body=[0, 0.02, 10], spine=[6], neck=[6], head=[16], fl=[0.12, 0.0, 0.3], fr=[-0.12, 0.0, 0.3],
+          hl=[0, 0.02, -0.01], hr=[0, -0.01, -0.01], tail=[-14])  # hanging in its saucer's beam, arms out, looking up
+_mothership = rp.keyed(HORIZON_KEYS[:4] + [  # barks the alarm (power_horizon's); its saucer's beam takes it up and over the
+    # foes, arms out; let go, it comes down on them fists first, stands tall, and bounds home (power_horizon's)
+    (1.34, FLOAT, "out"),
+    (2.10, {**FLOAT, "body": [0, 0.02, 6, 6], "head": [14, 8], "tail": [-10, 8]}),
+    (2.78, {**FLOAT, "body": [0, 0.02, 10, -4], "head": [16, -6], "tail": [-14, -6]}),
+] + HORIZON_KEYS[7:11] + [  # (its feet stay where they landed until it stands: stepping while crouched wrings this rig)
+    (4.15, U(body=[0.02, 0, -6], spine=[-3], fl=[0, 0.05, 0], fr=[0, 0.05, 0], hl=[0, 0.03, 0], hr=[0, 0.03, 0]), "out"),
+] + HORIZON_KEYS[12:])
+
+
+def power_mothership(t):
+    return shake(_mothership(t), 4 * span(t, 0.7, 1.2, 6.0) * math.sin(TAU * 7 * t))  # the bark
+
+
+CLIPS["power_mothership"] = ("Mothership", "power", "Barks the alarm and its saucer comes; hangs in its beam, arms out, as it "
+                             "is carried up and over the foes; let go, it comes down on them with both fists; stands "
+                             "tall, and bounds back home.", 6.0, power_mothership, False)
+
+# the Comet Meerkat's
+_cometdash = rp.keyed(GATHER + [  # dashes in, drops, darts its whole body forward from the hips and snaps (attack_bite's)
+    (0.64, U(drop=[0.15], body=[-0.02, 0, 6], spine=[4], neck=[-6], head=[-6], fl=[-0.03, -0.03, 0.05], fr=[0.03, -0.03, 0.05],
+             tail=[-6]), "out"),
+    (19 / 24, U(body=[0.06, -0.01, -30], spine=[-14], neck=[14], head=[12], fl=[-0.02, 0.1, 0.06], fr=[0.02, 0.1, 0.06],
+                hl=[0, 0.04, 0], tail=[20]), "in"),
+    (0.87, U(body=[0.055, -0.006, -26], spine=[-12], neck=[18], head=[26], fl=[-0.02, 0.08, 0.05], fr=[0.02, 0.08, 0.05],
+             hl=[0, 0.04, 0], tail=[16]), "out"),
+    (1.12, U(body=[0.02, 0, -6], spine=[-3], head=[4], hl=[0, 0.02, 0])),
+] + _bound(1.36, 0.32, 2.0))
+
+
+def power_cometdash(t):
+    return _rush(_cometdash, t)
+
+
+CLIPS["power_cometdash"] = ("Comet dash", "power", "Dashes up to the foe, drops, darts its whole body forward from the hips "
+                            "and snaps; bounds back home.", 2.0, power_cometdash, False)
+
+power_shootingstar = rp.keyed([  # points at the sky, crouches and springs up with both fists over its head (power_slam's);
+    # tucks at the top and falls curled, as the comet; lands on them fists first, stands tall, bounds home (power_horizon's)
+    (0.0, U()),
+    (0.35, U(body=[-0.01, 0.012, 6], spine=[5], neck=[8], head=[18], fr=[0.04, 0.03, 0.42], fl=[0.02, -0.02, 0.04], tail=[6]), "out"),
+    (0.95, U(body=[-0.012, 0.014, 7], spine=[6, 3], neck=[9, 4], head=[20, 4], fr=[0.04, 0.03, 0.44], fl=[0.02, -0.02, 0.04],
+             tail=[6, 8])),
+    (1.18, U(drop=[0.45], body=[0, 0, -14], spine=[-10], neck=[8], head=[10], fl=[-0.03, 0.02, 0.02], fr=[0.03, 0.02, 0.02],
+             tail=[-6]), "out"),
+    (1.38, U(drop=[0.5], body=[0, 0, -16], spine=[-11], neck=[8], head=[12], fl=[-0.03, -0.02, 0.0], fr=[0.03, -0.02, 0.0],
+             tail=[-8])),
+    (1.56, FISTS, "out"),
+    (2.60, {**FISTS, "body": [0.02, 0.04, 6], "tail": [26]}),
+    (2.90, CURLED, "in"),
+    (3.26, CURLED),
+] + HORIZON_KEYS[9:])
+CLIPS["power_shootingstar"] = ("Shooting star", "power", "Points at the sky, crouches and springs up with both fists over its "
+                               "head; tucks at the top and falls on the foes curled, as the comet; lands on them fists "
+                               "first, stands tall, and bounds back home.", 6.0, power_shootingstar, False)

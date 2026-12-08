@@ -79,7 +79,7 @@ describe("PowerFlipbooks", function()
 				end
 			end
 		end
-		expect(staged).toBe(72)
+		expect(staged).toBe(81)
 	end)
 
 	it("charges a crash faster and faster, leaps on at its speed, lands on the hit and hops home", function()

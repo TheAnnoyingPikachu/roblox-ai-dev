@@ -390,6 +390,21 @@ BOOKS.creature_giraffe_amber_forge = { -- Amber Giraffe
 	staged(2, "Amber Burst", "amberburst"),
 	staged(3, "Amber Scythe", "amberscythe"),
 }
+BOOKS.creature_meerkat_forge = { -- Meerkat
+	staged(1, "Quick Claw", "quickclaw"),
+	staged(2, "Sun Orb", "sunorb"),
+	staged(3, "Burrow Blitz", "burrow"),
+}
+BOOKS.creature_meerkat_storm_forge = { -- Alien Meerkat
+	staged(1, "Ray Blast", "rayblast"),
+	staged(2, "Abduction Beam", "abduction"),
+	staged(3, "Mothership", "mothership"),
+}
+BOOKS.creature_meerkat_star_forge = { -- Comet Meerkat
+	staged(1, "Comet Dash", "cometdash"),
+	staged(2, "Comet Strike", "cometstrike"),
+	staged(3, "Shooting Star", "shootingstar"),
+}
 PowerFlipbooks.BOOKS = BOOKS
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
@@ -822,6 +837,64 @@ PowerFlipbooks.STAGES = {
 		reach = 0.7,
 		shots = REAR_SHOTS,
 		shakes = { { HIT3, 0.8, 1.6 } },
+	},
+	-- the Meerkat's, the Alien Meerkat's and the Comet Meerkat's: the Meerkat and the Comet dash in, the Alien fires from
+	-- home; the Meerkat goes under the ground to the foes and is thrown up out of it, the Alien's saucer carries it as
+	-- the Black Hole Meerkat's hole does (lower), the Comet rises over home and falls on them as the phoenix does
+	quickclaw = {
+		clip = "quickclaw",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.6 } },
+	},
+	sunorb = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
+	burrow = {
+		clip = "burrow",
+		path = {
+			{ t = 0, along = 0 },
+			{ t = 1.2, along = 0 },
+			{ t = 1.5, along = 0, up = -1.4 }, -- down its hole
+			{ t = 2.75, along = 1, up = -1.4 }, -- under the ground to them
+			{ t = 2.95, along = 1, up = 1.1, ease = "linear" }, -- thrown up out of it
+			{ t = HIT3, along = 1, ease = "in" }, -- and down onto them
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { 2.8, 0.5, 0.5 }, { HIT3, 0.8, 1.5 } },
+	},
+	rayblast = { clip = "rayblast", shots = WIDE, shakes = { { HIT1, 0.3, 0.6 } } },
+	abduction = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	mothership = {
+		clip = "mothership",
+		path = { -- (the Black Hole Meerkat's, lower: its saucer over its head stays in the picture)
+			{ t = 0, along = 0 },
+			{ t = 1.45, along = 0 },
+			{ t = 2.9, along = 1, up = 1.1 },
+			{ t = HIT3, along = 1, ease = "in" },
+			{ t = 5.0, along = 1 },
+			{ t = 5.6, along = 0, arc = 0.6 },
+		},
+		reach = 0.7,
+		shots = CRASH_SHOTS,
+		shakes = { { HIT3, 0.9, 1.6 } },
+	},
+	cometdash = {
+		clip = "cometdash",
+		path = strike(0.3, 0),
+		reach = 0.7,
+		shots = WIDE,
+		shakes = { { HIT1, 0.3, 0.7 } },
+	},
+	cometstrike = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.7 } } },
+	shootingstar = {
+		clip = "shootingstar",
+		path = SOAR,
+		reach = 0.7,
+		shots = SOAR_SHOTS,
+		shakes = { { HIT3, 1.0, 1.6 } },
 	},
 } :: { [string]: Stage }
 
