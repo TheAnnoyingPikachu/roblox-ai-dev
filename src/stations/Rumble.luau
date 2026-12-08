@@ -5,7 +5,9 @@
 -- steps up and strikes; then the cards play their power attacks in team order (decision 0164; a flipbook on the
 -- client when it has one, decision 0162, else its spell), then the combos, and the Legion's hits land on whoever
 -- they aimed at. The client plans and
--- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid.
+-- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid here:
+-- a campaign battle's owner (StationsServer, decision 0167) is told after each step through `on`, and what it answers
+-- goes out with the battle as its `note`.
 -- The models carry `Side`, `Hp` and `MaxHp`, so `Creatures.client` draws their bars and numbers as in a wave.
 
 local TweenService = game:GetService("TweenService")
@@ -40,6 +42,8 @@ type Live = {
 	titan: number?,
 	items: { string },
 	send: (payload: any) -> (),
+	on: ((player: Player, b: Battle) -> any?)?, -- after each turn and dodge: what to tell the HUD of it (`note`)
+	note: any?,
 }
 
 local Rumble = {}
@@ -216,6 +220,7 @@ local function message(L: Live, events: { any }?)
 		busy = L.busy,
 		folder = L.folder.Name,
 		centre = L.centre,
+		note = L.note,
 	})
 end
 
@@ -425,7 +430,9 @@ local function play(L: Live, events: { any })
 end
 
 -- Start a battle for `player` with `team` (its Titan at `titan`) and `items`, in arena `arena`; `send` sends
--- the "rumble" message, at `stage` of the campaign (decision 0166). Refused without the arena's stand.
+-- the "rumble" message. `opts` are RumbleRules.new's (the admin test gives only its stage: foes sized from the
+-- team, the test deck, nothing locked; a campaign battle gives RumbleCampaign.options), `on` is told the battle
+-- after each turn and dodge and `note` goes out with the first message. Refused without the arena's stand.
 function Rumble.start(
 	player: Player,
 	team: { Owned },
@@ -433,7 +440,9 @@ function Rumble.start(
 	items: { string },
 	arena: number,
 	send: (any) -> (),
-	stage: number?
+	opts: RumbleRules.Options?,
+	on: ((Player, Battle) -> any?)?,
+	note: any?
 ): (boolean, string?)
 	Rumble.stop(player)
 	local s = stand(arena)
@@ -447,9 +456,15 @@ function Rumble.start(
 	local land = RaycastParams.new()
 	land.FilterType = Enum.RaycastFilterType.Include
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
+	local seed = os.time() + counter * 7919
+	local battle = RumbleRules.new(team, titan, items, seed, opts)
+	if battle == nil then -- a kept run for a team of another size (RumbleCampaign.options gives none): from level 1
+		local fresh = table.clone(opts :: RumbleRules.Options)
+		fresh.resume = nil
+		battle = RumbleRules.new(team, titan, items, seed, fresh)
+	end
 	local L: Live = {
-		-- the admin test: foes sized from the team, the test deck, nothing locked (decision 0167)
-		battle = RumbleRules.new(team, titan, items, os.time() + counter * 7919, { stage = stage }) :: RumbleRules.Battle,
+		battle = battle :: Battle,
 		arena = arena,
 		folder = folder,
 		centre = CFrame.new(s.Position) * CFrame.new(0, 0, -Rumble.AHEAD),
@@ -465,6 +480,8 @@ function Rumble.start(
 		titan = titan,
 		items = items,
 		send = send,
+		on = on,
+		note = note,
 	}
 	lives[player] = L
 	standTeam(L)
@@ -480,6 +497,12 @@ function Rumble.start(
 	end)
 	message(L, nil)
 	return true, nil
+end
+
+-- `player`'s live battle, if any (the campaign's owner reads its phase, stage and stars).
+function Rumble.battle(player: Player): Battle?
+	local L = lives[player]
+	return if L then L.battle else nil
 end
 
 local function liveOf(player: Player): (Live?, string?)
@@ -502,6 +525,7 @@ function Rumble.turn(player: Player, plan: RumbleRules.Plan, grades: { string },
 	if events == nil then
 		return false, no
 	end
+	L.note = if L.on then L.on(player, L.battle) else nil
 	task.spawn(play, L, events)
 	return true, nil
 end
@@ -516,6 +540,7 @@ function Rumble.dodge(player: Player, grades: { string }): (boolean, string?)
 	if events == nil then
 		return false, no
 	end
+	L.note = if L.on then L.on(player, L.battle) else nil
 	task.spawn(play, L, events)
 	return true, nil
 end
@@ -530,6 +555,7 @@ function Rumble.pick(player: Player, ids: { number }): (boolean, string?)
 	if not ok then
 		return false, no
 	end
+	L.note = nil
 	standFoes(L)
 	message(L, nil)
 	return true, nil

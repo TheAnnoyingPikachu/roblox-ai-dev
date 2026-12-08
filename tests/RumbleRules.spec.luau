@@ -1474,6 +1474,10 @@ end)
 describe("RumbleRules: the player's cards and what is locked (decision 0167)", function()
 	it("fields the cards the player owns as the deck, by kind, and the test deck without", function()
 		expect(table.concat(RumbleRules.CARD_KINDS, " ")).toBe("a1 a2 a3 d1 d2 d3 u1 u2 u3 sweep double drain")
+		for _, kind in RumbleRules.CARD_KINDS do -- a kind names its card and back
+			expect(RumbleRules.kindOf(RumbleRules.ofKind(kind) :: RumbleRules.Card)).toBe(kind)
+		end
+		expect(RumbleRules.ofKind("junk")).toBeNil()
 		local b = RumbleRules.new(trio(), nil, {}, 5, { deck = { "a1", "a1", "d2", "u3", "sweep", "junk" } }) :: Battle
 		expect(#b.deck).toBe(5)
 		for i, c in b.deck do

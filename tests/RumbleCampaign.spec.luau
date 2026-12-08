@@ -280,6 +280,30 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		expect((RumbleRules.new(team, nil, {}, 1, opts) :: RumbleRules.Battle).level).toBe(1)
 	end)
 
+	it("keeps the next level for a player who leaves on the card pick, and nothing after a loss or the boss", function()
+		local p = player(10)
+		local b = started(p, 2)
+		local first = RumbleCampaign.left(b) :: RumbleRules.Snapshot -- mid-level: the level as it began
+		expect(`{first.level} {#first.stars} {first == RumbleRules.snapshot(b)}`).toBe("1 0 true")
+		b.phase = "dodge"
+		expect(RumbleCampaign.left(b)).toBe(first)
+		-- the level is won and banked, and the player leaves before picking: the first card offered is taken
+		b.stars[1], b.phase, b.offer = 3, "pick", { b.deck[9], b.deck[8] }
+		local hand = #b.hand
+		local snap = RumbleCampaign.left(b) :: RumbleRules.Snapshot
+		expect(`{snap.level} {table.concat(snap.stars, "")} {#snap.hand} {b.phase}`).toBe(`2 3 {hand + 1} plan`)
+		expect(snap.hand[#snap.hand]).toBe(RumbleRules.kindOf(b.deck[9]))
+		RumbleCampaign.keep(p, snap, 1000)
+		expect((RumbleCampaign.kept(p, 2, 3, 1000) :: RumbleRules.Snapshot).level).toBe(2)
+		-- an empty offer (the hand holds the deck) goes on too
+		b.stars[2], b.phase, b.offer = 1, "pick", {}
+		expect((RumbleCampaign.left(b) :: RumbleRules.Snapshot).level).toBe(3)
+		for _, phase in { "lost", "cleared" } do
+			b.phase = phase
+			expect(RumbleCampaign.left(b)).toBeNil()
+		end
+	end)
+
 	it("drops the run on a loss or backing out, and when the boss falls", function()
 		local p = player(10)
 		RumbleCampaign.keep(p, RumbleRules.snapshot(started(p, 2)), 1000)

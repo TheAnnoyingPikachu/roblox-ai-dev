@@ -91,6 +91,16 @@ function RumbleCampaign.drop(p: Profile): Profile
 	return p
 end
 
+-- What to keep of battle `b` now: the level being played as it began, or nil when no run is left (lost, or its boss
+-- fell). A card pick still open is made first (the first card offered), so a player who leaves the game on the pick
+-- comes back to the next level: the level just banked is never played and banked again.
+function RumbleCampaign.left(b: RumbleRules.Battle): RumbleRules.Snapshot?
+	if b.phase == "pick" then
+		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+	end
+	return if b.phase == "plan" or b.phase == "dodge" then RumbleRules.snapshot(b) else nil
+end
+
 -- Today's pay of wave `n` for `p` (StationProgress.payout: the Trophy Lodge and the Gilded coat count), its first
 -- clear's or a replay's.
 local function pay(p: Profile, n: number, first: boolean): (number, number, number)

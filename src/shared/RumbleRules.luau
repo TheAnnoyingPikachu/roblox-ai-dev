@@ -272,6 +272,11 @@ end
 function RumbleRules.kindOf(c: Card): string
 	return c.move or (string.sub(c.suit, 1, 1) .. c.stars)
 end
+-- A card of kind `kind` (in no deck: its id is 0), for showing a chest's cards; nil for an unknown kind.
+function RumbleRules.ofKind(kind: string): Card?
+	local of = OF_KIND[kind]
+	return if of then { id = 0, suit = of.suit, stars = of.stars, move = of.move } else nil
+end
 
 -- Items (gp_item_*): two slots filled before a stage, one use each a level; an animal uses one on top of its
 -- attack or Guard, before it (decision 0164: "Yes, all three").

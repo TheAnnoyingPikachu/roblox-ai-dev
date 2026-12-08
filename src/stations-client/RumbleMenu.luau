@@ -177,7 +177,15 @@ export type MenuView = {
 	go: Go,
 	chain: Chain?,
 }
-export type Panel = { title: string, line: string, chip: string?, chipColour: Color3?, options: { Option } }
+-- `more`: lines under `line` (a campaign battle's: what a level banked, a region's settlement).
+export type Panel = {
+	title: string,
+	line: string,
+	more: { string }?,
+	chip: string?,
+	chipColour: Color3?,
+	options: { Option },
+}
 export type Reg = {
 	id: string,
 	gui: GuiObject,
@@ -605,6 +613,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		whoName.TextSize = if full > fit and fit > 0 then math.max(9, math.floor(FS(16) * fit / full)) else FS(16)
 	end
 	local tabs: { [string]: TabParts } = {}
+	local sideKeys: { string } = table.clone(SIDE) -- the side bar's buttons in the view (lay sizes them)
 	for _, key in SIDE do
 		local b = RumbleArt.button(sidePanel, "", click("tab:" .. key), "tab", UDim2.new())
 		b.Name, b.ZIndex = `Side_{key}`, 2
@@ -737,6 +746,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	grade.LayoutOrder, grade.ZIndex = 2, 2
 	local panelLine = Style.text(box, "", 18, C.muted, UDim2.new())
 	panelLine.TextXAlignment, panelLine.ZIndex = Enum.TextXAlignment.Center, 2
+	local panelMore = Style.text(box, "", 16, C.ink, UDim2.new())
+	panelMore.TextXAlignment, panelMore.ZIndex = Enum.TextXAlignment.Center, 2
+	local moreLines = 0
 	local offers = frame(box, "Offers", 2)
 	local offerList = Style.list(offers, 12, true)
 	offerList.HorizontalAlignment, offerList.VerticalAlignment = CENTRE_X, Enum.VerticalAlignment.Bottom
@@ -856,11 +868,14 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			UDim2.fromOffset(sp + cb + 2, P(8)), UDim2.fromOffset(G.sideW - 2 * (sp + cb + 2), cb)
 		fitName()
 		local top = P(8) + cb + (if small then 4 else 8)
-		local bh = math.floor((G.ph - top - (if small then 8 else 12) - 3 * (if small then 3 else 7)) / 4)
-		for i, key in SIDE do
+		local n = math.max(1, #sideKeys) -- the side bar's buttons share its height (a locked battle has no ITEMS)
+		local bh = math.floor((G.ph - top - (if small then 8 else 12) - (n - 1) * (if small then 3 else 7)) / n)
+		for _, key in SIDE do
 			local t = tabs[key]
+			local i = table.find(sideKeys, key)
+			t.b.Visible = i ~= nil
 			t.b.Size = UDim2.fromOffset(G.sideW - 2 * sp, bh)
-			t.b.Position = UDim2.fromOffset(sp, top + (i - 1) * (bh + (if small then 3 else 7)))
+			t.b.Position = UDim2.fromOffset(sp, top + ((i or 1) - 1) * (bh + (if small then 3 else 7)))
 			local is = if small then 20 else 26
 			t.icon.Size, t.icon.Position = UDim2.fromOffset(is, is), UDim2.new(0, if small then 5 else 7, 0.5, -2)
 			local x = (if small then 5 else 7) + is + (if small then 4 else 6)
@@ -2007,6 +2022,14 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			unring(root)
 			return
 		end
+		local keys = {}
+		for _, t in v.tabs do
+			table.insert(keys, t.key)
+		end
+		if table.concat(keys, " ") ~= table.concat(sideKeys, " ") then -- the side bar's buttons changed: lay them again
+			sideKeys = keys
+			lay()
+		end
 		holder.Visible, team.Visible, sidePanel.Visible = true, true, true
 		table.clear(current)
 		table.clear(deltas)
@@ -2124,14 +2147,21 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	local function layPanel()
 		local w = if small then 560 else 640
 		local h = if panelHasCards then (if small then 310 else 390) else (if small then 200 else 240)
-		box.Size = UDim2.fromOffset(w, h)
+		-- `more` lines push the cards down; a panel with no cards has room for two before it grows
+		local lh = if small then 20 else 24
+		local extra = moreLines * lh
+		local grow = if panelHasCards then extra else math.max(0, extra - 2 * lh)
+		box.Size = UDim2.fromOffset(w, h + grow)
+		panelMore.Visible, panelMore.TextSize = moreLines > 0, if small then 14 else 16
+		panelMore.Position = UDim2.fromOffset(20, if small then 72 else 88)
+		panelMore.Size = UDim2.new(1, -40, 0, extra)
 		head.Position, head.Size = UDim2.fromOffset(0, 12), UDim2.new(1, 0, 0, if small then 34 else 46)
 		title.TextSize = if small then 26 else 34
 		title.Size = UDim2.fromOffset(0, if small then 32 else 44)
 		panelLine.Position = UDim2.fromOffset(20, if small then 48 else 62)
 		panelLine.Size, panelLine.TextSize = UDim2.new(1, -40, 0, 22), if small then 15 else 18
 		offers.Visible = panelHasCards
-		offers.Position = UDim2.fromOffset(12, if small then 74 else 92)
+		offers.Position = UDim2.fromOffset(12, (if small then 74 else 92) + grow)
 		offers.Size = UDim2.new(1, -24, 0, if small then 160 else 222)
 		buttons.AnchorPoint, buttons.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14)
 		buttons.Size = UDim2.new(1, -24, 0, 52)
@@ -2154,6 +2184,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		end
 		over.Visible = true
 		title.Text, panelLine.Text = v.title, v.line
+		moreLines, panelMore.Text = if v.more then #v.more else 0, table.concat(v.more or {}, "\n")
 		grade.Visible, grade.Text = v.chip ~= nil, v.chip or ""
 		grade.BackgroundColor3 = v.chipColour or C.gold
 		for k, o in v.options do
