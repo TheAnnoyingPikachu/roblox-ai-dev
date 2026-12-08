@@ -93,6 +93,24 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		expect(`{p.coins - coins}`).toBe(`{replay[1]}`)
 	end)
 
+	it("says what a battle pays for the War Map: the banked share at the win, the rest when the boss falls", function()
+		local p = player(10)
+		local full, replay = pays(15)
+		local now, rest = RumbleCampaign.pays(p, 15)
+		expect(`{now.coins} {now.xp} {now.samples}`).toBe(table.concat(replay, " "))
+		expect(`{rest.coins} {rest.xp} {rest.samples}`).toBe(
+			`{full[1] - replay[1]} {full[2] - replay[2]} {full[3] - replay[3]}`
+		)
+		-- exactly what `bank` then pays, and the first battle's 40 coins are 16 and 24
+		local _, _, _, banked = RumbleCampaign.bank(p, 2, 5)
+		expect((banked :: any).coins).toBe(now.coins)
+		local first, more = RumbleCampaign.pays(player(), 1)
+		expect(`{first.coins} {more.coins}`).toBe("16 24")
+		-- a battle cleared before: the replay share and nothing more
+		now, rest = RumbleCampaign.pays(p, 7)
+		expect(`{now.coins} {rest.coins} {rest.xp} {rest.samples}`).toBe(`{LevelRules.reward(7, 7)} 0 0 0`)
+	end)
+
 	it("adds the Trophy Lodge to the coins, as a wave's pay does", function()
 		local p = player()
 		p.upgrades.lodge = 1

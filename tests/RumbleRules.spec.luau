@@ -1405,8 +1405,8 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 		local hp9, hp10, hp11 = RumbleRules.sized(9), RumbleRules.sized(10), RumbleRules.sized(11)
 		expect(hp10 > hp11 and hp11 > hp9).toBe(true)
 		-- within a stage a level's own growth is on top, as in the admin test
-		local b = RumbleRules.new(trio(), nil, {}, 5, { stage = 2, campaign = true }) :: Battle
-		local hp, dmg = RumbleRules.sized(11)
+		local b = RumbleRules.new(trio(), nil, {}, 5, { stage = 4, campaign = true }) :: Battle -- (a region with no ease)
+		local hp, dmg = RumbleRules.sized(31)
 		local knight = RumbleRules.KINDS.knight
 		for _, f in b.foes do
 			local kind = RumbleRules.KINDS[(StationConfig.foe(f.id) :: any).kind]
@@ -1443,23 +1443,31 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 		end
 	end)
 
-	it("softens region 1 alone: its foes' health and hits times its ease, in the admin test too", function()
-		local ease = RumbleRules.STAGES[1].ease :: number
-		expect(ease < 1).toBe(true)
-		for k = 2, #RumbleRules.STAGES do
-			expect(RumbleRules.STAGES[k].ease).toBeNil()
-		end
-		for _, campaign in { false, true } do
-			local soft = RumbleRules.new(trio(), nil, {}, 9, { campaign = campaign }) :: Battle
-			RumbleRules.STAGES[1].ease = nil
-			local plain = RumbleRules.new(trio(), nil, {}, 9, { campaign = campaign }) :: Battle
-			RumbleRules.STAGES[1].ease = ease
-			for i, f in soft.foes do
-				expect(near(f.maxHp, plain.foes[i].maxHp * ease, 1)).toBe(true)
-				expect(near(f.dmg, plain.foes[i].dmg * ease, 1)).toBe(true)
+	it(
+		"softens regions 1 to 3 and no other: their foes' health and hits times their ease, in the admin test too",
+		function()
+			local eases = {}
+			for k, st in RumbleRules.STAGES do
+				table.insert(eases, tostring(st.ease or 1))
+				expect(k > 3 or (st.ease :: number) < 1).toBe(true)
+			end
+			-- region 2 as soft as region 1 nearly (SHANNON, 2026-12-08), region 3 halfway back to full strength
+			expect(table.concat(eases, " ")).toBe("0.5 0.55 0.8 1 1 1 1 1 1 1")
+			for stage = 1, 3 do
+				local ease = RumbleRules.STAGES[stage].ease :: number
+				for _, campaign in { false, true } do
+					local soft = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+					RumbleRules.STAGES[stage].ease = nil
+					local plain = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+					RumbleRules.STAGES[stage].ease = ease
+					for i, f in soft.foes do
+						expect(near(f.maxHp, plain.foes[i].maxHp * ease, 1)).toBe(true)
+						expect(near(f.dmg, plain.foes[i].dmg * ease, 1)).toBe(true)
+					end
+				end
 			end
 		end
-	end)
+	)
 
 	it("lets a trio at an even match that presses Good and dodges Good finish region 1 in 18 runs of 20", function()
 		local wins = 0
@@ -1468,6 +1476,19 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 			wins += if botClears(b, "good", "good") then 1 else 0
 		end
 		expect(wins >= 18).toBe(true)
+	end)
+
+	it("lets that trio finish region 2 in 12 runs of 20, and a team of four with a Titan region 3", function()
+		local four = trio()
+		table.insert(four, animal("elephant"))
+		for stage, team in { [2] = trio(), [3] = four } do
+			local wins = 0
+			for seed = 1, 20 do
+				local b = RumbleRules.new(team, if #team == 4 then 4 else nil, {}, seed * 7717, { stage = stage }) :: Battle
+				wins += if botClears(b, "good", "good") then 1 else 0
+			end
+			expect(`{stage} {wins >= 12}`).toBe(`{stage} true`)
+		end
 	end)
 end)
 

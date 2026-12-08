@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "The new intro for Rumble Turns, built from SHANNON's answers on the Workboard (2026-12-08: the intro is three battles as planned, and the first cards are nine starter cards with the starter eggs), as decision 0167 section J: the Professor's four, who cannot fall, in three scripted Rumble battles that teach moves and presses, then cards and the chain, then dodges, Guard and RUMBLE!; then the starter eggs and the nine starter cards. Today's intro stays for everyone the switch keeps out. This first part is the rules and the data; the server and the HUD follow in the same task.",
+  "objective": "The new intro for Rumble Turns, built from SHANNON's answers on the Workboard (2026-12-08: the intro is three battles as planned, and the first cards are nine starter cards with the starter eggs), as decision 0167 section J: the Professor's four, who cannot fall, in three scripted Rumble battles that teach moves and presses, then cards and the chain, then dodges, Guard and RUMBLE!; then the starter eggs and the nine starter cards. Today's intro stays for everyone the switch keeps out. The first part was the rules and the data; the second is the server and the HUD: the three battles through the existing intro request and message, one lesson at a time with only its control on, Skip throughout, and an admin's replay that gives nothing twice.",
   "inputs": [
     "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
     "docs/decisions/0166-animal-stations-rumble-campaign.md",
@@ -18,6 +18,10 @@
     "src/shared/StationIntro.luau",
     "src/shared/RumbleRules.luau",
     "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumblePlan.luau",
     "src/stations/CLAUDE.md",
     "docs/decisions/0167-animal-stations-rumble-campaign-build.md"
   ],
@@ -25,20 +29,27 @@
     "StationIntro.spec.luau",
     "RumbleRules.spec.luau",
     "StationProgress.spec.luau",
-    "Purity.spec.luau"
+    "Purity.spec.luau",
+    "Compile.spec.luau"
   ],
   "acceptance_criteria": [
     "StationIntro.RUMBLE is three scripted battles of one wave each for the Professor's four, each with its own ordered lesson ids, and StationIntro.rumble(k, seed) makes battle k; StationIntro.FIGHTS is unchanged (the spec checks each)",
     "A scripted battle fields its foes, hand and charge, blesses the team's health without growing the foes, lets a Miss press land at its floor, keeps every animal's last point of health, blocks by itself where asked, has RUMBLE! ready from its turn, and is cleared after its one wave (the spec checks each)",
     "Battles 1 and 2 have no dodge phase; battle 2's hand is three ★ cards and a ★★ in a fixed order (the spec checks both)",
-    "Each battle ends whatever is pressed: with every press missed in 6 turns at most, with all Good in 2 or 3, and no animal falls (a bot in the spec)",
+    "Each battle ends whatever is pressed: with every press missed in 6 turns at most, with all Good in 2 or 3 (battle 2 with light moves alone and no cards: 6 at most), and no animal falls (a bot in the spec)",
     "Battle 3's RUMBLE! is ready on turn 2 whatever was pressed and ends the fight with no mash at all (the spec checks it)",
     "StationIntro.finish gives the nine starter cards with the starter eggs, once (the spec checks it)",
-    "Still to do in this task: the server plays the three battles for whoever StationConfig.RUMBLE_OPEN lets in and the HUD walks each battle's lessons in order, with Skip throughout"
+    "StationIntro.options(k) is what RumbleRules.new takes for battle k (scripted and locked), and rumble(k, seed) is built from it (the spec checks it)",
+    "Battle 2 played as its lessons go: the four light moves leave their foe standing and the ★ fells it, then the second moves make the chain the ★★ needs and it ends the battle, for Good, Great and Perfect presses and each foe aimed at (the spec checks it)",
+    "For a player with StationConfig.RUMBLE_OPEN or isAdmin(player), intro('fight', k) starts battle k of StationIntro.RUMBLE as a Rumble battle and the 'intro' message { k } follows its last turn; nothing is saved or paid in the battles and there is no card pick; after the third, StationIntro.finish as before; everyone else gets the old intro's code unchanged",
+    "Skip ends a live battle and the intro as before; an admin whose intro is done may play it again and StationIntro.finish is not called, so the eggs, the coins and the cards are given once; no request carries RumbleRules.dodge's auto argument",
+    "The HUD walks StationIntro.RUMBLE[k].lessons in order: one card in plain words, the gold ring on the one control it is about, every other control switched off (S.teach) until the lesson is done; a taught press waits for the player and any press lets the turn go on; no LEAVE and no end panel in these battles; the card between battles, Skip throughout, and the goodbye naming the nine starter cards",
+    "It works with mouse and keys, touch and a gamepad's A through the Rumble HUD's own controls, and at phone size; no new art",
+    "Decision 0167, 'Built: the intro', holds the contract, every lesson's text for SHANNON to edit, and what was seen in Roblox Studio"
   ],
-  "verification": "lune run tests/run: 995 of 995 pass (2026-12-08); stylua --check and selene clean; node tools/validate-tasks.mjs passes. A scratch bot on the rules (not in the repo) set the foes' health, the floor and the charge; its table is in decision 0167 under Measured, and the spec replays its gating runs. NOT run in Roblox Studio: only the rules and the data exist, and nothing shows the new intro yet.",
+  "verification": "lune run tests/run: 999 of 999 pass (2026-12-08); stylua --check and selene clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs and bash tools/scan-secrets.sh pass. The rules: a scratch bot (not in the repo) set the foes' health, the floors and the charge; its tables are in decision 0167 under Measured and under 'Built: the intro' (battle 2, tuned again for the lessons), and the spec replays the gating runs. Roblox Studio, 2026-12-08, the place file stations.rbxl (build stamp sha=52725c0a99289efa56963dec9a5b22e3b77630d7;time=2026-12-07T20:24:03Z;ref=local) with the nine changed scripts synced from the branch and compared equal, in Play as the admin, five sessions, never saved or published; buttons pressed with the Studio tool's mouse and key events, every quoted HUD line read on a screenshot, the save read from the client's profile message (decision 0167, 'Built: the intro', 'Seen in Roblox Studio', has it item by item). Seen: the whole intro from the offer to the three eggs hatching, each lesson in order in all three battles, the switched-off controls refused in battle 1; pressing badly (wrong keys, whole turns with no press, RUMBLE! with no mash) still ended every battle and nobody fell; Skip at five points (the offer, two presses of battle 1 on new saves, a lesson and the card between battles in a replay); after the end the save held intro done, 9 cards (3 of each ★ suit), three quick eggs and 600 coins, and the eggs hatched; the admin's replay played to the end left the save unchanged; at phone size (UiSize 844 x 390, UiInput touch) lesson cards of all three battles, the card between battles and the goodbye; a gamepad's A as key events walked the offer, the moves lesson, GO and the TAP press. NOT seen: a real gamepad and its hints; a real phone; a non-admin's screen (the old intro's code path is unchanged); the ★★ firing on screen in battle 2 (the spec plays it); the replay's message after a replay played to the end (seen only after a replay whose goodbye was shown by a test line); the whole intro in one run after the last small layout fixes (each was seen fixed on its own); each switched-off control in battles 2 and 3.",
   "output_artifacts": [],
-  "risk_level": "low",
+  "risk_level": "medium",
   "status": "in_progress",
-  "notes": "Decision 0167 (accepted), section 'Built'. Two rules were added that section J did not name, because it could not hold without them: in a scripted battle a Miss press of a move lands at `floor` (0.4) of its damage, since in the rules a Miss pays nothing and so 'ends whatever is pressed' was impossible; and RUMBLE!'s charge is made full from turn `ready` (2), since Good and Miss presses score no points. A heavy first turn ends battles 1 and 2 at once, so the HUD has to offer only the move a lesson is about. Battle 3 with RUMBLE! never pressed and only the lightest moves, every press missed, takes ten turns."
+  "notes": "Decision 0167 (accepted), section 'Built'. Two rules were added that section J did not name, because it could not hold without them: in a scripted battle a Miss press of a move lands at `floor` (0.4) of its damage, since in the rules a Miss pays nothing and so 'ends whatever is pressed' was impossible; and RUMBLE!'s charge is made full from turn `ready` (2), since Good and Miss presses score no points. A heavy first turn ends battles 1 and 2 at once, so the HUD has to offer only the move a lesson is about. Battle 3 with RUMBLE! never pressed and only the lightest moves, every press missed, takes ten turns. The server and the HUD (decision 0167, 'Built: the intro'). Remote contract: no new request or message; for whoever plays Rumble Turns the intro request's 'fight' starts a scripted Rumble battle (refusals loading, intro_done, in_run, busy), 'skip' also ends it, 'home' now ends a Rumble battle too, the 'intro' message carries { k } after the battle's last turn, and an admin's intro request is not refused once the intro is done (a replay: finish is not called). StationIntro.options(k) is new; RumblePlan's Stage takes a title; HudRumble reads S.teach (plan, may, press, pressed, ok, title) while HudIntro teaches. Battle 2 was tuned again (hp 0.78, floor 0.6: knights of 105 health) so that a foe is left for each card. Known limits: at phone size a press's card covers about the lowest 20 pixels of the TAP and DODGE rings' rim; the last battle's stage pill, team strip and gauge stay behind the goodbye; a client that sends its own plans can play past a lesson (nothing is paid either way). The lessons' words are Claude's first draft, listed in the decision for SHANNON to edit."
 }

@@ -717,13 +717,25 @@ local function region(team: { any })
 	)
 	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
 	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave)
+	local later: string? = nil
+	if rumbles() then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
+		local won, rest = RumbleCampaign.pays(S.profile, S.wave)
+		coinsWon, xpWon = won.coins, won.xp
+		later = if rest.coins + rest.xp > 0
+			then `for the win · +{Format.commas(rest.coins)} coins and {rest.xp} XP more when the boss falls`
+			else "for the win"
+	end
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency, pay.ZIndex = 1, 3
 	pay.Position, pay.Size = UDim2.fromOffset(16, 62), UDim2.new(0.5, 0, 0, 22)
-	Style.list(pay, 12, true)
+	Style.list(pay, 12, true).VerticalAlignment = Enum.VerticalAlignment.Center
 	pay.Parent = bar
 	Style.amount(pay, "coins", Format.commas(coinsWon))
 	Style.amount(pay, "xp", `{xpWon} XP`)
+	if later then
+		local more = Style.small(pay, later, 13, C.muted, UDim2.fromOffset(0, 22))
+		more.AutomaticSize, more.TextWrapped, more.LayoutOrder = Enum.AutomaticSize.X, false, 9
+	end
 	local go = Style.button(bar, "Next  ›", function()
 		view = "launch"
 		redraw.waves()

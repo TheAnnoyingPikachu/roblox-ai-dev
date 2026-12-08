@@ -61,8 +61,12 @@ StationIntro.FIGHTS = {
 -- `scripted` is RumbleRules.new's (`StationIntro.rumble` makes the battle). In all three a Miss press still lands at
 -- `floor` of its damage and no animal can fall, so each ends whatever is pressed (the spec plays them with every
 -- press missed). Its numbers were set with a bot (decision 0167, Built).
+-- The second battle's knights are sturdier and its floor higher (decision 0167, "Built: the intro"): played as its
+-- lessons go (four light moves on one foe and the Attack ★, then each animal's second move on the next foe and the
+-- ★★), one foe falls a turn and a third is left standing for the ★★ to finish. At 0.45 the moves cleared the field
+-- first and the ★★ went back to the hand unplayed.
 local function blessing(s: RumbleRules.Script): RumbleRules.Script
-	s.immortal, s.health, s.floor = true, 4, 0.4
+	s.immortal, s.health, s.floor = true, 4, s.floor or 0.4
 	return s
 end
 StationIntro.RUMBLE = {
@@ -83,7 +87,8 @@ StationIntro.RUMBLE = {
 			foes = { "shadow_knight", "heavy_knight", "shadow_knight" },
 			hand = { "a1", "d1", "u1", "a2" },
 			block = true,
-			hp = 0.45,
+			hp = 0.78, -- knights of 105 health: four light moves (97 at best) leave one standing for the card
+			floor = 0.6, -- so that every press missed still ends it in six turns
 		}),
 	},
 	{
@@ -99,15 +104,22 @@ StationIntro.RUMBLE = {
 	},
 } :: { { teaches: string, lessons: { string }, scripted: RumbleRules.Script } }
 
--- Battle `k` of RUMBLE for the Professor's team, from `seed` (it only draws who each foe attacks and the presses'
--- keys); nil when there is no such battle. Locked: no sale, no items, no combos.
-function StationIntro.rumble(k: number, seed: number): RumbleRules.Battle?
+-- What RumbleRules.new takes for battle `k` of RUMBLE (the server's Rumble.start makes the battle from these with
+-- its own seed); nil when there is no such battle. Locked: no sale, no items, no combos.
+function StationIntro.options(k: number): RumbleRules.Options?
 	local fight = StationIntro.RUMBLE[k]
-	if fight == nil then
+	return if fight then { scripted = fight.scripted, locked = true } else nil
+end
+
+-- Battle `k` of RUMBLE for the Professor's team (the Titan last), from `seed` (it only draws who each foe attacks
+-- and the presses' keys); nil when there is no such battle.
+function StationIntro.rumble(k: number, seed: number): RumbleRules.Battle?
+	local opts = StationIntro.options(k)
+	if opts == nil then
 		return nil
 	end
 	local team = StationIntro.team()
-	return RumbleRules.new(team, #team, {}, seed, { scripted = fight.scripted, locked = true })
+	return RumbleRules.new(team, #team, {}, seed, opts)
 end
 
 -- The starter eggs (decision 0154): Meadow Eggs, already hatching when they are given, whose animals are rolled

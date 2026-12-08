@@ -115,6 +115,19 @@ local function give(p: Profile, coins: number, xp: number, samples: number)
 	p.samples = math.min(p.samples + samples, StationProgress.MAX_SAMPLES)
 end
 
+-- What battle `n` pays `p` in Rumble Turns (decision 0167 G), for the War Map to show: its replay share when the
+-- level is won (`bank`'s), and what is added for it when the region's boss falls for the first time (`settle`'s:
+-- nothing for a battle cleared before).
+function RumbleCampaign.pays(p: Profile, n: number): (Pay, Pay)
+	local coins, xp, samples = pay(p, n, false)
+	local rest = { coins = 0, xp = 0, samples = 0 }
+	if n > p.best then
+		local c, x, s = pay(p, n, true)
+		rest = { coins = c - coins, xp = x - xp, samples = s - samples }
+	end
+	return { coins = coins, xp = xp, samples = samples }, rest
+end
+
 -- Level `level` of `stage` is won (decision 0167 G): the replay share of its battle's pay, banked at once. It is
 -- what a player who backs out keeps. Every level won banks it, the tenth too.
 function RumbleCampaign.bank(p: Profile, stage: number, level: number): (Profile, boolean, string?, Pay?)
@@ -184,13 +197,10 @@ function RumbleCampaign.settle(
 	local out: Settled = { first = p.best < last, coins = 0, xp = 0, samples = 0, cards = {} }
 	for level = 1, RumbleRules.LEVELS do
 		local n = RumbleRules.number(stage, level)
-		if n > p.best then
-			local coins, xp, samples = pay(p, n, true)
-			local banked, bankedXp, bankedSamples = pay(p, n, false)
-			out.coins += coins - banked
-			out.xp += xp - bankedXp
-			out.samples += samples - bankedSamples
-		end
+		local _, rest = RumbleCampaign.pays(p, n)
+		out.coins += rest.coins
+		out.xp += rest.xp
+		out.samples += rest.samples
 		StationProgress.setStars(p, n, if type(stars[level]) == "number" then stars[level] else 0)
 	end
 	give(p, out.coins, out.xp, out.samples)

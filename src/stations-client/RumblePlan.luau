@@ -43,6 +43,7 @@ export type Stage = {
 	wave: number,
 	waves: number,
 	turn: number,
+	title: string?, -- in place of the level and the wave (the intro's battles have neither)
 }
 export type Board = {
 	pill: Frame,
@@ -192,8 +193,9 @@ function RumblePlan.new(layer: Frame): Board
 	local function stage(s: Stage)
 		lastStage = s
 		local size = if small then 14 else 19
-		local text = if small
-			then `Level {s.level} · Wave {s.wave}/{s.waves} · Turn {s.turn}`
+		local text = if s.title -- (the intro's battles are one wave and no level: decision 0167 J)
+			then `{s.title} · Turn {s.turn}`
+			elseif small then `Level {s.level} · Wave {s.wave}/{s.waves} · Turn {s.turn}`
 			else `Level {s.level}/{s.levels} · Wave {s.wave}/{s.waves} · Turn {s.turn}`
 		if small and width(text, size) + 24 > 340 then -- no room beside the phone's top Admin
 			text = `Wave {s.wave}/{s.waves} · Turn {s.turn}`

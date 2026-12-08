@@ -26,6 +26,10 @@
 -- A campaign battle (decision 0167: the War Map's launch panel starts it, `b.campaign`): while it is `locked` ITEMS and
 -- SELL A CARD are not there at all; a won level's panel says what it banked and its stars, the boss's the region's
 -- settlement and the way back to the War Map, a loss that the run starts again; LEAVE asks once while a run is on.
+-- The intro's battles (decision 0167 J: `b.scripted`) have no LEAVE and no end panel (HudIntro's Skip and its cards
+-- are theirs), and while HudIntro teaches them it sets `S.teach`: `plan` switches off every option of the planning
+-- view but the lesson's, `may` says whether RUMBLE!, Back and the UNLEASH screen are on, `ok` is the press of a
+-- lesson that only tells, and a press it teaches comes round again until something is pressed (`taught`).
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -143,6 +147,7 @@ local R = {
 	pulse = nil :: Tween?, -- the ring under the lit model breathing
 	note = nil :: any, -- a campaign battle's note from the server: `banked` (a won level's pay), `settled`, `resumed`
 	sure = false, -- LEAVE has asked (a campaign run still on): the next press leaves
+	touched = false, -- the press runner took a press since `taught` last asked
 	after = nil :: number?, -- the region whose War Map opens when this battle closes (its boss fell)
 }
 
@@ -189,6 +194,9 @@ local board = RumblePlan.new(layer)
 
 -- the score gauge (decision 0165) at the right; the RUMBLE! button under it arms the plan's RUMBLE!
 local function toggleRumble()
+	if S.teach and not S.teach.may("rumble") then -- (off until the intro's own lesson)
+		return
+	end
 	R.plan.rumble = not R.plan.rumble
 	App.rumbleDraw()
 end
@@ -1075,6 +1083,8 @@ nav = function(k: string)
 				end
 			end
 		end
+	elseif k == "press" and S.teach and S.teach.ok then -- (the intro's lesson only tells: any press is its OK)
+		task.spawn(S.teach.ok)
 	elseif k == "press" and o then
 		local kind = o.gui:GetAttribute("Kind")
 		if kind == nil and o.row == "fan" then -- (a fan card's "Kind" is on its face, inside its holder)
@@ -1100,7 +1110,8 @@ end
 -- opened, the cursor on the tile that opened it), else a submenu back to HOME (the cursor on its side bar button),
 -- else nothing. A sale goes only with UNSELL.
 back = function(quiet: boolean?)
-	if not menu.Visible then -- (the won panel's keys come here too: it has no Back)
+	-- (the won panel's keys come here too: it has no Back; nor does a lesson of the intro until it offers BACK)
+	if not menu.Visible or (S.teach and not S.teach.may("home")) then
 		return
 	elseif R.step == "unleash" then
 		R.step = "plan"
@@ -1916,7 +1927,7 @@ local function options(): string?
 	end
 	local word = ({ moves = "ATTACK", items = "ITEMS", guard = "GUARD", cards = "CARDS" })[R.tab]
 	local spent, _, stamLeft = costs()
-	ui.draw({
+	local v: RumbleMenu.MenuView = {
 		name = u.name,
 		head = string.upper(u.name) .. (if word then ` · {word}` else ""),
 		content = content,
@@ -1956,7 +1967,11 @@ local function options(): string?
 			end,
 		},
 		chain = chain,
-	}, opt)
+	}
+	if S.teach then -- the intro's lesson leaves one control on, and the cursor on it
+		S.teach.plan(v, R)
+	end
+	ui.draw(v, opt)
 	return start
 end
 
@@ -1968,7 +1983,14 @@ App.rumbleDraw = function()
 	end
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
-	board.stage({ level = b.level, levels = RumbleRules.LEVELS, wave = b.wave, waves = #b.waves, turn = b.turn })
+	board.stage({
+		level = b.level,
+		levels = RumbleRules.LEVELS,
+		wave = b.wave,
+		waves = #b.waves,
+		turn = b.turn,
+		title = if b.scripted then (if S.teach then S.teach.title else "The Professor's team") else nil,
+	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
 		-- a new set starts from nothing: the last one's points stay up only through its dodges and a won panel
 		meter.set(if planning or s == "pressing" then 0 else b.set, true)
@@ -1983,7 +2005,7 @@ App.rumbleDraw = function()
 		end
 		meter.unleash(false)
 	end
-	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging"
+	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging" and not b.scripted -- (the intro's way out is its Skip)
 
 	if planning then
 		board.plan(nil) -- no press strip while planning: YOUR TEAM and YOUR CHAIN say it
@@ -2059,6 +2081,7 @@ end
 local function take(): (string?, number?)
 	local e = table.remove(R.queue, 1)
 	if e then
+		R.touched = true
 		return e.k, e.t
 	end
 	return nil, nil
@@ -2167,6 +2190,22 @@ local function press(p: RumbleRules.Press): string
 	end
 end
 
+-- A press the intro teaches (HudIntro's `S.teach.press`, by the press's kind) waits for the player: left alone it
+-- comes round again, and any press at all, a Miss too, lets the turn go on.
+local function taught(kind: string, run: () -> string): string
+	local T, b = S.teach, R.b
+	if T == nil or not T.press(kind) then
+		return run()
+	end
+	local g
+	repeat
+		R.touched = false
+		g = run()
+	until R.touched or R.b ~= b or S.teach ~= T
+	T.pressed(kind)
+	return g
+end
+
 local function graded(g: string)
 	qte.grade(g)
 	task.wait(0.3)
@@ -2256,7 +2295,9 @@ runTurn = function()
 					then `{STARS[(seg.card :: RumbleRules.Card).stars]} POWER`
 					else RumbleRules.MOVES[u.role][(actOf(seg.unit) :: Act).move :: number].name
 				qte.title(string.upper(`{u.name} · {what} {k}/{#seg.presses}`))
-				g = press(p)
+				g = taught(p.kind, function()
+					return press(p)
+				end)
 			end
 			table.insert(grades, g)
 			if seg.kind ~= "rumble" and g ~= "miss" then
@@ -2320,9 +2361,11 @@ runDodges = function()
 		end
 		qte.queue(kinds, k)
 		local wide = u.wide * (if b.smoke then RumbleRules.SMOKE else 1)
-		local g = if d.press.kind == "stop"
-			then tapPress(nil, wide, true, true)
-			else tapPress((d.press.keys :: { string })[1], wide, true)
+		local g = taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", function()
+			return if d.press.kind == "stop"
+				then tapPress(nil, wide, true, true)
+				else tapPress((d.press.keys :: { string })[1], wide, true)
+		end)
 		table.insert(grades, g)
 		graded(g)
 	end
@@ -2456,14 +2499,20 @@ local function narrate(events: { any })
 			say(`COMBO {e.stars} x{#e.units}` .. (if e.titan then " with the Titan" else "") .. `: {hitText(e.hits)}`)
 		elseif e.t == "hit" then
 			say(
-				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: {GRADE[e.grade][1]}, `
+				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: `
+					-- (the intro's first battles: the team blocks by itself, before dodges are taught)
+					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
 					.. (if e.back then `, hit back for {e.back.dmg}` else "")
 			)
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
-			say(`Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`)
+			say(
+				if b.scripted
+					then "The battle is won!"
+					else `Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`
+			)
 		elseif e.t == "lost" then
 			say("Your team is down.")
 		end
@@ -2874,7 +2923,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if phase == "plan" then
 		-- at a full charge the plan opens on the UNLEASH screen, once each time the charge gets there
 		local full = RumbleRules.charge(R.b.rumble) == #RumbleRules.CHARGE
-		local offer = full and not R.zzz
+		-- (the intro teaches RUMBLE! on the meter's button, after Guard: its UNLEASH screen would come first)
+		local offer = full and not R.zzz and not (S.teach and not S.teach.may("unleash"))
 		R.zzz = full
 		fresh(offer)
 	elseif phase == "dodge" then
@@ -2882,7 +2932,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	else
 		R.step, R.cursor, R.picks = "over", 1, {}
 		App.rumbleDraw()
-		drawPanel()
+		if not R.b.scripted then -- (an intro battle's end is HudIntro's card: the server's "intro" message brings it)
+			drawPanel()
+		end
 	end
 end)
 

@@ -56,6 +56,13 @@ any region.
 at the battle's power, pressing Good and dodging Good with plain moves and no cards, finishes the region in at least
 18 of 20 runs. Region 2 is checked with three animals too (the first Titan comes at the second boss).
 
+SHANNON, 2026-12-08, on the bot's numbers for region 2: "soften 2 if you see it necessary, im giving you freedom to
+try and make it as best as you can". So regions 2 and 3 have an `ease` too. Region 2's is the highest (in steps of
+0.05) at which the same bot, a trio at an even match, clears it in at least 12 of 20 runs with at least three
+different trios. Region 3's is halfway from region 2's to full strength, rounded to 0.05, measured with a team of
+four that has a Titan. Regions 4 to 10 stay at full strength. The values and the bot's numbers are under "Built:
+softer regions 2 and 3, and the War Map's pay line".
+
 ### E. What opens when (by the player's best battle)
 
 - Cards: from the first battle. The deck is every card the player owns.
@@ -219,6 +226,7 @@ the test deck, nothing locked.
 |---|---|---|
 | `RumbleRules.SIZE` | `hp = { 1.77, 0.57 }`, `dmg = { 0.2, 0.58 }` | health 1.77 x P^0.57, damage 0.2 x P^0.58, P the wave's power; fitted, below |
 | `RumbleRules.STAGES[1].ease` | 0.5 | set with the bot, below |
+| `RumbleRules.STAGES[2].ease`, `STAGES[3].ease` | 0.55, 0.8 | added later the same day: "Built: softer regions 2 and 3" |
 | `RumbleCampaign.OPEN_AT` | 10 | Sell, combos, items (E) |
 | `RumbleCampaign.CHEST` | `first = 3`, `replay = 1` | (F) |
 | `RumbleCampaign.STARS_FROM`, `MOVES_FROM` | `{ 1, 2, 5 }`, 3 | the region a chest first holds ★, ★★, ★★★ and move cards (E) |
@@ -228,7 +236,7 @@ the test deck, nothing locked.
 | `StationProgress.RUN_SECONDS` | 3600 | (H) |
 | `StationProgress.MAX_HAND` | 22 | 4 at the start and 2 picked after each of 9 levels |
 | The intro, all three | `health = 4`, `floor = 0.4`, `immortal` | |
-| The intro, battles 1 and 2 | `hp = 0.45`, `block` | knights of 61 health |
+| The intro, battles 1 and 2 | `hp = 0.45`, `block` | knights of 61 health (battle 2 is now `hp = 0.78`, `floor = 0.6`, knights of 105: "Built: the intro") |
 | The intro, battle 3 | `hp = 0.3`, `charge = 90`, `ready = 2` | knight 40, drake 227, ogre 61 health |
 
 What `sized(n)` gives (health, damage): battle 1: 65.6, 7.9. 2: 67.4, 8.1. 9: 74.6, 9.0. 10: 97.0, 11.8.
@@ -271,7 +279,8 @@ level 3, 20 at level 6. At ease 1 the starter teams clear it 3 of 20. Every pres
 at levels 5 to 7), Great and Great 20 of 20. Campaign sizing, Lion, Rhino and Flamingo, Good and Good: stat level 0
 (power 1538) 0 of 20, level 5 (2014) 1, level 10 (2603) 17, level 15 (3146) 20; the 20 starter teams 1 of 20. Great
 and Great: 20 of 20 from level 0. An ease of 0.5 on region 2 would take the even match to 18 to 20 of 20 (0.6: 3
-to 7).
+to 7). (Regions 2 and 3 were softened after this was written: "Built: softer regions 2 and 3" has the numbers
+that replace this paragraph.)
 
 **Later regions** (campaign sizing, Lion, Rhino, Flamingo and an Elephant Titan, Great and Great, 5 runs each). Stat
 level 30 (power 14,190) cleared regions 3, 5, 7, 8, 9 and 10 five times of five (27 to 87 turns); so did levels 70
@@ -293,7 +302,8 @@ No animal fell in any run (the lowest health share seen was 0.37, in battle 3's 
 at all fells all three of battle 3's foes from full health in every seed tried (about 243 a foe against the drake's
 227: a thin margin, which the spec holds). In battle 3 the first Legion turn was three arrows and a Stop and the
 drake showed its Doom Slam on turn 2 in every seed. The spec plays all three with every press missed (6 turns at
-most), all Good (2 or 3), and battle 3's RUMBLE! on turn 2 after a turn of Guards.
+most), all Good (2 or 3), and battle 3's RUMBLE! on turn 2 after a turn of Guards. (Battle 2's row is the first
+tuning's: its knights were made sturdier when the HUD's lessons were built. "Built: the intro" has its new numbers.)
 
 ### Readings of the design, and where the build differs
 
@@ -388,7 +398,8 @@ nodes.
 **Open for SHANNON** (nothing here was changed on Claude's own):
 
 - Region 2 has no ease, and a trio that presses Good and plays no cards does not clear it before about stat level
-  10. An ease of about 0.5 there would match region 1.
+  10. An ease of about 0.5 there would match region 1. (Answered 2026-12-08, section D: regions 2 and 3 are
+  softened.)
 - Leaving the game mid-level resumes that level from its start, so quitting before a loss is a free retry of the
   level.
 - The chest's odds (★ 6, ★★ 3, ★★★ 1, each move card 2) and the cap of 99 of a kind.
@@ -525,3 +536,272 @@ code it ran before); a phone's layout.
   says how it pays; the bar was left as it is.
 - Claude's own choices, open to change: the items are picked on the launch panel and sent with `rumble_campaign`
   (section E says when items open, not where they are picked), and leaving asks with a second press.
+
+## Built: softer regions 2 and 3, and the War Map's pay line (STATION-281)
+
+2026-12-08, after SHANNON's line in section D.
+
+### Regions 2 and 3
+
+`RumbleRules.STAGES[2].ease = 0.55` and `STAGES[3].ease = 0.8`. Regions 4 to 10 have no ease. The bot is the one
+under "Measured": the heaviest move on the first standing foe, every press one grade and every dodge one grade, no
+card, item, Guard or RUMBLE!; 20 runs a row, seeds `seed x 7717`, an even match (the admin test's sizing).
+
+**Region 2**, three animals, Good presses and Good dodges. Runs cleared of 20:
+
+| ease | Lion, Rhino, Flamingo | Jackal, Tortoise, Meerkat | Cheetah, Rhino, Giraffe | Lion, Tortoise, Meerkat |
+|---|---|---|---|---|
+| 1 to 0.7 | 0 | 0 | 0 | 0 |
+| 0.65 | 1 | 0 | 2 | 0 |
+| 0.6 | 7 | 3 | 15 | 8 |
+| **0.55** | **13** | **15** | **20** | **15** |
+| 0.5 | 18 | 20 | 20 | 18 |
+| 0.45 | 20 | 20 | 20 | 20 |
+
+0.55 is the highest step at which three different trios (here all four) clear it in 12 runs or more. At 0.55:
+Great presses and Great dodges clear it 20 of 20 for all four (58, 47, 42 and 65 turns); Good presses with every
+dodge missed never clear it. Campaign sizing (foes by the battle's number), Lion, Rhino and Flamingo, Good and Good,
+at stat levels 0, 3, 5, 8, 10 and 15 (power 1538 to 3146): 20 of 20 at each, where it was 0 at level 0 and 17 at
+level 10 before.
+
+**Region 3.** Halfway from 0.55 to 1 is 0.775, rounded to 0.8. A player meets it with a Titan (the first comes at
+the second boss), so it was measured with a team of four: each trio and an Elephant as its Titan. Good and Good,
+runs cleared of 20:
+
+| ease | Lion, Rhino, Flamingo, Elephant | Jackal, Tortoise, Meerkat, Elephant | Cheetah, Rhino, Giraffe, Elephant |
+|---|---|---|---|
+| 1 | 0 | 0 | 0 |
+| 0.9 | 0 | 11 | 0 |
+| 0.85 | 3 | 19 | 1 |
+| **0.8** | **13** | **20** | **19** |
+| 0.75, 0.7 | 20 | 20 | 20 |
+
+At 0.8 the runs took 56, 50 and 51 turns; Great and Great clear it 20 of 20 (46, 41 and 40 turns). The same trios
+with no Titan never clear it at 0.8 pressing Good. Campaign sizing at stat levels 0 to 30 (power 3738 to 14190): 20
+of 20 at each.
+
+The spec holds the ten eases (`0.5 0.55 0.8 1 1 1 1 1 1 1`), that each softens its region's health and hits in the
+campaign and in the admin test, and replays the first column of each table: it fails under 12 runs of 20.
+
+### The War Map's pay line
+
+`RumbleCampaign.pays(p, n)` gives two amounts for battle `n`: what winning its level banks at once (exactly
+`bank`'s) and what is added for it when the region's boss falls for the first time (nothing for a battle at or
+under the player's best). `settle` now adds up the second, so the map and the settlement cannot differ. No new
+number.
+
+For a player who may play Rumble Turns (`rumbles()`: the `Admin` attribute or `RUMBLE_OPEN`), the bar under a
+region's nodes shows the chosen battle's banked coins and XP and, beside them, "for the win · +41 coins and 33 XP
+more when the boss falls" (for a battle cleared before: "for the win"). This is the bar "Found on the way" says
+was left as it was. Everyone else's bar is unchanged. Battle 1 reads 16 coins and 24 more, the old 40 (the spec
+checks it); the Studio check is item 6 under "Built: the intro".
+
+## Built: the intro (STATION-282)
+
+2026-12-08. Section J is built: for whoever the switch (A) lets in, the Professor's three battles are Rumble
+battles and the HUD teaches them one lesson at a time. Everyone else gets the intro of decision 0158 as it was.
+
+### The contract
+
+No new request and no new message. The `intro` request and the `intro` message do more for the players the switch
+lets in (rule 8: recorded here).
+
+| Request | Arguments | What the server does |
+| --- | --- | --- |
+| `intro` | `"fight"`, `k` (1 to 3) | For a player with `StationConfig.RUMBLE_OPEN or isAdmin(player)`: starts battle `k` of `StationIntro.RUMBLE` as a Rumble battle (`introRumble`: `Rumble.start` with the Professor's four, the Elephant as their Titan, no items, and `StationIntro.options(k)`: `scripted` and `locked`). A Rumble battle the player is in is backed out of first. Refused: `loading`, `intro_done` (the intro is done and the player is not an admin), `in_run`, `busy` (no free arena). Everyone else: battle `k` of `StationIntro.FIGHTS`, as before. |
+| `intro` | `"skip"`, any `k` | Ends a Rumble battle the player is in, then ends the intro as before (`StationIntro.finish`). |
+| `rumble_turn`, `rumble_dodge` | as before | The intro's battles are played with them, like any Rumble battle. |
+| `home` | none | Now also ends a Rumble battle the player is in: the last battle stands behind the goodbye until "Hatch my team". |
+
+- **The message.** When a battle's foes have fallen and its last turn has played out, the server sends `intro`
+  with `{ k = k }` (the old intro's message also carries `seconds`). The HUD then shows the card between battles,
+  or after the third the goodbye.
+- **Nothing is saved or paid in the battles**, and there is no card pick: a scripted battle is cleared after its
+  one wave. When battle 3 is cleared the server calls `StationIntro.finish` (the three starter eggs, 300 coins,
+  the nine starter cards, once) and marks the four borrowed animals as met, as the old intro does.
+- **An admin sees it again.** With the intro done, `intro` is refused for everyone but an admin. For an admin it
+  plays the battles again and `finish` is not called, so the eggs, the coins and the cards are given once only.
+  The way in is the admin menu's Spawn tab, "Replay the intro". `StationIntro.finish` itself refuses a save whose
+  intro is done, so restarting battle 3 (`rumble_again`) gives nothing twice either.
+- **The battles cannot be lost** and end whatever is pressed: that is the rules' (`immortal`, `floor`, `ready`),
+  and the spec plays all three with every press missed. `RumbleRules.dodge`'s third argument, `auto`, marks the
+  blocks battles 1 and 2 make by themselves; only the rules pass it. The server's `Rumble.dodge` calls
+  `RumbleRules.dodge(battle, grades)` with the client's grades and nothing else, and no request carries it.
+- **Rule 4.** A client sends `"fight"` or `"skip"`, a battle number, plans and grades. It can skip to battle 3 or
+  press nothing at all: the gift is the same as Skip's, once.
+
+### How a lesson works
+
+`HudIntro` walks `StationIntro.RUMBLE[k].lessons` in order and hands `HudRumble` a table, `S.teach`, while one of
+the battles is on:
+
+- `plan(view, R)`: called before every draw of the planning view. It asks the lesson what is on now (a list of
+  ids: a side-bar tab, a move, a foe, a card, ‹ ›, Back, GO, RUMBLE!) and replaces every other control's action
+  with a refusal (the "denied" sound). The keys' cursor is put on the control that is on.
+- `may(what)`: whether RUMBLE!, Back and the UNLEASH screen are on (the UNLEASH screen would come before the
+  lesson that teaches RUMBLE!, so it waits).
+- `press(kind)` and `pressed(kind)`: a press the lesson teaches waits for the player. Left alone it comes round
+  again; any press at all, a Miss too, lets the turn go on.
+- `ok`: a lesson that only tells has an OK button on its card; Space, Enter, a gamepad's A or a tap on OK.
+- `title`: the stage pill reads "Battle 1 of 3 · Turn 1".
+
+The card is one pill of the HUD's own (the old intro's note), in the words below. While planning it sits under the
+stage pill, the control it is about has the gold ring the old intro uses, and a veil dims the rest of the screen
+and takes its clicks. While a press is on the stage the card sits at the bottom, with no veil; on a touch screen
+the ring is round the PRESS button or the arrow pad. The battle's corner has no LEAVE (a scripted battle's way out
+is Skip, which sits in that corner) and no end panel. When a battle's lessons are done its remaining turns are
+free: every control is on and the card says what to do. No new art: the pill, the ring, the buttons and the
+panels are the ones the HUD had.
+
+Mouse and keys, touch and a gamepad go through the Rumble HUD's own controls (the lessons only switch them off),
+so a lesson works wherever the Rumble HUD does. The offer, the card between battles and the goodbye take Space,
+and for these players Enter and a gamepad's A too.
+
+### The lesson texts
+
+For SHANNON to read and edit: they are `SAYS`, `STEP` and `FREE` at the top of the new intro in
+`src/stations-client/HudIntro.luau`. The first line of a card is the lesson; the second is the one thing to do now.
+
+**Battle 1 of 3: moves and presses** (three Shadow Knights; the team blocks by itself)
+
+| Lesson | The card says | Then, one step at a time (the only control that is on) |
+| --- | --- | --- |
+| `moves` | "Your turn! Every animal needs a move." | for each of the four animals: "Pick ATTACK." · "Pick the first move." · "Pick a foe to hit." · "Now the next animal: press ›." Then "Everyone is ready. Press DONE." · "Press GO!" |
+| `tap` | "TAP! Press when the ring hits the gold." | the Jackal's press |
+| `stop` | "STOP! Press when the fire reaches the gold." | the Tortoise's press |
+| `combo` | "COMBO! Press the three arrows in order." | the Flamingo's press |
+| `mash` | "MASH! Press as fast as you can." | the Elephant's press |
+| `heavy` | "Bigger moves hit harder. They need more presses." | "Pick ATTACK." · "Pick a bigger move." (moves 2 to 4) · "Pick a foe to hit." |
+| free | "Now you choose! Give every animal a move, then press GO." | everything is on |
+
+**Battle 2 of 3: cards and the chain** (two Shadow Knights and a Heavy Knight; a hand of Attack ★, Defence ★,
+Utility ★ and Attack ★★; the team blocks by itself)
+
+| Lesson | The card says | Then |
+| --- | --- | --- |
+| `hand` | "New: power cards!" | "Pick CARDS." |
+| `stamina` | "A card costs stamina. This bar is your stamina." | OK (the stamina bar is ringed) |
+| `card` | "A ★ card costs 2 stamina." | "Pick the ★ card." |
+| `chain` | "Every good press adds 1 to your chain. This card fires at chain 3." | for each animal: "Pick ATTACK." · "Pick the first move." · "Pick a foe to hit.", then "Hit the same foe." for the others · "Now the next animal: press ›." Then "Everyone is ready. Press DONE." · "Press GO!" |
+| `stars` | "A ★★ card is stronger. It costs 4 and fires at chain 6." | "Pick CARDS." · "Pick the ★★ card." |
+| `wasted` | "A chain that is too short wastes the card. Bigger moves have more presses." | for each animal: "Pick ATTACK." · "Pick the second move." · "Pick a foe to hit.", then "Hit the same foe." for the others · "Now the next animal: press ›." Then DONE and GO as above |
+| free | "Give every animal a move, then press GO." | everything is on |
+
+**Battle 3 of 3: dodges, Guard and RUMBLE!** (the Dark Drake, a Shadow Knight and an Ogre Enforcer)
+
+| Lesson | The card says | Then |
+| --- | --- | --- |
+| `dodge` | "New: the Legion hits back! First, your turn." | for each animal: "Pick ATTACK." · "Pick the first move." · "Hit the Dark Drake." · "Now the next animal: press ›." Then DONE and GO. On the Legion's turn: "DODGE! Press the arrow when the ring hits the gold." |
+| `dodge_stop` | "BLOCK! Press when the ring hits the gold." | the Legion's Stop press |
+| `guard` | "The Dark Drake will hit the (animal) very hard!" | "Press BACK." · "Pick the (animal)." · "Pick GUARD." · "Pick the shield. A guarded animal takes less damage." |
+| `charge` | "Good presses fill the RUMBLE! meter. Now it is full!" | OK (the meter's charge is ringed) |
+| `rumble` | "RUMBLE! Your whole team charges at once." | "Press RUMBLE!" |
+| free | "Give the others a move, press GO, then mash!" | everything is on |
+
+**Round the battles**
+
+- Between battles: "Battle 1 of 3 won!" with "Next: Cards and the chain", and "Battle 2 of 3 won!" with "Next:
+  Dodges, Guard and RUMBLE!"; one button, "Next battle" (Space).
+- The goodbye: "The Legion is beaten!", "The Professor's team heads home. These eggs are for a team of your own.",
+  "3 Starter Eggs, 300 coins and 9 power cards", "Any animal can hatch, and one is rare or better. They hatch right
+  now.", "Your cards: 3 Attack ★, 3 Defence ★, 3 Utility ★. Play them in battle.", and the button "Hatch my team".
+  The card line and the count of cards are new; the rest is the old goodbye's.
+- "Skip intro" throughout: on the offer, in every lesson and press, and on the card between battles.
+- An admin's replay ends with the message "A replay: the eggs, the coins and the cards were given the first time".
+- In the battle's own narration a won battle reads "The battle is won!" and a block the team makes by itself
+  "blocked".
+
+### Battle 2 was tuned again
+
+The lessons need a foe left for each card: at the first tuning (`hp = 0.45`, knights of 61 health) the four light
+moves of the `chain` lesson cleared a knight before the ★ fired, and the ★★ went back to the hand unplayed. Battle
+2 now has `hp = 0.78` (all three foes 105 health) and `floor = 0.6` (`blessing` keeps a battle's own floor).
+Measured on the rules, 20 seeds a row:
+
+| How it is played | What happens |
+| --- | --- |
+| As the lessons go, every press Good, Great or Perfect | turn 1: the four light moves leave the foe standing and the ★ fells it; turn 2: the second moves on the next foe make a chain of 8, the ★★ fires and the battle is cleared |
+| As the lessons go, every press missed | both cards are wasted; cleared in 4 to 6 turns |
+| No cards, the lightest moves, all Good | 6 turns |
+| The heaviest moves, any grade | 1 turn |
+
+The spec plays the first row for each grade and each foe aimed at, and holds "every press missed: 6 turns at
+most" for all three battles. Battles 1 and 3 are as first tuned.
+
+### Seen in Roblox Studio
+
+2026-12-08, the place file `stations.rbxl`, build stamp
+`sha=52725c0a99289efa56963dec9a5b22e3b77630d7;time=2026-12-07T20:24:03Z;ref=local` (the console's `[Build] 52725c0
+... built 2026-12-07T20:24:03Z from local run local`), with the nine changed scripts synced from this branch and
+compared equal to the files at the end. In Play as the admin, five sessions. The place was not saved or published.
+The place file has no DataStores, so every session begins on a new save and the intro is due each time. Buttons
+were pressed with the Studio tool's mouse and key events; every HUD line quoted was read on a screenshot; the
+save's numbers were read from the "profile" message the client gets. The console showed no error from this work
+(only the usual DataStore, LiveConfig and asset notices).
+
+1. **The whole intro**, window 1736 x 753, mouse and keys, from the offer to the eggs. Battle 1: `moves` (each
+   step in turn for the four animals, DONE, GO), the TAP, STOP, COMBO and MASH cards each on its animal's press,
+   `heavy`, then the free card; battle 1 ended on turn 3 and "Battle 1 of 3 won!" came with "Next: Cards and the
+   chain". Battle 2: `hand`, `stamina` with OK and the bar ringed, `card`, `chain` ("Hit the same foe."), the ★
+   fired and felled the Heavy Knight, `stars`, `wasted`; the ★★ was wasted in that run (the mash was not pressed
+   in time), and the free third turn ended it. Battle 3: `dodge` with every animal sent at the Dark Drake, the
+   DODGE card on the Legion's arrow, the BLOCK card on its Stop, `guard` naming the Dark Drake and the Elephant,
+   `charge` with OK, `rumble` with the meter's button the only control on, RUMBLE! with no UNLEASH screen before
+   it, and the battle over on turn 2. The goodbye named the nine cards; "Hatch my team" went to the ranch and the
+   three eggs hatched one after another, as today. Switched-off controls were tried in battle 1: clicks on a
+   veiled move and on GUARD, CARDS by the keys, Backspace and Q did nothing while `moves` was on, and the first
+   move was refused while `heavy` was on. In battles 2 and 3 the same switch is used but each switched-off control
+   was not tried.
+2. **Pressing badly.** Wrong keys on the taught presses (Left on the TAP, which had first come round again when
+   left alone for four seconds; Up on the COMBO) and on free turns (Up, X, Left, Down, Z), and whole turns with no
+   press at all: battle 1 ended on turn 2 or 3, battle 2 on turn 3 with every press of its three turns left to
+   run out, battle 3 on turn 2 with RUMBLE! and no mash. Nobody fell, and the team's health bars read full or
+   nearly full throughout.
+3. **Skip**, five times: on the offer of a new save (the three eggs hatched; the save read intro done, cards 3, 3
+   and 3); in the middle of battle 1's first press on a new save at phone size (the same: coins 600, cards 3, 3,
+   3, then the eggs); in the middle of battle 1's STOP press on a new save (the same, then 3 animals); in the
+   middle of a lesson of battle 1 in a replay; and on the card between battles 1 and 2 in a replay. Each time the
+   battle was gone, the player stood at the ranch, and in the replays the save was unchanged.
+4. **After the end.** After battle 3 on a new save: intro done, cards `a1` 3, `d1` 3, `u1` 3, three quick Meadow
+   eggs, coins 600 (300 at the start and the Professor's 300); then the eggs opened, 3 animals (coins 680 once the
+   first goal had paid). The admin's replay, played to the end at phone size: "Hatch my team" went to the ranch
+   with no hatch and the save was the same as before it (coins 680, cards 3, 3, 3, no eggs, 3 animals). The
+   message "A replay: the eggs, the coins and the cards were given the first time" was not on the screenshot
+   taken then (it comes once the server has brought the player home). It was seen in a second replay whose
+   goodbye was shown by a test line without the battles being played: the same button and the same code.
+5. **Phone size** (the player's `UiSize` 844 x 390 and `UiInput` touch): the offer; battle 1's `moves`, the TAP
+   card with the PRESS button ringed, the COMBO card with the arrow pad ringed, `heavy`, a foe pick, the free
+   card; the card between battles; battle 2's `hand`, `stamina`, `card`, `chain`, `stars` and `wasted` (three
+   lines); battle 3's `dodge`, the DODGE card with the arrow pad ringed, the BLOCK card with PRESS ringed, `guard`,
+   `charge`, `rumble` and the free card; the goodbye. Skip sits beside Admin, above the gauge.
+6. **The War Map and region 2.** On a save with best battle 10 (a Studio-only line in the place's copy of
+   `StationProgress`, restored from the file afterwards and compared equal), region 2's bar for battle 11 read
+   "27 coins · 21 XP · for the win · +41 coins and 33 XP more when the boss falls". "Start Region 2" began "Level
+   1/10 · Wave 1/2 · Turn 1" with the player's own trio (health 122, 141 and 116) against two Cavalry of 19 health
+   and a Shadow Knight of 17 (the campaign's check, before the ease, read 22 to 34 at that level). LEAVE asked
+   SURE? and left.
+7. **A gamepad's A**, sent as key events by the Studio tool: it started battle 1 from the offer, walked `moves`
+   to GO and made the TAP press. No gamepad was connected, so the hints on screen stayed the keyboard's.
+
+Fixed on the way, each seen fixed: a bright line across the screen at the veil's edge (a UDim's offset is a whole
+number: the hole is now worked out in whole units once); the gold ring cutting through a press's title (with keys
+a press is no longer ringed); the coin pills under the press strip (hidden in these battles); Skip sitting on the
+gauge at phone size (moved to LEAVE's corner); the goodbye's second line losing its last word at phone size (its
+label is wider: seen fitting at phone size on the goodbye of a replay shown by a test line, without the three
+battles played again).
+
+**Not seen:** a real gamepad and its hints; a real phone; the screen of a player who is not an admin (for them
+`intro` runs the code it ran before); the ★★ firing on screen in battle 2 (the spec plays it); a cleared battle's
+"for the win" line (the spec holds its numbers); region 3 in Play; the whole intro from start to end after the
+last small fixes (the pills, the ring, Skip's corner and the goodbye's line were each seen, in later sessions).
+
+**Known limits.**
+
+- At phone size the press's card, at the bottom, covers about the lowest 20 pixels of the TAP and DODGE rings'
+  outer rim. The gold band and the key stay clear. No better spot was found on a screen that small.
+- On touch a foe's tile sometimes takes two taps (the first lights the foe): the Rumble HUD's own, not changed.
+- The last battle's stage pill, team strip and gauge stay on screen behind the goodbye until "Hatch my team".
+- A lesson offers its control and nothing else, but the rules do not hold a player to it: a client that sends
+  its own plan can play battle 2 without the cards. Nothing is paid either way.
+- The lessons' words are Claude's first draft. Battle 3's `guard` lesson speaks of whoever the Dark Drake's
+  Doom Slam is aimed at; in every run seen that was the Elephant.

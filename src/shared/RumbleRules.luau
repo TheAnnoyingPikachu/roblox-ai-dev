@@ -315,7 +315,8 @@ RumbleRules.CARD_EVERY = 2 -- it plays it every second turn
 -- one ten levels of WAVES. `pools`: the foes of its levels 1 to 3, 4 to 6 and 7 to 10 (the last one given serves the
 -- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10
 -- (decision 0167 B: nine bosses, so the Ogre Commander leads regions 5 and 8). `ease`: its foes' health and hits
--- times this (decision 0167 D: region 1 is softer). Each region's trick (decision 0166) is not built.
+-- times this (decision 0167 D: region 1 is softer; SHANNON, 2026-12-08, "soften 2 if you see it necessary": region 2
+-- too, and region 3 half as much). Each region's trick (decision 0166) is not built.
 export type Stage = { pools: { { string } }, elites: { string }?, boss: string, ease: number? }
 RumbleRules.STAGES = {
 	{ -- 1 The Vanguard
@@ -330,6 +331,7 @@ RumbleRules.STAGES = {
 			{ "cavalry", "berserker", "shadow_archer", "heavy_knight" },
 		},
 		boss = "cavalry_commander",
+		ease = 0.55, -- the highest at which three trios pressing Good clear it 12 of 20 (decision 0167, Built)
 	},
 	{ -- 3 The Siege
 		pools = {
@@ -338,6 +340,7 @@ RumbleRules.STAGES = {
 			{ "shieldbearer", "crossbow_troop", "cavalry", "heavy_knight" },
 		},
 		boss = "dark_drake",
+		ease = 0.8, -- halfway from region 2's to full strength; measured with a team of four and a Titan
 	},
 	{ -- 4 The Dark Host
 		pools = {

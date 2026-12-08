@@ -266,6 +266,8 @@ describe("StationIntro the Rumble Turns intro (decision 0167)", function()
 			local b = StationIntro.rumble(k, 1) :: RumbleRules.Battle
 			expect(`{#b.team} {b.team[4].role} {#b.waves} {#b.foes} {b.locked}`).toBe("4 titan 1 3 true")
 			expect(b.scripted).toBe(fight.scripted)
+			local opts = StationIntro.options(k) :: RumbleRules.Options -- (what the server's Rumble.start is given)
+			expect(`{opts.scripted == fight.scripted} {opts.locked}`).toBe("true true")
 			for _, code in fight.scripted.foes do
 				expect(StationConfig.foe((string.gsub(code, "^[%*!]", ""))) ~= nil).toBe(true)
 			end
@@ -275,6 +277,7 @@ describe("StationIntro the Rumble Turns intro (decision 0167)", function()
 			expect(`{id} {taught[id]}`).toBe(`{id} {k}`)
 		end
 		expect(StationIntro.rumble(4, 1)).toBeNil()
+		expect(StationIntro.options(4)).toBeNil()
 	end)
 
 	it("deals no cards in the first battle, a fixed hand of three ★ and a ★★ in the second", function()
@@ -327,6 +330,44 @@ describe("StationIntro the Rumble Turns intro (decision 0167)", function()
 		expect(`{b.turn} {b.foes[2].next.name}`).toBe(`2 {RumbleRules.CARD.name}`) -- the card to Guard against
 	end)
 
+	it(
+		"plays the second battle as its lessons go: the ★ fells one foe, then the ★★ has a foe left to finish",
+		function()
+			for _, press in { "good", "great", "perfect" } do
+				for aim = 1, 3 do
+					local b = StationIntro.rumble(2, 99 + aim) :: RumbleRules.Battle
+					local function turn(move: number, target: number, card: number): any
+						local plan: RumbleRules.Plan = { acts = {} }
+						for i in b.team do
+							table.insert(plan.acts, { unit = i, kind = "move", move = move, target = target })
+						end
+						plan.acts[1].card = card
+						local n = RumbleRules.reach(b, plan).presses
+						for _, e in RumbleRules.resolve(b, plan, { p = table.create(n, press) }) :: { any } do
+							if e.t == "card" then
+								return e
+							end
+						end
+						return nil
+					end
+					-- four light moves on one foe do not fell it: the Attack ★ does, and nobody else is touched
+					expect(turn(1, aim, b.hand[1].id).fired).toBe(true)
+					local standing = {}
+					for j, f in b.foes do
+						expect(`{j} {f.hp}`).toBe(`{j} {if j == aim then 0 else f.maxHp}`)
+						if f.hp > 0 then
+							table.insert(standing, j)
+						end
+					end
+					expect(b.stamina).toBe(RumbleRules.COST[2]) -- just enough for the ★★
+					-- each animal's second move on the next foe (a chain of 8): the ★★ fires and ends the battle
+					expect(turn(2, standing[1], b.hand[3].id).fired).toBe(true)
+					expect(b.phase).toBe("cleared")
+				end
+			end
+		end
+	)
+
 	it("ends whatever is pressed: every press missed in 6 turns at most, all Good in about 3", function()
 		for k = 1, 3 do
 			for seed = 1, 5 do
@@ -334,7 +375,8 @@ describe("StationIntro the Rumble Turns intro (decision 0167)", function()
 				local missed = played(k, seed * 311, "miss", "miss", 1, k == 3) :: number
 				local good = played(k, seed * 311, "good", "good", 1, k == 3) :: number
 				expect(`{k} {missed ~= nil and missed <= 6}`).toBe(`{k} true`)
-				expect(`{k} {good ~= nil and good >= 2 and good <= 3}`).toBe(`{k} true`)
+				-- (the second's sturdier knights take light moves alone six turns: its cards are what end it sooner)
+				expect(`{k} {good ~= nil and good >= 2 and good <= (if k == 2 then 6 else 3)}`).toBe(`{k} true`)
 				expect(played(k, seed * 311, "miss", "miss", 4) :: number <= 3).toBe(true) -- heavier moves end it sooner
 			end
 		end

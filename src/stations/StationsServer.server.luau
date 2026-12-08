@@ -846,6 +846,45 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	return started, no
 end
 
+-- The new intro's battle `k` (decision 0167 J), for whoever plays Rumble Turns: a scripted battle with the
+-- Professor's four that cannot be lost (StationIntro.RUMBLE). Nothing is saved or paid in it and it has no card pick;
+-- `won` is called when the last one's foes have fallen. The "intro" message goes out as in today's intro, once the
+-- battle's last turn has played out.
+local function introRumble(player: Player, k: number, won: () -> ()): (boolean, string?)
+	if partyOf[player] then
+		return false, "in_run"
+	end
+	rumbleOut(player) -- (the battle before makes way, and gives its arena back)
+	WaveShow.clear(player)
+	local arena = freeArena(nil)
+	if arena == nil then
+		return false, "busy"
+	end
+	makeWay(arena, { player })
+	local team = StationIntro.team()
+	return Rumble.start(
+		player,
+		team,
+		#team,
+		{},
+		arena,
+		function(payload)
+			remotes.fx(player, "rumble", payload)
+			local b = payload.battle
+			if b and b.phase == "cleared" and not payload.busy and payload.events == nil then
+				remotes.fx(player, "intro", { k = k })
+			end
+		end,
+		StationIntro.options(k),
+		function(_, b)
+			if b.phase == "cleared" and k == #StationIntro.RUMBLE then
+				won()
+			end
+			return nil
+		end
+	)
+end
+
 local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
 	rumbleOut(player)
 	local p = saves.get(player)
@@ -1980,6 +2019,7 @@ local router = Router.new({
 				if i == nil or player.Character == nil then
 					return false, "ranch"
 				end
+				rumbleOut(player) -- (the new intro's last battle still stands behind the goodbye: decision 0167 J)
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
@@ -2031,17 +2071,24 @@ local router = Router.new({
 		},
 		-- the intro (decisions 0116 and 0158): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS), which
 		-- cannot be lost and pays nothing; winning the last ends the intro. "skip" ends it at once. Either way the
-		-- starter eggs are given, once.
+		-- starter eggs are given, once. Whoever plays Rumble Turns (decision 0167 A) fights the three battles of
+		-- StationIntro.RUMBLE instead, through the same request and the same message. An admin may see it again
+		-- once it is done: the battles and the goodbye, and nothing is given a second time.
 		intro = {
 			args = { Payload.enum({ "fight", "skip" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
 			handler = function(player, what: string, k: number)
 				local p = saves.get(player)
 				if p == nil then
 					return false, "loading"
-				elseif StationProgress.sanitize(p, os.time()).intro then
+				end
+				local done = StationProgress.sanitize(p, os.time()).intro
+				if done and not isAdmin(player) then
 					return false, "intro_done"
 				end
 				local function finish(): (boolean, string?)
+					if done then -- an admin's replay
+						return true, nil
+					end
 					local now = os.time()
 					local animals
 					animals, rng = StationIntro.starters(rng) -- three starter eggs, one at least rare (decision 0154)
@@ -2050,20 +2097,31 @@ local router = Router.new({
 						return StationIntro.finish(q, now, animals)
 					end)
 				end
+				local function won() -- the last battle: the intro ends, and the borrowed legends are met (decision 0118)
+					finish()
+					saves.apply(player, function(q)
+						for _, a in StationIntro.team() do
+							q = StationProgress.meet(q, a.s, a.v)
+						end
+						return q
+					end)
+				end
+				local rumbles = StationConfig.RUMBLE_OPEN or isAdmin(player)
 				if what == "skip" then
-					Analytics.event(player, "IntroSkipped", 1)
+					if rumbles then
+						rumbleOut(player)
+					end
+					if not done then
+						Analytics.event(player, "IntroSkipped", 1)
+					end
 					return finish()
+				elseif rumbles then
+					return introRumble(player, k, won)
 				end
 				local battle = StationIntro.FIGHTS[k]
 				return soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
 					if k == #StationIntro.FIGHTS then
-						finish()
-						saves.apply(player, function(q) -- the borrowed legends are met (decision 0118)
-							for _, a in StationIntro.team() do
-								q = StationProgress.meet(q, a.s, a.v)
-							end
-							return q
-						end)
+						won()
 					end
 					remotes.fx(player, "intro", { seconds = result.seconds, k = k })
 				end, battle.setup)
