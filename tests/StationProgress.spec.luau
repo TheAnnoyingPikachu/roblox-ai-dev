@@ -2,6 +2,7 @@
 local T = require("./framework")
 local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
+local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationRules = require("../src/shared/StationRules")
 local StationProgress = require("../src/shared/StationProgress")
@@ -137,7 +138,7 @@ end)
 -- Everything a save names that an older server's sanitize would drop. When this list changes,
 -- StationProgress.VERSION must go up, so an older server never loads and strips a newer save (decision 0111).
 -- Raise VERSION, then set CONTENT to the printed list's length and checksum.
-local CONTENT = { version = 8, count = 84, sum = 5387855 } -- 8: the Fishing Hole (decision 0159)
+local CONTENT = { version = 9, count = 96, sum = 6482285 } -- 9: Rumble Turns' cards and its kept run (decision 0167)
 local function contentIds(): { string }
 	local ids = {}
 	for _, sp in StationConfig.SPECIES do
@@ -158,12 +159,15 @@ local function contentIds(): { string }
 	for _, st in StationConfig.STATIONS do
 		table.insert(ids, "t:" .. st.id)
 	end
+	for _, kind in RumbleRules.CARD_KINDS do -- Rumble Turns' cards (decision 0167)
+		table.insert(ids, "k:" .. kind)
+	end
 	table.sort(ids)
 	return ids
 end
 
 describe("StationProgress content version (decision 0121)", function()
-	it("raises VERSION whenever a species, variant, egg, coat, upgrade or station is added or renamed", function()
+	it("raises VERSION whenever a species, variant, egg, coat, upgrade, station or card is added or renamed", function()
 		local ids = contentIds()
 		local sum = 0
 		for k, id in ids do
@@ -1333,5 +1337,157 @@ describe("StationProgress animals met (decision 0118)", function()
 		end
 		expect(#all.met).toBe(StationProgress.MAX_MET)
 		expect(#StationProgress.sanitize(all, 0).met).toBe(StationProgress.MAX_MET)
+	end)
+end)
+
+describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", function()
+	local function run(): any
+		return {
+			stage = 2,
+			level = 3,
+			seed = 4242,
+			hp = { 1, 0.25, 0.6 },
+			hand = { "a1", "d1", "u1", "a1", "sweep" },
+			points = 55.5,
+			sets = 9,
+			charge = 61.25,
+			stars = { 2, 3 },
+			at = 1000,
+		}
+	end
+
+	it("starts with no cards, counts each known kind up to MAX_CARDS, and drops the rest", function()
+		local p = fresh()
+		for _, kind in RumbleRules.CARD_KINDS do
+			expect(p.cards[kind]).toBe(0)
+		end
+		expect(p.run).toBeNil()
+		StationProgress.addCards(p, { a1 = 2, sweep = 1, junk = 5, d3 = 1e9, u1 = -4, a2 = 1.9 })
+		expect(`{p.cards.a1} {p.cards.sweep} {p.cards.d3} {p.cards.u1} {p.cards.a2}`).toBe("2 1 99 0 1")
+		expect((p.cards :: any).junk).toBeNil()
+		local back = StationProgress.sanitize(p, 0)
+		expect(`{back.cards.a1} {back.cards.sweep} {back.cards.d3}`).toBe("2 1 99")
+		local junk = StationProgress.sanitize({ cards = { a1 = "many", d1 = -3, u1 = 2.7, a3 = 1e9, junk = 4 } }, 0)
+		expect(`{junk.cards.a1} {junk.cards.d1} {junk.cards.u1} {junk.cards.a3}`).toBe("0 0 2 99")
+		expect((junk.cards :: any).junk).toBeNil()
+		expect(StationProgress.public(p).cards.a1).toBe(2)
+	end)
+
+	it("gives a save that finished the intro before there were cards the nine starter cards, once", function()
+		local old = fresh() :: any
+		old.intro, old.cards = true, nil
+		local read = StationProgress.sanitize(old, 0)
+		expect(`{read.cards.a1} {read.cards.d1} {read.cards.u1} {read.cards.a2}`).toBe("3 3 3 0")
+		read.cards.a1 = 1 -- (two were somehow spent: reading the save again gives nothing back)
+		expect(StationProgress.sanitize(read, 0).cards.a1).toBe(1)
+		-- a save still in the intro gets them at its end (StationIntro.finish), not here
+		local new = fresh() :: any
+		new.cards = nil
+		expect(StationProgress.sanitize(new, 0).cards.a1).toBe(0)
+	end)
+
+	it("keeps a good run through a save, exactly", function()
+		local p = fresh() :: any
+		p.run = run()
+		local back = StationProgress.sanitize(p, 1500).run :: StationProgress.Run
+		expect(`{back.stage} {back.level} {back.seed} {back.points} {back.sets} {back.charge} {back.at}`).toBe(
+			"2 3 4242 55.5 9 61.25 1000"
+		)
+		expect(table.concat(back.hp, " ")).toBe("1 0.25 0.6")
+		expect(table.concat(back.hand, " ")).toBe("a1 d1 u1 a1 sweep")
+		expect(table.concat(back.stars, "")).toBe("23")
+		expect(back ~= p.run and back.hp ~= p.run.hp).toBe(true) -- a copy
+		p.run.at = 9999 -- never ahead of the clock
+		expect((StationProgress.sanitize(p, 1500).run :: StationProgress.Run).at).toBe(1500)
+		p.run.extra = "x" -- an unknown key is not kept
+		expect((StationProgress.sanitize(p, 1500).run :: any).extra).toBeNil()
+		-- a run at its first level has no stars yet
+		p.run.level, p.run.stars = 1, {}
+		expect((StationProgress.sanitize(p, 1500).run :: StationProgress.Run).level).toBe(1)
+	end)
+
+	it("drops a run with anything wrong in it, or kept longer than an hour", function()
+		local function kept(change: (any) -> (), now: number?): boolean
+			local p = fresh() :: any
+			p.run = run()
+			change(p.run)
+			return StationProgress.sanitize(p, now or 1500).run ~= nil
+		end
+		expect(kept(function() end)).toBe(true)
+		expect(kept(function() end, 1000 + StationProgress.RUN_SECONDS)).toBe(true)
+		expect(kept(function() end, 1001 + StationProgress.RUN_SECONDS)).toBe(false)
+		local bad: { (any) -> () } = {
+			function(r)
+				r.stage = 11
+			end,
+			function(r)
+				r.stage = 1.5
+			end,
+			function(r)
+				r.level = 0
+			end,
+			function(r)
+				r.level = "3"
+			end,
+			function(r)
+				r.seed = 0
+			end,
+			function(r)
+				r.seed = 0 / 0
+			end,
+			function(r)
+				r.hp = {}
+			end,
+			function(r)
+				r.hp = { 1, 1, 1, 1, 1 }
+			end,
+			function(r)
+				r.hp = { 1, 1.5, 1 }
+			end,
+			function(r)
+				r.hp = { 1, "full", 1 }
+			end,
+			function(r)
+				r.hp.name = "x" -- not a plain list
+			end,
+			function(r)
+				r.hand = { "a1", "a9" }
+			end,
+			function(r)
+				r.hand = table.create(StationProgress.MAX_HAND + 1, "a1")
+			end,
+			function(r)
+				r.hand = "a1"
+			end,
+			function(r)
+				r.points = -1
+			end,
+			function(r)
+				r.sets = 2.5
+			end,
+			function(r)
+				r.charge = 501
+			end,
+			function(r)
+				r.stars = { 2 } -- one for each level won: two at level 3
+			end,
+			function(r)
+				r.stars = { 2, 4 }
+			end,
+			function(r)
+				r.stars = { 2, 0 }
+			end,
+			function(r)
+				r.at = nil
+			end,
+		}
+		for k, change in bad do
+			expect(`{k} {kept(change)}`).toBe(`{k} false`)
+		end
+		for _, junk in { 5, "run", true, {} } do
+			local p = fresh() :: any
+			p.run = junk
+			expect(StationProgress.sanitize(p, 0).run).toBeNil()
+		end
 	end)
 end)

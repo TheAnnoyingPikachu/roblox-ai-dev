@@ -448,7 +448,8 @@ function Rumble.start(
 	land.FilterType = Enum.RaycastFilterType.Include
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
 	local L: Live = {
-		battle = RumbleRules.new(team, titan, items, os.time() + counter * 7919, stage),
+		-- the admin test: foes sized from the team, the test deck, nothing locked (decision 0167)
+		battle = RumbleRules.new(team, titan, items, os.time() + counter * 7919, { stage = stage }) :: RumbleRules.Battle,
 		arena = arena,
 		folder = folder,
 		centre = CFrame.new(s.Position) * CFrame.new(0, 0, -Rumble.AHEAD),

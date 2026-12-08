@@ -1,0 +1,48 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-281",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns' campaign, built from SHANNON's answers on the Workboard (2026-12-08: 'go ahead and built the new intro and the ten stages as youve presented them to me here'), as decision 0167 sections A to I: one switch for who may play it, bosses under their own names, a battle's strength by its number, a softer region 1, what opens when, the cards a player owns, pay and stars that count when the boss falls, a run kept for an hour, and the way in from the War Map. This first part is the pure rules and the save; the server and the HUD follow in the same task.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-280"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationConfig.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationProgress.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationConfig.RUMBLE_OPEN is false with a shortcut comment that says why (rule 4) and when it turns on",
+    "No stage has a title: region 5's boss is the Ogre Commander and region 10's the Ancient Alpha Dragon under their own names, nine bosses in all (the spec checks each)",
+    "RumbleRules.new(team, titan, items, seed, opts) takes stage, campaign, deck, locked, resume and scripted; the admin test passes only the stage and plays as before (the spec checks each option)",
+    "A campaign battle's foes depend on the battle's number and not on the team: two very different teams meet the same foes, and the admin test still sizes them from the team (the spec checks both)",
+    "Region 1 alone has an ease, and a trio at an even match that presses Good and dodges Good clears it in at least 18 runs of 20 (a bot in the spec)",
+    "A won level's stars are 1 for the win, 1 with nobody knocked out in it, 1 for a level rating of S or better; RumbleRules.snapshot gives the level's start as plain data and new resumes it, or returns nil for a team of another size (the spec checks each)",
+    "RumbleCampaign: canStart, unlocks, deck, options, bank (a won level's replay share), settle (first clear: the rest of the pay, stars never lowered, the best battle moved, 3 cards; replay: 1 card; the same rng gives the same cards), keep, kept and drop with the hour (the spec checks each)",
+    "The save holds cards and run with defaults; sanitize caps the cards, drops unknown kinds, gives the starter cards once to a save that finished the intro earlier, and drops a run with any bad field or older than an hour; VERSION is 9 (the spec checks each)",
+    "Still to do in this task: the server calls these in the order decision 0167 gives ('For the server and the HUD') and the War Map's launch panel starts or resumes a region for whoever the switch lets in"
+  ],
+  "verification": "lune run tests/run: 995 of 995 pass (2026-12-08); stylua --check and selene clean; node tools/validate-tasks.mjs passes. A scratch bot on the rules (not in the repo) set the ease and the sizes; what it did and its results are in decision 0167 under Measured, and the spec keeps the run that gates region 1's ease. NOT run in Roblox Studio: only the pure rules and the save exist, and nothing calls them yet but the admin test's one changed line.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Decision 0167 (accepted), section 'Built' for the names, the new save fields, the constants and the bot's results. Save contract: StationProgress.VERSION 9 adds cards (a count for each of RumbleRules.CARD_KINDS) and run (a RumbleRules.Snapshot and its time). RumbleRules.new's fifth argument is now an options table and it can return nil (a resume with a team of another size); Stage.title is gone. Remote contract: unchanged so far. Open for SHANNON: region 2 has no ease and a trio pressing Good with no cards does not clear it before about stat level 10; quitting mid-level resumes the level, a free retry; the chest's odds and the cap of 99 cards of a kind are Claude's drafts."
+}

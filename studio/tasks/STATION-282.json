@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-282",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The new intro for Rumble Turns, built from SHANNON's answers on the Workboard (2026-12-08: the intro is three battles as planned, and the first cards are nine starter cards with the starter eggs), as decision 0167 section J: the Professor's four, who cannot fall, in three scripted Rumble battles that teach moves and presses, then cards and the chain, then dodges, Guard and RUMBLE!; then the starter eggs and the nine starter cards. Today's intro stays for everyone the switch keeps out. This first part is the rules and the data; the server and the HUD follow in the same task.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "docs/decisions/0158-animal-stations-professor-intro.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-281"
+  ],
+  "files": [
+    "src/shared/StationIntro.luau",
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md"
+  ],
+  "tests": [
+    "StationIntro.spec.luau",
+    "RumbleRules.spec.luau",
+    "StationProgress.spec.luau",
+    "Purity.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationIntro.RUMBLE is three scripted battles of one wave each for the Professor's four, each with its own ordered lesson ids, and StationIntro.rumble(k, seed) makes battle k; StationIntro.FIGHTS is unchanged (the spec checks each)",
+    "A scripted battle fields its foes, hand and charge, blesses the team's health without growing the foes, lets a Miss press land at its floor, keeps every animal's last point of health, blocks by itself where asked, has RUMBLE! ready from its turn, and is cleared after its one wave (the spec checks each)",
+    "Battles 1 and 2 have no dodge phase; battle 2's hand is three ★ cards and a ★★ in a fixed order (the spec checks both)",
+    "Each battle ends whatever is pressed: with every press missed in 6 turns at most, with all Good in 2 or 3, and no animal falls (a bot in the spec)",
+    "Battle 3's RUMBLE! is ready on turn 2 whatever was pressed and ends the fight with no mash at all (the spec checks it)",
+    "StationIntro.finish gives the nine starter cards with the starter eggs, once (the spec checks it)",
+    "Still to do in this task: the server plays the three battles for whoever StationConfig.RUMBLE_OPEN lets in and the HUD walks each battle's lessons in order, with Skip throughout"
+  ],
+  "verification": "lune run tests/run: 995 of 995 pass (2026-12-08); stylua --check and selene clean; node tools/validate-tasks.mjs passes. A scratch bot on the rules (not in the repo) set the foes' health, the floor and the charge; its table is in decision 0167 under Measured, and the spec replays its gating runs. NOT run in Roblox Studio: only the rules and the data exist, and nothing shows the new intro yet.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Decision 0167 (accepted), section 'Built'. Two rules were added that section J did not name, because it could not hold without them: in a scripted battle a Miss press of a move lands at `floor` (0.4) of its damage, since in the rules a Miss pays nothing and so 'ends whatever is pressed' was impossible; and RUMBLE!'s charge is made full from turn `ready` (2), since Good and Miss presses score no points. A heavy first turn ends battles 1 and 2 at once, so the HUD has to offer only the move a lesson is about. Battle 3 with RUMBLE! never pressed and only the lightest moves, every press missed, takes ten turns."
+}

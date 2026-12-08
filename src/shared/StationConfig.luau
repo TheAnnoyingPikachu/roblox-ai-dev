@@ -1189,6 +1189,12 @@ end
 -- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
+-- Who may play Rumble Turns' campaign and its intro (decision 0167 A): while this is false only admins start a
+-- campaign stage or see the new intro, and everyone else keeps the real-time waves and today's intro.
+-- shortcut: a turn's grades still come from the client and in the campaign they decide wins that pay (rule 4), so
+-- this stays false; turn it on with the task that makes the server judge the presses itself.
+StationConfig.RUMBLE_OPEN = false
+
 -- The product sold as Roblox developer product `productId`, or nil.
 function StationConfig.product(productId: number): Product?
 	for _, item in StationConfig.PRODUCTS do

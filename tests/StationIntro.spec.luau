@@ -3,6 +3,7 @@ local T = require("./framework")
 local BattleRules = require("../src/shared/BattleRules")
 local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
+local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationIntro = require("../src/shared/StationIntro")
 local StationProgress = require("../src/shared/StationProgress")
@@ -103,6 +104,21 @@ describe("StationIntro", function()
 		expect(p.coins).toBe(before + StationIntro.COINS) -- once
 	end)
 
+	it("gives the nine starter cards with the starter eggs, three ★ of each suit, once", function()
+		local p = StationProgress.defaults(0)
+		expect(p.cards.a1 + p.cards.d1 + p.cards.u1).toBe(0)
+		local animals = StationIntro.starters(Rng.seed(7, 1, 3))
+		StationIntro.finish(p, 1000, animals)
+		local total = 0
+		for _, kind in RumbleRules.CARD_KINDS do
+			total += p.cards[kind]
+		end
+		expect(`{p.cards.a1} {p.cards.d1} {p.cards.u1} {total}`).toBe("3 3 3 9")
+		StationIntro.finish(p, 2000, animals)
+		expect(p.cards.a1).toBe(3)
+		expect(StationProgress.sanitize(p, 2000).cards.a1).toBe(3) -- and reading the save gives no more
+	end)
+
 	it("opens a starter egg after its five seconds, and it survives a save", function()
 		local p = StationProgress.defaults(0)
 		StationIntro.finish(p, 1000, StationIntro.starters(Rng.seed(7, 1, 3)))
@@ -200,5 +216,147 @@ describe("StationIntro the Professor's loan (decision 0119)", function()
 		expect(back.loan.day).toBe(20001)
 		p.loan = "junk"
 		expect(StationProgress.sanitize(p, 0).loan.boss).toBe(false)
+	end)
+end)
+
+-- Battle `k` of the Rumble intro played by a bot: every animal's move `move` (1 the lightest, 4 the heaviest) on the
+-- first standing foe, every press `press`, every dodge `dodge`, RUMBLE! (with no mash) as soon as it is ready when
+-- `rumble`. How many turns it took, or nil when it had not ended after 30.
+local function played(k: number, seed: number, press: string, dodge: string, move: number, rumble: boolean?): number?
+	local b = StationIntro.rumble(k, seed) :: RumbleRules.Battle
+	local turns = 0
+	while b.phase ~= "cleared" and turns < 30 do
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, dodge))
+			continue
+		end
+		expect(b.phase).toBe("plan")
+		local target = 1
+		while b.foes[target].hp <= 0 do
+			target += 1
+		end
+		local acts = {}
+		for i in b.team do
+			table.insert(acts, { unit = i, kind = "move", move = move, target = target })
+		end
+		local plan = { acts = acts, rumble = if rumble and b.rumble >= RumbleRules.FULL then true else nil }
+		local events =
+			RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press), mash = 0 })
+		expect(events ~= nil).toBe(true)
+		turns += 1
+		for _, u in b.team do
+			expect(u.hp >= 1).toBe(true) -- nobody can fall
+		end
+	end
+	return if b.phase == "cleared" then turns else nil
+end
+
+describe("StationIntro the Rumble Turns intro (decision 0167)", function()
+	it("is three scripted battles for the Professor's four, each with its own lessons in order", function()
+		expect(#StationIntro.RUMBLE).toBe(3)
+		expect(#StationIntro.FIGHTS).toBe(3) -- today's intro stays for everyone the switch keeps out
+		expect(StationConfig.RUMBLE_OPEN).toBe(false)
+		local taught = {}
+		for k, fight in StationIntro.RUMBLE do
+			expect(#fight.lessons >= 5).toBe(true)
+			for _, id in fight.lessons do
+				expect(taught[id]).toBeNil()
+				taught[id] = k
+			end
+			local b = StationIntro.rumble(k, 1) :: RumbleRules.Battle
+			expect(`{#b.team} {b.team[4].role} {#b.waves} {#b.foes} {b.locked}`).toBe("4 titan 1 3 true")
+			expect(b.scripted).toBe(fight.scripted)
+			for _, code in fight.scripted.foes do
+				expect(StationConfig.foe((string.gsub(code, "^[%*!]", ""))) ~= nil).toBe(true)
+			end
+		end
+		-- moves and each class's press, then cards and the chain, then dodges, Guard and RUMBLE!
+		for id, k in { tap = 1, stop = 1, combo = 1, mash = 1, card = 2, chain = 2, dodge = 3, guard = 3, rumble = 3 } do
+			expect(`{id} {taught[id]}`).toBe(`{id} {k}`)
+		end
+		expect(StationIntro.rumble(4, 1)).toBeNil()
+	end)
+
+	it("deals no cards in the first battle, a fixed hand of three ★ and a ★★ in the second", function()
+		local first = StationIntro.rumble(1, 1) :: RumbleRules.Battle
+		expect(#first.hand).toBe(0)
+		local second = StationIntro.rumble(2, 1) :: RumbleRules.Battle
+		local hand = {}
+		for _, c in second.hand do
+			table.insert(hand, RumbleRules.kindOf(c))
+		end
+		expect(table.concat(hand, " ")).toBe("a1 d1 u1 a2")
+		expect(second.stamina).toBe(RumbleRules.STAMINA_START)
+		-- the Attack ★ on the Jackal fires on the chain of four light moves
+		local plan: RumbleRules.Plan = { acts = {} }
+		for i in second.team do
+			table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 2 })
+		end
+		plan.acts[1].card = second.hand[1].id
+		local reach = RumbleRules.reach(second, plan)
+		expect(`{reach.units[1].need} {reach.units[1].most} {reach.units[1].wasted}`).toBe("3 4 false")
+		-- and the ★★ is wasted on it: it needs 6
+		plan.acts[1].card = second.hand[4].id
+		reach = RumbleRules.reach(second, plan)
+		expect(`{reach.units[1].need} {reach.units[1].wasted}`).toBe("6 true")
+	end)
+
+	it("has no dodges before the third battle: the team blocks by itself", function()
+		for k = 1, 3 do
+			local b = StationIntro.rumble(k, 5) :: RumbleRules.Battle
+			local plan: RumbleRules.Plan = { acts = {} }
+			for i in b.team do
+				table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 2 })
+			end
+			RumbleRules.resolve(b, plan, { p = table.create(4, "miss") })
+			expect(`{k} {b.phase}`).toBe(`{k} {if k == 3 then "dodge" else "plan"}`)
+		end
+		-- the third's first Legion turn: the arrows of the knight and the drake, then the ogre's Stop
+		local b = StationIntro.rumble(3, 5) :: RumbleRules.Battle
+		local plan: RumbleRules.Plan = { acts = {} }
+		for i in b.team do
+			table.insert(plan.acts, { unit = i, kind = "guard" })
+		end
+		RumbleRules.resolve(b, plan, { p = {} })
+		local order = {}
+		for _, d in b.dodges do
+			table.insert(order, d.press.kind)
+		end
+		expect(table.concat(order, " ")).toBe("dir dir dir stop")
+		RumbleRules.dodge(b, table.create(4, "miss"))
+		expect(`{b.turn} {b.foes[2].next.name}`).toBe(`2 {RumbleRules.CARD.name}`) -- the card to Guard against
+	end)
+
+	it("ends whatever is pressed: every press missed in 6 turns at most, all Good in about 3", function()
+		for k = 1, 3 do
+			for seed = 1, 5 do
+				-- the lightest moves; in the third battle RUMBLE! is let go when its lesson comes
+				local missed = played(k, seed * 311, "miss", "miss", 1, k == 3) :: number
+				local good = played(k, seed * 311, "good", "good", 1, k == 3) :: number
+				expect(`{k} {missed ~= nil and missed <= 6}`).toBe(`{k} true`)
+				expect(`{k} {good ~= nil and good >= 2 and good <= 3}`).toBe(`{k} true`)
+				expect(played(k, seed * 311, "miss", "miss", 4) :: number <= 3).toBe(true) -- heavier moves end it sooner
+			end
+		end
+		-- the third, with RUMBLE! never pressed and only the lightest moves, still ends
+		expect(played(3, 311, "miss", "miss", 1) ~= nil).toBe(true)
+	end)
+
+	it("lets RUMBLE! go on the third battle's second turn, and it ends the fight with no mash at all", function()
+		for seed = 1, 5 do
+			local b = StationIntro.rumble(3, seed) :: RumbleRules.Battle
+			expect(b.rumble < RumbleRules.FULL and b.rumble >= 0.8 * RumbleRules.FULL).toBe(true) -- nearly full
+			local plan: RumbleRules.Plan = { acts = {} }
+			for i in b.team do
+				table.insert(plan.acts, { unit = i, kind = "guard" }) -- (a first turn that does no damage at all)
+			end
+			RumbleRules.resolve(b, plan, { p = {} })
+			RumbleRules.dodge(b, table.create(#b.dodges, "miss"))
+			expect(`{b.turn} {b.rumble >= RumbleRules.FULL}`).toBe("2 true")
+			plan.rumble = true
+			local events = RumbleRules.resolve(b, plan, { p = { "miss" }, mash = 0 }) :: { any }
+			expect(events[1].t).toBe("rumble")
+			expect(b.phase).toBe("cleared")
+		end
 	end)
 end)
