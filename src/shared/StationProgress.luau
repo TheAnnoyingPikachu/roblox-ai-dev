@@ -6,6 +6,7 @@
 -- as arguments, so SaveStore can run it twice. No Roblox APIs; the server owns the Rng and the clock.
 
 local LevelRules = require("./LevelRules")
+local RumbleRules = require("./RumbleRules")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
@@ -58,6 +59,9 @@ export type Rewards = {
 	pity: number,
 	pending: { HeldEgg },
 }
+-- A campaign run of Rumble Turns left without backing out (decision 0167 H): the level it was on as that level
+-- began (RumbleRules.snapshot) and when it was kept (os.time).
+export type Run = RumbleRules.Snapshot & { at: number }
 export type Profile = {
 	version: number,
 	coins: number,
@@ -87,6 +91,8 @@ export type Profile = {
 	-- used, and the UTC day of the last one
 	sound: Sound, -- the player's volumes (decision 0122)
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
+	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleRules.CARD_KINDS
+	run: Run?, -- the campaign run to resume (decision 0167 H, RumbleCampaign); nil when there is none
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -115,7 +121,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 8 -- 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 9 -- 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -140,7 +146,18 @@ StationProgress.QUICK_SECONDS = 5 -- how long a starter egg takes to hatch
 StationProgress.MAX_GOALS = 128 -- goal ids a save keeps (StationGoals has 39 and 20 level rewards)
 StationProgress.MAX_NOTICES = 100 -- read notices a save remembers, newest last
 StationProgress.MAX_RECEIPTS = 200 -- Robux purchases a save remembers (Roblox re-sends a receipt within days)
+-- Rumble Turns (decision 0167): the most cards of one kind a save holds, the nine starter cards that come with the
+-- starter eggs, how long a run left without backing out is kept, and the most cards a kept hand can hold.
+StationProgress.MAX_CARDS = 99
+StationProgress.STARTER_CARDS = { a1 = 3, d1 = 3, u1 = 3 } :: { [string]: number }
+StationProgress.RUN_SECONDS = 3600
+StationProgress.MAX_HAND = RumbleRules.HAND_START + RumbleRules.PICKS * (RumbleRules.LEVELS - 1)
 local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer matters
+
+local NO_CARDS: { [string]: number } = {}
+for _, kind in RumbleRules.CARD_KINDS do
+	NO_CARDS[kind] = 0
+end
 
 function StationProgress.defaults(now: number): Profile
 	return {
@@ -181,7 +198,18 @@ function StationProgress.defaults(now: number): Profile
 		loan = { boss = false, day = 0 },
 		sound = { music = StationProgress.SOUND_STEPS, effects = StationProgress.SOUND_STEPS, mute = false },
 		herd = now or 0,
+		cards = table.clone(NO_CARDS),
 	}
+end
+
+-- Add `cards` (a count for each kind) to those `p` owns, each kind up to MAX_CARDS; an unknown kind is left out.
+function StationProgress.addCards(p: Profile, cards: { [string]: number }): Profile
+	p.cards = table.clone(p.cards)
+	for _, kind in RumbleRules.CARD_KINDS do
+		local n = math.max(0, math.floor(cards[kind] or 0))
+		p.cards[kind] = math.min(StationProgress.MAX_CARDS, (p.cards[kind] or 0) + n)
+	end
+	return p
 end
 
 -- What ranch upgrade `id` gives `p` now: animals training at once ("house"), animals kept
@@ -255,6 +283,64 @@ end
 
 function StationProgress.isTitan(a: Animal): boolean
 	return StationRules.role(a :: any) == StationConfig.TITAN
+end
+
+-- A stored campaign run (decision 0167 H): every field of the right type and in range and not older than
+-- RUN_SECONDS, or no run at all. A run is never repaired: one bad field drops it.
+local function cleanRun(x: any, now: number?): Run?
+	if type(x) ~= "table" then
+		return nil
+	end
+	local function real(v: any, lo: number, hi: number): boolean
+		return type(v) == "number" and v >= lo and v <= hi -- (NaN is neither)
+	end
+	local function whole(v: any, lo: number, hi: number): boolean
+		return real(v, lo, hi) and v == math.floor(v)
+	end
+	local function list(v: any, lo: number, hi: number, ok: (any) -> boolean): boolean
+		if type(v) ~= "table" or #v < lo or #v > hi then
+			return false
+		end
+		local n = 0
+		for _, e in v do
+			n += 1
+			if not ok(e) then
+				return false
+			end
+		end
+		return n == #v -- nothing but the list
+	end
+	local good = whole(x.stage, 1, #RumbleRules.STAGES)
+		and whole(x.level, 1, RumbleRules.LEVELS)
+		and whole(x.seed, 1, 2147483646)
+		and whole(x.at, 0, MAX_TIME)
+		and real(x.points, 0, 1e7)
+		and whole(x.sets, 0, 1e5)
+		and real(x.charge, 0, RumbleRules.CHARGE[#RumbleRules.CHARGE].at)
+		and list(x.hp, 1, StationProgress.TEAM_SIZE + 1, function(v)
+			return real(v, 0, 1)
+		end)
+		and list(x.hand, 0, StationProgress.MAX_HAND, function(v)
+			return type(v) == "string" and table.find(RumbleRules.CARD_KINDS, v) ~= nil
+		end)
+		and list(x.stars, x.level - 1, x.level - 1, function(v) -- one for every level won so far
+			return whole(v, 1, 3)
+		end)
+	if not good or (now ~= nil and now - x.at > StationProgress.RUN_SECONDS) then
+		return nil
+	end
+	return {
+		stage = x.stage,
+		level = x.level,
+		seed = x.seed,
+		hp = table.clone(x.hp),
+		hand = table.clone(x.hand),
+		points = x.points,
+		sets = x.sets,
+		charge = x.charge,
+		stars = table.clone(x.stars),
+		at = math.min(x.at, now or MAX_TIME), -- never ahead of the clock
+	}
 end
 
 -- A stored record in any shape becomes a valid profile: unknown animals dropped, missing stats
@@ -433,6 +519,16 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		StationProgress.meet(p, a.s, a.v)
 	end
 	p.herd = math.min(int(record.herd, 0, MAX_TIME, now or 0), now or MAX_TIME) -- never ahead of the clock
+	-- Rumble Turns' cards (decision 0167 F): known kinds, capped. A save that finished the intro before there were
+	-- cards gets the starter cards here, once: from then on the save holds `cards`.
+	if type(record.cards) == "table" then
+		for _, kind in RumbleRules.CARD_KINDS do
+			p.cards[kind] = int(record.cards[kind], 0, StationProgress.MAX_CARDS, 0)
+		end
+	elseif p.intro then
+		StationProgress.addCards(p, StationProgress.STARTER_CARDS)
+	end
+	p.run = cleanRun(record.run, now)
 	local loan = if type(record.loan) == "table" then record.loan else {}
 	p.loan = { boss = loan.boss == true, day = int(loan.day, 0, 1e7, 0) }
 	local sound = if type(record.sound) == "table" then record.sound else {}

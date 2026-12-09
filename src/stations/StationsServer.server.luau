@@ -471,6 +471,7 @@ local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
 local Breach = require(script.Parent:WaitForChild("Breach"))
 local Rumble = require(script.Parent:WaitForChild("Rumble"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
 local LOOKS: { Look } = {}
 -- the admin menu's choices (SHANNON, 2026-11-27): a coat for an added animal ("none" or a coat id), and the eggs
@@ -734,8 +735,158 @@ local function muster(party: Party)
 	end
 end
 
-local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
+-- Rumble Turns' campaign (decision 0167, "For the server and the HUD"): a region's stage of ten levels with the
+-- player's own team, started from the War Map's launch panel. Every amount is worked out here from the save and the
+-- server's own battle (rule 4), and each save change captures its inputs, since it runs again at write time.
+
+-- Keep the run as its level began, for an hour from now: at each level's start, and when its player leaves the game
+-- or the place closes (a card pick still open is made first: RumbleCampaign.left).
+local function campaignKeep(player: Player)
+	local b = Rumble.battle(player)
+	local snap, now = if b and b.campaign then RumbleCampaign.left(b) else nil, os.time()
+	if snap then
+		saves.apply(player, function(q)
+			return RumbleCampaign.keep(q, snap, now)
+		end)
+	end
+end
+
+-- `player` backs out of their battle (LEAVE, another battle, a wave fight): a campaign run is dropped, and what its
+-- won levels banked stays.
+local function rumbleOut(player: Player)
+	local b = Rumble.battle(player)
+	if b and b.campaign then
+		saves.apply(player, RumbleCampaign.drop)
+	end
 	Rumble.stop(player)
+end
+
+-- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once,
+-- the boss falling settles the region (the rest of the first-clear pay, the stars, the best battle, the chest) and a
+-- loss drops the run. What it returns is the battle's `note`, which the HUD's panel shows.
+local function campaignStep(player: Player, b: RumbleRules.Battle): any?
+	if b.phase == "lost" then
+		saves.apply(player, RumbleCampaign.drop)
+		return nil
+	elseif b.phase ~= "pick" and b.phase ~= "cleared" then
+		return nil
+	end
+	local stage, level = b.stage, b.level
+	Analytics.because(player, "rumble_pay")
+	local banked: RumbleCampaign.Pay? = nil
+	saves.apply(player, function(q)
+		local r, _, _, pay = RumbleCampaign.bank(q, stage, level)
+		banked = banked or pay
+		return r
+	end)
+	if b.phase == "pick" then
+		return { banked = banked }
+	end
+	local stars, state, first = table.clone(b.stars), rng, true
+	local settled: RumbleCampaign.Settled? = nil
+	saves.apply(player, function(q)
+		local r, _, _, out, after = RumbleCampaign.settle(q, stage, stars, state)
+		if first then -- (at write time it runs again from the same state: the same cards)
+			first, settled, rng = false, out, after
+		end
+		return r
+	end)
+	return { banked = banked, settled = settled }
+end
+
+-- The two items a request names for a battle's slots ("pods,horn").
+local function rumbleItems(text: string): { string }
+	local picked = {}
+	for id in string.gmatch(text, "[%a]+") do
+		if RumbleRules.ITEMS[id] and #picked < 2 then
+			table.insert(picked, id)
+		end
+	end
+	return picked
+end
+
+-- Start region `stage` for `player` with their own team, or resume the run kept for it. `items` fill the slots once
+-- the save's items are open (RumbleCampaign.unlocks).
+local function campaignStart(player: Player, stage: number, items: { string }): (boolean, string?)
+	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
+		return false, "admin"
+	elseif partyOf[player] then
+		return false, "in_run"
+	end
+	rumbleOut(player) -- (starting from inside a battle is backing out of it: its run is not there to resume)
+	local save, now = saves.get(player), os.time()
+	if save == nil then
+		return false, "loading"
+	end
+	local p = StationProgress.sanitize(save, now)
+	local ok, why = RumbleCampaign.canStart(p, stage)
+	if not ok then
+		return false, why
+	end
+	local team = StationProgress.fighters(p)
+	local titan = nil
+	for i, a in team do
+		if StationRules.role(a) == "titan" then
+			titan = i
+		end
+	end
+	local opts = RumbleCampaign.options(p, stage, #team, now)
+	WaveShow.clear(player)
+	local arena = freeArena(nil)
+	if arena == nil then
+		return false, "busy"
+	end
+	makeWay(arena, { player })
+	local started, no = Rumble.start(player, team, titan, if opts.locked then {} else items, arena, function(payload)
+		remotes.fx(player, "rumble", payload)
+	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
+	if started then
+		campaignKeep(player)
+	end
+	return started, no
+end
+
+-- The new intro's battle `k` (decision 0167 J), for whoever plays Rumble Turns: a scripted battle with the
+-- Professor's four that cannot be lost (StationIntro.RUMBLE). Nothing is saved or paid in it and it has no card pick;
+-- `won` is called when the last one's foes have fallen. The "intro" message goes out as in today's intro, once the
+-- battle's last turn has played out.
+local function introRumble(player: Player, k: number, won: () -> ()): (boolean, string?)
+	if partyOf[player] then
+		return false, "in_run"
+	end
+	rumbleOut(player) -- (the battle before makes way, and gives its arena back)
+	WaveShow.clear(player)
+	local arena = freeArena(nil)
+	if arena == nil then
+		return false, "busy"
+	end
+	makeWay(arena, { player })
+	local team = StationIntro.team()
+	return Rumble.start(
+		player,
+		team,
+		#team,
+		{},
+		arena,
+		function(payload)
+			remotes.fx(player, "rumble", payload)
+			local b = payload.battle
+			if b and b.phase == "cleared" and not payload.busy and payload.events == nil then
+				remotes.fx(player, "intro", { k = k })
+			end
+		end,
+		StationIntro.options(k),
+		function(_, b)
+			if b.phase == "cleared" and k == #StationIntro.RUMBLE then
+				won()
+			end
+			return nil
+		end
+	)
+end
+
+local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
+	rumbleOut(player)
 	local p = saves.get(player)
 	if p == nil then
 		return false, "loading"
@@ -1747,21 +1898,29 @@ local router = Router.new({
 						titan = i
 					end
 				end
-				local picked = {}
-				for id in string.gmatch(items, "[%a]+") do
-					if RumbleRules.ITEMS[id] and #picked < 2 then
-						table.insert(picked, id)
-					end
-				end
+				rumbleOut(player)
 				WaveShow.clear(player)
 				local a = freeArena(nil)
 				if a == nil then
 					return false, "busy"
 				end
 				makeWay(a, { player })
-				return Rumble.start(player, team, titan, picked, a, function(payload)
+				-- the test: foes sized from the team, the test deck, nothing locked, at the stage asked for
+				-- ("pods,horn,7"; decisions 0166 and 0167)
+				return Rumble.start(player, team, titan, rumbleItems(items), a, function(payload)
 					remotes.fx(player, "rumble", payload)
-				end, tonumber(string.match(items, "%d+"))) -- the campaign's stage ("pods,horn,7"; decision 0166)
+				end, { stage = tonumber(string.match(items, "%d+")) })
+			end,
+		},
+		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
+		-- `items` as rumble_start's ("pods,horn"). Admins only until StationConfig.RUMBLE_OPEN.
+		rumble_campaign = {
+			args = {
+				Payload.int({ min = 1, max = #RumbleRules.STAGES }),
+				Payload.optional(Payload.string({ max = 40 })),
+			},
+			handler = function(player, stage: number, items: string?)
+				return campaignStart(player, stage, rumbleItems(items or ""))
 			end,
 		},
 		rumble_turn = {
@@ -1791,16 +1950,36 @@ local router = Router.new({
 				for d in string.gmatch(idsText, "%d+") do
 					table.insert(picked, tonumber(d) :: number)
 				end
-				return Rumble.pick(player, picked)
+				local ok, why = Rumble.pick(player, picked)
+				if ok then -- the next level has begun: a campaign run is kept from here
+					campaignKeep(player)
+				end
+				return ok, why
 			end,
 		},
-		rumble_again = { args = {}, handler = Rumble.again },
+		rumble_again = {
+			args = {},
+			handler = function(player)
+				local b = Rumble.battle(player)
+				if b == nil or not b.campaign then
+					return Rumble.again(player)
+				elseif b.phase ~= "lost" and b.phase ~= "cleared" then
+					return false, "phase"
+				end
+				-- a campaign run starts again through Start: the save's cards and locks as they are now
+				local items = {}
+				for _, it in b.items do
+					table.insert(items, it.id)
+				end
+				return campaignStart(player, b.stage, items)
+			end,
+		},
 		rumble_speed = { args = { Payload.int({ min = 1, max = 3 }) }, handler = Rumble.speed },
 		rumble_leave = {
 			args = {},
 			handler = function(player)
 				if Rumble.has(player) then
-					Rumble.stop(player)
+					rumbleOut(player)
 					toPortal(player)
 				end
 				return true, nil
@@ -1840,6 +2019,7 @@ local router = Router.new({
 				if i == nil or player.Character == nil then
 					return false, "ranch"
 				end
+				rumbleOut(player) -- (the new intro's last battle still stands behind the goodbye: decision 0167 J)
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
@@ -1891,17 +2071,24 @@ local router = Router.new({
 		},
 		-- the intro (decisions 0116 and 0158): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS), which
 		-- cannot be lost and pays nothing; winning the last ends the intro. "skip" ends it at once. Either way the
-		-- starter eggs are given, once.
+		-- starter eggs are given, once. Whoever plays Rumble Turns (decision 0167 A) fights the three battles of
+		-- StationIntro.RUMBLE instead, through the same request and the same message. An admin may see it again
+		-- once it is done: the battles and the goodbye, and nothing is given a second time.
 		intro = {
 			args = { Payload.enum({ "fight", "skip" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
 			handler = function(player, what: string, k: number)
 				local p = saves.get(player)
 				if p == nil then
 					return false, "loading"
-				elseif StationProgress.sanitize(p, os.time()).intro then
+				end
+				local done = StationProgress.sanitize(p, os.time()).intro
+				if done and not isAdmin(player) then
 					return false, "intro_done"
 				end
 				local function finish(): (boolean, string?)
+					if done then -- an admin's replay
+						return true, nil
+					end
 					local now = os.time()
 					local animals
 					animals, rng = StationIntro.starters(rng) -- three starter eggs, one at least rare (decision 0154)
@@ -1910,20 +2097,31 @@ local router = Router.new({
 						return StationIntro.finish(q, now, animals)
 					end)
 				end
+				local function won() -- the last battle: the intro ends, and the borrowed legends are met (decision 0118)
+					finish()
+					saves.apply(player, function(q)
+						for _, a in StationIntro.team() do
+							q = StationProgress.meet(q, a.s, a.v)
+						end
+						return q
+					end)
+				end
+				local rumbles = StationConfig.RUMBLE_OPEN or isAdmin(player)
 				if what == "skip" then
-					Analytics.event(player, "IntroSkipped", 1)
+					if rumbles then
+						rumbleOut(player)
+					end
+					if not done then
+						Analytics.event(player, "IntroSkipped", 1)
+					end
 					return finish()
+				elseif rumbles then
+					return introRumble(player, k, won)
 				end
 				local battle = StationIntro.FIGHTS[k]
 				return soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
 					if k == #StationIntro.FIGHTS then
-						finish()
-						saves.apply(player, function(q) -- the borrowed legends are met (decision 0118)
-							for _, a in StationIntro.team() do
-								q = StationProgress.meet(q, a.s, a.v)
-							end
-							return q
-						end)
+						won()
 					end
 					remotes.fx(player, "intro", { seconds = result.seconds, k = k })
 				end, battle.setup)
@@ -2134,6 +2332,8 @@ saves = Saves.start({
 	end,
 	-- a run's pot is banked while the save can still take it (beta blocker 7)
 	beforeFinish = function(player)
+		campaignKeep(player) -- a campaign run is kept for an hour (decision 0167)
+		Rumble.stop(player)
 		bankRun(player, false)
 	end,
 	defaults = StationProgress.defaults,
@@ -2249,6 +2449,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Follower.remove(player)
+	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)
 	Rumble.stop(player)
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil

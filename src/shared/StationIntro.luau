@@ -8,6 +8,7 @@
 local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
 local Rng = require("./Rng")
+local RumbleRules = require("./RumbleRules")
 local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRules = require("./StationRules")
@@ -43,6 +44,84 @@ StationIntro.FIGHTS = {
 	},
 	{ wave = 40, setup = blessed({ shield = true }), teaches = "The shield, against the Shadow Dragon" },
 } :: { { wave: number, setup: BattleRules.Setup, teaches: string } }
+-- The Rumble Turns intro (decision 0167 J; shown in place of FIGHTS to whoever StationConfig.RUMBLE_OPEN lets in):
+-- the Professor's four again, three scripted battles of one wave each that cannot be lost, each teaching its
+-- `lessons` in order (the HUD walks through them; each waits until it is done):
+-- 1. three Shadow Knights. "moves": an animal's lightest move; "tap", "stop", "combo", "mash": each class's press,
+--    one at a time (turn 1 is every animal's lightest move); "heavy": a heavier move has more presses. No cards (the
+--    hand is empty), and the team blocks every hit by itself.
+-- 2. two Shadow Knights and a Heavy Knight. "hand": the cards held; "stamina": what a card costs; "card": the
+--    Attack ★ on the Jackal; "chain": every press that lands adds 1 and this card needs 3; "stars": the ★★ needs 6,
+--    so heavy moves are picked to reach it; "wasted": the review shows a card whose number is not reached. The team
+--    still blocks by itself.
+-- 3. the Dark Drake between a Shadow Knight and an Ogre Enforcer. "dodge": the arrows of the knight's and the
+--    drake's hits; "dodge_stop": the ogre's Smash, a Stop; "guard": the drake shows its Doom Slam on turn 2, so
+--    Guard; "charge": RUMBLE!'s charge starts nearly full and is full from turn 2 whatever was pressed; "rumble": let
+--    it go.
+-- `scripted` is RumbleRules.new's (`StationIntro.rumble` makes the battle). In all three a Miss press still lands at
+-- `floor` of its damage and no animal can fall, so each ends whatever is pressed (the spec plays them with every
+-- press missed). Its numbers were set with a bot (decision 0167, Built).
+-- The second battle's knights are sturdier and its floor higher (decision 0167, "Built: the intro"): played as its
+-- lessons go (four light moves on one foe and the Attack ★, then each animal's second move on the next foe and the
+-- ★★), one foe falls a turn and a third is left standing for the ★★ to finish. At 0.45 the moves cleared the field
+-- first and the ★★ went back to the hand unplayed.
+local function blessing(s: RumbleRules.Script): RumbleRules.Script
+	s.immortal, s.health, s.floor = true, 4, s.floor or 0.4
+	return s
+end
+StationIntro.RUMBLE = {
+	{
+		teaches = "Moves and presses",
+		lessons = { "moves", "tap", "stop", "combo", "mash", "heavy" },
+		scripted = blessing({
+			foes = { "shadow_knight", "shadow_knight", "shadow_knight" },
+			hand = {},
+			block = true,
+			hp = 0.45,
+		}),
+	},
+	{
+		teaches = "Cards and the chain",
+		lessons = { "hand", "stamina", "card", "chain", "stars", "wasted" },
+		scripted = blessing({
+			foes = { "shadow_knight", "heavy_knight", "shadow_knight" },
+			hand = { "a1", "d1", "u1", "a2" },
+			block = true,
+			hp = 0.78, -- knights of 105 health: four light moves (97 at best) leave one standing for the card
+			floor = 0.6, -- so that every press missed still ends it in six turns
+		}),
+	},
+	{
+		teaches = "Dodges, Guard and RUMBLE!",
+		lessons = { "dodge", "dodge_stop", "guard", "charge", "rumble" },
+		scripted = blessing({
+			foes = { "shadow_knight", "*dark_drake", "ogre_enforcer" },
+			hand = {},
+			charge = 90,
+			ready = 2,
+			hp = 0.3, -- RUMBLE! with no mash at all fells the drake from full health
+		}),
+	},
+} :: { { teaches: string, lessons: { string }, scripted: RumbleRules.Script } }
+
+-- What RumbleRules.new takes for battle `k` of RUMBLE (the server's Rumble.start makes the battle from these with
+-- its own seed); nil when there is no such battle. Locked: no sale, no items, no combos.
+function StationIntro.options(k: number): RumbleRules.Options?
+	local fight = StationIntro.RUMBLE[k]
+	return if fight then { scripted = fight.scripted, locked = true } else nil
+end
+
+-- Battle `k` of RUMBLE for the Professor's team (the Titan last), from `seed` (it only draws who each foe attacks
+-- and the presses' keys); nil when there is no such battle.
+function StationIntro.rumble(k: number, seed: number): RumbleRules.Battle?
+	local opts = StationIntro.options(k)
+	if opts == nil then
+		return nil
+	end
+	local team = StationIntro.team()
+	return RumbleRules.new(team, #team, {}, seed, opts)
+end
+
 -- The starter eggs (decision 0154): Meadow Eggs, already hatching when they are given, whose animals are rolled
 -- from StationConfig.STARTER_EGG (every animal); at least one of the three is AT_LEAST or rarer.
 StationIntro.EGG = "meadow"
@@ -166,13 +245,14 @@ end
 
 -- The intro ends for `p` at `now` (won, or skipped): it is marked done and the starter eggs, holding `animals`
 -- (StationIntro.starters), go into the nests, hatching (into the storage when the nests are taken; dropped only
--- when that is full too).
+-- when that is full too). With them come the nine starter cards (decision 0167 F).
 function StationIntro.finish(p: Profile, now: number, animals: { StationRules.Owned }): (Profile, boolean, string?)
 	if p.intro then
 		return p, false, "intro_done"
 	end
 	p.intro = true
 	p.coins += StationIntro.COINS
+	StationProgress.addCards(p, StationProgress.STARTER_CARDS)
 	p.eggs = table.clone(p.eggs)
 	local nests = StationProgress.value(p, "hatchery") - StationProgress.hatching(p)
 	local room = StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar") - #p.eggs

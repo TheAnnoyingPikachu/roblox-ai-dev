@@ -12,8 +12,13 @@
 -- from nothing; the points add up to an overall rating at a level's end, and RUMBLE! charges from them.
 -- The server keeps a battle and calls `resolve` and `dodge` with the player's grades; the client calls
 -- `check`, `presses`, `combos`, `reach` and `best` to draw the plan. Deterministic from `seed`. Every number is a draft.
+-- Decision 0167: `new` takes options. A campaign battle sizes its foes by the battle's number, not by the team
+-- (`sized`), fields the cards the player owns, may be `locked` (no sale, items or combos before the first boss), keeps
+-- each won level's stars and a snapshot of each level's start to resume from; the intro's battles are scripted
+-- (`Script`).
 
 local BattleRules = require("./BattleRules")
+local LevelRules = require("./LevelRules")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
@@ -66,9 +71,53 @@ export type Segment = { unit: number, kind: string, presses: { Press }, need: nu
 export type Strike = { foe: number, dmg: number, ko: boolean? }
 export type Dodge = { foe: number, unit: number, press: Press, dmg: number, name: string }
 export type Event = { [string]: any }
+-- A level's start, small and plain enough for a save (decision 0167 H): `hp` is each animal's health share, `hand`
+-- the kinds of the cards held (CARD_KINDS), `stars` those of each level won so far this run.
+export type Snapshot = {
+	stage: number,
+	level: number,
+	seed: number,
+	hp: { number },
+	hand: { string },
+	points: number,
+	sets: number,
+	charge: number,
+	stars: { number },
+}
+-- A scripted battle, the intro's (decision 0167 J): one wave of `foes` (ids, "!" before an elite's, "*" before a
+-- boss's) sized from the team, and when it falls the battle is "cleared". Nothing else in it is drawn by chance but
+-- who each foe attacks and the keys of the presses.
+export type Script = {
+	foes: { string },
+	hand: { string }, -- the hand, as kinds; it is the whole deck
+	charge: number?, -- RUMBLE!'s charge at the start
+	ready: number?, -- from this turn on RUMBLE! is ready whatever was scored
+	immortal: boolean?, -- no hit takes an animal's last point of health
+	block: boolean?, -- no dodge phase: the team blocks every hit by itself (a Great each, marked `auto`)
+	health: number?, -- the Professor's blessing: the team's health times this (the foes are sized without it)
+	hp: number?, -- the foes' health times this
+	dmg: number?, -- the foes' hits times this
+	floor: number?, -- a Miss press of a move still pays this share of its damage (it adds nothing to the chain)
+}
+-- What `new` may be given (decision 0167). Nothing: the admin test, stage 1.
+export type Options = {
+	stage: number?, -- which of STAGES (1 when not given, the last when past it)
+	campaign: boolean?, -- foes sized by the battle's number (`sized`); else from the team, as the admin test does
+	deck: { string }?, -- the kinds of the cards the player owns (CARD_KINDS); else the test deck
+	locked: boolean?, -- no sale, no item, no combo (`check` says "locked"), before the first boss has fallen
+	resume: Snapshot?, -- begin at this level's start instead of the stage's; its stage and seed are the battle's
+	scripted: Script?,
+}
 export type Battle = {
 	seed: number,
 	stage: number, -- which of STAGES (decision 0166)
+	campaign: boolean?, -- foes sized by the battle's number (decision 0167 C)
+	locked: boolean?, -- no sale, no item, no combo: the HUD hides them (decision 0167 E)
+	scripted: Script?, -- a scripted battle (decision 0167 J)
+	base: { hp: number, dmg: number }, -- the team's average health and damage: what its foes are sized from
+	fell: boolean, -- an animal was knocked out in the level being played (decision 0167 G)
+	stars: { number }, -- the stars of each level won this run, by level
+	began: Snapshot, -- the level being played as it began
 	level: number,
 	wave: number,
 	waves: { { string } }, -- this level's waves: foe ids, "!" before an elite's, "*" before the boss
@@ -200,6 +249,35 @@ RumbleRules.MOVE_CARDS = {
 RumbleRules.MOVE_DECK = { "sweep", "double", "drain" }
 RumbleRules.DRAIN_SHARE = 0.5
 
+-- A card's kind, as a save counts the cards a player owns (decision 0167 F): its suit's letter and its stars ("a1"
+-- to "u3"), or a move card's id.
+RumbleRules.CARD_KINDS = {} :: { string }
+local OF_KIND: { [string]: { suit: string, stars: number, move: string? } } = {}
+local TEST_DECK: { string } = {}
+for _, suit in RumbleRules.SUITS do
+	for stars = 1, #RumbleRules.CHAIN do
+		local kind = string.sub(suit, 1, 1) .. stars
+		table.insert(RumbleRules.CARD_KINDS, kind)
+		OF_KIND[kind] = { suit = suit, stars = stars }
+	end
+	for _, stars in RumbleRules.DECK do
+		table.insert(TEST_DECK, string.sub(suit, 1, 1) .. stars)
+	end
+end
+for _, move in RumbleRules.MOVE_DECK do
+	table.insert(RumbleRules.CARD_KINDS, move)
+	table.insert(TEST_DECK, move)
+	OF_KIND[move] = { suit = "move", stars = 1, move = move }
+end
+function RumbleRules.kindOf(c: Card): string
+	return c.move or (string.sub(c.suit, 1, 1) .. c.stars)
+end
+-- A card of kind `kind` (in no deck: its id is 0), for showing a chest's cards; nil for an unknown kind.
+function RumbleRules.ofKind(kind: string): Card?
+	local of = OF_KIND[kind]
+	return if of then { id = 0, suit = of.suit, stars = of.stars, move = of.move } else nil
+end
+
 -- Items (gp_item_*): two slots filled before a stage, one use each a level; an animal uses one on top of its
 -- attack or Guard, before it (decision 0164: "Yes, all three").
 RumbleRules.ITEMS = {
@@ -235,13 +313,16 @@ RumbleRules.CARD = { name = "Doom Slam", kind = "stop", hits = 2, mult = 1.6 } :
 RumbleRules.CARD_EVERY = 2 -- it plays it every second turn
 -- The campaign (decision 0166): ten stages, a region of the War Map each (LevelRules.STAGE_NAMES names them), every
 -- one ten levels of WAVES. `pools`: the foes of its levels 1 to 3, 4 to 6 and 7 to 10 (the last one given serves the
--- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10,
--- named `title` where it stands in for a foe with no model yet. Each region's trick (decision 0166) is not built.
-export type Stage = { pools: { { string } }, elites: { string }?, boss: string, title: string? }
+-- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10
+-- (decision 0167 B: nine bosses, so the Ogre Commander leads regions 5 and 8). `ease`: its foes' health and hits
+-- times this (decision 0167 D: region 1 is softer; SHANNON, 2026-12-08, "soften 2 if you see it necessary": region 2
+-- too, and region 3 half as much). Each region's trick (decision 0166) is not built.
+export type Stage = { pools: { { string } }, elites: { string }?, boss: string, ease: number? }
 RumbleRules.STAGES = {
 	{ -- 1 The Vanguard
 		pools = { { "shadow_knight", "shadow_archer", "heavy_knight" } },
 		boss = "ogre_enforcer",
+		ease = 0.5, -- set with a bot (decision 0167, Built): a trio at an even match pressing Good clears it 18 of 20
 	},
 	{ -- 2 The Charge
 		pools = {
@@ -250,6 +331,7 @@ RumbleRules.STAGES = {
 			{ "cavalry", "berserker", "shadow_archer", "heavy_knight" },
 		},
 		boss = "cavalry_commander",
+		ease = 0.55, -- the highest at which three trios pressing Good clear it 12 of 20 (decision 0167, Built)
 	},
 	{ -- 3 The Siege
 		pools = {
@@ -258,6 +340,7 @@ RumbleRules.STAGES = {
 			{ "shieldbearer", "crossbow_troop", "cavalry", "heavy_knight" },
 		},
 		boss = "dark_drake",
+		ease = 0.8, -- halfway from region 2's to full strength; measured with a team of four and a Titan
 	},
 	{ -- 4 The Dark Host
 		pools = {
@@ -273,8 +356,7 @@ RumbleRules.STAGES = {
 			{ "berserker", "ogre_enforcer", "crossbow_troop", "battle_priest" },
 			{ "ogre_enforcer", "cavalry", "darkcaster", "shieldbearer", "battle_priest" },
 		},
-		boss = "berserker",
-		title = "The Banner Lord",
+		boss = "ogre_commander",
 	},
 	{ -- 6 The Drake's Shadow
 		pools = {
@@ -320,7 +402,6 @@ RumbleRules.STAGES = {
 		},
 		elites = { "cavalry_commander", "shieldbearer_commander", "ogre_commander", "necromancer", "siege_golem" },
 		boss = "ancient_alpha_dragon",
-		title = "The Warlord's Dragon",
 	},
 } :: { Stage }
 RumbleRules.WAVES = { -- foes in each wave of each level
@@ -335,6 +416,24 @@ RumbleRules.WAVES = { -- foes in each wave of each level
 	{ 3, 3, 3, 3 },
 	{ 3, 3, 0 }, -- 0: the boss and two of its guard
 }
+-- Strength by battle number (decision 0167 C): battle n = (stage - 1) x LEVELS + level is as strong as today's wave
+-- n, so its foes are sized as for a team of three with that power (LevelRules.power against BattleRules.teamPower).
+-- A team's power grows faster than its health and damage (Defence, Speed, Stamina and Mana are in it too), so an
+-- animal of a team of power P has about SIZE.hp[1] x P ^ SIZE.hp[2] health and SIZE.dmg[1] x P ^ SIZE.dmg[2]
+-- damage: fitted over the starter teams and trios of one of each class at every stat level (the spec checks it).
+RumbleRules.SIZE = { hp = { 1.77, 0.57 }, dmg = { 0.2, 0.58 } }
+
+-- The battle number of level `level` of stage `stage`: the wave of the same number's on the War Map.
+function RumbleRules.number(stage: number, level: number): number
+	return (stage - 1) * RumbleRules.LEVELS + level
+end
+
+-- The average health and damage of an animal of a team as strong as battle `n`: what a campaign battle's foes are
+-- sized from, whoever fights them.
+function RumbleRules.sized(n: number): (number, number)
+	local p, size = LevelRules.power(n), RumbleRules.SIZE
+	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
+end
 
 -- The plan and the grades as the client sends them: short strings the server parses strictly (the router
 -- checks only their length). A plan is tokens split by ";": "!" lets RUMBLE! go, "$<id>" sells a card, and an
@@ -533,15 +632,15 @@ local function cardOf(b: Battle, id: number?): (number?, Card?)
 	return nil, nil
 end
 
--- The foes of wave `k` of the battle's level, sized from the team.
+-- The foes of wave `k` of the battle's level, sized from the team, or in a campaign battle from its number.
 local function foesOf(b: Battle, k: number): { Foe }
-	local hp, dmg = 0, 0
-	for _, u in b.start do
-		hp += u.maxHp / #b.start
-		dmg += u.dmg / #b.start
+	local hp, dmg = b.base.hp, b.base.dmg
+	local L, sc = b.level, b.scripted
+	if b.campaign then
+		hp, dmg = RumbleRules.sized(RumbleRules.number(b.stage, L))
 	end
-	local L = b.level
-	local title = RumbleRules.STAGES[b.stage].title
+	local ease = RumbleRules.STAGES[b.stage].ease or 1
+	local hpBy, dmgBy = if sc then sc.hp or 1 else ease, if sc then sc.dmg or 1 else ease
 	local out = {}
 	for _, code in b.waves[k] do
 		local boss, elite = string.sub(code, 1, 1) == "*", string.sub(code, 1, 1) == "!"
@@ -550,15 +649,15 @@ local function foesOf(b: Battle, k: number): { Foe }
 		local kind = RumbleRules.KINDS[cfg and cfg.kind or "knight"] or RumbleRules.KINDS.knight
 		local extra = if boss then RumbleRules.BOSS elseif elite then RumbleRules.ELITE else { hp = 1, dmg = 1 }
 		local maxHp =
-			math.max(1, math.floor(dmg * (RumbleRules.HITS + RumbleRules.HITS_LEVEL * L) * kind.hp * extra.hp))
+			math.max(1, math.floor(dmg * (RumbleRules.HITS + RumbleRules.HITS_LEVEL * L) * kind.hp * extra.hp * hpBy))
 		table.insert(out, {
 			id = id,
-			name = if boss and title then title elseif cfg then cfg.name else id,
+			name = if cfg then cfg.name else id,
 			hp = maxHp,
 			maxHp = maxHp,
 			dmg = math.max(
 				1,
-				math.floor(hp * (RumbleRules.SHARE + RumbleRules.SHARE_LEVEL * L) * kind.dmg * extra.dmg)
+				math.floor(hp * (RumbleRules.SHARE + RumbleRules.SHARE_LEVEL * L) * kind.dmg * extra.dmg * dmgBy)
 			),
 			attack = kind.attack,
 			card = if boss or elite then RumbleRules.CARD else nil,
@@ -571,8 +670,11 @@ local function foesOf(b: Battle, k: number): { Foe }
 	return out
 end
 
--- Level `L`'s waves of foe ids, from the battle's stage.
+-- Level `L`'s waves of foe ids, from the battle's stage (a scripted battle: its one wave).
 local function wavesOf(b: Battle, L: number): { { string } }
+	if b.scripted then
+		return { table.clone(b.scripted.foes) }
+	end
 	local r = seeded(b, 1)
 	local st = RumbleRules.STAGES[b.stage]
 	local pool = st.pools[math.min(#st.pools, (L - 1) // 3 + 1)]
@@ -615,7 +717,33 @@ local function begin(b: Battle)
 	for _, u in b.team do
 		u.guard = nil
 	end
+	local sc = b.scripted
+	if sc and sc.ready and b.turn >= sc.ready then -- the intro: the charge is full by this turn whatever was pressed
+		b.rumble = math.max(b.rumble, RumbleRules.FULL)
+	end
 	intents(b)
+end
+
+-- The battle's level as it stands, for `began`: read as the level begins.
+local function snap(b: Battle): Snapshot
+	local hp, hand = {}, {}
+	for i, u in b.team do
+		hp[i] = u.hp / u.maxHp
+	end
+	for i, c in b.hand do
+		hand[i] = RumbleRules.kindOf(c)
+	end
+	return {
+		stage = b.stage,
+		level = b.level,
+		seed = b.seed,
+		hp = hp,
+		hand = hand,
+		points = b.points,
+		sets = b.sets,
+		charge = b.rumble,
+		stars = table.clone(b.stars),
+	}
 end
 
 -- Level `L` begins: its waves, its first wave out, stamina back to the start, items filled, nobody under FLOOR.
@@ -631,43 +759,56 @@ local function level(b: Battle, L: number)
 	for _, u in b.team do
 		u.hp = math.max(u.hp, math.ceil(u.maxHp * RumbleRules.FLOOR))
 	end
+	b.fell = false
 	begin(b)
+	b.began = snap(b)
 end
 
--- A stage from its first level: the team fresh, a hand of HAND_START from the deck, no points, no charge.
+-- A stage from its first level: the team fresh, a hand of HAND_START from the deck (a scripted battle: its whole
+-- deck), no points, no stars, no charge (a scripted battle: its script's).
 local function stage(b: Battle)
 	b.team = {}
 	for _, u in b.start do
 		table.insert(b.team, table.clone(u))
 	end
-	local r, pile = seeded(b, 3), table.clone(b.deck)
+	local r, pile, sc = seeded(b, 3), table.clone(b.deck), b.scripted
 	b.hand = {}
-	for _ = 1, math.min(RumbleRules.HAND_START, #pile) do
-		table.insert(b.hand, table.remove(pile, roll(r, #pile)) :: Card)
+	for _ = 1, if sc then #pile else math.min(RumbleRules.HAND_START, #pile) do
+		table.insert(b.hand, table.remove(pile, if sc then 1 else roll(r, #pile)) :: Card)
 	end
-	b.rumble, b.set, b.points, b.sets = 0, 0, 0, 0
+	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else 0, 0, 0, 0, {}
 	level(b, 1)
 end
 
 -- A new battle for `team` (the player's three and their Titan, whose index is `titan`), with the two items
--- `items` (ids of ITEMS) in its slots, at stage `at` of the campaign (STAGES; the first when not given).
-function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, seed: number, at: number?): Battle
+-- `items` (ids of ITEMS) in its slots. `opts` (decision 0167): its stage of the campaign, how its foes are sized,
+-- the player's cards, what is locked, a level to resume from, or the intro's script. Nil only when `opts.resume`
+-- was taken with a team of another size: that run is gone.
+function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, seed: number, opts: Options?): Battle?
+	local o: Options = opts or {}
+	local sc, from = o.scripted, o.resume
+	if from and #from.hp ~= #team then
+		return nil
+	end
 	local start, roomFrom = {}, 0
+	local base = { hp = 0, dmg = 0 }
 	for i, a in team do
 		local u = RumbleRules.unit(a, i == titan)
+		base.hp += u.maxHp / #team
+		base.dmg += u.dmg / #team
+		if sc and sc.health then -- the Professor's blessing (the foes are sized without it)
+			u.maxHp = math.floor(u.maxHp * sc.health)
+			u.hp = u.maxHp
+		end
 		table.insert(start, u)
 		roomFrom += StationRules.stat(a, "stamina")
 	end
-	local deck, id = {}, 0
-	for _, suit in RumbleRules.SUITS do
-		for _, stars in RumbleRules.DECK do
-			id += 1
-			table.insert(deck, { id = id, suit = suit, stars = stars })
+	local deck = {}
+	for _, kind in if sc then sc.hand else o.deck or TEST_DECK do
+		local of = OF_KIND[kind]
+		if of then
+			table.insert(deck, { id = #deck + 1, suit = of.suit, stars = of.stars, move = of.move })
 		end
-	end
-	for _, kind in RumbleRules.MOVE_DECK do
-		id += 1
-		table.insert(deck, { id = id, suit = "move", stars = 1, move = kind })
 	end
 	local slots = {}
 	for _, it in items do
@@ -676,8 +817,15 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		end
 	end
 	local b: Battle = {
-		seed = math.max(1, math.floor(seed) % 2147483646),
-		stage = math.clamp(math.floor(at or 1), 1, #RumbleRules.STAGES),
+		seed = math.max(1, math.floor(if from then from.seed else seed) % 2147483646),
+		stage = math.clamp(math.floor((if from then from.stage else o.stage) or 1), 1, #RumbleRules.STAGES),
+		campaign = o.campaign or nil,
+		locked = o.locked or nil,
+		scripted = sc,
+		base = base,
+		fell = false,
+		stars = {},
+		began = nil :: any, -- (`level` sets it)
 		level = 1,
 		wave = 1,
 		waves = {},
@@ -703,7 +851,30 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		start = start,
 	}
 	stage(b)
+	if from then -- the level it had reached, as that level began: health shares, the cards still owned, the score
+		for i, u in b.team do
+			u.hp = math.clamp(math.floor(u.maxHp * from.hp[i] + 0.5), 0, u.maxHp)
+		end
+		local pile = table.clone(b.deck)
+		b.hand = {}
+		for _, kind in from.hand do
+			for k, c in pile do
+				if RumbleRules.kindOf(c) == kind then
+					table.insert(b.hand, table.remove(pile, k) :: Card)
+					break
+				end
+			end
+		end
+		b.points, b.sets, b.rumble, b.stars = from.points, from.sets, from.charge, table.clone(from.stars)
+		level(b, math.clamp(math.floor(from.level), 1, RumbleRules.LEVELS))
+	end
 	return b
+end
+
+-- The level being played as it began (decision 0167 H): what a save keeps so the run can resume there, through
+-- `new`'s `resume`. The same whenever it is asked during the level.
+function RumbleRules.snapshot(b: Battle): Snapshot
+	return b.began
 end
 
 -- A set's rank at `value` points: its name, its tier (1 to #RANKS) and how far it is from this rank to the next
@@ -793,13 +964,17 @@ end
 -- What `plan` costs in stamina after its sale, or nil and why it cannot be played. The client asks it to
 -- light GO; the server asks it before resolving. Its acts go in team order (decision 0164: no choosing who goes
 -- first), each a move or Guard with at most an item and a card (`fits`). `partial`: a part-planned turn, so an
--- animal with no act is not refused (`best` on the plan so far); everything else is.
+-- animal with no act is not refused (`best` on the plan so far); everything else is. A `locked` battle (decision
+-- 0167 E) refuses a sale and an item: "locked".
 function RumbleRules.check(b: Battle, plan: Plan, partial: boolean?): (number?, string?)
 	if b.phase ~= "plan" then
 		return nil, "phase"
 	end
 	local stamina = b.stamina
 	if plan.sell ~= nil then
+		if b.locked then
+			return nil, "locked"
+		end
 		local _, c = cardOf(b, plan.sell)
 		if c == nil or b.sold then
 			return nil, "sell"
@@ -832,6 +1007,9 @@ function RumbleRules.check(b: Battle, plan: Plan, partial: boolean?): (number?, 
 			return nil, "kind"
 		end
 		if act.item ~= nil then
+			if b.locked then
+				return nil, "locked"
+			end
 			local slot = b.items[act.item]
 			uses[act.item] = (uses[act.item] or 0) + 1
 			if slot == nil or uses[act.item] > slot.left then
@@ -926,9 +1104,10 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 end
 
 -- The combos `plan` lines up: each stars that two or more of its cards share, with how many (gp_combo_show).
+-- None in a `locked` battle.
 function RumbleRules.combos(b: Battle, plan: Plan): { { stars: number, n: number } }
 	local count = { 0, 0, 0 }
-	for _, act in plan.acts do
+	for _, act in if b.locked then {} else plan.acts do
 		local _, c = cardOf(b, act.card)
 		if c and c.suit ~= "move" then
 			count[c.stars] += 1
@@ -1027,7 +1206,8 @@ local function sweep(b: Battle, raw: number): { Strike }
 	return out
 end
 
--- The next wave comes in, or the level is won (an offer of cards to pick), or the stage.
+-- The next wave comes in, or the level is won (an offer of cards to pick), or the stage (a scripted battle: its
+-- one level).
 local function onward(b: Battle, events: { Event })
 	if #alive(b.foes) > 0 then
 		return
@@ -1038,9 +1218,13 @@ local function onward(b: Battle, events: { Event })
 		log(events, b, { t = "wave", wave = b.wave })
 		return
 	end
+	-- the level's stars (decision 0167 G): the win, nobody knocked out in it, a level rating of S or better
 	local won, all = RumbleRules.overall(b)
-	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won })
-	if b.level >= RumbleRules.LEVELS then
+	local _, tier = RumbleRules.rank(won.points / math.max(1, won.sets))
+	local stars = 1 + (if b.fell then 0 else 1) + (if tier >= RumbleRules.S_TIER then 1 else 0)
+	b.stars[b.level] = stars
+	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won, stars = stars })
+	if b.level >= RumbleRules.LEVELS or b.scripted then
 		events[#events].stage = all
 		b.phase, b.rumble = "cleared", 0
 		return
@@ -1180,8 +1364,9 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				local m = RumbleRules.MOVES[u.role][a.move :: number]
 				local per = RumbleRules.moveDamage(u, m.weight) / m.weight
 				local paid = 0
+				local floor = if b.scripted then b.scripted.floor or 0 else 0 -- the intro: a Miss still lands, softly
 				for _, g in gs do
-					paid += per * RumbleRules.pay(g)
+					paid += per * math.max(floor, RumbleRules.pay(g))
 				end
 				if #gs ~= m.weight then -- a move card's extra presses add effort and chain, not damage
 					paid = paid * m.weight / #gs
@@ -1296,8 +1481,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			})
 		end
 	end
-	for stars, list in fired do -- the combos: a joint hit after all the cards
-		if #list >= 2 and #alive(b.foes) > 0 then
+	for stars, list in fired do -- the combos: a joint hit after all the cards (none in a locked battle)
+		if #list >= 2 and #alive(b.foes) > 0 and not b.locked then
 			local sum = 0
 			for _, x in list do
 				sum += x.dmg
@@ -1332,6 +1517,11 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			begin(b)
 		else
 			RumbleRules.ready(b)
+			if b.scripted and b.scripted.block then -- the intro, before dodges are taught: the team blocks by itself
+				for _, e in RumbleRules.dodge(b, table.create(#b.dodges, "great"), true) or {} do
+					table.insert(events, e)
+				end
+			end
 		end
 	end
 	return events, nil
@@ -1397,7 +1587,7 @@ function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
 	for _, e in events do
 		local gained = e.meter - before
 		before = e.meter
-		if e.t == "wave" or e.t == "won" then
+		if e.t == "wave" or e.t == "won" or e.t == "hit" then -- ("hit": a scripted battle's own blocks)
 			continue
 		end
 		local row: Row = {
@@ -1481,8 +1671,9 @@ function RumbleRules.ready(b: Battle)
 end
 
 -- The dodges as the player pressed them (`grades[k]` for `b.dodges[k]`): what each hit did. Then the next
--- turn, or the stage is lost when nobody stands (gp_lose: back to its first level).
-function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
+-- turn, or the stage is lost when nobody stands (gp_lose: back to its first level). `auto`: a scripted battle's
+-- own blocks, marked `auto` and left out of the level's letter.
+function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Event }?, string?)
 	if b.phase ~= "dodge" then
 		return nil, "phase"
 	end
@@ -1501,16 +1692,21 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }): ({ Event }?, string?)
 			continue
 		end
 		local raw = d.dmg * RumbleRules.LET[g] * (if u.guard then RumbleRules.GUARD_CUT else 1)
-		local dmg = if raw > 0 then math.min(u.hp, cut(raw, u.def)) else 0
+		-- (the intro's team cannot fall: a hit leaves its last point of health)
+		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
+		local dmg = if raw > 0 then math.min(most, cut(raw, u.def)) else 0
 		u.hp -= dmg
-		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name }
+		b.fell = b.fell or u.hp <= 0
+		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name, auto = auto }
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge, true)
 			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK, true)
 		elseif RumbleRules.LET[g] > 0 then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
 			b.rumble *= 1 - RumbleRules.LOSE.hit * RumbleRules.LET[g]
 		end
-		table.insert(b.pays, RumbleRules.pay(g))
+		if not auto then
+			table.insert(b.pays, RumbleRules.pay(g))
+		end
 		log(events, b, e)
 	end
 	b.dodges = {}

@@ -1,0 +1,59 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-281",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns' campaign, built from SHANNON's answers on the Workboard (2026-12-08: 'go ahead and built the new intro and the ten stages as youve presented them to me here'), as decision 0167 sections A to I: one switch for who may play it, bosses under their own names, a battle's strength by its number, a softer region 1, what opens when, the cards a player owns, pay and stars that count when the boss falls, a run kept for an hour, and the way in from the War Map. The first part was the pure rules and the save; the second is the campaign on the server and in the HUD (the War Map's launch panel, the banked and settled panels, the kept run). The new intro's server and HUD are STATION-282's. Added the same day: regions 2 and 3 are softened too (SHANNON, 2026-12-08: 'soften 2 if you see it necessary, im giving you freedom to try and make it as best as you can'), and the War Map says what a battle really pays in Rumble Turns.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-280"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationConfig.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationProgress.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationConfig.RUMBLE_OPEN is false with a shortcut comment that says why (rule 4) and when it turns on",
+    "No stage has a title: region 5's boss is the Ogre Commander and region 10's the Ancient Alpha Dragon under their own names, nine bosses in all (the spec checks each)",
+    "RumbleRules.new(team, titan, items, seed, opts) takes stage, campaign, deck, locked, resume and scripted; the admin test passes only the stage and plays as before (the spec checks each option)",
+    "A campaign battle's foes depend on the battle's number and not on the team: two very different teams meet the same foes, and the admin test still sizes them from the team (the spec checks both)",
+    "Regions 1, 2 and 3 have an ease (0.5, 0.55, 0.8) and no other region does: a trio at an even match that presses Good and dodges Good clears region 1 in at least 18 runs of 20 and region 2 in at least 12, and a team of four with a Titan clears region 3 in at least 12 (a bot in the spec)",
+    "A won level's stars are 1 for the win, 1 with nobody knocked out in it, 1 for a level rating of S or better; RumbleRules.snapshot gives the level's start as plain data and new resumes it, or returns nil for a team of another size (the spec checks each)",
+    "RumbleCampaign: canStart, unlocks, deck, options, bank (a won level's replay share), settle (first clear: the rest of the pay, stars never lowered, the best battle moved, 3 cards; replay: 1 card; the same rng gives the same cards), keep, kept and drop with the hour (the spec checks each)",
+    "The save holds cards and run with defaults; sanitize caps the cards, drops unknown kinds, gives the starter cards once to a save that finished the intro earlier, and drops a run with any bad field or older than an hour; VERSION is 9 (the spec checks each)",
+    "rumble_campaign(stage, items?) starts or resumes a region with the player's own team as decision 0167 'Start or resume' orders it: refused unless StationConfig.RUMBLE_OPEN or isAdmin(player), RumbleCampaign.canStart's code when refused, RumbleCampaign.options, no items while locked, the level's start kept in the save",
+    "A won level is banked before the pick and the next level's start is kept after it; the boss falling banks and settles and the HUD shows it; a loss and backing out (LEAVE, a wave fight, the admin test, another start) drop the run and keep what was banked; rumble_again on a campaign battle goes through Start and only once it is lost or cleared",
+    "A player leaving or the place closing: an open pick is made first (RumbleCampaign.left; the spec checks it), then the level being played is kept, before the save's last write (the save's beforeFinish and PlayerRemoving)",
+    "Every save change goes through saves.apply with its inputs captured by value; the client sends a stage number, two item ids, plans, grades and picks, never a level, stars, pay or cards; the admin test (rumble_start) pays and saves nothing",
+    "The Wave Portal's Campaign tab, for a player with the Admin attribute or with RUMBLE_OPEN: the launch panel starts the region's stage, says 'Ten levels back to back. Lose or leave and the run starts again.', offers 'Resume level N' for a kept run and a 'Locked' line when the region before is not cleared; for everyone else it is the panel it was",
+    "The Rumble HUD: no ITEMS and no sale while locked; a won level shows what was banked and its stars; the cleared region shows the first-clear pay, the ten levels' stars and the chest's cards by name, then WAR MAP; a loss says the run starts again from level 1 and offers it; leaving a live campaign battle asks once; a team of three with no Titan lays out and plans",
+    "RumbleCampaign.pays(p, n) gives what battle n banks when its level is won and what is added when the boss falls for the first time (nothing for a battle cleared before), settle adds up the second, and the War Map's bar shows both to a player who may play Rumble Turns: 'for the win · +N coins and N XP more when the boss falls'; everyone else's bar is as it was (the spec checks the amounts)"
+  ],
+  "verification": "lune run tests/run: 996 of 996 pass (2026-12-08); stylua --check and selene clean; node tools/validate-tasks.mjs and node tools/check-scope.mjs pass. The rules: a scratch bot (not in the repo) set the ease and the sizes; its results are in decision 0167 under Measured, and the spec keeps the run that gates region 1's ease. Roblox Studio, 2026-12-08, the place file stations.rbxl (stamp 52725c0) with every script synced from the branch and compared equal, in Play as an admin; buttons pressed on screen, turns sent through the game's own Request remote with graded presses, every quoted HUD line read on a screenshot (decision 0167, 'Seen in Roblox Studio', has it item by item). Seen: the launch panel started region 1 with the player's own trio and with a team of four (foes of the same size for both, larger at level 2 and in region 2; the admin test sized them from the team); locked: no ITEMS, no sale, no items fielded, no combo from two cards in a turn (the admin test made one); a won level banked 16 coins and 5 XP and the save rose by that, eight more levels likewise; the boss: first clear +311 coins, best battle 0 to 10, ten nodes with stars on the War Map, the chest's three cards in the save; a loss at region 2's level 2 dropped the run and AGAIN began level 1; backing out asked once, kept the banked coins and dropped the run; a kept run: with a Studio-only hook calling what PlayerRemoving calls on an open pick, the save held level 2 with the pick made and level 1 banked once, the panel read 'Resume level 2' and resumed there; stopping Play twice printed the run kept in beforeFinish (on a pick: the next level; mid-level: that level); the admin picker still started a battle that pays and saves nothing. NOT seen: a real rejoin (the place file has no DataStores, every session is offline), the hour running out and a resume with a team of another size (specs only), the launch panel's Locked and empty-team lines (the War Map does not offer a closed region; the server's 'closed' refusal was seen), a non-admin's screen, a phone's layout, and the '1 sample' wording after its fix. Added with the softer regions and the pay line (2026-12-08): lune run tests/run 999 of 999; the bot's tables for regions 2 and 3 are in decision 0167, 'Built: softer regions 2 and 3, and the War Map's pay line' (region 2 at 0.55: 13, 15, 20 and 15 runs of 20 for four trios; region 3 at 0.8 with a Titan: 13, 20 and 19 for three teams of four). Seen in Roblox Studio the same day (same place file and stamp, on a save set to best battle 10 by a Studio-only line that was taken out after): region 2's bar read '27 coins · 21 XP · for the win · +41 coins and 33 XP more when the boss falls', and Start Region 2 began level 1 against foes of 17 to 19 health. NOT seen: a cleared battle's 'for the win' line (the spec holds its numbers) and region 3 in Play.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "Decision 0167 (accepted), section 'Built' for the names, the new save fields, the constants and the bot's results. Save contract: StationProgress.VERSION 9 adds cards (a count for each of RumbleRules.CARD_KINDS) and run (a RumbleRules.Snapshot and its time). RumbleRules.new's fifth argument is now an options table and it can return nil (a resume with a team of another size); Stage.title is gone. Remote contract (decision 0167, 'The remote contract'): new request rumble_campaign(stage 1 to 10, items?) with the refusals admin, in_run, loading, stage, closed, no_team, busy, arena; rumble_again on a campaign battle restarts through it and refuses 'phase' until the battle is lost or cleared; rumble_leave, rumble_start and starting a wave fight drop a live campaign run; the 'rumble' message gains note = { banked = { coins, xp, samples }?, settled = { first, coins, xp, samples, cards }?, resumed = level? }. Rumble.start takes the options, a hook and a first note; RumbleCampaign.left and RumbleRules.ofKind are new. Also fixed on the way: the battle's opening camera was fitted before the models reached the client (the admin test too). Claude's own choices: the two items are picked on the launch panel, and leaving asks with a second press. Open for SHANNON: quitting mid-level resumes the level, a free retry; the chest's odds and the cap of 99 cards of a kind are Claude's drafts. Region 2's ease was answered by SHANNON (above) and set with the bot; region 3's is Claude's reading of that freedom (halfway back to full strength). RumbleCampaign.pays is new."
+}

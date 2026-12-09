@@ -23,6 +23,13 @@
 -- or the arrows for a direction; the
 -- planning menu by the arrows (d-pad, stick: to the nearest option that way), Space/Enter/A to choose, Backspace/B
 -- back; on a touch screen the box itself. Admins open it from the admin menu's Spawn tab.
+-- A campaign battle (decision 0167: the War Map's launch panel starts it, `b.campaign`): while it is `locked` ITEMS and
+-- SELL A CARD are not there at all; a won level's panel says what it banked and its stars, the boss's the region's
+-- settlement and the way back to the War Map, a loss that the run starts again; LEAVE asks once while a run is on.
+-- The intro's battles (decision 0167 J: `b.scripted`) have no LEAVE and no end panel (HudIntro's Skip and its cards
+-- are theirs), and while HudIntro teaches them it sets `S.teach`: `plan` switches off every option of the planning
+-- view but the lesson's, `may` says whether RUMBLE!, Back and the UNLEASH screen are on, `ok` is the press of a
+-- lesson that only tells, and a press it teaches comes round again until something is pressed (`taught`).
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local ContextActionService = game:GetService("ContextActionService")
@@ -35,6 +42,7 @@ local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
+local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local Flipbook = require(script.Parent:WaitForChild("Flipbook"))
 local Clips = require(script.Parent:WaitForChild("Clips"))
@@ -137,6 +145,10 @@ local R = {
 	cut = nil :: any, -- the card scene on screen now: a cutscene's late end leaves a later one alone
 	staging = false, -- an animal performing its card over the battle (perform): no hover card as it runs under the mouse
 	pulse = nil :: Tween?, -- the ring under the lit model breathing
+	note = nil :: any, -- a campaign battle's note from the server: `banked` (a won level's pay), `settled`, `resumed`
+	sure = false, -- LEAVE has asked (a campaign run still on): the next press leaves
+	touched = false, -- the press runner took a press since `taught` last asked
+	after = nil :: number?, -- the region whose War Map opens when this battle closes (its boss fell)
 }
 
 -- The layer over the HUD: everything the battle shows.
@@ -182,6 +194,9 @@ local board = RumblePlan.new(layer)
 
 -- the score gauge (decision 0165) at the right; the RUMBLE! button under it arms the plan's RUMBLE!
 local function toggleRumble()
+	if S.teach and not S.teach.may("rumble") then -- (off until the intro's own lesson)
+		return
+	end
 	R.plan.rumble = not R.plan.rumble
 	App.rumbleDraw()
 end
@@ -191,9 +206,20 @@ do -- the RUMBLE! button's medallion, half over its left edge ("RUMBLE! ON ✓" 
 	ic.Name, ic.AnchorPoint, ic.Position, ic.ZIndex = "RumbleIcon", Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5), 2
 end
 
-local leaveBtn = RumbleArt.button(layer, "LEAVE", function()
+-- LEAVE. Backing out of a campaign run that is still on ends it (decision 0167 H), so it asks once: the button reads
+-- SURE? and the next press leaves.
+local leaveBtn: TextButton
+local function leave()
+	local b = R.b
+	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not R.sure then
+		R.sure, leaveBtn.Text = true, "SURE?"
+		Style.toast(screen, "You keep what you have won. The run goes back to level 1.", 6, "info")
+		return
+	end
+	R.sure, leaveBtn.Text = false, "LEAVE"
 	request:InvokeServer("rumble_leave")
-end, "tab", UDim2.fromOffset(96, 40))
+end
+leaveBtn = RumbleArt.button(layer, "LEAVE", leave, "tab", UDim2.fromOffset(96, 40))
 leaveBtn.AnchorPoint = Vector2.new(1, 0)
 
 -- the play-by-play while a turn plays out: RumbleArt's cream panel, x2 and SKIP on its tabs (x2 gold while on)
@@ -976,6 +1002,7 @@ end
 local function fresh(unleash: boolean?)
 	R.plan, R.selling, R.pick, R.at, R.slide, R.tab = { acts = {} }, false, nil, "", 0, "home"
 	R.marks = { fan = R.marks.fan }
+	R.sure, leaveBtn.Text = false, "LEAVE"
 	R.unit = 0
 	for i, u in R.b.team do
 		if u.hp > 0 then
@@ -1056,6 +1083,8 @@ nav = function(k: string)
 				end
 			end
 		end
+	elseif k == "press" and S.teach and S.teach.ok then -- (the intro's lesson only tells: any press is its OK)
+		task.spawn(S.teach.ok)
 	elseif k == "press" and o then
 		local kind = o.gui:GetAttribute("Kind")
 		if kind == nil and o.row == "fan" then -- (a fan card's "Kind" is on its face, inside its holder)
@@ -1081,7 +1110,8 @@ end
 -- opened, the cursor on the tile that opened it), else a submenu back to HOME (the cursor on its side bar button),
 -- else nothing. A sale goes only with UNSELL.
 back = function(quiet: boolean?)
-	if not menu.Visible then -- (the won panel's keys come here too: it has no Back)
+	-- (the won panel's keys come here too: it has no Back; nor does a lesson of the intro until it offers BACK)
+	if not menu.Visible or (S.teach and not S.teach.may("home")) then
 		return
 	elseif R.step == "unleash" then
 		R.step = "plan"
@@ -1341,7 +1371,11 @@ local function options(): string?
 			table.insert(free, c)
 		end
 	end
-	local sellOff = if #free == 0 then "No card to sell" elseif b.sold then "One sale a turn" else nil
+	local sellOff = if b.locked
+		then "Selling opens after the first boss"
+		elseif #free == 0 then "No card to sell"
+		elseif b.sold then "One sale a turn"
+		else nil
 	-- the cards tab of animal i is off with an empty hand, and for the Titan unless it stands alone and a card can be
 	-- sold or unsold (the one sale a turn stays reachable)
 	local function cardsOff(i: number): string?
@@ -1406,6 +1440,9 @@ local function options(): string?
 			fn = opener("cards", cardsWhy),
 		},
 	}
+	if b.locked then -- (decision 0167 E: items open with region 1's boss; until then the side bar has no ITEMS)
+		table.remove(tabs, 2)
+	end
 
 	-- YOUR TEAM: a card an animal in team order (a fallen one "DOWN", no option); a tap selects it
 	local team: { RumbleMenu.Option } = {}
@@ -1833,6 +1870,7 @@ local function options(): string?
 							choose("sell")
 						end,
 					}
+					elseif b.locked then nil -- (no sale before the first boss: not offered at all)
 					else {
 						id = "sell",
 						kind = "small",
@@ -1889,7 +1927,7 @@ local function options(): string?
 	end
 	local word = ({ moves = "ATTACK", items = "ITEMS", guard = "GUARD", cards = "CARDS" })[R.tab]
 	local spent, _, stamLeft = costs()
-	ui.draw({
+	local v: RumbleMenu.MenuView = {
 		name = u.name,
 		head = string.upper(u.name) .. (if word then ` · {word}` else ""),
 		content = content,
@@ -1929,7 +1967,11 @@ local function options(): string?
 			end,
 		},
 		chain = chain,
-	}, opt)
+	}
+	if S.teach then -- the intro's lesson leaves one control on, and the cursor on it
+		S.teach.plan(v, R)
+	end
+	ui.draw(v, opt)
 	return start
 end
 
@@ -1941,7 +1983,14 @@ App.rumbleDraw = function()
 	end
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
-	board.stage({ level = b.level, levels = RumbleRules.LEVELS, wave = b.wave, waves = #b.waves, turn = b.turn })
+	board.stage({
+		level = b.level,
+		levels = RumbleRules.LEVELS,
+		wave = b.wave,
+		waves = #b.waves,
+		turn = b.turn,
+		title = if b.scripted then (if S.teach then S.teach.title else "The Professor's team") else nil,
+	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
 		-- a new set starts from nothing: the last one's points stay up only through its dodges and a won panel
 		meter.set(if planning or s == "pressing" then 0 else b.set, true)
@@ -1956,7 +2005,7 @@ App.rumbleDraw = function()
 		end
 		meter.unleash(false)
 	end
-	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging"
+	leaveBtn.Visible = s ~= "pressing" and s ~= "dodging" and not b.scripted -- (the intro's way out is its Skip)
 
 	if planning then
 		board.plan(nil) -- no press strip while planning: YOUR TEAM and YOUR CHAIN say it
@@ -2032,6 +2081,7 @@ end
 local function take(): (string?, number?)
 	local e = table.remove(R.queue, 1)
 	if e then
+		R.touched = true
 		return e.k, e.t
 	end
 	return nil, nil
@@ -2140,6 +2190,22 @@ local function press(p: RumbleRules.Press): string
 	end
 end
 
+-- A press the intro teaches (HudIntro's `S.teach.press`, by the press's kind) waits for the player: left alone it
+-- comes round again, and any press at all, a Miss too, lets the turn go on.
+local function taught(kind: string, run: () -> string): string
+	local T, b = S.teach, R.b
+	if T == nil or not T.press(kind) then
+		return run()
+	end
+	local g
+	repeat
+		R.touched = false
+		g = run()
+	until R.touched or R.b ~= b or S.teach ~= T
+	T.pressed(kind)
+	return g
+end
+
 local function graded(g: string)
 	qte.grade(g)
 	task.wait(0.3)
@@ -2229,7 +2295,9 @@ runTurn = function()
 					then `{STARS[(seg.card :: RumbleRules.Card).stars]} POWER`
 					else RumbleRules.MOVES[u.role][(actOf(seg.unit) :: Act).move :: number].name
 				qte.title(string.upper(`{u.name} · {what} {k}/{#seg.presses}`))
-				g = press(p)
+				g = taught(p.kind, function()
+					return press(p)
+				end)
 			end
 			table.insert(grades, g)
 			if seg.kind ~= "rumble" and g ~= "miss" then
@@ -2293,9 +2361,11 @@ runDodges = function()
 		end
 		qte.queue(kinds, k)
 		local wide = u.wide * (if b.smoke then RumbleRules.SMOKE else 1)
-		local g = if d.press.kind == "stop"
-			then tapPress(nil, wide, true, true)
-			else tapPress((d.press.keys :: { string })[1], wide, true)
+		local g = taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", function()
+			return if d.press.kind == "stop"
+				then tapPress(nil, wide, true, true)
+				else tapPress((d.press.keys :: { string })[1], wide, true)
+		end)
 		table.insert(grades, g)
 		graded(g)
 	end
@@ -2429,14 +2499,20 @@ local function narrate(events: { any })
 			say(`COMBO {e.stars} x{#e.units}` .. (if e.titan then " with the Titan" else "") .. `: {hitText(e.hits)}`)
 		elseif e.t == "hit" then
 			say(
-				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: {GRADE[e.grade][1]}, `
+				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: `
+					-- (the intro's first battles: the team blocks by itself, before dodges are taught)
+					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
 					.. (if e.back then `, hit back for {e.back.dmg}` else "")
 			)
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
-			say(`Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`)
+			say(
+				if b.scripted
+					then "The battle is won!"
+					else `Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`
+			)
 		elseif e.t == "lost" then
 			say("Your team is down.")
 		end
@@ -2488,6 +2564,15 @@ local function drawPanel()
 	local level, all = RumbleRules.overall(b) -- (decision 0165: each rated by its average set)
 	local list: { RumbleMenu.Option } = {}
 	local v: RumbleMenu.Panel
+	-- a campaign battle's own lines (decision 0167 G): the server's note says what was banked and settled
+	local note = if b.campaign then R.note or {} else nil
+	local function stars(n: number?): string
+		return string.rep("★", n or 0) .. string.rep("☆", 3 - (n or 0))
+	end
+	local function paid(p: any): string
+		return `{Format.commas(p.coins)} coins · {Format.commas(p.xp)} XP`
+			.. (if p.samples > 0 then ` · {Format.plural(p.samples, "sample")}` else "")
+	end
 	if b.phase == "pick" then
 		local free = #b.offer == 0 -- the hand holds the whole deck: nothing to pick, Next goes on (decision 0163)
 		for _, c in b.offer do
@@ -2535,6 +2620,46 @@ local function drawPanel()
 			line = if free
 				then `Your hand holds every card: on to level {b.level + 1}`
 				else `Pick one or two cards for your hand (it carries to level {b.level + 1})`,
+			more = if note
+				then { stars(b.stars[b.level]) .. (if note.banked then `  ·  Banked: {paid(note.banked)}` else "") }
+				else nil,
+			options = list,
+		}
+	elseif note and b.phase == "cleared" then -- the region's boss has fallen: the settlement, then the War Map
+		local got = note.settled
+		local each, cards = {}, {}
+		for k = 1, RumbleRules.LEVELS do
+			each[k] = stars(b.stars[k])
+		end
+		for _, kind in if got then got.cards else {} do
+			local c = RumbleRules.ofKind(kind)
+			local mc = if c and c.move then RumbleRules.MOVE_CARDS[c.move] else nil
+			table.insert(cards, if mc then mc.name elseif c then `{SUIT[c.suit].name} {STARS[c.stars]}` else kind)
+		end
+		table.insert(list, {
+			id = "panel:map",
+			kind = "again",
+			text = "WAR MAP",
+			fn = function()
+				R.after = b.stage
+				request:InvokeServer("rumble_leave")
+			end,
+		})
+		v = {
+			title = `REGION {b.stage} CLEARED!`,
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
+			line = if got and got.first
+				then "The boss has fallen: the region's rewards are yours."
+				else "The boss has fallen again.",
+			more = {
+				if note.banked then `Level {b.level} banked: {paid(note.banked)}` else "",
+				if got and got.first
+					then `First clear: +{paid(got)}`
+					else "A replay: each level's pay was banked as you won it.",
+				table.concat(each, " "),
+				`The boss's chest: {if #cards > 0 then table.concat(cards, ", ") else "nothing"}`,
+			},
 			options = list,
 		}
 	else
@@ -2553,18 +2678,25 @@ local function drawPanel()
 			chipColour = RumbleMeter.COLOUR[all.rank],
 			line = if won
 				then "All ten levels. The points start again for the next stage."
+				elseif note then `Lost at level {b.level}. The run starts again from level 1.`
 				else `At level {b.level}: back to level 1 of the stage, with a fresh hand.`,
+			more = if note and not won then { "What your won levels banked is yours to keep." } else nil,
 			options = list,
 		}
 	end
-	table.insert(list, {
-		id = "panel:leave",
-		kind = "leave",
-		text = "LEAVE",
-		fn = function()
-			request:InvokeServer("rumble_leave")
-		end,
-	})
+	if not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
+		table.insert(list, {
+			id = "panel:leave",
+			kind = "leave",
+			text = if R.sure then "SURE?" else "LEAVE",
+			fn = function()
+				leave()
+				if R.sure and R.b then -- it asked: the button says so
+					drawPanel()
+				end
+			end,
+		})
+	end
 	R.opts = {}
 	ui.panel(v, opt)
 	point(math.clamp(R.cursor, 1, #R.opts)) -- (a pick redraws the panel: the cursor stays on that card)
@@ -2704,6 +2836,11 @@ local function close()
 	R.speed = 1 -- the server starts every battle at x1
 	RumbleArt.set(fastBtn, "tab")
 	R.zzz, R.active, S.rumbleOver = false, 0, nil
+	R.note, R.sure, leaveBtn.Text = nil, false, "LEAVE"
+	if R.after then -- the region's boss fell and WAR MAP was pressed: its map, with the stars just won
+		task.defer(App.warMap, R.after)
+		R.after = nil
+	end
 	R.plan, R.step, R.selling, R.marks = { acts = {} }, "plan", false, { fan = R.marks.fan } -- (as fresh: ids recur)
 	R.unit, R.tab, R.pick, R.at, R.slide = 0, "home", nil, "", 0 -- (no fresh(): it needs R.b)
 	ui.point(nil, nil) -- before the meter's UNLEASH screen goes: the cursor ring may be in it
@@ -2737,6 +2874,10 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if first or not payload.events then -- (a turn plays out from the battle as it stood: its end comes next)
 		R.b = payload.battle
 	end
+	R.note = payload.note
+	if first and R.note and R.note.resumed then
+		Style.toast(screen, `Your run goes on at level {R.note.resumed}`, nil, "good")
+	end
 	R.busy, R.folder, R.centre = payload.busy, payload.folder, payload.centre
 	if first then
 		board.battle(R.b)
@@ -2757,11 +2898,33 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	R.narrating, R.cut = nil, nil -- (a skipped card's bars and title go now, not at its delay's end)
 	cutTitle.Visible, bars[1].Visible, bars[2].Visible = false, false, false
 	camHome(0.4)
+	-- the place streams: a battle's, level's or wave's models can come after its message, and the home shot is fitted
+	-- to them, so it is taken again once everyone standing is here
+	task.spawn(function()
+		local b, waited = R.b, 0
+		local function short(side: number, units: { any }): boolean -- fewer of `side`'s models here than stand
+			local f, n = Workspace:FindFirstChild(R.folder), 0
+			for _, u in units do
+				n += if u.hp > 0 then 1 else 0
+			end
+			for _, m in if f then f:GetChildren() else {} do
+				n -= if m:GetAttribute("Side") == side and m:FindFirstChild("Hit") then 1 else 0
+			end
+			return n > 0
+		end
+		while R.b == b and waited < 5 and (short(1, b.team) or short(2, b.foes)) do
+			waited += task.wait(0.1)
+		end
+		if waited > 0 and R.b == b and R.shot == nil then
+			camHome(0.3)
+		end
+	end)
 	local phase = R.b.phase
 	if phase == "plan" then
 		-- at a full charge the plan opens on the UNLEASH screen, once each time the charge gets there
 		local full = RumbleRules.charge(R.b.rumble) == #RumbleRules.CHARGE
-		local offer = full and not R.zzz
+		-- (the intro teaches RUMBLE! on the meter's button, after Guard: its UNLEASH screen would come first)
+		local offer = full and not R.zzz and not (S.teach and not S.teach.may("unleash"))
 		R.zzz = full
 		fresh(offer)
 	elseif phase == "dodge" then
@@ -2769,7 +2932,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	else
 		R.step, R.cursor, R.picks = "over", 1, {}
 		App.rumbleDraw()
-		drawPanel()
+		if not R.b.scripted then -- (an intro battle's end is HudIntro's card: the server's "intro" message brings it)
+			drawPanel()
+		end
 	end
 end)
 

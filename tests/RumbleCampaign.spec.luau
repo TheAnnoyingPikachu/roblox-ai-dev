@@ -1,0 +1,336 @@
+--!strict
+local T = require("./framework")
+local LevelRules = require("../src/shared/LevelRules")
+local Rng = require("../src/shared/Rng")
+local RumbleCampaign = require("../src/shared/RumbleCampaign")
+local RumbleRules = require("../src/shared/RumbleRules")
+local StationProgress = require("../src/shared/StationProgress")
+
+local describe, it, expect = T.describe, T.it, T.expect
+
+type Profile = StationProgress.Profile
+
+-- A save with a Jackal, a Tortoise and a Meerkat in the team, the starter cards, and `best` as its best battle.
+local function player(best: number?): Profile
+	local p = StationProgress.defaults(0)
+	for _, s in { "jackal", "tortoise", "meerkat" } do
+		StationProgress.give(p, s, nil, 1)
+	end
+	StationProgress.addCards(p, StationProgress.STARTER_CARDS)
+	p.best = best or 0
+	return p
+end
+
+-- What wave `n` pays in full and on a replay.
+local function pays(n: number): ({ number }, { number })
+	return { LevelRules.reward(n, 0), LevelRules.xp(n, 0), LevelRules.samples(n, 0) }, {
+		LevelRules.reward(n, n),
+		LevelRules.xp(n, n),
+		LevelRules.samples(n, n),
+	}
+end
+
+local TWOS = table.create(RumbleRules.LEVELS, 2)
+
+describe("RumbleCampaign: who may play what (decision 0167)", function()
+	it("opens a region once the one before it is cleared, to a save with a team", function()
+		local p = player()
+		expect(RumbleCampaign.canStart(p, 1)).toBe(true)
+		expect(select(2, RumbleCampaign.canStart(p, 2))).toBe("closed")
+		p.best = 9
+		expect(select(2, RumbleCampaign.canStart(p, 2))).toBe("closed")
+		p.best = 10
+		expect(RumbleCampaign.canStart(p, 2)).toBe(true)
+		expect(select(2, RumbleCampaign.canStart(p, 3))).toBe("closed")
+		p.best = 300 -- (a save far along the real-time waves)
+		expect(RumbleCampaign.canStart(p, 10)).toBe(true)
+		for _, stage in { 0, 11, 1.5, -1 } do
+			expect(select(2, RumbleCampaign.canStart(p, stage))).toBe("stage")
+		end
+		expect(select(2, RumbleCampaign.canStart(p, "2" :: any))).toBe("stage")
+		expect(select(2, RumbleCampaign.canStart(StationProgress.defaults(0), 1))).toBe("no_team")
+	end)
+
+	it("unlocks Sell, combos and items when region 1's boss has fallen", function()
+		for best, open in { [0] = false, [9] = false, [10] = true, [55] = true } do
+			local u = RumbleCampaign.unlocks(best)
+			expect(`{best} {u.sell} {u.combos} {u.items}`).toBe(`{best} {open} {open} {open}`)
+		end
+	end)
+
+	it("fields every card the save owns, and starts a run with the campaign's options", function()
+		local p = player()
+		expect(table.concat(RumbleCampaign.deck(p), " ")).toBe("a1 a1 a1 d1 d1 d1 u1 u1 u1")
+		StationProgress.addCards(p, { drain = 1, a3 = 2 })
+		expect(table.concat(RumbleCampaign.deck(p), " ")).toBe("a1 a1 a1 a3 a3 d1 d1 d1 u1 u1 u1 drain")
+		expect(#RumbleCampaign.deck(StationProgress.defaults(0))).toBe(0)
+		local opts = RumbleCampaign.options(p, 1, 3, 100)
+		expect(`{opts.stage} {opts.campaign} {opts.locked} {#(opts.deck :: { string })} {opts.resume}`).toBe(
+			"1 true true 12 nil"
+		)
+		p.best = 10
+		expect(RumbleCampaign.options(p, 2, 3, 100).locked).toBe(false)
+		-- the battle it starts: the player's cards, foes by the battle's number
+		local b = RumbleRules.new(StationProgress.fighters(p), nil, {}, 7, opts) :: RumbleRules.Battle
+		expect(`{#b.deck} {b.campaign} {b.locked}`).toBe("12 true true")
+	end)
+end)
+
+describe("RumbleCampaign: pay (decision 0167)", function()
+	it("banks a won level's replay share of its battle's wave pay at once", function()
+		local p = player(10)
+		local coins, xp, samples = p.coins, p.xp, p.samples
+		local _, replay = pays(15)
+		local _, ok, _, paid = RumbleCampaign.bank(p, 2, 5)
+		expect(ok).toBe(true)
+		expect(`{(paid :: any).coins} {(paid :: any).xp} {(paid :: any).samples}`).toBe(table.concat(replay, " "))
+		expect(`{p.coins - coins} {p.xp - xp} {p.samples - samples}`).toBe(table.concat(replay, " "))
+		expect(replay[1]).toBe(math.floor(LevelRules.reward(15, 0) * LevelRules.REPLAY_PCT / 100))
+		expect(`{p.best} {p.stars}`).toBe("10 ") -- nothing else counts until the boss falls
+		expect(select(3, RumbleCampaign.bank(p, 3, 1))).toBe("closed")
+		expect(select(3, RumbleCampaign.bank(p, 2, 11))).toBe("level")
+		expect(select(3, RumbleCampaign.bank(p, 2, 0))).toBe("level")
+		expect(`{p.coins - coins}`).toBe(`{replay[1]}`)
+	end)
+
+	it("says what a battle pays for the War Map: the banked share at the win, the rest when the boss falls", function()
+		local p = player(10)
+		local full, replay = pays(15)
+		local now, rest = RumbleCampaign.pays(p, 15)
+		expect(`{now.coins} {now.xp} {now.samples}`).toBe(table.concat(replay, " "))
+		expect(`{rest.coins} {rest.xp} {rest.samples}`).toBe(
+			`{full[1] - replay[1]} {full[2] - replay[2]} {full[3] - replay[3]}`
+		)
+		-- exactly what `bank` then pays, and the first battle's 40 coins are 16 and 24
+		local _, _, _, banked = RumbleCampaign.bank(p, 2, 5)
+		expect((banked :: any).coins).toBe(now.coins)
+		local first, more = RumbleCampaign.pays(player(), 1)
+		expect(`{first.coins} {more.coins}`).toBe("16 24")
+		-- a battle cleared before: the replay share and nothing more
+		now, rest = RumbleCampaign.pays(p, 7)
+		expect(`{now.coins} {rest.coins} {rest.xp} {rest.samples}`).toBe(`{LevelRules.reward(7, 7)} 0 0 0`)
+	end)
+
+	it("adds the Trophy Lodge to the coins, as a wave's pay does", function()
+		local p = player()
+		p.upgrades.lodge = 1
+		local lodge = StationProgress.value(p, "lodge")
+		expect(lodge > 100).toBe(true)
+		local _, _, _, paid = RumbleCampaign.bank(p, 1, 4)
+		expect((paid :: any).coins).toBe(LevelRules.reward(4, 4) * lodge // 100)
+	end)
+
+	it(
+		"settles a region the first time its boss falls: the rest of the pay, the stars, the best, a chest of 3",
+		function()
+			local p = player(10)
+			local want = { 0, 0, 0 }
+			for level = 1, RumbleRules.LEVELS do
+				local full, replay = pays(RumbleRules.number(2, level))
+				RumbleCampaign.bank(p, 2, level)
+				for k = 1, 3 do
+					want[k] += full[k] - replay[k]
+				end
+			end
+			local coins, xp, samples = p.coins, p.xp, p.samples
+			local stars = { 1, 2, 3, 2, 2, 1, 3, 3, 2, 1 }
+			local _, ok, _, got = RumbleCampaign.settle(p, 2, stars, Rng.seed(1, 2, 3))
+			local s = got :: RumbleCampaign.Settled
+			expect(ok).toBe(true)
+			expect(s.first).toBe(true)
+			expect(`{s.coins} {s.xp} {s.samples}`).toBe(table.concat(want, " "))
+			expect(`{p.coins - coins} {p.xp - xp} {p.samples - samples}`).toBe(table.concat(want, " "))
+			expect(p.best).toBe(20)
+			expect(p.stars).toBe("00000000001232213321")
+			expect(#s.cards).toBe(RumbleCampaign.CHEST.first)
+			expect(#RumbleCampaign.deck(p)).toBe(9 + 3)
+			-- in all, with what was banked, exactly ten first clears
+			local all = 0
+			for n = 11, 20 do
+				all += LevelRules.reward(n, 0)
+			end
+			expect(p.coins).toBe(StationProgress.START_COINS + all)
+		end
+	)
+
+	it("settles a replay with a chest of 1 and stars that are never lowered", function()
+		local p = player(10)
+		RumbleCampaign.settle(p, 2, { 1, 2, 3, 2, 2, 1, 3, 3, 2, 1 }, Rng.seed(1, 2, 3))
+		local coins, xp, samples, deck = p.coins, p.xp, p.samples, #RumbleCampaign.deck(p)
+		local _, ok, _, got = RumbleCampaign.settle(p, 2, { 3, 1, 1, 3, 2, 1, 1, 1, 3, 3 }, Rng.seed(4, 5, 6))
+		local s = got :: RumbleCampaign.Settled
+		expect(ok).toBe(true)
+		expect(`{s.first} {s.coins} {s.xp} {s.samples} {#s.cards}`).toBe("false 0 0 0 1")
+		expect(`{p.coins - coins} {p.xp - xp} {p.samples - samples}`).toBe("0 0 0")
+		expect(p.best).toBe(20)
+		expect(p.stars).toBe("00000000003233213333")
+		expect(#RumbleCampaign.deck(p)).toBe(deck + 1)
+	end)
+
+	it("pays the first clear only of the battles a save had not cleared as waves", function()
+		local p = player(14) -- waves 11 to 14 were cleared, and paid, in the real-time waves
+		local want = 0
+		for n = 15, 20 do
+			want += LevelRules.reward(n, 0) - LevelRules.reward(n, n)
+		end
+		local _, _, _, got = RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1))
+		expect((got :: RumbleCampaign.Settled).first).toBe(true)
+		expect((got :: RumbleCampaign.Settled).coins).toBe(want)
+		-- region 1 is a replay for this save
+		_, _, _, got = RumbleCampaign.settle(p, 1, TWOS, Rng.seed(1))
+		expect(`{(got :: RumbleCampaign.Settled).first} {(got :: RumbleCampaign.Settled).coins}`).toBe("false 0")
+	end)
+
+	it("refuses a region that is closed, a stage that is none and stars that are not ten", function()
+		local p = player()
+		local before = p.coins
+		expect(select(3, RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1)))).toBe("closed")
+		expect(select(3, RumbleCampaign.settle(p, 11, TWOS, Rng.seed(1)))).toBe("stage")
+		expect(select(3, RumbleCampaign.settle(p, 1, { 3, 3, 3 }, Rng.seed(1)))).toBe("stars")
+		expect(select(3, RumbleCampaign.settle(p, 1, nil :: any, Rng.seed(1)))).toBe("stars")
+		expect(`{p.coins} {p.best} {p.stars} {#RumbleCampaign.deck(p)}`).toBe(`{before} 0  9`)
+	end)
+
+	it("gives the same settlement from the same save and rng, so the change may run twice", function()
+		local function settled(): (Profile, RumbleCampaign.Settled, Rng.State)
+			local p, _, _, got, rng = RumbleCampaign.settle(player(40), 5, TWOS, Rng.seed(8, 8, 8))
+			return p, got :: RumbleCampaign.Settled, rng
+		end
+		local p, a, rngA = settled()
+		local q, b, rngB = settled()
+		expect(table.concat(a.cards, " ")).toBe(table.concat(b.cards, " "))
+		expect(`{p.coins} {table.concat(RumbleCampaign.deck(p), " ")}`).toBe(
+			`{q.coins} {table.concat(RumbleCampaign.deck(q), " ")}`
+		)
+		expect(rngA).toBe(rngB)
+		expect(rngA ~= Rng.seed(8, 8, 8)).toBe(true) -- the server's rng moves on
+	end)
+end)
+
+describe("RumbleCampaign: a boss's chest (decision 0167)", function()
+	it("holds ★ in region 1, ★★ from region 2, move cards from region 3 and ★★★ from region 5", function()
+		local function held(stage: number): string
+			local out = {}
+			local holds = RumbleCampaign.holds(stage)
+			for _, kind in RumbleRules.CARD_KINDS do
+				if holds[kind] > 0 then
+					table.insert(out, kind)
+				end
+			end
+			return table.concat(out, " ")
+		end
+		expect(held(1)).toBe("a1 d1 u1")
+		expect(held(2)).toBe("a1 a2 d1 d2 u1 u2")
+		expect(held(3)).toBe("a1 a2 d1 d2 u1 u2 sweep double drain")
+		expect(held(4)).toBe(held(3))
+		expect(held(5)).toBe(table.concat(RumbleRules.CARD_KINDS, " "))
+		expect(held(10)).toBe(held(5))
+	end)
+
+	it("rolls only kinds its region holds, every one of them in time, the rarer the fewer", function()
+		for _, stage in { 1, 2, 3, 5, 10 } do
+			local holds, seen = RumbleCampaign.holds(stage), {}
+			local cards, rng = RumbleCampaign.chest(stage, 3000, Rng.seed(stage, 6))
+			expect(#cards).toBe(3000)
+			expect(rng ~= Rng.seed(stage, 6)).toBe(true)
+			for _, kind in cards do
+				expect(holds[kind] > 0).toBe(true)
+				seen[kind] = (seen[kind] or 0) + 1
+			end
+			for _, kind in RumbleRules.CARD_KINDS do
+				expect(`{stage} {kind} {seen[kind] ~= nil}`).toBe(`{stage} {kind} {holds[kind] > 0}`)
+			end
+			if stage >= 5 then
+				expect(seen.a1 > seen.a2 and seen.a2 > seen.a3).toBe(true)
+			end
+		end
+		local a = RumbleCampaign.chest(5, 3, Rng.seed(1, 2))
+		local b = RumbleCampaign.chest(5, 3, Rng.seed(1, 2))
+		expect(table.concat(a, " ")).toBe(table.concat(b, " "))
+	end)
+
+	it("never fills a save past MAX_CARDS of a kind", function()
+		local p = player()
+		p.cards.a1, p.cards.d1, p.cards.u1 = 99, 99, 99
+		RumbleCampaign.settle(p, 1, TWOS, Rng.seed(3))
+		expect(`{p.cards.a1} {p.cards.d1} {p.cards.u1}`).toBe("99 99 99")
+	end)
+end)
+
+describe("RumbleCampaign: the kept run (decision 0167)", function()
+	local function started(p: Profile, stage: number): RumbleRules.Battle
+		local team = StationProgress.fighters(p)
+		return RumbleRules.new(team, nil, {}, 4242, RumbleCampaign.options(p, stage, #team, 1000)) :: RumbleRules.Battle
+	end
+
+	it("keeps a level's start for an hour and resumes it for the same region and team size", function()
+		local p = player(10)
+		local b = started(p, 2)
+		b.team[1].hp = 5
+		b.points, b.sets, b.stars[1], b.phase, b.offer = 40, 3, 2, "pick", { b.deck[1] }
+		for _, c in b.hand do -- (offer a card that is not in the hand)
+			if c.id == b.offer[1].id then
+				b.offer = { b.deck[9] }
+			end
+		end
+		RumbleRules.pick(b, { b.offer[1].id })
+		RumbleCampaign.keep(p, RumbleRules.snapshot(b), 1000)
+		expect((p.run :: StationProgress.Run).at).toBe(1000)
+		expect(RumbleCampaign.kept(p, 2, 3, 1000 + StationProgress.RUN_SECONDS) ~= nil).toBe(true)
+		expect(RumbleCampaign.kept(p, 2, 3, 1001 + StationProgress.RUN_SECONDS)).toBeNil() -- after the hour
+		expect(RumbleCampaign.kept(p, 1, 3, 1000)).toBeNil() -- another region
+		expect(RumbleCampaign.kept(p, 2, 4, 1000)).toBeNil() -- a team of another size
+		-- through a save and back, then on with the run
+		local q = StationProgress.sanitize(p, 2000)
+		local team = StationProgress.fighters(q)
+		local opts = RumbleCampaign.options(q, 2, #team, 2000)
+		expect(opts.resume ~= nil).toBe(true)
+		local back = RumbleRules.new(team, nil, {}, 1, opts) :: RumbleRules.Battle
+		expect(`{back.stage} {back.level} {back.points} {back.sets} {#back.hand}`).toBe("2 2 40 3 5")
+		expect(back.team[1].hp).toBe(b.team[1].hp)
+		expect(table.concat(back.stars, "")).toBe("2")
+		for i, f in b.foes do
+			expect(`{back.foes[i].id} {back.foes[i].maxHp}`).toBe(`{f.id} {f.maxHp}`)
+		end
+		-- too late, the same call starts the region from level 1
+		opts = RumbleCampaign.options(q, 2, #team, 2000 + StationProgress.RUN_SECONDS)
+		expect(opts.resume).toBeNil()
+		expect((RumbleRules.new(team, nil, {}, 1, opts) :: RumbleRules.Battle).level).toBe(1)
+	end)
+
+	it("keeps the next level for a player who leaves on the card pick, and nothing after a loss or the boss", function()
+		local p = player(10)
+		local b = started(p, 2)
+		local first = RumbleCampaign.left(b) :: RumbleRules.Snapshot -- mid-level: the level as it began
+		expect(`{first.level} {#first.stars} {first == RumbleRules.snapshot(b)}`).toBe("1 0 true")
+		b.phase = "dodge"
+		expect(RumbleCampaign.left(b)).toBe(first)
+		-- the level is won and banked, and the player leaves before picking: the first card offered is taken
+		b.stars[1], b.phase, b.offer = 3, "pick", { b.deck[9], b.deck[8] }
+		local hand = #b.hand
+		local snap = RumbleCampaign.left(b) :: RumbleRules.Snapshot
+		expect(`{snap.level} {table.concat(snap.stars, "")} {#snap.hand} {b.phase}`).toBe(`2 3 {hand + 1} plan`)
+		expect(snap.hand[#snap.hand]).toBe(RumbleRules.kindOf(b.deck[9]))
+		RumbleCampaign.keep(p, snap, 1000)
+		expect((RumbleCampaign.kept(p, 2, 3, 1000) :: RumbleRules.Snapshot).level).toBe(2)
+		-- an empty offer (the hand holds the deck) goes on too
+		b.stars[2], b.phase, b.offer = 1, "pick", {}
+		expect((RumbleCampaign.left(b) :: RumbleRules.Snapshot).level).toBe(3)
+		for _, phase in { "lost", "cleared" } do
+			b.phase = phase
+			expect(RumbleCampaign.left(b)).toBeNil()
+		end
+	end)
+
+	it("drops the run on a loss or backing out, and when the boss falls", function()
+		local p = player(10)
+		RumbleCampaign.keep(p, RumbleRules.snapshot(started(p, 2)), 1000)
+		expect(p.run ~= nil).toBe(true)
+		RumbleCampaign.drop(p)
+		expect(p.run).toBeNil()
+		expect(RumbleCampaign.kept(p, 2, 3, 1000)).toBeNil()
+		RumbleCampaign.keep(p, RumbleRules.snapshot(started(p, 2)), 1000)
+		RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1))
+		expect(p.run).toBeNil()
+	end)
+end)

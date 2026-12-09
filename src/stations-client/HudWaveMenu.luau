@@ -11,6 +11,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleRules = require(Shared:WaitForChild("BattleRules"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
@@ -436,6 +438,9 @@ end
 -- The campaign's regions are the first CAMPAIGN stages, so its battles are waves 1 to 100 with their own
 -- fights, stars and pay. Rift Dive holds the old climb to wave 300 until the spire is built; Modes and Events
 -- show what is coming. Display only.
+-- For whoever may play Rumble Turns' campaign (decision 0167 A and I: admins until StationConfig.RUMBLE_OPEN) the
+-- launch panel starts the region's stage of ten levels instead, alone, or resumes the run kept for it; the server
+-- (`rumble_campaign`) decides. For everyone else nothing here differs.
 local CAMPAIGN = 10
 local LANDS = { -- each region's land, and its colour while its picture loads (ForgeGUI art: ui_region_<n>)
 	{ "Sunny Meadow", Color3.fromRGB(150, 205, 110) },
@@ -599,6 +604,11 @@ local function world()
 	go.AnchorPoint, go.Position, go.ZIndex, go.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -12), 8, 19
 end
 
+-- Whether this player's campaign battles are Rumble Turns (decision 0167 A).
+local function rumbles(): boolean
+	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
+end
+
 -- A region's War Map: its ten battles on a road to the boss's fort, the picked one under the map with Next.
 local function region(team: { any })
 	local st = LevelRules.stage(S.wave)
@@ -682,6 +692,9 @@ local function region(team: { any })
 	local bar = Style.card(page, UDim2.new(1, -8, 0, 88))
 	bar.AnchorPoint, bar.Position = Vector2.new(0, 1), UDim2.new(0, 4, 1, -6)
 	local boss = if S.wave % LevelRules.BOSS_EVERY == 0 then LevelRules.boss(S.wave) else nil
+	if boss and rumbles() then -- Rumble Turns' boss of the region, under its own name (decision 0167 B)
+		boss = StationConfig.foe(RumbleRules.STAGES[st.n].boss)
+	end
 	local head = Style.text(
 		bar,
 		if boss then `Battle {S.wave}: {(boss :: StationConfig.Foe).name}` else `Battle {S.wave}`,
@@ -693,7 +706,9 @@ local function region(team: { any })
 	local ours, theirs = BattleRules.teamPower(team, 1), LevelRules.power(S.wave)
 	local odds = Style.small(
 		bar,
-		`{#LevelRules.enemies(S.wave)} of the Legion · {if ours >= theirs
+		`{if rumbles()
+			then `Level {S.wave - st.first + 1} of {LevelRules.STAGE}`
+			else `{#LevelRules.enemies(S.wave)} of the Legion`} · {if ours >= theirs
 			then "you are stronger"
 			else "they are stronger"}`,
 		14,
@@ -702,18 +717,137 @@ local function region(team: { any })
 	)
 	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
 	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave)
+	local later: string? = nil
+	if rumbles() then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
+		local won, rest = RumbleCampaign.pays(S.profile, S.wave)
+		coinsWon, xpWon = won.coins, won.xp
+		later = if rest.coins + rest.xp > 0
+			then `for the win · +{Format.commas(rest.coins)} coins and {rest.xp} XP more when the boss falls`
+			else "for the win"
+	end
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency, pay.ZIndex = 1, 3
 	pay.Position, pay.Size = UDim2.fromOffset(16, 62), UDim2.new(0.5, 0, 0, 22)
-	Style.list(pay, 12, true)
+	Style.list(pay, 12, true).VerticalAlignment = Enum.VerticalAlignment.Center
 	pay.Parent = bar
 	Style.amount(pay, "coins", Format.commas(coinsWon))
 	Style.amount(pay, "xp", `{xpWon} XP`)
+	if later then
+		local more = Style.small(pay, later, 13, C.muted, UDim2.fromOffset(0, 22))
+		more.AutomaticSize, more.TextWrapped, more.LayoutOrder = Enum.AutomaticSize.X, false, 9
+	end
 	local go = Style.button(bar, "Next  ›", function()
 		view = "launch"
 		redraw.waves()
 	end, "good", UDim2.fromOffset(180, 60))
 	go.AnchorPoint, go.Position, go.TextSize = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, -2), 24
+end
+
+-- The launch panel of Rumble Turns' campaign (decision 0167 I): region `n`'s stage of ten levels, who is in it, and
+-- Start, or Resume when a run is kept for it. The two items are picked here once they are open (0167 E).
+local slots = { pods = true, horn = true } :: { [string]: boolean }
+local function stagePanel(left: Instance, right: Instance, team: { any }, n: number)
+	local stage = RumbleRules.STAGES[n]
+	local card = Style.card(left, UDim2.new(1, -8, 0, 0))
+	card.AutomaticSize, card.LayoutOrder = Enum.AutomaticSize.Y, 3
+	local inner = Instance.new("Frame")
+	inner.BackgroundTransparency = 1
+	inner.Size, inner.AutomaticSize = UDim2.fromScale(1, 0), Enum.AutomaticSize.Y
+	Style.list(inner, 10)
+	Style.pad(inner, 14)
+	inner.Parent = card
+	Style.text(inner, `Region {n}: {LANDS[n][1]}`, 24, C.text, UDim2.new(1, 0, 0, 30)).LayoutOrder = 1
+	Style.small(inner, "Rumble Turns · turn by turn, your own team", 13, C.muted, UDim2.new(1, 0, 0, 18)).LayoutOrder =
+		2
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Size, row.AutomaticSize, row.LayoutOrder = UDim2.fromScale(1, 0), Enum.AutomaticSize.Y, 3
+	Style.list(row, 8, true, true)
+	row.Parent = inner
+	local seen = {}
+	for _, pool in stage.pools do
+		for _, id in pool do
+			if not seen[id] then
+				seen[id] = true
+				foeCard(row, { s = id }, 1)
+			end
+		end
+	end
+	foeCard(row, { s = stage.boss, boss = true }, 1)
+	local rule = Style.text(
+		inner,
+		"Ten levels back to back. Lose or leave and the run starts again.",
+		16,
+		C.text,
+		UDim2.new(1, 0, 0, 22)
+	)
+	rule.LayoutOrder = 4
+	local pays = Style.small(
+		inner,
+		"Each level you win pays at once. When the boss falls: the rest of a first clear's pay, the stars and a card chest.",
+		13,
+		C.muted,
+		UDim2.new(1, 0, 0, 34)
+	)
+	pays.LayoutOrder, pays.TextWrapped = 5, true
+
+	Style.text(right, "Your team", 20, C.text, UDim2.new(1, -8, 0, 26)).LayoutOrder = 0
+	Style.small(
+		right,
+		`{Format.plural(#team, "animal")} · power {Format.commas(BattleRules.teamPower(team, 1))}`,
+		13,
+		C.muted,
+		UDim2.new(1, -8, 0, 18)
+	).LayoutOrder =
+		1
+	if RumbleCampaign.unlocks(S.profile.best).items then
+		Style.small(right, "Two items for the run", 13, C.muted, UDim2.new(1, -8, 0, 18)).LayoutOrder = 2
+		for k, id in { "pods", "feather", "gourd", "horn" } do
+			local b = Style.button(right, RumbleRules.ITEMS[id].name, function()
+				local held = 0
+				for _ in slots do
+					held += 1
+				end
+				if slots[id] then
+					slots[id] = nil
+				elseif held < 2 then
+					slots[id] = true
+				end
+				redraw.waves()
+			end, if slots[id] then "good" else "ghost", UDim2.new(1, -8, 0, 44))
+			b.LayoutOrder, b.TextSize = 2 + k, 15
+		end
+	end
+	local ok, why = RumbleCampaign.canStart(S.profile, n)
+	local run = if ok then RumbleCampaign.kept(S.profile, n, #team, math.floor(Workspace:GetServerTimeNow())) else nil
+	local go = Style.button(
+		right,
+		if run then `Resume level {run.level}` elseif ok then `Start Region {n}` else "Locked",
+		function()
+			local ids = {}
+			for id in slots do
+				table.insert(ids, id)
+			end
+			if send("rumble_campaign", n, table.concat(ids, ",")) then -- (refused: `send` says why)
+				show(nil)
+			end
+		end,
+		if ok then "danger" else "off",
+		UDim2.new(1, -8, 0, 62)
+	)
+	go.LayoutOrder, go.TextSize = 11, 22
+	local note = Style.small(
+		right,
+		if why == "no_team"
+			then "Your team is empty: open Animals and put one on it."
+			elseif not ok then `Clear Region {n - 1}: {LANDS[math.max(1, n - 1)][1]} first.`
+			elseif run then "Your run was kept when you left the game: it goes on from this level's start."
+			else "A run is kept for an hour if you leave the game.",
+		13,
+		if ok then C.muted else C.bad,
+		UDim2.new(1, -8, 0, 36)
+	)
+	note.LayoutOrder, note.TextWrapped = 12, true
 end
 
 -- The launch panel: the battle in full and who fights it (the loan, the portal's ring, invites), then Fight.
@@ -726,11 +860,15 @@ local function launch(team: { any })
 	end, "ghost", UDim2.fromOffset(150, 44))
 	back.LayoutOrder, back.TextSize = -100, 17
 	back:SetAttribute("Sound", "close")
+	local right = if phone
+		then Style.section(left, 9, 8)
+		else Style.column(page, UDim.new(1, -282), UDim.new(0, 282), 3, 8)
+	if rumbles() then
+		stagePanel(left, right, team, LevelRules.stage(S.wave).n)
+		return
+	end
 	wavePanel(left, team)
-	partyColumn(
-		if phone then Style.section(left, 9, 8) else Style.column(page, UDim.new(1, -282), UDim.new(0, 282), 3, 8),
-		team
-	)
+	partyColumn(right, team)
 end
 
 -- The Modes tab: every mode to come, each a tile that a later update opens.
@@ -875,6 +1013,13 @@ redraw.waves = function()
 	end
 	wavePanel(mid, team)
 	partyColumn(Style.column(page, UDim.new(1, -282), UDim.new(0, 282), 3, 8), team)
+end
+
+-- Region `n`'s War Map (HudRumble: the way back after its boss has fallen).
+App.warMap = function(n: number)
+	S.wave = n * LevelRules.STAGE
+	waveDetail, tab, view = false, "campaign", "region"
+	show("waves")
 end
 
 function S.openWaves()

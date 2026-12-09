@@ -1,5 +1,7 @@
 --!strict
 local T = require("./framework")
+local BattleRules = require("../src/shared/BattleRules")
+local LevelRules = require("../src/shared/LevelRules")
 local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationRules = require("../src/shared/StationRules")
@@ -13,7 +15,7 @@ end
 -- A Lion (attack), a Rhino (defence), a Flamingo (utility) and an Elephant Titan, with two items.
 local function battle(items: { string }?): RumbleRules.Battle
 	local team = { animal("lion"), animal("rhino"), animal("flamingo"), animal("elephant") }
-	return RumbleRules.new(team, 4, items or { "horn", "pods" }, 12345)
+	return RumbleRules.new(team, 4, items or { "horn", "pods" }, 12345) :: RumbleRules.Battle
 end
 
 -- A card of `suit` and `stars` put in the hand, its id.
@@ -484,28 +486,37 @@ describe("RumbleRules: the stage", function()
 end)
 
 describe("RumbleRules: the campaign", function()
-	it("is ten stages of ten levels, each ending on a boss of its own, with every foe of the Legion in one", function()
-		expect(#RumbleRules.STAGES * RumbleRules.LEVELS).toBe(100)
-		local met, bosses = {}, {}
-		for _, st in RumbleRules.STAGES do
-			expect(bosses[st.title or st.boss]).toBe(nil)
-			bosses[st.title or st.boss], met[st.boss] = true, true
-			expect(#st.pools >= 1 and #st.pools <= 3).toBe(true)
-			for _, list in { st.elites or {}, table.unpack(st.pools) } do
-				for _, id in list do
-					expect(StationConfig.foe(id) ~= nil).toBe(true)
-					met[id] = true
+	it(
+		"is ten stages of ten levels with every foe of the Legion in one; nine bosses, the Ogre Commander twice",
+		function()
+			expect(#RumbleRules.STAGES * RumbleRules.LEVELS).toBe(100)
+			local met, bosses, different = {}, {}, 0
+			for k, st in RumbleRules.STAGES do
+				expect((st :: any).title).toBeNil() -- decision 0167 B: every boss under its own name
+				local led = bosses[st.boss]
+				different += if led then 0 else 1
+				expect(`{k} {st.boss} {led}`).toBe(`{k} {st.boss} {if k == 8 then 5 else nil}`)
+				bosses[st.boss], met[st.boss] = bosses[st.boss] or k, true
+				expect(#st.pools >= 1 and #st.pools <= 3).toBe(true)
+				for _, list in { st.elites or {}, table.unpack(st.pools) } do
+					for _, id in list do
+						expect(StationConfig.foe(id) ~= nil).toBe(true)
+						met[id] = true
+					end
 				end
 			end
+			for _, foe in StationConfig.FOES do
+				expect(met[foe.id]).toBe(true)
+			end
+			expect(different).toBe(9)
+			expect(RumbleRules.STAGES[5].boss).toBe("ogre_commander")
+			expect(RumbleRules.STAGES[10].boss).toBe("ancient_alpha_dragon")
 		end
-		for _, foe in StationConfig.FOES do
-			expect(met[foe.id]).toBe(true)
-		end
-	end)
+	)
 
-	it("fields a stage's own foes, its elites from level 4 and its boss under its title", function()
+	it("fields a stage's own foes, its elites from level 4 and its boss under its own name", function()
 		local team = { animal("lion"), animal("rhino"), animal("flamingo"), animal("elephant") }
-		local b = RumbleRules.new(team, 4, {}, 99, 6)
+		local b = RumbleRules.new(team, 4, {}, 99, { stage = 6 }) :: RumbleRules.Battle
 		expect(b.stage).toBe(6)
 		for _, f in b.foes do
 			expect(table.find(RumbleRules.STAGES[6].pools[1], f.id) ~= nil).toBe(true)
@@ -519,13 +530,13 @@ describe("RumbleRules: the campaign", function()
 			end
 		end
 		expect(b.waves[#b.waves][2]).toBe("*shadow_dragon")
-		expect(RumbleRules.new(team, 4, {}, 99, 5).stage).toBe(5)
-		b = RumbleRules.new(team, 4, {}, 99, 99)
+		expect((RumbleRules.new(team, 4, {}, 99, { stage = 5 }) :: RumbleRules.Battle).stage).toBe(5)
+		b = RumbleRules.new(team, 4, {}, 99, { stage = 99 }) :: RumbleRules.Battle
 		expect(b.stage).toBe(10) -- past the last: the last
 		b.level, b.wave, b.waves = 10, 1, { { "*ancient_alpha_dragon" } }
 		RumbleRules.restart(b)
 		expect(b.stage).toBe(10)
-		expect(RumbleRules.new(team, 4, {}, 99).stage).toBe(1)
+		expect((RumbleRules.new(team, 4, {}, 99) :: RumbleRules.Battle).stage).toBe(1)
 	end)
 end)
 
@@ -1288,5 +1299,492 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(f.gain).toBe(0)
 		expect(f.damage).toBe(0)
 		expect(#f.rows).toBe(0)
+	end)
+end)
+
+-- Decision 0167: the campaign's battles and the intro's scripted ones.
+type Battle = RumbleRules.Battle
+
+-- A Lion, a Rhino and a Flamingo with every stat at `level` (no Titan).
+local function trio(level: number?): { StationRules.Owned }
+	local out = {}
+	for _, s in { "lion", "rhino", "flamingo" } do
+		local a = animal(s)
+		local trained = {} :: any
+		for _, stat in StationConfig.STATS do
+			trained[stat] = level or 0
+		end
+		a.trained = trained
+		table.insert(out, a)
+	end
+	return out
+end
+
+local STARTERS = { "a1", "a1", "a1", "d1", "d1", "d1", "u1", "u1", "u1" }
+
+local function kinds(cards: { RumbleRules.Card }): string
+	local out = {}
+	for _, c in cards do
+		table.insert(out, RumbleRules.kindOf(c))
+	end
+	table.sort(out)
+	return table.concat(out, " ")
+end
+
+-- The bot of decisions 0166 and 0167: every standing animal's heaviest move on the first standing foe, every press
+-- `press`, every dodge `dodge`; no cards (it takes the first one offered and never plays it), no items, no Guard,
+-- no RUMBLE!. Whether it cleared the stage.
+local function botClears(b: Battle, press: string, dodge: string): boolean
+	for _ = 1, 2000 do
+		if b.phase == "plan" then
+			local target = 1
+			while b.foes[target].hp <= 0 do
+				target += 1
+			end
+			local acts = {}
+			for i, u in b.team do
+				if u.hp > 0 then
+					table.insert(acts, { unit = i, kind = "move", move = 4, target = target })
+				end
+			end
+			local plan = { acts = acts }
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, press) })
+		elseif b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, dodge))
+		elseif b.phase == "pick" then
+			RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+		else
+			break
+		end
+	end
+	return b.phase == "cleared"
+end
+
+-- The last wave down to one foe on its last point of health: any hit wins the level.
+local function nearlyWon(b: Battle)
+	b.wave = #b.waves
+	b.foes = { b.foes[1] }
+	b.foes[1].hp = 1
+end
+
+describe("RumbleRules: strength by battle number (decision 0167)", function()
+	it("numbers a battle by its stage and level, as the War Map numbers its waves", function()
+		expect(RumbleRules.number(1, 1)).toBe(1)
+		expect(RumbleRules.number(3, 10)).toBe(30)
+		expect(RumbleRules.number(10, 10)).toBe(100)
+	end)
+
+	it("sizes a campaign battle's foes by its number: two very different teams meet the same foes", function()
+		local weak = { animal("jackal"), animal("tortoise"), animal("meerkat") }
+		local strong = trio(140)
+		table.insert(strong, animal("elephant"))
+		for _, stage in { 1, 4, 10 } do
+			local a = RumbleRules.new(weak, nil, {}, 77, { stage = stage, campaign = true }) :: Battle
+			local b = RumbleRules.new(strong, 4, {}, 77, { stage = stage, campaign = true }) :: Battle
+			expect(a.campaign).toBe(true)
+			expect(#a.foes).toBe(#b.foes)
+			for i, f in a.foes do
+				expect(`{f.id} {f.maxHp} {f.dmg}`).toBe(`{b.foes[i].id} {b.foes[i].maxHp} {b.foes[i].dmg}`)
+			end
+		end
+		-- the admin test still sizes them from the team, so any team can try any region
+		local a = RumbleRules.new(weak, nil, {}, 77) :: Battle
+		local b = RumbleRules.new(strong, 4, {}, 77) :: Battle
+		expect(a.campaign).toBeNil()
+		expect(b.foes[1].maxHp > 2 * a.foes[1].maxHp).toBe(true)
+	end)
+
+	it("sizes them from the power of the wave of that number, a boss battle's above the next region's first", function()
+		local size = RumbleRules.SIZE
+		for _, n in { 1, 37, 100 } do
+			local hp, dmg = RumbleRules.sized(n)
+			local p = LevelRules.power(n)
+			expect(near(hp, size.hp[1] * p ^ size.hp[2], 1e-9)).toBe(true)
+			expect(near(dmg, size.dmg[1] * p ^ size.dmg[2], 1e-9)).toBe(true)
+		end
+		local hp9, hp10, hp11 = RumbleRules.sized(9), RumbleRules.sized(10), RumbleRules.sized(11)
+		expect(hp10 > hp11 and hp11 > hp9).toBe(true)
+		-- within a stage a level's own growth is on top, as in the admin test
+		local b = RumbleRules.new(trio(), nil, {}, 5, { stage = 4, campaign = true }) :: Battle -- (a region with no ease)
+		local hp, dmg = RumbleRules.sized(31)
+		local knight = RumbleRules.KINDS.knight
+		for _, f in b.foes do
+			local kind = RumbleRules.KINDS[(StationConfig.foe(f.id) :: any).kind]
+			local hits, share = RumbleRules.HITS + RumbleRules.HITS_LEVEL, RumbleRules.SHARE + RumbleRules.SHARE_LEVEL
+			expect(f.maxHp).toBe(math.floor(dmg * hits * kind.hp))
+			expect(f.dmg).toBe(math.floor(hp * share * kind.dmg))
+		end
+		expect(knight.hp).toBe(1)
+	end)
+
+	it("is the admin test's fight for a team of that power: a trio's own numbers are near SIZE's", function()
+		local size = RumbleRules.SIZE
+		for _, names in
+			{ { "lion", "rhino", "flamingo" }, { "jackal", "tortoise", "meerkat" }, { "cheetah", "rhino", "giraffe" } }
+		do
+			for _, level in { 0, 15, 70, 140 } do
+				local team, hp, dmg = {}, 0, 0
+				for _, s in names do
+					local a = animal(s)
+					local trained = {} :: any
+					for _, stat in StationConfig.STATS do
+						trained[stat] = level
+					end
+					a.trained = trained
+					table.insert(team, a)
+					local u = RumbleRules.unit(a)
+					hp, dmg = hp + u.maxHp / #names, dmg + u.dmg / #names
+				end
+				local p = BattleRules.teamPower(team)
+				local byHp, byDmg = size.hp[1] * p ^ size.hp[2] / hp, size.dmg[1] * p ^ size.dmg[2] / dmg
+				expect(byHp > 0.7 and byHp < 1.4).toBe(true)
+				expect(byDmg > 0.7 and byDmg < 1.4).toBe(true)
+			end
+		end
+	end)
+
+	it(
+		"softens regions 1 to 3 and no other: their foes' health and hits times their ease, in the admin test too",
+		function()
+			local eases = {}
+			for k, st in RumbleRules.STAGES do
+				table.insert(eases, tostring(st.ease or 1))
+				expect(k > 3 or (st.ease :: number) < 1).toBe(true)
+			end
+			-- region 2 as soft as region 1 nearly (SHANNON, 2026-12-08), region 3 halfway back to full strength
+			expect(table.concat(eases, " ")).toBe("0.5 0.55 0.8 1 1 1 1 1 1 1")
+			for stage = 1, 3 do
+				local ease = RumbleRules.STAGES[stage].ease :: number
+				for _, campaign in { false, true } do
+					local soft = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+					RumbleRules.STAGES[stage].ease = nil
+					local plain = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+					RumbleRules.STAGES[stage].ease = ease
+					for i, f in soft.foes do
+						expect(near(f.maxHp, plain.foes[i].maxHp * ease, 1)).toBe(true)
+						expect(near(f.dmg, plain.foes[i].dmg * ease, 1)).toBe(true)
+					end
+				end
+			end
+		end
+	)
+
+	it("lets a trio at an even match that presses Good and dodges Good finish region 1 in 18 runs of 20", function()
+		local wins = 0
+		for seed = 1, 20 do
+			local b = RumbleRules.new(trio(), nil, {}, seed * 7717) :: Battle
+			wins += if botClears(b, "good", "good") then 1 else 0
+		end
+		expect(wins >= 18).toBe(true)
+	end)
+
+	it("lets that trio finish region 2 in 12 runs of 20, and a team of four with a Titan region 3", function()
+		local four = trio()
+		table.insert(four, animal("elephant"))
+		for stage, team in { [2] = trio(), [3] = four } do
+			local wins = 0
+			for seed = 1, 20 do
+				local b = RumbleRules.new(team, if #team == 4 then 4 else nil, {}, seed * 7717, { stage = stage }) :: Battle
+				wins += if botClears(b, "good", "good") then 1 else 0
+			end
+			expect(`{stage} {wins >= 12}`).toBe(`{stage} true`)
+		end
+	end)
+end)
+
+describe("RumbleRules: the player's cards and what is locked (decision 0167)", function()
+	it("fields the cards the player owns as the deck, by kind, and the test deck without", function()
+		expect(table.concat(RumbleRules.CARD_KINDS, " ")).toBe("a1 a2 a3 d1 d2 d3 u1 u2 u3 sweep double drain")
+		for _, kind in RumbleRules.CARD_KINDS do -- a kind names its card and back
+			expect(RumbleRules.kindOf(RumbleRules.ofKind(kind) :: RumbleRules.Card)).toBe(kind)
+		end
+		expect(RumbleRules.ofKind("junk")).toBeNil()
+		local b = RumbleRules.new(trio(), nil, {}, 5, { deck = { "a1", "a1", "d2", "u3", "sweep", "junk" } }) :: Battle
+		expect(#b.deck).toBe(5)
+		for i, c in b.deck do
+			expect(c.id).toBe(i)
+		end
+		expect(kinds(b.deck)).toBe("a1 a1 d2 sweep u3")
+		expect(b.deck[3].suit .. b.deck[3].stars).toBe("defense2")
+		expect(b.deck[5].move).toBe("sweep")
+		expect(#b.hand).toBe(4)
+		-- the nine starter cards: a hand of four, and an offer of four of the other five after a level
+		b = RumbleRules.new(trio(), nil, {}, 5, { deck = STARTERS }) :: Battle
+		expect(#b.deck).toBe(9)
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		expect(b.phase).toBe("pick")
+		expect(#b.offer).toBe(4)
+		-- no cards at all: no hand, and a won level goes on with no pick
+		b = RumbleRules.new(trio(), nil, {}, 5, { deck = {} }) :: Battle
+		expect(#b.hand).toBe(0)
+		nearlyWon(b)
+		plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		expect(RumbleRules.pick(b, {})).toBe(true)
+		expect(b.level).toBe(2)
+	end)
+
+	it("refuses a sale and an item and forms no combo while locked", function()
+		local function planned(locked: boolean): (Battle, RumbleRules.Plan, number)
+			local team = { animal("lion"), animal("rhino"), animal("flamingo"), animal("elephant") }
+			local b = RumbleRules.new(team, 4, { "pods", "horn" }, 12345, { locked = locked }) :: Battle
+			tough(b)
+			b.stamina = 10
+			local plan = light(b)
+			plan.acts[1].card = give(b, "attack", 1)
+			plan.acts[2].card = give(b, "defense", 1)
+			return b, plan, give(b, "utility", 1)
+		end
+		local b, plan, spare = planned(true)
+		expect(b.locked).toBe(true)
+		expect(RumbleRules.check(b, plan)).toBe(4)
+		plan.sell = spare
+		expect(select(2, RumbleRules.check(b, plan))).toBe("locked")
+		plan.sell = nil
+		plan.acts[3].item, plan.acts[3].ally = 1, 1
+		expect(select(2, RumbleRules.check(b, plan))).toBe("locked")
+		plan.acts[3].item, plan.acts[3].ally = nil, nil
+		expect(#RumbleRules.combos(b, plan)).toBe(0)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		expect(firstOf(events, "card").fired).toBe(true)
+		expect(firstOf(events, "combo")).toBeNil()
+		-- the same turn in a battle that is not locked
+		b, plan, spare = planned(false)
+		expect(b.locked).toBeNil()
+		expect(#RumbleRules.combos(b, plan)).toBe(1)
+		plan.sell = spare
+		plan.acts[3].item, plan.acts[3].ally = 1, 1
+		expect(RumbleRules.check(b, plan)).toBe(4)
+		events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		expect(firstOf(events, "combo") ~= nil).toBe(true)
+	end)
+end)
+
+describe("RumbleRules: a run's stars and its snapshot (decision 0167)", function()
+	it("stars a won level: the win, nobody knocked out in it, a level rating of S or better", function()
+		local function win(b: Battle, press: string): any
+			nearlyWon(b)
+			local plan = light(b)
+			return firstOf(RumbleRules.resolve(b, plan, { p = pressAll(b, plan, press) }) :: { any }, "won")
+		end
+		local b = battle()
+		expect(#b.stars).toBe(0)
+		expect(b.fell).toBe(false)
+		expect(win(b, "good").stars).toBe(2) -- Good presses score nothing: a D
+		expect(b.stars[1]).toBe(2)
+		-- a knock-out in the level costs a star, and the next level starts clean
+		b = battle()
+		tough(b)
+		for _, u in b.team do
+			u.hp = math.min(u.hp, 1)
+		end
+		b.team[4].hp = b.team[4].maxHp
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		RumbleRules.dodge(b, table.create(#b.dodges, "miss"))
+		expect(b.fell).toBe(true)
+		expect(b.phase).toBe("plan")
+		expect(win(b, "good").stars).toBe(1)
+		RumbleRules.pick(b, { b.offer[1].id })
+		expect(b.fell).toBe(false)
+		expect(win(b, "good").stars).toBe(2)
+		expect(table.concat(b.stars, "")).toBe("12")
+		-- S or better over the level: the third star
+		b = battle()
+		b.points += RumbleRules.RANKS[RumbleRules.S_TIER].at
+		expect(win(b, "perfect").stars).toBe(3)
+		local level = RumbleRules.overall(b)
+		expect(level.rank).toBe("S")
+		-- a restart starts the run's stars again
+		b.phase = "lost"
+		RumbleRules.restart(b)
+		expect(#b.stars).toBe(0)
+	end)
+
+	it("keeps each level's start as a snapshot of plain data, whatever happens in the level", function()
+		local b = RumbleRules.new(trio(), nil, {}, 4242, { stage = 3, campaign = true, deck = STARTERS }) :: Battle
+		local first = RumbleRules.snapshot(b)
+		expect(`{first.stage} {first.level} {first.seed} {#first.hp} {#first.hand} {#first.stars}`).toBe(
+			"3 1 4242 3 4 0"
+		)
+		expect(first.points + first.sets + first.charge).toBe(0)
+		b.team[2].hp = 10
+		b.points, b.sets, b.rumble = 55.5, 4, 61.25
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		expect(RumbleRules.snapshot(b)).toBe(first) -- the level's start still
+		RumbleRules.pick(b, { b.offer[1].id })
+		local snap = RumbleRules.snapshot(b)
+		expect(snap.level).toBe(2)
+		expect(#snap.hand).toBe(5)
+		expect(table.concat(snap.stars, "")).toBe("2") -- level 1's: won with nobody knocked out
+		expect(snap.hp[1]).toBe(1)
+		expect(snap.hp[2]).toBe(math.ceil(b.team[2].maxHp * RumbleRules.FLOOR) / b.team[2].maxHp)
+		expect(snap.points).toBe(b.points)
+		expect(snap.sets).toBe(5)
+		expect(snap.charge).toBe(b.rumble)
+		for key, v in snap :: any do -- nothing but numbers, strings and lists of them
+			for _, x in if type(v) == "table" then v else { v } do
+				expect(`{key} {type(x) == "number" or type(x) == "string"}`).toBe(`{key} true`)
+			end
+		end
+		b.team[1].hp, b.points = 1, b.points + 9
+		table.remove(b.hand)
+		expect(RumbleRules.snapshot(b)).toBe(snap)
+		expect(#snap.hand).toBe(5)
+	end)
+
+	it(
+		"resumes a snapshot: the same level, foes, hand, health and score; a team of another size gets nothing",
+		function()
+			local opts: RumbleRules.Options = { stage = 3, campaign = true, deck = STARTERS, locked = true }
+			local b = RumbleRules.new(trio(), nil, {}, 4242, opts) :: Battle
+			b.team[2].hp = 10
+			b.points, b.sets, b.rumble = 55.5, 4, 61.25
+			nearlyWon(b)
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			RumbleRules.pick(b, { b.offer[1].id, b.offer[2].id })
+			local snap = RumbleRules.snapshot(b)
+			-- (the stage and the seed are the snapshot's, whatever `new` is given)
+			local again = table.clone(opts)
+			again.stage, again.resume = 9, snap
+			local back = RumbleRules.new(trio(), nil, {}, 999, again) :: Battle
+			expect(`{back.stage} {back.level} {back.seed} {back.wave} {back.turn} {back.phase}`).toBe(
+				"3 2 4242 1 1 plan"
+			)
+			expect(back.campaign and back.locked).toBe(true)
+			expect(#back.waves).toBe(#b.waves)
+			for i, f in b.foes do
+				expect(`{back.foes[i].id} {back.foes[i].maxHp} {back.foes[i].target}`).toBe(
+					`{f.id} {f.maxHp} {f.target}`
+				)
+			end
+			expect(kinds(back.hand)).toBe(kinds(b.hand))
+			expect(#back.hand).toBe(6)
+			for i, u in b.team do
+				expect(back.team[i].hp).toBe(u.hp)
+			end
+			expect(`{back.points} {back.sets} {back.rumble} {back.stamina}`).toBe(
+				`{b.points} {b.sets} {b.rumble} {b.stamina}`
+			)
+			expect(back.mark.points).toBe(b.points)
+			expect(table.concat(back.stars, "")).toBe(table.concat(b.stars, ""))
+			local resnap = RumbleRules.snapshot(back)
+			expect(table.concat(resnap.hp, " ")).toBe(table.concat(snap.hp, " "))
+			expect(table.concat(resnap.hand, " ") ~= "").toBe(true)
+			-- a restart of the resumed battle is a whole stage from level 1 with a fresh team
+			back.phase = "lost"
+			RumbleRules.restart(back)
+			expect(`{back.level} {back.team[2].hp == back.team[2].maxHp} {#back.hand}`).toBe("1 true 4")
+			-- a team of another size: the run is gone
+			local pair = trio()
+			table.remove(pair)
+			again.resume = snap
+			expect(RumbleRules.new(pair, nil, {}, 999, again)).toBeNil()
+			-- a card that is no longer owned is not in the resumed hand
+			again.deck = { "a1" }
+			expect(#(RumbleRules.new(trio(), nil, {}, 999, again) :: Battle).hand).toBe(1)
+		end
+	)
+end)
+
+describe("RumbleRules: a scripted battle (decision 0167, the intro's)", function()
+	local function scripted(script: RumbleRules.Script): Battle
+		local team = { animal("lion"), animal("rhino"), animal("flamingo"), animal("elephant") }
+		return RumbleRules.new(team, 4, {}, 12345, { scripted = script, locked = true }) :: Battle
+	end
+
+	it("fields its foes as one wave, its hand and its charge, and ends cleared when they fall", function()
+		local b =
+			scripted({ foes = { "shadow_knight", "*dark_drake", "shadow_archer" }, hand = { "a1", "u2" }, charge = 90 })
+		expect(`{#b.waves} {#b.foes} {b.foes[2].id} {b.foes[2].boss} {b.foes[2].card ~= nil}`).toBe(
+			"1 3 dark_drake true true"
+		)
+		expect(kinds(b.hand)).toBe("a1 u2")
+		expect(#b.deck).toBe(2)
+		expect(b.rumble).toBe(90)
+		nearlyWon(b)
+		local plan = light(b)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		expect(b.phase).toBe("cleared")
+		expect(firstOf(events, "won").stage ~= nil).toBe(true)
+	end)
+
+	it("blesses the team's health and sizes the foes without it, times the script's own numbers", function()
+		local plain = scripted({ foes = { "shadow_knight" }, hand = {} })
+		local b = scripted({ foes = { "shadow_knight" }, hand = {}, health = 4, hp = 0.5, dmg = 2 })
+		for i, u in b.team do
+			expect(u.maxHp).toBe(plain.team[i].maxHp * 4)
+			expect(u.hp).toBe(u.maxHp)
+		end
+		expect(near(b.foes[1].maxHp, plain.foes[1].maxHp * 0.5, 1)).toBe(true)
+		expect(near(b.foes[1].dmg, plain.foes[1].dmg * 2, 1)).toBe(true)
+		-- (a scripted battle is not softened by region 1's ease)
+		local hits, share = RumbleRules.HITS + RumbleRules.HITS_LEVEL, RumbleRules.SHARE + RumbleRules.SHARE_LEVEL
+		expect(plain.foes[1].maxHp).toBe(math.floor(plain.base.dmg * hits))
+		expect(plain.foes[1].dmg).toBe(math.floor(plain.base.hp * share))
+	end)
+
+	it("lets a Miss press land at the script's floor, and a team that cannot fall keep its last health", function()
+		local b = scripted({ foes = { "shadow_knight", "ogre_enforcer" }, hand = {}, floor = 0.4, immortal = true })
+		tough(b)
+		for _, u in b.team do
+			u.hp = 2
+		end
+		local plan = light(b)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "miss") }) :: { any }
+		local move = firstOf(events, "move")
+		expect(move.hits[1].dmg).toBe(math.floor(RumbleRules.moveDamage(b.team[1], 1) * 0.4))
+		expect(b.phase).toBe("dodge")
+		RumbleRules.dodge(b, table.create(#b.dodges, "miss"))
+		expect(b.phase).toBe("plan")
+		expect(b.fell).toBe(false)
+		for _, u in b.team do
+			expect(u.hp >= 1).toBe(true)
+		end
+		-- without a floor a Miss does nothing
+		local bare = scripted({ foes = { "shadow_knight" }, hand = {} })
+		plan = light(bare)
+		events = RumbleRules.resolve(bare, plan, { p = pressAll(bare, plan, "miss") }) :: { any }
+		expect(#firstOf(events, "move").hits).toBe(0)
+	end)
+
+	it("blocks every hit by itself when asked: no dodge phase, the hits in the turn's events", function()
+		local b = scripted({ foes = { "shadow_knight", "shadow_archer" }, hand = {}, block = true })
+		tough(b)
+		local plan = light(b)
+		expect(#RumbleRules.forecast(b, plan).rows).toBe(4) -- (the blocks are no rows of the forecast)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		expect(`{b.phase} {b.turn} {#b.dodges}`).toBe("plan 2 0")
+		local blocks = 0
+		for _, e in events do
+			if e.t == "hit" then
+				blocks += 1
+				expect(`{e.auto} {e.dmg} {e.grade}`).toBe("true 0 great")
+			end
+		end
+		expect(blocks).toBe(4) -- a Slash and a Volley of three
+		for _, u in b.team do
+			expect(u.hp).toBe(u.maxHp)
+		end
+		expect(#b.pays).toBe(4) -- the moves' presses only: a block is not graded
+	end)
+
+	it("has RUMBLE! ready from the script's turn on whatever was pressed", function()
+		local b = scripted({ foes = { "shadow_knight" }, hand = {}, charge = 90, ready = 2, immortal = true })
+		tough(b)
+		local plan = light(b)
+		plan.rumble = true
+		expect(select(2, RumbleRules.check(b, plan))).toBe("rumble")
+		plan.rumble = nil
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "miss") })
+		RumbleRules.dodge(b, table.create(#b.dodges, "miss")) -- (a hit let through costs charge)
+		expect(`{b.turn} {b.rumble}`).toBe(`2 {RumbleRules.FULL}`)
+		plan.rumble = true
+		expect(RumbleRules.check(b, plan)).toBe(0)
 	end)
 end)
