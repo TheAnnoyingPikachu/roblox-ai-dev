@@ -281,7 +281,8 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		RumbleRules.input(J, 1, "press", 100.9)
 		expect(near(RumbleRules.open(J, 2, 100.9), 100.9 + GAP)).toBe(true)
 		-- so a press on the client's own mark reads early by the time the client jumped
-		expect(RumbleRules.input(J, 2, "press", 100.9 + MARK.tap)).toBe("good")
+		expect(RumbleRules.input(J, 2, "press", 100.9 + MARK.tap)).toBe(RumbleRules.judge(-GAP * 1000, 1))
+		expect(J.grades[2] ~= "perfect").toBe(true)
 	end)
 
 	it("refuses to finish while a ring runs, and takes its grades once it has run out", function()
@@ -387,14 +388,16 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 	it("drops a mash's or a combo's key stamped before its ring could open", function()
 		local J = RumbleRules.judging({ tap(), mash(), combo() }, 0)
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9) -- the next ring opens no sooner than 1.1
-		expect(RumbleRules.open(J, 2, 1)).toBe(0.9 + GAP)
-		RumbleRules.input(J, 2, "press", 1.05)
-		RumbleRules.input(J, 2, "press", 1.2)
+		RumbleRules.input(J, 1, "press", 0.9) -- the next ring opens no sooner than the gap after
+		local second = 0.9 + GAP
+		expect(RumbleRules.open(J, 2, 0.9 + GAP / 2)).toBe(second)
+		RumbleRules.input(J, 2, "press", second - 0.01)
+		RumbleRules.input(J, 2, "press", second + 0.1)
 		expect(J.count).toBe(1)
 		RumbleRules.settle(J, 4)
-		expect(RumbleRules.open(J, 3, 3)).toBe(1.1 + RumbleRules.MASH_SECONDS + GAP)
-		expect(RumbleRules.input(J, 3, "down", 3.2)).toBeNil() -- (a wrong arrow, but before the ring: no Miss)
+		local third = second + RumbleRules.MASH_SECONDS + GAP
+		expect(RumbleRules.open(J, 3, third - 0.05)).toBe(third)
+		expect(RumbleRules.input(J, 3, "down", third - 0.01)).toBeNil() -- (a wrong arrow, but before the ring: no Miss)
 		expect(J.at).toBe(3)
 	end)
 
@@ -413,7 +416,7 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		J = RumbleRules.judging({ tap(), card, table.clone(card), after }, 0)
 		RumbleRules.open(J, 1, 0)
 		RumbleRules.input(J, 1, "press", 0.9)
-		expect(RumbleRules.open(J, 4, 1)).toBe(0.9 + GAP)
+		expect(RumbleRules.open(J, 4, 0.92)).toBe(0.9 + GAP)
 		expect(`{J.grades[2]} {J.grades[3]}`).toBe("nil nil")
 	end)
 

@@ -1,0 +1,81 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-287",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's third fixes before the public beta: the server judges Rumble Turns' timed presses itself and puts a clock on every turn (SHANNON, 2026-12-09, on each card: 'Fix it as suggested'). Nine findings of docs/qa/stations-sweep-2026-12-09: SRV-6 (the client sends the grades; the client is sent the seed), SRV-2 (no clock on a turn), SRV-14 and RUM-25 (the whole battle sent twice a turn), RUM-2 (a touch press judged when the finger lifts), RUM-17 (a tap on the ring does nothing), PLAY-1 (a lesson's mash punished for a late start), RUM-6 (the press after a mash judged at once), RUM-22 (RUMBLE! asks for 30 presses). StationConfig.RUMBLE_OPEN stays false: the lead flips it after a Studio check.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0164-animal-stations-rumble-turns-items-and-order.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationConfig.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "tests/RumbleJudging.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "RumbleJudging.spec.luau",
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationProgress.spec.luau",
+    "StationIntro.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "SRV-6, no grade on the wire: rumble_turn takes only the plan, rumble_dodge is gone, RumbleRules.encodeGrades and decodeGrades are deleted, and the only grades RumbleRules.resolve and dodge are given are RumbleRules.finish's (Rumble.done)",
+    "SRV-6, the grade from timestamps: RumbleRules.rings, dodgeRings, judging, open, input, settle and finish grade every press kind (a Tap, a Stop, a combo, a mash, a dodge's arrow, BLOCK!) from the times a ring opened and a key went down (RumbleJudging.spec, 'a press's grade from its timestamp', 8 specs)",
+    "SRV-6, how far a stamp is believed: RumbleRules.allowance(ping) is min(0.45, ping / 2 + 0.15) seconds and believed(claim, arrival, ping) keeps a claim between arrival - allowance and arrival (RumbleJudging.spec, 'how far a press's timestamp is believed', 4 specs; 'a turn judged over the wire', 3 specs: a phone on 150 to 250 ms each way gets the grades its screen showed, a press whose message hung half a second is judged late, a backdated press gains no more than the allowance)",
+    "SRV-2, the clock: a ring opens no sooner than TIMING.gap after the one before ended; an unopened or skipped ring is a Miss that takes its full length; finish refuses 'early' while a ring runs or unopened rings' time has not passed, and a refusal changes nothing; a client that sends nothing, sends a key early, twice, for a ring not open or past the last ring gains nothing (RumbleJudging.spec, 'the clock on a press phase', 15 specs)",
+    "SRV-2, x2 and SKIP: Rumble.speed changes only hold's pace in show; a press phase and a dodge phase are never open during a play-out, and the dodge phase's clock starts when the play-out ends",
+    "SRV-6, SRV-14, RUM-25, what a client is told: every 'rumble' message carries RumbleRules.public(battle) (seed 0, no deck, no pays, no start, no began, the waves emptied but their count) and the message with a turn's events carries no battle; StationProgress.public leaves the seed out of a kept run (RumbleJudging.spec, 'what a client is told of a battle', 3 specs; StationProgress.spec, 'tells the client of a kept run without its seed')",
+    "SRV-6, the seed: Rumble.start draws the seed from Random.new(), gives the battle a second seed (keys) from which only the press patterns are drawn, and gives seed a new value before resolve, dodge, pick and restart; a resumed level is built from the new seed (RumbleRules.spec, the resume spec)",
+    "RUM-2, RUM-17: RumbleQte's pad arrows, PRESS and mash button push their key on InputBegan (a touch or mouse button 1), and so does the press stage for 'press'; one input pushes one key",
+    "PLAY-1: a taught mash opens at its first press (HudRumble's runRing with onKey; the opening carries the first press's stamp); RumbleJudging.spec 'counts a mash's presses for its two seconds from its start, however late the first one comes'",
+    "RUM-6: a timed ring drops a press in its first TIMING.early seconds, never past the opening of its Good window (RumbleJudging.spec, 'drops a press in a timed ring's first moment and grades the next one', 'never drops a press inside a wide dodge's Good window')",
+    "RUM-22: RumbleRules.RUMBLE_MASH is MASH.perfect (14) and the forecast uses it (RumbleJudging.spec, 'fills RUMBLE! at the mash that scores Perfect')",
+    "The intro's scripted battles and the old wave fights keep working: a lesson's ring that ran out untouched opens again on the server only in a scripted battle (RumbleJudging.spec, 'lets a lesson's ring come round again only when nothing was pressed, and never outside a lesson', 'does not take the client's word that a ring ran out for a key'); nothing under the wave fights' press cards is changed",
+    "StationConfig.RUMBLE_OPEN is false (StationIntro.spec still expects it)",
+    "lune run tests/run passes; stylua --check and selene are clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "TO_FILL",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [
+    "TO_FILL_TESTS",
+    "Mutation check, 2026-12-12: 27 one-line changes to the judging rules (no cap on the allowance, a claim believed whole, a claim from the future kept, no gap, finish never early, no early drop, a ring's end taken for a key, a wasted card's rings run, the seed, the deck or the waves left in the public copy, a ring that opens twice, a lesson's ring that comes round outside a lesson, and others) each made one to four specs fail",
+    "Nobody has run this in Roblox Studio yet. To check in Studio, in Play as an admin (the admin menu's Spawn tab starts a test battle; the War Map a campaign one). Do 1 to 9 with no added delay, then 10 and 11 with the network simulator:",
+    "1 (a turn) Plan three moves and GO: each ring appears and plays as before, its grade pops at once, the turn then plays out and the damage fits the grades shown; the Output has no error on the server or the client, and no 'Waiting for the server to count your presses' message",
+    "2 (the server's grades) With a print in Rumble.done of out.p and out.mash (scratch copy): the grades are the ones the screen showed, in order, for a Tap, a Stop, a combo, a mash and RUMBLE!; press nothing for a whole turn: every grade is miss and the turn still resolves",
+    "3 (a power card) Build a chain to a card's need: the card's intro shows and its rings run; miss on purpose so the chain is short: 'wasted' shows, its rings do not run, the turn resolves at once after the last ring and the play-out says the card was wasted",
+    "4 (the dodges) After the play-out the Legion's rings come as before (the volley queued, an arrow or BLOCK!), each grade pops, a Perfect dodge hits back in the play-out; with x2 on, and after SKIP, the dodge rings are no faster and no shorter",
+    "5 (RUMBLE!) At a full charge UNLEASH: the ring fills at 14 presses, PERFECT shows, and the hit is the forecast's; the Tap that follows does not score a Miss from a hand still mashing (keep pressing Space through the 0.3 s after the mash)",
+    "6 (the intro, admin) Play the three intro battles: each lesson's ring waits and comes round again until pressed; the MASH! lesson's two seconds start at the first press (press 12 times starting late: not a MISS); the dodge and BLOCK! lessons work; battle 3 ends in the intro's last card",
+    "7 (touch, device simulator or a phone) A tap anywhere on the press stage scores as PRESS does; the pad's arrows and PRESS act as the finger lands (hold a finger down on PRESS on the mark and lift late: PERFECT); a tap on an arrow that lies over the stage is that arrow only (no double press: a combo is not broken by it); the mash counts one a tap, on the big button, on PRESS and anywhere on the stage",
+    "8 (what the client holds) In the client's command bar or a scratch print in HudRumble's message handler: R.b.seed is 0, R.b.deck and R.b.pays are empty, R.b.waves has the level's count of empty tables, R.b.keys is a number; the profile's run has no seed; the plan screen, the forecast, the card hand, 'Wave 1/3' and the pick after a level all still draw",
+    "9 (refusals) Fire rumble_done from the command bar during a ring: 'early', and the turn goes on; fire rumble_turn twice: the second answers 'pressing'; fire Press with a string for the ring, with ring 99, with 300 messages in a loop: no error on the server and the turn still ends; LEAVE and AGAIN in the middle of a press phase leave no stuck state (the next battle's first turn works)",
+    "10 (a slow phone) Network simulator at 200 ms each way with 50 ms of jitter: Perfects made on the mark stay Perfect, no grade is replaced, and each phase ends within about a second of its last ring",
+    "11 (bad jitter) Network simulator with spikes (400 ms and more of jitter, or packet loss): now and then a second word pops over a grade (PERFECT, then GREAT or MISS), the chain follows the second word, a card fires or is wasted as the play-out then shows it, and nothing sticks; if 'Waiting for the server to count your presses' shows, the turn still resolves",
+    "12 (resume) Win level 1 of a region, leave the game during level 2, come back within the hour and start the region: 'Your run goes on at level 2', with waves that need not be the ones seen before"
+  ],
+  "notes": "Decision 0168, 'Batch 3 (STATION-287)', has the design (who stamps what, the allowance and its bounds), the wire before and after, what a cheat can still do, what a player with bad jitter sees and what was not done. Remote contract (rule 8): rumble_turn(plan) opens a press phase; the Press RemoteEvent (ring, what, time) is new; rumble_done(sent) is new; rumble_dodge is removed; the 'rumble' message may carry only judged = { { ring, grade } }, carries no battle with a turn's events, and its battle is RumbleRules.public's; the profile's run has no seed. Balance: RUMBLE_MASH 30 to 14 (RUM-22's fix), so 14 presses give RUMBLE!'s full x2. No change to the save's shape or to any pay. Honest limits: a script that presses at the right moments still scores Perfect; a changed client can date a press up to the allowance (0.45 s at most) early; a combo has no least time and a mash no rate cap. Before RUMBLE_OPEN is turned on: the Studio list above, then the constant and tests/StationIntro.spec.luau line 258. Left for later: SRV-14's profile message once a frame; a way back for a client that loses track of an open press phase (rumble_turn answers 'pressing' until LEAVE or AGAIN); RUM-18's gamepad wording."
+}
