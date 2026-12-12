@@ -5,7 +5,11 @@
 -- steps up and strikes; then the cards play their power attacks in team order (decision 0164; a flipbook on the
 -- client when it has one, decision 0162, else its spell), then the combos, and the Legion's hits land on whoever
 -- they aimed at. The client plans and
--- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. Nothing is saved or paid here:
+-- presses (`HudRumble`) and gets the battle after each step in the "rumble" message. The server judges every press
+-- itself (decision 0168, batch 3): `turn` takes the plan and opens the press phase, `press` takes each ring's opening
+-- and each key with its timestamp, `done` closes the phase on the server's clock and resolves it with the server's
+-- own grades; the dodges are a phase of their own, opened when the turn has played out. A client never sends a grade.
+-- Nothing is saved or paid here:
 -- a campaign battle's owner (StationsServer, decision 0167) is told after each step through `on`, and what it answers
 -- goes out with the battle as its `note`.
 -- The models carry `Side`, `Hp` and `MaxHp`, so `Creatures.client` draws their bars and numbers as in a wave.
@@ -25,8 +29,16 @@ local Creatures = require(script.Parent:WaitForChild("Creatures"))
 
 type Owned = StationRules.Owned
 type Battle = RumbleRules.Battle
+-- A press phase: the turn's presses (`plan`) or the Legion's dodges (no plan).
+type Phase = {
+	J: RumbleRules.Judging,
+	plan: RumbleRules.Plan?,
+	got: number, -- messages of the press channel taken since it opened (`done` waits for all the client sent)
+	told: number, -- the client has been told every ring's grade up to this one
+}
 type Live = {
 	battle: Battle,
+	press: Phase?, -- the press phase open now
 	arena: number,
 	folder: Folder,
 	centre: CFrame,
@@ -59,6 +71,19 @@ Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES
 
 local lives: { [Player]: Live } = {}
 local counter = 0
+local random = Random.new() -- (seeded by the engine: nothing a client can work out)
+
+-- A seed nobody can guess. The battle gets a new one before every step that draws (a turn's resolve, the dodges', a
+-- pick, a restart), so what a client has seen drawn says nothing of the next draw (QA sweep, SRV-6: the rules'
+-- generator is small enough to search, were one seed to serve a whole battle).
+local function seed(): number
+	return random:NextInteger(1, 2147483646)
+end
+
+-- The clock the presses are judged on: the one a client reads as Workspace:GetServerTimeNow().
+local function clock(): number
+	return Workspace:GetServerTimeNow()
+end
 
 -- Whether arena `a` holds a Rumble Turns battle (the wave runs keep out of it).
 function Rumble.active(a: number): boolean
@@ -214,9 +239,12 @@ local function standTeam(L: Live)
 	sync(L)
 end
 
+-- The "rumble" message. The battle goes as RumbleRules.public gives it (no seed, no deck, no coming waves), and
+-- not at all with a turn's events: the HUD plays those from the battle it has and takes the new one when they end
+-- (QA sweep, SRV-6, SRV-14, RUM-25).
 local function message(L: Live, events: { any }?)
 	L.send({
-		battle = L.battle,
+		battle = if events then nil else RumbleRules.public(L.battle),
 		events = events,
 		busy = L.busy,
 		folder = L.folder.Name,
@@ -443,6 +471,13 @@ local function play(L: Live, events: { any })
 	if not (played and synced) then
 		warn(`[Rumble] a turn's play-out failed: {tostring(if played then err2 else err)}`)
 	end
+	if L.battle.phase == "dodge" then -- the Legion's turn: its rings open from now, however fast the show was played
+		L.press = {
+			J = RumbleRules.judging(RumbleRules.dodgeRings(L.battle), clock(), L.battle.scripted ~= nil),
+			got = 0,
+			told = 0,
+		}
+	end
 	L.busy = false
 	message(L, nil)
 end
@@ -474,13 +509,14 @@ function Rumble.start(
 	local land = RaycastParams.new()
 	land.FilterType = Enum.RaycastFilterType.Include
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
-	local seed = os.time() + counter * 7919
-	local battle = RumbleRules.new(team, titan, items, seed, opts)
+	local first = seed()
+	local battle = RumbleRules.new(team, titan, items, first, opts)
 	if battle == nil then -- a kept run for a team of another size (RumbleCampaign.options gives none): from level 1
 		local fresh = table.clone(opts :: RumbleRules.Options)
 		fresh.resume = nil
-		battle = RumbleRules.new(team, titan, items, seed, fresh)
+		battle = RumbleRules.new(team, titan, items, first, fresh)
 	end
+	(battle :: Battle).keys = seed() -- the press patterns' seed goes to the client: never the battle's own
 	local L: Live = {
 		battle = battle :: Battle,
 		arena = arena,
@@ -490,6 +526,7 @@ function Rumble.start(
 		models = { {}, {} },
 		homes = { {}, {} },
 		shown = "",
+		press = nil,
 		busy = false,
 		speed = 1,
 		skip = false,
@@ -561,30 +598,100 @@ local function noted(L: Live, player: Player): any?
 	return note
 end
 
--- The player's turn: their plan and every press's grade (RumbleRules.resolve); it plays out on the models.
-function Rumble.turn(player: Player, plan: RumbleRules.Plan, grades: { string }, mash: number): (boolean, string?)
+-- The player's turn begins: their plan, checked in full (RumbleRules.check), opens the press phase on the server's
+-- clock. One plan a turn: a second while the presses run is refused, or a plan could be pressed again for better
+-- grades.
+function Rumble.turn(player: Player, plan: RumbleRules.Plan): (boolean, string?)
 	local L, why = liveOf(player)
 	if L == nil then
 		return false, why
+	elseif L.press then
+		return false, "pressing"
 	end
-	local events, no = RumbleRules.resolve(L.battle, plan, { p = grades, mash = mash })
-	if events == nil then
+	local b = L.battle
+	local cost, no = RumbleRules.check(b, plan)
+	if cost == nil then
 		return false, no
 	end
 	L.at = os.clock()
-	L.note = noted(L, player)
-	task.spawn(play, L, events)
+	L.press = {
+		J = RumbleRules.judging(RumbleRules.rings(RumbleRules.presses(b, plan)), clock(), b.scripted ~= nil),
+		plan = plan,
+		got = 0,
+		told = 0,
+	}
 	return true, nil
 end
 
--- The player's dodges (RumbleRules.dodge); the Legion's hits play out.
-function Rumble.dodge(player: Player, grades: { string }): (boolean, string?)
+-- Tell the HUD each ring's grade as the server judged it, once: it shows its own at once and this one if it differs.
+local function tell(L: Live, P: Phase)
+	local judged = {}
+	for n = P.told + 1, P.J.done do
+		if P.J.grades[n] then
+			table.insert(judged, { n, P.J.grades[n] })
+		end
+	end
+	P.told = P.J.done
+	if #judged > 0 then
+		L.send({ judged = judged })
+	end
+end
+
+-- One message of the press channel (StationsServer's Press event; nothing in it is trusted): ring `n` opened
+-- ("open"), a key went down in it ("press" or a direction), or it ran out on the client ("end"), at `claim` on the
+-- shared clock. The time is believed only as far back from now as the player's measured delay allows
+-- (RumbleRules.believed), and the rules drop whatever does not fit the phase.
+function Rumble.press(player: Player, n: any, key: any, claim: any)
+	local L = lives[player]
+	local P = if L and not L.busy then L.press else nil
+	if L == nil or P == nil then
+		return
+	end
+	P.got += 1
+	if type(n) ~= "number" or type(key) ~= "string" or type(claim) ~= "number" then
+		return
+	end
+	local at = RumbleRules.believed(claim, clock(), player:GetNetworkPing())
+	if key == "open" then
+		if RumbleRules.open(P.J, n, at) then
+			P.told = math.min(P.told, n - 1) -- (a lesson's ring come round again is judged again)
+		end
+	else
+		RumbleRules.input(P.J, n, key, at) -- ("end" is no key: it only lets the server's clock close the ring)
+	end
+	tell(L, P)
+end
+
+-- The press phase is over: the client has sent `sent` messages on the press channel. Refused "early" until they
+-- have all come (a request may overtake an event) and until the server's clock says every ring has run
+-- (RumbleRules.finish: a turn cannot be answered sooner than its presses take). Then the turn or the dodges resolve
+-- with the server's grades and play out.
+function Rumble.done(player: Player, sent: number): (boolean, string?)
 	local L, why = liveOf(player)
 	if L == nil then
 		return false, why
 	end
-	local events, no = RumbleRules.dodge(L.battle, grades)
-	if events == nil then
+	local P = L.press
+	if P == nil then
+		return false, "phase"
+	elseif P.got < sent then
+		return false, "early"
+	end
+	local out, no = RumbleRules.finish(P.J, clock())
+	if out == nil then
+		return false, no
+	end
+	tell(L, P)
+	L.press = nil
+	local b = L.battle
+	b.seed = seed()
+	local events
+	if P.plan then
+		events, no = RumbleRules.resolve(b, P.plan, out)
+	else
+		events, no = RumbleRules.dodge(b, out.p)
+	end
+	if events == nil then -- (cannot be: the plan was checked as the phase opened and nothing has changed since)
 		return false, no
 	end
 	L.at = os.clock()
@@ -598,6 +705,9 @@ function Rumble.pick(player: Player, ids: { number }): (boolean, string?)
 	local L, why = liveOf(player)
 	if L == nil then
 		return false, why
+	end
+	if L.battle.phase == "pick" then -- (a new seed for the next level's waves and targets)
+		L.battle.seed = seed()
 	end
 	local ok, no = RumbleRules.pick(L.battle, ids)
 	if not ok then
@@ -616,18 +726,20 @@ function Rumble.again(player: Player): (boolean, string?)
 	if L == nil then
 		return false, why
 	end
+	L.battle.seed = seed()
 	local ok, no = RumbleRules.restart(L.battle)
 	if not ok then
 		return false, no
 	end
-	L.at = os.clock()
+	L.at, L.press = os.clock(), nil
 	standTeam(L)
 	standFoes(L)
 	message(L, nil)
 	return true, nil
 end
 
--- x2 (2) or the rest of this turn at once (3) while a turn plays out, or back to x1 (1).
+-- x2 (2) or the rest of this turn at once (3) while a turn plays out, or back to x1 (1). It shortens only the show:
+-- the presses and the dodges are judged on the server's clock at their own speed whatever this is (QA sweep, SRV-2).
 function Rumble.speed(player: Player, n: number): (boolean, string?)
 	local L = lives[player]
 	if L == nil then

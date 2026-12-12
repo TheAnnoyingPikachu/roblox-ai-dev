@@ -182,6 +182,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared, Kit, KitRoblox = RS:WaitForChild("Shared"), RS:WaitForChild("Kit"), RS:WaitForChild("KitRoblox")
 local Payload = require(Kit:WaitForChild("Payload"))
 local Router = require(Kit:WaitForChild("Router"))
+local RateLimit = require(Kit:WaitForChild("RateLimit"))
 local Remotes = require(KitRoblox:WaitForChild("Remotes"))
 local Saves = require(KitRoblox:WaitForChild("Saves"))
 local BattleRules = require(Shared:WaitForChild("BattleRules"))
@@ -810,9 +811,8 @@ end)
 -- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once
 -- (once a day for each level: decision 0168; the HUD is told when today's was banked before),
 -- the boss falling settles the region (the rest of the first-clear pay, the stars, the best battle, the chest) and a
--- loss drops the run. What it returns is the battle's `note`, which the HUD's panel shows.
--- shortcut: no clock on a turn yet, so a script still wins a level in seconds and the daily bank is all that caps
--- its pay (QA sweep, SRV-2), upgrade when the server judges the presses itself
+-- loss drops the run. What it returns is the battle's `note`, which the HUD's panel shows. The win it pays for was
+-- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase == "lost" then
 		saves.apply(player, RumbleCampaign.drop)
@@ -2018,26 +2018,22 @@ local router = Router.new({
 				return campaignStart(player, stage, rumbleItems(items or ""))
 			end,
 		},
+		-- The server judges the presses (decision 0168, batch 3; rule 4): `rumble_turn` brings only the plan and opens
+		-- the turn's press phase, the Press event below brings each ring's opening and each key with its time, and
+		-- `rumble_done` closes the phase open now (the turn's presses or the Legion's dodges) once the client has sent
+		-- `sent` messages on that event: refused "early" until they are all here and the server's clock says every
+		-- ring has run. No request carries a grade.
 		rumble_turn = {
-			args = { Payload.string({ max = 200 }), Payload.string({ max = 80 }), Payload.int({ min = 0, max = 200 }) },
-			handler = function(player, planText: string, gradeText: string, mash: number)
-				local plan, grades = RumbleRules.decode(planText), RumbleRules.decodeGrades(gradeText)
-				if plan == nil or grades == nil then
+			args = { Payload.string({ max = 200 }) },
+			handler = function(player, planText: string)
+				local plan = RumbleRules.decode(planText)
+				if plan == nil then
 					return false, "payload"
 				end
-				return Rumble.turn(player, plan, grades, mash)
+				return Rumble.turn(player, plan)
 			end,
 		},
-		rumble_dodge = {
-			args = { Payload.string({ max = 80 }) },
-			handler = function(player, gradeText: string)
-				local grades = RumbleRules.decodeGrades(gradeText)
-				if grades == nil then
-					return false, "payload"
-				end
-				return Rumble.dodge(player, grades)
-			end,
-		},
+		rumble_done = { args = { Payload.int({ min = 0, max = 100000 }) }, handler = Rumble.done },
 		rumble_pick = {
 			args = { Payload.string({ max = 20 }) },
 			handler = function(player, idsText: string)
@@ -2343,6 +2339,27 @@ for name, action in router.options.actions do
 	end
 end
 remotes = Remotes.create("StationsRemotes", router)
+
+-- The press channel of Rumble Turns (decision 0168, batch 3): a client fires it as each ring opens and each key goes
+-- down, (ring, "open" | "press" | a direction | "end", the time on Workspace:GetServerTimeNow()). An event, not a
+-- request: a mash is faster than the router's four a second, and events keep their order. Rumble.press trusts
+-- nothing in it; past 60 a second a message is counted and not read.
+do
+	local pressLimit = RateLimit.new({ burst = 60, perSecond = 60 })
+	local pressed = Instance.new("RemoteEvent")
+	pressed.Name = "Press"
+	pressed.OnServerEvent:Connect(function(player: Player, n: any, key: any, at: any)
+		if pressLimit:take(player, os.clock()) then
+			Rumble.press(player, n, key, at)
+		else
+			Rumble.press(player, nil, nil, nil)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(player)
+		pressLimit:reset(player)
+	end)
+	pressed.Parent = remotes.folder
+end
 
 -- The Hall of Fame at the hub (decision 0095): the best animals in this server, at most two of any one
 -- player's, rarest first and rainbow coats before plain ones. Worked out again a moment after any change.

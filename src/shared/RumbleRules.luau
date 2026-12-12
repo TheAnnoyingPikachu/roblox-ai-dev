@@ -449,14 +449,13 @@ function RumbleRules.sized(n: number): (number, number)
 	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
 end
 
--- The plan and the grades as the client sends them: short strings the server parses strictly (the router
--- checks only their length). A plan is tokens split by ";": "!" lets RUMBLE! go, "$<id>" sells a card, and an
+-- The plan as the client sends it: a short string the server parses strictly (the router
+-- checks only its length). "!" lets RUMBLE! go, "$7" sells card 7, then one token an animal in play order: an
 -- act is its animal's slot, "m" or "g" (move, Guard), then w<move> t<foe> s<item slot> a<ally> c<card>:
--- "!;$7;1mw4t2c5;2gs1a3;3mw1t1". Grades are a letter a press: p, g, o (good), m (miss). ("i", an item alone, went
--- in decision 0164: an item rides on a move or Guard.)
+-- "!;$7;1mw4t2c5;2gs1a3;3mw1t1". ("i", an item alone, went in decision 0164: an item rides on a move or Guard.) No
+-- grade is ever sent: the server judges the presses (decision 0168, batch 3).
 local KIND = { m = "move", g = "guard" }
 local FIELD = { w = "move", t = "target", s = "item", a = "ally", c = "card" }
-RumbleRules.LETTER = { perfect = "p", great = "g", good = "o", miss = "m" } :: { [string]: string }
 
 function RumbleRules.encode(plan: Plan): string
 	local out = {}
@@ -505,28 +504,6 @@ function RumbleRules.decode(text: string): Plan?
 		end
 	end
 	return plan
-end
-
-function RumbleRules.encodeGrades(grades: { Grade }): string
-	local out = {}
-	for _, g in grades do
-		table.insert(out, RumbleRules.LETTER[g] or "m")
-	end
-	return table.concat(out)
-end
-
--- The grades in `text`, or nil if a letter is not a grade's.
-function RumbleRules.decodeGrades(text: string): { Grade }?
-	local back = { p = "perfect", g = "great", o = "good", m = "miss" }
-	local out = {}
-	for i = 1, #text do
-		local g = back[string.sub(text, i, i)]
-		if g == nil then
-			return nil
-		end
-		table.insert(out, g)
-	end
-	return out
 end
 
 -- A number from 1 to n, from a seed that each call moves on (MINSTD: exact in doubles).
@@ -2043,6 +2020,19 @@ function RumbleRules.finish(J: Judging, now: number): ({ p: { Grade }, mash: num
 		end
 	end
 	return { p = p, mash = J.mash }, nil
+end
+
+-- The client's own judging takes the server's grade for closed ring `n` (the chain with it), so the card that comes
+-- next fires or not as the server will have it. Nothing for a ring still open or not judged here.
+function RumbleRules.amend(J: Judging, n: number, grade: Grade)
+	local was = J.grades[n]
+	if was == nil or n == J.at or RumbleRules.PAY[grade] == nil then
+		return
+	end
+	if J.rings[n].chains then
+		J.chain += (if grade ~= "miss" then 1 else 0) - (if was ~= "miss" then 1 else 0)
+	end
+	J.grades[n] = grade
 end
 
 -- The battle as its player's client may have it (QA sweep, SRV-6, SRV-14 and RUM-25): no seed, no deck (the cards

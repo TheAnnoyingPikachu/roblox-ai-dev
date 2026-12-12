@@ -566,15 +566,11 @@ describe("RumbleRules: what the client sends", function()
 		expect(RumbleRules.encode(back)).toBe(text)
 	end)
 
-	it("refuses anything that is not a plan or a grade", function()
+	it("refuses anything that is not a plan", function()
 		expect(RumbleRules.decode("1m4x2")).toBeNil()
 		expect(RumbleRules.decode("1q")).toBeNil()
 		expect(RumbleRules.decode("12m4")).toBeNil()
 		expect(RumbleRules.decode("3is1a2")).toBeNil() -- an item alone (decision 0164)
-		expect(RumbleRules.decodeGrades("pgoz")).toBeNil()
-		local g = RumbleRules.decodeGrades("pgom") :: { string }
-		expect(g[3]).toBe("good")
-		expect(RumbleRules.encodeGrades(g)).toBe("pgom")
 	end)
 end)
 
