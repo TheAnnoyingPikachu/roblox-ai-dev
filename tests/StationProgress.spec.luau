@@ -1386,6 +1386,15 @@ describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", fun
 		expect(StationProgress.sanitize(new, 0).cards.a1).toBe(0)
 	end)
 
+	it("tells the client of a kept run without its seed (QA sweep, SRV-6)", function()
+		local p = fresh() :: any
+		p.run = run()
+		local seen = StationProgress.public(p).run
+		expect(`{seen.seed} {seen.stage} {seen.level} {seen.at} {#seen.hp}`).toBe("nil 2 3 1000 3")
+		expect(p.run.seed).toBe(4242) -- (the save keeps it)
+		expect(StationProgress.public(fresh()).run).toBeNil()
+	end)
+
 	it("keeps a good run through a save, exactly", function()
 		local p = fresh() :: any
 		p.run = run()

@@ -964,6 +964,10 @@ function StationProgress.public(p: Profile): any
 	for k, e in p.rewards.pending do
 		copy.rewards.pending[k] = { egg = e.egg }
 	end
+	if p.run then -- a kept run's seed is the server's alone (QA sweep, SRV-6): the War Map reads its level and time
+		copy.run = table.clone(p.run)
+		copy.run.seed = nil
+	end
 	return copy
 end
 

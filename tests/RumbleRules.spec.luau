@@ -711,7 +711,7 @@ describe("RumbleRules: the score gauge", function()
 		b.rumble = value
 		local plan = light(b)
 		plan.rumble = true
-		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 20 }) :: { any }
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 7 }) :: { any }
 		return events[1], b
 	end
 	-- RUMBLE!'s hit on each foe before its charge's power, as the rules add it up.
@@ -722,7 +722,7 @@ describe("RumbleRules: the score gauge", function()
 				team += x.dmg
 			end
 		end
-		return team * RumbleRules.RUMBLE_MULT * (1 + 20 / RumbleRules.RUMBLE_MASH)
+		return team * RumbleRules.RUMBLE_MULT * (1 + 7 / RumbleRules.RUMBLE_MASH)
 	end
 
 	it("is ready at FULL and hits 1.3, 1.6, 2.2 and 2.6 times as hard at the steps past it", function()
@@ -1686,7 +1686,7 @@ describe("RumbleRules: a run's stars and its snapshot (decision 0167)", function
 	end)
 
 	it(
-		"resumes a snapshot: the same level, foes, hand, health and score; a team of another size gets nothing",
+		"resumes a snapshot: the same level, hand, health and score, dealt from a new seed; a team of another size gets nothing",
 		function()
 			local opts: RumbleRules.Options = { stage = 3, campaign = true, deck = STARTERS, locked = true }
 			local b = RumbleRules.new(trio(), nil, {}, 4242, opts) :: Battle
@@ -1697,20 +1697,17 @@ describe("RumbleRules: a run's stars and its snapshot (decision 0167)", function
 			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 			RumbleRules.pick(b, { b.offer[1].id, b.offer[2].id })
 			local snap = RumbleRules.snapshot(b)
-			-- (the stage and the seed are the snapshot's, whatever `new` is given)
+			-- (the stage is the snapshot's, whatever `new` is given; the seed is the new one, so leaving a level and
+			-- coming back does not replay the draws already seen: QA sweep, SRV-6)
 			local again = table.clone(opts)
 			again.stage, again.resume = 9, snap
 			local back = RumbleRules.new(trio(), nil, {}, 999, again) :: Battle
 			expect(`{back.stage} {back.level} {back.seed} {back.wave} {back.turn} {back.phase}`).toBe(
-				"3 2 4242 1 1 plan"
+				"3 2 999 1 1 plan"
 			)
 			expect(back.campaign and back.locked).toBe(true)
 			expect(#back.waves).toBe(#b.waves)
-			for i, f in b.foes do
-				expect(`{back.foes[i].id} {back.foes[i].maxHp} {back.foes[i].target}`).toBe(
-					`{f.id} {f.maxHp} {f.target}`
-				)
-			end
+			expect(#back.foes).toBe(#b.foes)
 			expect(kinds(back.hand)).toBe(kinds(b.hand))
 			expect(#back.hand).toBe(6)
 			for i, u in b.team do

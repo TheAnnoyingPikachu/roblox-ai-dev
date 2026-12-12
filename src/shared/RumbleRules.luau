@@ -10,8 +10,10 @@
 -- dodge a hit. A stage is ten levels of waves; the hand, the points, RUMBLE!'s charge and health carry from level
 -- to level, and a loss starts the stage again. Decision 0165: the score gauge rates each set (a turn's attacks)
 -- from nothing; the points add up to an overall rating at a level's end, and RUMBLE! charges from them.
--- The server keeps a battle and calls `resolve` and `dodge` with the player's grades; the client calls
--- `check`, `presses`, `combos`, `reach` and `best` to draw the plan. Deterministic from `seed`. Every number is a draft.
+-- The server keeps a battle, judges every press itself from its timestamp (`judging`, `open`, `input`, `finish`:
+-- decision 0168, batch 3) and calls `resolve` and `dodge` with the grades it worked out; the client calls
+-- `check`, `presses`, `combos`, `reach` and `best` to draw the plan, and the same judging to show a grade at once.
+-- Deterministic from `seed` (and `keys`, the press patterns' own seed). Every number is a draft.
 -- Decision 0167: `new` takes options. A campaign battle sizes its foes by the battle's number, not by the team
 -- (`sized`), fields the cards the player owns, may be `locked` (no sale, items or combos before the first boss), keeps
 -- each won level's stars and a snapshot of each level's start to resume from; the intro's battles are scripted
@@ -105,11 +107,12 @@ export type Options = {
 	campaign: boolean?, -- foes sized by the battle's number (`sized`); else from the team, as the admin test does
 	deck: { string }?, -- the kinds of the cards the player owns (CARD_KINDS); else the test deck
 	locked: boolean?, -- no sale, no item, no combo (`check` says "locked"), before the first boss has fallen
-	resume: Snapshot?, -- begin at this level's start instead of the stage's; its stage and seed are the battle's
+	resume: Snapshot?, -- begin at this level's start instead of the stage's; its stage is the battle's
 	scripted: Script?,
 }
 export type Battle = {
-	seed: number,
+	seed: number, -- the server's alone (`public` leaves it out): who each foe attacks, the deals, the offers, the waves
+	keys: number, -- the press patterns' seed (a combo's arrows, a card's press kinds): the client draws them too
 	stage: number, -- which of STAGES (decision 0166)
 	campaign: boolean?, -- foes sized by the battle's number (decision 0167 C)
 	locked: boolean?, -- no sale, no item, no combo: the HUD hides them (decision 0167 E)
@@ -149,6 +152,15 @@ RumbleRules.WINDOW = { perfect = 80, great = 160, good = 280 }
 RumbleRules.MASH_SECONDS, RumbleRules.MASH = 2, { perfect = 14, great = 10, good = 6 }
 RumbleRules.COMBO_SECONDS = { perfect = 1.4, great = 1.9, good = 2.5 } -- three keys in order, a wrong one is a Miss
 RumbleRules.KEYS = { "up", "left", "down", "right" }
+-- When a timed press's mark comes, seconds after its ring opens: a Tap and a dodge's arrow, a Stop and BLOCK!.
+RumbleRules.MARK = { tap = 0.9, stop = 1.1 }
+-- The server's judging of the presses (decision 0168, batch 3; every time in seconds):
+-- `gap`: the least time from one ring's end to the next ring's start (the HUD shows a grade for 0.3 s).
+-- `early`: a timed ring drops a press in its first moment, so a hand still mashing the ring before does not score a
+-- Miss on it (QA sweep, RUM-6); never more than the time before its Good window opens.
+-- `jitter` and `lag`: how far back from its arrival a press's own timestamp is believed (`believed`): half the
+-- player's measured round trip plus `jitter`, and never more than `lag`.
+RumbleRules.TIMING = { gap = 0.2, early = 0.3, jitter = 0.15, lag = 0.45 }
 
 -- Cards (gp_numbers, gp_stam_costs, gp_sell_value, gp_power): the chain each needs, its stamina, what selling
 -- it gives back, and its damage as times the animal's own 4-press move.
@@ -170,7 +182,9 @@ RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4,
 -- Points (gp_rumble_*): scored most by cards. FULL is the charge RUMBLE! needs.
 RumbleRules.FULL = 100
 RumbleRules.FILL = { card = { 10, 16, 22 }, perfect = 2, great = 1, combo = 6, ko = 2, dodge = 3 }
-RumbleRules.RUMBLE_MULT, RumbleRules.RUMBLE_MASH = 1.5, 30 -- the team's damage x this on every foe, up to x2 by mashing
+-- the team's damage x RUMBLE_MULT on every foe, up to x2 by mashing: full at the mash that already scores Perfect
+-- (QA sweep, RUM-22: it was 30, more than one button gives in two seconds)
+RumbleRules.RUMBLE_MULT, RumbleRules.RUMBLE_MASH = 1.5, RumbleRules.MASH.perfect
 -- Decision 0165 (SHANNON, 2026-12-07: "the rating is for each set of 4 attacks you do not your overall score, but
 -- at the end give an overall score based on your points"): a set's points rate it, D to ZZZ (ten ranks, decision
 -- 0164), each set from nothing. A Miss press takes `miss` of the set's points off; a hit let through in the dodges
@@ -521,8 +535,9 @@ local function roll(state: { s: number }, n: number): number
 	return state.s % n + 1
 end
 
-local function seeded(b: Battle, salt: number): { s: number }
-	return { s = (b.seed + b.level * 104729 + b.turn * 7919 + salt * 131) % 2147483646 + 1 }
+local function seeded(b: Battle, salt: number, keys: boolean?): { s: number }
+	local seed = if keys then b.keys else b.seed
+	return { s = (seed + b.level * 104729 + b.turn * 7919 + salt * 131) % 2147483646 + 1 }
 end
 
 -- What a press pays: its grade's share.
@@ -783,7 +798,8 @@ end
 -- A new battle for `team` (the player's three and their Titan, whose index is `titan`), with the two items
 -- `items` (ids of ITEMS) in its slots. `opts` (decision 0167): its stage of the campaign, how its foes are sized,
 -- the player's cards, what is locked, a level to resume from, or the intro's script. Nil only when `opts.resume`
--- was taken with a team of another size: that run is gone.
+-- was taken with a team of another size: that run is gone. A resumed level is dealt from `seed` like any other, not
+-- from the seed it was first played with: leaving and coming back shows nothing of what is to come (QA sweep, SRV-6).
 function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, seed: number, opts: Options?): Battle?
 	local o: Options = opts or {}
 	local sc, from = o.scripted, o.resume
@@ -818,7 +834,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		end
 	end
 	local b: Battle = {
-		seed = math.max(1, math.floor(if from then from.seed else seed) % 2147483646),
+		seed = math.max(1, math.floor(seed) % 2147483646),
+		keys = math.max(1, math.floor(seed) % 2147483646), -- (the server gives the battle another: Rumble.start)
 		stage = math.clamp(math.floor((if from then from.stage else o.stage) or 1), 1, #RumbleRules.STAGES),
 		campaign = o.campaign or nil,
 		locked = o.locked or nil,
@@ -1054,7 +1071,7 @@ end
 -- team order: the finishers (decision 0164, cards after every move). A "power" segment is pressed only when the
 -- chain has reached its `need` by then.
 function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
-	local r = seeded(b, 4)
+	local r = seeded(b, 4, true)
 	local horn = 0
 	for _, act in plan.acts do -- a War Horn on any act lowers every card's need this turn
 		local slot = b.items[act.item or 0]
@@ -1533,8 +1550,7 @@ end
 -- The turn as the player pressed it: `grades.p` holds a grade for every press run, in order (a power
 -- segment's only when it ran), `grades.mash` the RUMBLE!'s presses. Returns what happened, in order, or nil
 -- and why. Then the Legion's dodges wait in `b.dodges` (phase "dodge"), unless the wave fell.
--- shortcut: the grades are the client's own; nothing is paid for a Rumble Turns battle while it is admin only
--- and pays nothing (decision 0164), so the server checks only the plan. Judge presses on the server's clock before it pays anything.
+-- The grades are the server's own (`finish`): never pass it a grade a client sent (rule 4; decision 0168, batch 3).
 function RumbleRules.resolve(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }): ({ Event }?, string?)
 	local cost, why = RumbleRules.check(b, plan)
 	if cost == nil then
@@ -1673,7 +1689,7 @@ function RumbleRules.ready(b: Battle)
 	b.phase = "dodge"
 end
 
--- The dodges as the player pressed them (`grades[k]` for `b.dodges[k]`): what each hit did. Then the next
+-- The dodges as the server judged them (`grades[k]` for `b.dodges[k]`): what each hit did. Then the next
 -- turn, or the stage is lost when nobody stands (gp_lose: back to its first level). `auto`: a scripted battle's
 -- own blocks, marked `auto` and left out of the level's letter.
 function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Event }?, string?)
@@ -1763,6 +1779,280 @@ function RumbleRules.restart(b: Battle): (boolean, string?)
 	b.seed = b.seed % 2147483000 + 7
 	stage(b)
 	return true, nil
+end
+
+-- The server judges the presses (decision 0168, batch 3; QA sweep, SRV-6 and SRV-2) --------------------------------
+-- A press phase (a turn's presses, or the Legion's dodges) is a list of rings. The client tells the server when it
+-- opens each ring and every key as it goes down, each with the time on the clock the two share; the server believes
+-- a time only as far back from its arrival as that player's measured delay allows (`believed`), and grades by its
+-- own schedule: a ring opens no sooner than `gap` after the one before ended, a ring nobody pressed runs its full
+-- length, and the phase is not over until its last ring is (`finish`: the clock on a turn). The client runs the same
+-- functions on its own times to show a grade at once.
+
+-- How far back from its arrival a press's timestamp is believed for a player whose measured round trip is `ping`.
+function RumbleRules.allowance(ping: number): number
+	local t = RumbleRules.TIMING
+	return math.min(t.lag, (if ping == ping then math.max(0, ping) else 0) / 2 + t.jitter)
+end
+
+-- When the server takes a press to have been made: the client's `claim`, but never later than its `arrival` (no time
+-- that has not passed on the server's clock) and never more than the allowance before it (a claimed delay buys
+-- nothing past the delay the server measured).
+function RumbleRules.believed(claim: number, arrival: number, ping: number): number
+	if claim ~= claim then
+		return arrival
+	end
+	return math.clamp(claim, arrival - RumbleRules.allowance(ping), arrival)
+end
+
+export type Ring = {
+	seg: number, -- its segment of `presses` (a dodge: its place in `b.dodges`)
+	kind: string, -- "timed" (a Tap, a Stop, a dodge) | "combo" | "mash"
+	want: string?, -- a timed ring's key: "press" or a direction
+	keys: { string }?, -- a combo's arrows
+	mark: number, -- a timed ring's mark, seconds after it opens
+	wide: number, -- a timed ring's windows times this
+	need: number?, -- a power card's ring: the chain its card needs, or none of its rings run
+	chains: boolean, -- a press that is not a Miss adds to the chain
+	rumble: boolean?, -- RUMBLE!'s mash: its count is the turn's `mash`
+}
+export type Judging = {
+	rings: { Ring },
+	again: boolean, -- a scripted battle's lessons: a ring that ran out with nothing pressed may open again
+	grades: { [number]: Grade }, -- by ring, once it has closed (none for a wasted card's rings)
+	fires: { [number]: boolean }, -- by segment, once the chain decided whether its card fires
+	chain: number,
+	mash: number,
+	done: number, -- every ring up to this one is closed
+	free: number, -- the earliest the next ring may open
+	at: number, -- the ring open now (0: none)
+	start: number,
+	count: number, -- the open ring's keys so far: a combo's right ones, a mash's presses
+	touched: boolean, -- a key came for the open ring
+	idle: number, -- the last ring, if it ran out with nothing pressed (0: it did not)
+}
+
+-- The rings of a turn's presses (`presses`), in order.
+function RumbleRules.rings(segs: { Segment }): { Ring }
+	local out: { Ring } = {}
+	for s, seg in segs do
+		for _, p in seg.presses do
+			local timed = p.kind == "tap" or p.kind == "stop"
+			table.insert(out, {
+				seg = s,
+				kind = if timed then "timed" else p.kind,
+				want = if timed then "press" else nil,
+				keys = p.keys,
+				mark = if p.kind == "stop" then RumbleRules.MARK.stop else RumbleRules.MARK.tap,
+				wide = 1,
+				need = if seg.kind == "power" then seg.need else nil,
+				chains = seg.kind ~= "rumble",
+				rumble = seg.kind == "rumble" or nil,
+			})
+		end
+	end
+	return out
+end
+
+-- The rings of the Legion's turn: one for each of `b.dodges`, an arrow or BLOCK! (the Stop's mark), as wide as the
+-- animal hit is quick and the Smoke Gourd makes it.
+function RumbleRules.dodgeRings(b: Battle): { Ring }
+	local out: { Ring } = {}
+	for k, d in b.dodges do
+		local block = d.press.kind == "stop"
+		table.insert(out, {
+			seg = k,
+			kind = "timed",
+			want = if block then "press" else (d.press.keys :: { string })[1],
+			mark = if block then RumbleRules.MARK.stop else RumbleRules.MARK.tap,
+			wide = b.team[d.unit].wide * (if b.smoke then RumbleRules.SMOKE else 1),
+			chains = false,
+		})
+	end
+	return out
+end
+
+-- A phase of `rings` that opened at `t0`. `again`: a scripted battle's.
+function RumbleRules.judging(rings: { Ring }, t0: number, again: boolean?): Judging
+	return {
+		rings = rings,
+		again = again == true,
+		grades = {},
+		fires = {},
+		chain = 0,
+		mash = 0,
+		done = 0,
+		free = t0,
+		at = 0,
+		start = 0,
+		count = 0,
+		touched = false,
+		idle = 0,
+	}
+end
+
+-- How long a ring runs when nothing closes it sooner.
+local function length(ring: Ring): number
+	return if ring.kind == "mash"
+		then RumbleRules.MASH_SECONDS
+		elseif ring.kind == "combo" then RumbleRules.COMBO_SECONDS.good
+		else ring.mark + RumbleRules.WINDOW.good * ring.wide / 1000
+end
+
+-- The open ring closes with `grade` at time `at`.
+local function shut(J: Judging, grade: Grade, at: number): Grade
+	local ring = J.rings[J.at]
+	J.grades[J.at] = grade
+	if ring.chains and grade ~= "miss" then
+		J.chain += 1
+	end
+	if ring.rumble then
+		J.mash = J.count
+	end
+	J.done, J.at, J.free = J.at, 0, at + RumbleRules.TIMING.gap
+	return grade
+end
+
+-- The open ring runs out: a Miss, or a mash's grade for its presses.
+local function ranOut(J: Judging)
+	local ring = J.rings[J.at]
+	J.idle = if J.touched then 0 else J.at
+	shut(J, if ring.kind == "mash" then RumbleRules.mashGrade(J.count) else "miss", J.start + length(ring))
+end
+
+-- Every ring from the last closed one to ring `upto` goes by unopened: each that runs is a Miss and takes its gap
+-- and its full length (a wasted card's rings do not run and take no time). Returns the earliest the ring after may
+-- open; `commit` writes it down.
+local function pass(J: Judging, upto: number, commit: boolean): number
+	local free = J.free
+	for i = J.done + 1, upto do
+		local ring = J.rings[i]
+		local fires = J.fires[ring.seg]
+		if fires == nil then -- (a Miss adds nothing to the chain: it stands as it is for every ring passed)
+			fires = ring.need == nil or J.chain >= ring.need
+		end
+		if fires then
+			free += length(ring) + RumbleRules.TIMING.gap
+		end
+		if commit then
+			J.fires[ring.seg] = fires
+			J.grades[i] = if fires then "miss" else nil
+			if fires and ring.rumble then
+				J.mash = 0
+			end
+		end
+	end
+	if commit then
+		J.done, J.free, J.idle = math.max(J.done, upto), free, 0
+	end
+	return free
+end
+
+-- Time has moved to `now`: the open ring closes if it has run out.
+function RumbleRules.settle(J: Judging, now: number)
+	if J.at ~= 0 and now > J.start + length(J.rings[J.at]) then
+		ranOut(J)
+	end
+end
+
+-- Ring `n` opens at `at`. Returns when the rules take it to have opened (never before `free`), or nil when it may
+-- not open: it is open or closed already, there is no such ring, or it is a card's whose chain was not reached. A
+-- ring opened over one still running ends that one as it stands, at its full length, and any ring skipped is a Miss
+-- at its full length. A scripted battle's ring that ran out with nothing pressed may open again.
+function RumbleRules.open(J: Judging, n: number, at: number): number?
+	RumbleRules.settle(J, at)
+	local ring = J.rings[n]
+	if ring == nil or (J.at ~= 0 and n <= J.at) then
+		return nil
+	end
+	if J.at ~= 0 then
+		ranOut(J)
+		J.idle = 0 -- (given up for a later ring: it does not come round again)
+	end
+	if n <= J.done then
+		if not (J.again and n == J.done and n == J.idle) then
+			return nil
+		end
+		J.grades[n] = nil
+	else
+		pass(J, n - 1, true)
+		local fires = ring.need == nil or J.chain >= ring.need
+		if J.fires[ring.seg] == nil then
+			J.fires[ring.seg] = fires
+		end
+		if not J.fires[ring.seg] then
+			return nil
+		end
+	end
+	J.at, J.start, J.count, J.touched, J.idle = n, math.max(at, J.free), 0, false, 0
+	return J.start
+end
+
+local ARROWS = { up = true, down = true, left = true, right = true }
+
+-- Key `key` ("press" or a direction) went down at `at` for ring `n`. Returns the ring's grade when the key closed
+-- it, else nil: the ring is still open, or the key was dropped (not for the open ring, before it opened, in a timed
+-- ring's first moment, or after it ran out).
+function RumbleRules.input(J: Judging, n: number, key: string, at: number): Grade?
+	RumbleRules.settle(J, at)
+	if J.at == 0 or n ~= J.at then
+		return nil
+	end
+	local ring, s = J.rings[n], at - J.start
+	J.touched = true
+	if s < 0 then
+		return nil
+	elseif ring.kind == "mash" then
+		J.count += if key == "press" then 1 else 0
+		return nil
+	elseif ring.kind == "combo" then
+		local keys = ring.keys :: { string }
+		if not ARROWS[key] then
+			return nil
+		elseif key ~= keys[J.count + 1] then
+			return shut(J, "miss", at)
+		end
+		J.count += 1
+		return if J.count >= #keys then shut(J, RumbleRules.comboGrade(s), at) else nil
+	end
+	local opens = ring.mark - RumbleRules.WINDOW.good * ring.wide / 1000 -- when its Good window does
+	if s < math.min(RumbleRules.TIMING.early, math.max(0, opens)) then
+		return nil
+	elseif key == ring.want then
+		return shut(J, RumbleRules.judge((s - ring.mark) * 1000, ring.wide), at)
+	elseif ARROWS[key] then -- the wrong way (or a direction when a press was wanted)
+		return shut(J, "miss", at)
+	end
+	return nil
+end
+
+-- The phase is over at `now`: every press's grade in order, as `resolve` and `dodge` take them (none for a wasted
+-- card's rings), and RUMBLE!'s mash. Nil and "early" while a ring is still running, or while the rings never opened
+-- would still be (each a Miss at its full length): a turn cannot be answered sooner than its presses take. A
+-- refusal changes nothing.
+function RumbleRules.finish(J: Judging, now: number): ({ p: { Grade }, mash: number }?, string?)
+	RumbleRules.settle(J, now)
+	if J.at ~= 0 or now < pass(J, #J.rings, false) - RumbleRules.TIMING.gap then
+		return nil, "early"
+	end
+	pass(J, #J.rings, true)
+	local p = {}
+	for i = 1, #J.rings do
+		if J.grades[i] then
+			table.insert(p, J.grades[i])
+		end
+	end
+	return { p = p, mash = J.mash }, nil
+end
+
+-- The battle as its player's client may have it (QA sweep, SRV-6, SRV-14 and RUM-25): no seed, no deck (the cards
+-- not dealt yet), none of the level's coming waves but how many there are, and nothing the screen never reads
+-- (`pays`, `start`, `began`). `check`, `presses`, `reach`, `combos` and `forecast` work on it as on the battle.
+function RumbleRules.public(b: Battle): any
+	local out = table.clone(b) :: any
+	out.seed, out.deck, out.pays, out.start, out.began = 0, {}, {}, {}, nil
+	out.waves = table.create(#b.waves, {})
+	return out
 end
 
 return RumbleRules

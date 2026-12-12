@@ -350,9 +350,7 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		expect(`{back.stage} {back.level} {back.points} {back.sets} {#back.hand}`).toBe("2 2 40 3 5")
 		expect(back.team[1].hp).toBe(b.team[1].hp)
 		expect(table.concat(back.stars, "")).toBe("2")
-		for i, f in b.foes do
-			expect(`{back.foes[i].id} {back.foes[i].maxHp}`).toBe(`{f.id} {f.maxHp}`)
-		end
+		expect(#back.waves).toBe(#b.waves) -- (dealt afresh from the new seed: QA sweep, SRV-6)
 		-- too late, the same call starts the region from level 1
 		opts = RumbleCampaign.options(q, 2, #team, 2000 + StationProgress.RUN_SECONDS)
 		expect(opts.resume).toBeNil()
