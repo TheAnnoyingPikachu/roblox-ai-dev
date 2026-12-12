@@ -17,6 +17,7 @@ local Ranch = require(script.Parent:WaitForChild("Ranch"))
 local World = require(script.Parent:WaitForChild("World"))
 local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LobbyRules"))
 local Follower = require(script.Parent:WaitForChild("Follower"))
+local Rumble = require(script.Parent:WaitForChild("Rumble"))
 
 require(script.Parent:WaitForChild("LiveConfig")).start() -- live tuning (decision 0131), before anything pays
 World.build()
@@ -80,7 +81,8 @@ local function showEggs(i: number, eggs: { { egg: string, since: number?, due: n
 	end
 end
 
--- Max Players is a place setting a place file cannot carry: set it to 12 when publishing.
+-- Max Players is a place setting a place file cannot carry: set it to 9 when publishing (a ranch and an arena each:
+-- World.RANCHES, LobbyRules.PLAYERS). Set higher, a player with no ranch is sent away as they join (`join`).
 if Players.MaxPlayers > World.RANCHES then
 	warn(`[StationsServer] Max Players {Players.MaxPlayers} is above the {World.RANCHES} ranches`)
 end
@@ -104,21 +106,29 @@ local function ranchOf(player: Player): number?
 	return nil
 end
 
+-- Move `player`'s character to `to`, near or far: the place streams, so what is round it is loaded first. That
+-- waits, and the character may be reset or gone when it returns (QA sweep, WLD-13: an error, or the new character
+-- moved in a race with its own spawn): only the character that was there before the wait is moved. False if not.
+local function moveTo(player: Player, to: CFrame): boolean
+	local character = player.Character
+	pcall(player.RequestStreamAroundAsync, player, to.Position)
+	if character == nil or character ~= player.Character then
+		return false
+	end
+	character:PivotTo(to)
+	return true
+end
+
 local function toRanch(player: Player)
 	local i = ranchOf(player)
 	if i then
 		World.land(i) -- its land is written when its first owner arrives: wait for it
-	end
-	if i and player.Character then
-		local to = World.ranchSpawn(i)
-		pcall(player.RequestStreamAroundAsync, player, to.Position)
-		if player.Character then
-			player.Character:PivotTo(to)
-		end
+		moveTo(player, World.ranchSpawn(i))
 	end
 end
 
-local function join(player: Player)
+-- False when the server has no ranch left for `player`: they are being sent away, and nothing more is done for them.
+local function join(player: Player): boolean
 	player:SetAttribute("Admin", isAdmin(player))
 	-- the best wave and the player level in Roblox's player list (decisions 0128, 0132); set from the save in onChanged
 	local stats = Instance.new("Folder")
@@ -135,22 +145,35 @@ local function join(player: Player)
 		taken[i] = true
 	end
 	local slot = LobbyRules.place(taken)
-	if slot then
-		owners[slot] = player
-		player:SetAttribute("Ranch", slot)
-		World.setRanchOwner(slot, player)
-		task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
+	if slot == nil then
+		-- No free ranch (only when Max Players is above World.RANCHES): with no ranch there are no nests, no herd and
+		-- no training, so the player is told and sent on (QA sweep, WLD-11). Nothing of theirs is loaded.
+		-- shortcut: a kick, and Roblox may offer this same server again while Max Players is above 9, set Max
+		-- Players to 9 in Game Settings (then this never runs)
+		player:Kick("This server is full. Please join again to play in another.")
+		return false
 	end
-	-- no free ranch (only when Max Players is above World.RANCHES): the player stays at the hub spawn
+	owners[slot] = player
+	player:SetAttribute("Ranch", slot)
+	World.setRanchOwner(slot, player)
+	task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	local function spawned(character: Model)
 		character:WaitForChild("HumanoidRootPart")
 		task.wait() -- the SpawnLocation places the character after CharacterAdded; move it after that
-		toRanch(player)
+		-- a character reset in a Rumble battle goes back on the battle's spot, where its arena streams in, not to the
+		-- ranch thousands of studs away (QA sweep, RUM-14)
+		local spot = Rumble.spot(player)
+		if spot then
+			moveTo(player, spot)
+		else
+			toRanch(player)
+		end
 	end
 	player.CharacterAdded:Connect(spawned)
 	if player.Character then
 		task.spawn(spawned, player.Character)
 	end
+	return true
 end
 
 -- Saves, eggs, team and training (decision 0025) ---------------------------------------------------
@@ -469,7 +492,6 @@ local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local WaveShow = require(script.Parent:WaitForChild("WaveShow"))
 local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
 local Breach = require(script.Parent:WaitForChild("Breach"))
-local Rumble = require(script.Parent:WaitForChild("Rumble"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
@@ -652,11 +674,7 @@ end
 
 -- Back to the road before the wave portal (from an arena far off: the place streams, so load it first).
 local function toPortal(player: Player)
-	local to = World.arenaGate()
-	pcall(player.RequestStreamAroundAsync, player, to.Position)
-	if player.Character then
-		player.Character:PivotTo(to)
-	end
+	moveTo(player, World.arenaGate())
 end
 
 -- Whether every member of `party` has voted for a boon on offer.
@@ -730,7 +748,9 @@ local function muster(party: Party)
 		if #party.members >= LobbyRules.SQUAD then
 			break
 		end
-		if os.clock() < (waitOf[p] or 0) then -- (the time of their own last fight is not up yet)
+		-- (the time of their own last fight is not up yet; or in a Rumble battle of their own: a character that
+		-- reaches the ring from one, by a reset or a script, is not gathered, so no player holds two arenas)
+		if os.clock() < (waitOf[p] or 0) or Rumble.has(p) then
 			continue
 		end
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -767,6 +787,25 @@ local function rumbleOut(player: Player)
 	end
 	Rumble.stop(player)
 end
+
+-- An idle battle gives its arena back (SHANNON, 2026-12-09; QA sweep, SRV-4): one with no accepted turn, dodge or
+-- pick for ArenaRules.IDLE seconds ends as when its player leaves the game, so a campaign run is kept for the hour
+-- and can be resumed. The HUD says why ("idle") and the player stands before the portal again, as after LEAVE.
+-- The intro's scripted battles are left alone: every player has an arena, so an idle lesson takes nobody's, and
+-- ending it would leave a new player on an empty screen.
+task.spawn(function()
+	while true do
+		task.wait(10)
+		for _, player in Players:GetPlayers() do
+			local b, at = Rumble.battle(player), Rumble.at(player)
+			if b and at and not b.scripted and ArenaRules.idle(at, os.clock()) then
+				campaignKeep(player)
+				Rumble.stop(player, "idle")
+				task.spawn(toPortal, player)
+			end
+		end
+	end
+end)
 
 -- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once
 -- (once a day for each level: decision 0168; the HUD is told when today's was banked before),
@@ -1094,6 +1133,20 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			end
 		end
 		return false, why
+	end
+	if WaveShow.active(arena) ~= members[1] then
+		-- The show was cleared during the walk-in (its host left the game or the fight): no fight ran. The arena is
+		-- not marked as the party's and no loan is used; whoever is still in the party is out of a run that cannot
+		-- go on, their pots paid, as when a run loses its arena (`settle`), with no wait for a fight they never had
+		-- (the one who left keeps theirs: SRV-3).
+		-- shortcut: they read "over"'s words, "Another party took the field", upgrade if the waves stay past the beta
+		for _, m in table.clone(party.members) do
+			waitOf[m] = nil
+			bankRun(m, false)
+			remotes.fx(m, "over", {})
+			task.spawn(toPortal, m)
+		end
+		return true, nil
 	end
 	heldBy[arena], showTo[arena] = party, nil
 	for m, loan in lent do -- the wave is on: the loan is used (decision 0119)
@@ -2065,12 +2118,9 @@ local router = Router.new({
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
-				if player.Character == nil then
+				if not moveTo(player, World.ranchSpawn(i)) then
 					return false, "loading"
 				end
-				local to = World.ranchSpawn(i)
-				pcall(player.RequestStreamAroundAsync, player, to.Position)
-				player.Character:PivotTo(to)
 				return true, nil
 			end,
 		},
@@ -2083,15 +2133,13 @@ local router = Router.new({
 				if i == nil or player.Character == nil then
 					return false, "visit"
 				end
+				rumbleOut(player) -- (as `home`: a battle left standing kept its arena; QA sweep, SRV-4)
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
-				if player.Character == nil then
+				if not moveTo(player, World.ranchSpawn(i)) then
 					return false, "loading"
 				end
-				local to = World.ranchSpawn(i)
-				pcall(player.RequestStreamAroundAsync, player, to.Position)
-				player.Character:PivotTo(to)
 				return true, nil
 			end,
 		},
@@ -2103,11 +2151,12 @@ local router = Router.new({
 				if player.Character == nil then
 					return false, "loading"
 				end
+				rumbleOut(player) -- (as `home`: no battle stands behind a player at the hub or the portal's ring)
 				WaveShow.clear(player)
 				bankRun(player, false)
-				local to = if where == "hub" then World.hubSpawn() else World.arenaGate()
-				pcall(player.RequestStreamAroundAsync, player, to.Position)
-				player.Character:PivotTo(to)
+				if not moveTo(player, if where == "hub" then World.hubSpawn() else World.arenaGate()) then
+					return false, "loading"
+				end
 				return true, nil
 			end,
 		},
@@ -2481,12 +2530,14 @@ local function load(player: Player)
 	betaGift(player)
 end
 Players.PlayerAdded:Connect(function(player)
-	join(player)
-	load(player)
+	if join(player) then
+		load(player)
+	end
 end)
 for _, p in Players:GetPlayers() do
-	join(p)
-	task.spawn(load, p)
+	if join(p) then
+		task.spawn(load, p)
+	end
 end
 
 Players.PlayerRemoving:Connect(function(player)

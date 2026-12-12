@@ -1,7 +1,7 @@
 # 0168: Animal Stations: the QA sweep before the public beta, and its fixes
 
-Date: 2026-12-12. Status: accepted (SHANNON's answers on the Workboard, 2026-12-09). Tasks: STATION-284 (batch 1);
-later batches add their own sections here.
+Date: 2026-12-12. Status: accepted (SHANNON's answers on the Workboard, 2026-12-09). Tasks: STATION-284 (batch 1),
+STATION-286 (batch 2); later batches add their own sections here.
 
 ## Why
 
@@ -136,3 +136,106 @@ What the farm is worth after it: level 1 of a region once a day, the same as eve
   a battle; a hand-made request that does it finds `team`, `train` and `stop` refused until the battle is left.
 - Three refused dodges in a row still leave the battle waiting with only LEAVE.
 - The `wave` request itself stays until the waves retire.
+
+## Batch 2 (STATION-286): a battle of your own, and nothing leaks into or out of it
+
+Five cards, ten findings (SRV-4, ECO-1, RUM-1, WLD-17; WLD-18; RUM-14, PLAY-30, WLD-13; HUD-27 of its card, whose
+other four findings stay open; WLD-11), and one thing batch 1's fixer found. SHANNON's choice for the arenas: "Nine
+arenas, and an idle battle gives its arena back". Nothing here was run in Roblox Studio (another thread had it):
+the two pure rules have specs, the rest was reasoned from the code, and the task file lists what a Studio check
+must look at.
+
+### Built
+
+1. **Nine arenas, one for each player** (SRV-4, ECO-1, RUM-1, WLD-17). `ArenaRules.COUNT` is `LobbyRules.PLAYERS`
+   (it was 4), and `World.ARENAS` has five more frames north of the four, at (-2300, -5000), (2300, -5000),
+   (0, -5800), (-2300, -7400) and (2300, -7400): WLD-17's places. The loops that were there build the rest: the
+   battlefield, its stand and gate marks (`Arena` 1 to 9), its unseen walls. Specs: the count against the player
+   count, and one arena free when every other player holds one.
+2. **An idle battle gives its arena back.** A campaign or admin battle with no accepted turn, dodge or pick for
+   five minutes (`ArenaRules.IDLE`, 300 seconds; the clock starts with the battle) is ended by the server as
+   leaving the game ends it: `campaignKeep`, then `Rumble.stop`. The run is kept for the hour and resumes from the
+   level being played; a card pick left open is made first, as when leaving. The battle's screen closes, a message
+   says "No move for five minutes, so your battle ended. Your run is kept for an hour: start the region again to go
+   on." (the second sentence only when a run was kept) and stays ten minutes, and the player stands before the
+   portal as after LEAVE. A loop in `StationsServer` looks every ten seconds. Spec for the rule.
+3. **`visit` and `travel` end a Rumble battle** as `home` does (`rumbleOut`: a campaign run is dropped, like LEAVE).
+   And `muster` no longer gathers a player who has a Rumble battle, wherever their character stands: that is what
+   closes the gap batch 1's fixer found for a character moved by a script, which no teleport request passes through.
+4. **The first arena is closed like the others** (WLD-18). Its unseen wall now runs across the road too, 350 studs
+   past the Moon Gate. The portal, its ring and the place players are put back to are on the hub's side.
+5. **A character reset in a battle** (RUM-14, PLAY-30, WLD-13). A character that spawns while its player has a
+   Rumble battle is put on the battle's spot (`Rumble.spot`), not on the ranch. When a battle closes the HUD sets
+   the camera's subject to the character's Humanoid. The five teleport places (`toRanch`, `toPortal`, `home`,
+   `visit`, `travel`) go through one helper, `moveTo`: it loads the place, then moves the character only if it is
+   still the one that asked; `home`, `visit` and `travel` answer `loading` if it is not.
+6. **Walking and prompts during a battle** (HUD-27). The world's prompts do nothing while a battle or the intro is
+   on. The character's walk and jump are set to nothing every frame a Rumble battle's screen is open, a character
+   that respawns in it too, and given back when it closes.
+7. **Players ten to twelve** (WLD-11). The server's note says 9. A player who joins when every ranch has an owner
+   is kicked with "This server is full. Please join again to play in another." and nothing is loaded for them.
+8. **A wave show cleared during its walk-in** (found by batch 1's fixer). `waveFight` looks whether the show is
+   still in the arena when `WaveShow.run` returns. If it is not (the host left the game, or left the fight), no
+   fight ran: the arena is not marked as the party's, no loan is used, nobody is told a wave began, and whoever is
+   still in the party has their pot paid and is sent back to the portal, with no wait.
+
+### What it costs in parts
+
+Counted by running `Battlefield.build` under Lune on its Roblox instances (a stand-in for `Random`, so a draw that
+decides whether a part stands may fall a few either way): the first battlefield is 4,646 parts, 56 PointLights and
+32 Fires; each other is 3,988 parts, 43 PointLights and 22 Fires. Five more are 19,940 parts, 215 PointLights and
+110 Fires, and 19 more unseen wall parts. All nine battlefields are 36,550 parts on the server, built at start
+with no yield. A client still holds only the arena it stands in: a battlefield is 2,200 studs wide and reaches
+1,160 north and 836 south of its frame, the frames are 2,300 studs or more apart (over twice the streaming radius),
+and no two overlap (the nearest are 100 studs apart side by side and 404 end to end).
+
+### Remote contract
+
+- The "rumble" message's `closed` may carry `why = "idle"`.
+- `visit` and `travel` end the player's Rumble battle and drop its campaign run, as `home` and `rumble_leave` do.
+- `home`, `visit` and `travel` answer `loading` (they threw) when the character was reset while the place loaded.
+- A player with no ranch free is kicked as they join.
+
+### Readings of a suggestion
+
+- **The intro's battles are not ended for idling.** SHANNON's worry was a new player refused an arena. With an
+  arena for each player that cannot happen: a player holds one arena at most (their battle, or their party's
+  fight), so with nine players eight at most are held by others. An idle lesson therefore takes nobody's arena,
+  and ending it would leave a new player with no battle, no card and a hidden HUD. Only campaign and admin battles
+  end.
+- **Who gets which arena is still `ArenaRules.pick`.** WLD-17 ends with "give each player the arena of their
+  ranch's number", once the waves are retired. They are not: a wave party of three shares one arena. Counting
+  gives the same promise without it, and it rests on nobody holding two arenas, which `muster`'s new line and
+  `visit` and `travel` keep.
+- **The clock counts `rumble_again` too**, not only a turn, a dodge and a pick: it is a move the player made.
+- **Told why with a toast** that stays ten minutes, since the player is away when it happens.
+- **"Sent on" is a kick** with the message, as WLD-11 suggests. It only runs when Max Players is set above 9.
+- **WLD-13's helper also refuses a new character.** The finding asked for a nil check. A character that respawned
+  while the place loaded is left to its own spawn's move, so the two no longer race.
+- **HUD-27's guard covers every prompt for the whole intro**, as suggested, also the moments between its battles.
+- **In 8, the others' wait is cleared** and the leaver's is kept (batch 1, SRV-3): the others never had a fight.
+
+### Reasoned, not tested
+
+- Nobody holds two arenas. A Rumble battle starts only after `partyOf` is checked (`in_run`) and after the
+  player's own battle and show are ended; a wave fight calls `rumbleOut` first; `muster` skips a player with a
+  battle. A finished fight's result holds nothing (`arenaTo`), and a party picking its boon holds its one arena.
+- The idle loop is started before `saves` is set, further down the script; it reads `saves` only for a player with
+  a campaign battle, who has a save, and its first pass is ten seconds later.
+- A kicked player has no ranch, no save session and no battle: every line of `PlayerRemoving` and of the save's
+  `beforeFinish` already did nothing for such a player (the old code left them in the server like that).
+- The first arena's wall is at z = -610; the portal is at -260, `World.arenaGate` at -218, a wave team's players at
+  -912 and a Rumble player's spot at -901: both sides of it are where they should be.
+
+### Not done
+
+- An arena by ranch number, and deleting `freeArena`, `arenaTo`, `heldBy`, `showTo` and `makeWay`: when the waves
+  retire.
+- No warning before an idle battle ends, and no card that waits for a tap: a player back after more than ten
+  minutes sees no message.
+- A tenth player is not teleported to a fresh server. With Max Players above 9 Roblox may offer the same server
+  again. SHANNON sets Max Players to 9 in Creator Hub, and then it never runs.
+- The prompt's pill is still drawn in the intro and does nothing when pressed.
+- A character reset in a wave fight (the old real-time fights) still goes to the ranch.
+- After 8, the players left behind read "Another party took the field: your run is banked", which is not why.
+- The other four findings of HUD-27's card (HUD-28, PLAY-33, PLAY-8, RUM-9).

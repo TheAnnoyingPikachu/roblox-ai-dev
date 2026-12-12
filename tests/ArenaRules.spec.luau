@@ -1,12 +1,30 @@
 --!strict
 local T = require("./framework")
 local ArenaRules = require("../src/shared/ArenaRules")
+local LobbyRules = require("../src/shared/LobbyRules")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
 describe("ArenaRules", function()
-	it("has four arenas", function()
-		expect(ArenaRules.COUNT).toBe(4)
+	it("has an arena for each of a server's players", function()
+		expect(ArenaRules.COUNT).toBe(LobbyRules.PLAYERS)
+		expect(ArenaRules.COUNT).toBe(9)
+	end)
+
+	it("has one free for the last player when every other player holds one", function()
+		local untils = table.create(ArenaRules.COUNT, 0)
+		for a = 1, LobbyRules.PLAYERS - 1 do -- (a Rumble battle holds its arena without end)
+			untils[a] = math.huge
+		end
+		expect(ArenaRules.pick(untils, 100)).toBe(LobbyRules.PLAYERS)
+	end)
+
+	it("ends a battle five minutes after its last move, not before", function()
+		expect(ArenaRules.IDLE).toBe(300)
+		expect(ArenaRules.idle(1000, 1000)).toBe(false)
+		expect(ArenaRules.idle(1000, 1299.9)).toBe(false)
+		expect(ArenaRules.idle(1000, 1300)).toBe(true)
+		expect(ArenaRules.idle(1000, 5000)).toBe(true)
 	end)
 
 	it("gives an empty arena before one still showing a finished fight, the lowest on a tie", function()
