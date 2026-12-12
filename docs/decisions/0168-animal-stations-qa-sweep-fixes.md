@@ -292,8 +292,9 @@ What the player sees:
   also takes that ring to have ended later. The screen leaves 0.3 s between rings and the server asks for 0.1 s,
   so the next ring is untouched unless the press was taken more than 0.2 s late; past that the next ring starts
   later on the server than on the screen (0.08 s at most for a press made on its mark) and a press on it reads
-  that much early. A press is never judged earlier than it was made, and a slow but steady line loses nothing:
-  only spikes above 150 ms over the player's usual delay cost a grade.
+  that much early. A press is never judged earlier than it was made (but for the few milliseconds the two clocks
+  can differ), and a slow but steady line loses nothing: only spikes above 150 ms over the player's usual delay
+  cost a grade.
 
 ### The wire, before and after
 

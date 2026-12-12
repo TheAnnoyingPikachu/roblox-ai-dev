@@ -2363,7 +2363,8 @@ runTurn = function()
 	end
 	local segs = RumbleRules.presses(b, plan)
 	begin(RumbleRules.rings(segs))
-	local J, n = R.J :: RumbleRules.Judging, 0 -- `n`: the ring, counted through every segment's presses as RumbleRules.rings lists them
+	-- `n`: the ring, counted through every segment's presses as RumbleRules.rings lists them
+	local J, n = R.J :: RumbleRules.Judging, 0
 	loadBooks(b, plan)
 	qte.chain(0)
 	for i, seg in segs do
