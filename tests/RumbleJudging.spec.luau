@@ -360,20 +360,52 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		expect(J.grades[1]).toBe("miss")
 	end)
 
-	it("lets a lesson's ring come round again only when nothing was pressed, and never outside a lesson", function()
-		local J = RumbleRules.judging({ tap() }, 0, true)
-		RumbleRules.open(J, 1, 0)
-		RumbleRules.settle(J, 2)
-		expect(`{J.at} {J.grades[1]}`).toBe("0 miss")
-		expect(RumbleRules.open(J, 1, 2.5)).toBe(2.5) -- round again
+	it("lets a lesson's ring come round again while nothing is pressed, and never outside a lesson", function()
+		local J = RumbleRules.judging({ tap(), tap() }, 0, true)
+		for round = 1, 5 do -- left alone it waits for its player, as often as it takes
+			RumbleRules.open(J, 1, round * 3)
+			RumbleRules.settle(J, round * 3 + 2)
+			expect(`{J.at} {J.grades[1]} {RumbleRules.again(J, 1)}`).toBe("0 miss true")
+		end
+		expect(RumbleRules.open(J, 1, 20)).toBe(20) -- round again
 		expect(J.grades[1]).toBeNil()
-		RumbleRules.input(J, 1, "press", 2.6) -- pressed (in its first moment: dropped, but touched)
-		RumbleRules.settle(J, 5)
-		expect(RumbleRules.open(J, 1, 5.5)).toBeNil()
+		expect(RumbleRules.input(J, 1, "press", 20 + MARK.tap)).toBe("perfect") -- done right: it is over
+		expect(RumbleRules.again(J, 1)).toBe(false)
+		expect(RumbleRules.open(J, 1, 22)).toBeNil()
 		local paid = RumbleRules.judging({ tap() }, 0)
 		RumbleRules.open(paid, 1, 0)
 		RumbleRules.settle(paid, 2)
 		expect(RumbleRules.open(paid, 1, 2.5)).toBeNil()
+	end)
+
+	it("lets a lesson's missed ring come round twice more, then takes the Miss (QA sweep, PLAY-9)", function()
+		local J = RumbleRules.judging({ combo(), tap() }, 0, true)
+		for try = 1, RumbleRules.LESSON_TRIES do
+			expect(RumbleRules.open(J, 1, try * 5) ~= nil).toBe(true)
+			expect(RumbleRules.input(J, 1, "left", try * 5 + 0.5)).toBe("miss") -- (the combo wants another arrow)
+			expect(`{try} {RumbleRules.again(J, 1)}`).toBe(`{try} {try < RumbleRules.LESSON_TRIES}`)
+		end
+		expect(RumbleRules.open(J, 1, 30)).toBeNil() -- three tries: the turn goes on with the Miss
+		expect(`{J.grades[1]} {J.chain}`).toBe("miss 0")
+		-- a ring before the last closed one never comes back, and a paid battle's Miss stands at once
+		RumbleRules.open(J, 2, 31)
+		RumbleRules.input(J, 2, "press", 31 + MARK.tap)
+		expect(RumbleRules.again(J, 1)).toBe(false)
+		local paid = RumbleRules.judging({ combo() }, 0)
+		RumbleRules.open(paid, 1, 0)
+		RumbleRules.input(paid, 1, "left", 0.5)
+		expect(RumbleRules.open(paid, 1, 2)).toBeNil()
+		-- the third try done right is the ring's grade, and its press joins the chain
+		local K = RumbleRules.judging({ tap() }, 0, true)
+		for try = 1, 2 do
+			RumbleRules.open(K, 1, try * 5)
+			RumbleRules.settle(K, try * 5 + 0.2)
+			expect(RumbleRules.input(K, 1, "up", try * 5 + 0.5)).toBe("miss") -- (an arrow where a press was wanted)
+		end
+		RumbleRules.open(K, 1, 20)
+		expect(RumbleRules.input(K, 1, "press", 20 + MARK.tap)).toBe("perfect")
+		expect((RumbleRules.finish(K, 30) :: any).p[1]).toBe("perfect")
+		expect(K.chain).toBe(1)
 	end)
 
 	it("does not take the client's word that a ring ran out for a key", function()

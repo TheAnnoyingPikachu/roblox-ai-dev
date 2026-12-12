@@ -435,6 +435,21 @@ local function show(L: Live, token: number, events: { any })
 				struck(f, e.back.dmg, false)
 			end
 			hold(L, token, 0.5)
+		elseif e.t == "glance" then -- the Legion's hits too small to dodge (RumbleRules.slight): all at once
+			local went = {}
+			for _, h in e.hits do
+				if not went[h.foe] then
+					went[h.foe] = true
+					lunge(L, F[h.foe], L.homes[2][h.foe], L.homes[1][h.unit], "attack")
+				end
+			end
+			if not hold(L, token, 0.45) then
+				return
+			end
+			for _, h in e.hits do
+				struck(T[h.unit], h.dmg, false)
+			end
+			hold(L, token, 0.5)
 		elseif e.t == "item" then -- before its animal's move: a revive or a heal shows on its ally, then a beat
 			if e.hp then
 				one(L, 1, e.ally, e.hp)

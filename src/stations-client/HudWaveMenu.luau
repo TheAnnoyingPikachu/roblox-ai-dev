@@ -780,14 +780,15 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		end
 	end
 	foeCard(row, { s = stage.boss, boss = true }, 1)
+	-- (decision 0168, batch 4: a run can be left between two levels, and the boss tried once more)
 	local rule = Style.text(
 		inner,
-		"Ten levels back to back. Lose or leave and the run starts again.",
+		"Ten levels back to back. Leave between two levels and your run waits an hour. Lose to the boss and you get one more go.",
 		16,
 		C.text,
-		UDim2.new(1, 0, 0, 22)
+		UDim2.new(1, 0, 0, 44)
 	)
-	rule.LayoutOrder = 4
+	rule.LayoutOrder, rule.TextWrapped = 4, true
 	local pays = Style.small(
 		inner,
 		"Each level you win pays at once, once a day. When the boss falls: the rest of a first clear's pay, the stars and a card chest.",
@@ -851,8 +852,9 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		if why == "no_team"
 			then "Your team is empty: open Animals and put one on it."
 			elseif not ok then `Clear Region {n - 1}: {LANDS[math.max(1, n - 1)][1]} first.`
-			elseif run then "Your run was kept when you left the game: it goes on from this level's start."
-			else "A run is kept for an hour if you leave the game.",
+			elseif run and run.retry then "One more go at the boss, with your team rested."
+			elseif run then "Your run was kept: it goes on from this level's start."
+			else "A run is kept for an hour if you leave between two levels, or leave the game.",
 		13,
 		if ok then C.muted else C.bad,
 		UDim2.new(1, -8, 0, 36)
@@ -1025,9 +1027,13 @@ redraw.waves = function()
 	partyColumn(Style.column(page, UDim.new(1, -282), UDim.new(0, 282), 3, 8), team)
 end
 
--- Region `n`'s War Map (HudRumble: the way back after its boss has fallen).
+-- Region `n`'s War Map (HudRumble: the way back after its boss has fallen), its boss's battle picked. When that
+-- clear was the save's furthest and a region follows, the next region's map with its first battle picked: the big
+-- "Next" then starts what is new, where it started the region just cleared again (QA sweep, CMP-9). The region
+-- before is one ‹ away, to replay.
 App.warMap = function(n: number)
-	S.wave = n * LevelRules.STAGE
+	local first = S.profile ~= nil and S.profile.best == n * LevelRules.STAGE and n < CAMPAIGN
+	S.wave = n * LevelRules.STAGE + (if first then 1 else 0)
 	waveDetail, tab, view = false, "campaign", "region"
 	show("waves")
 end

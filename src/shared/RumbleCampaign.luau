@@ -86,10 +86,23 @@ function RumbleCampaign.keep(p: Profile, snap: RumbleRules.Snapshot, now: number
 	return p
 end
 
--- The run is over (lost, backed out of, or its boss fell): nothing to resume.
+-- The run is over (backed out of, or its boss fell): nothing to resume.
 function RumbleCampaign.drop(p: Profile): Profile
 	p.run = nil
 	return p
+end
+
+-- The run is lost on the level that began as `snap` (RumbleRules.snapshot's). Lost to the boss for the first time,
+-- it is kept as the boss's level began but with the team rested (full health: a badly pressing player reaches the
+-- boss hurt, and the same hurt team lost again 48 times in 49), marked `retry`, for an hour from `now`: one more go
+-- at the boss, not all ten levels again (QA sweep, PLAY-32, ECO-9). Any other loss drops it. Whether it was kept.
+function RumbleCampaign.lost(p: Profile, snap: RumbleRules.Snapshot, now: number): (Profile, boolean)
+	if snap.level < RumbleRules.LEVELS or snap.retry then
+		return RumbleCampaign.drop(p), false
+	end
+	local run = table.clone(snap)
+	run.hp, run.retry = table.create(#snap.hp, 1), true
+	return RumbleCampaign.keep(p, run, now), true
 end
 
 -- What to keep of battle `b` now: the level being played as it began, or nil when no run is left (lost, or its boss

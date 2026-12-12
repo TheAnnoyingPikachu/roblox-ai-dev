@@ -4,6 +4,7 @@ local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local RumbleRules = require("../src/shared/RumbleRules")
+local StationIntro = require("../src/shared/StationIntro")
 local StationProgress = require("../src/shared/StationProgress")
 
 local describe, it, expect = T.describe, T.it, T.expect
@@ -381,7 +382,86 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		end
 	end)
 
-	it("drops the run on a loss or backing out, and when the boss falls", function()
+	it("keeps a run lost to the boss once, the team rested, and drops any other loss (QA sweep, ECO-9)", function()
+		local p = player()
+		local b = started(p, 1)
+		local _, kept = RumbleCampaign.lost(p, RumbleRules.snapshot(b), 1000) -- lost before the boss
+		expect(`{kept} {p.run == nil}`).toBe("false true")
+		local boss = table.clone(RumbleRules.snapshot(b))
+		boss.level, boss.stars, boss.hp = RumbleRules.LEVELS, table.create(RumbleRules.LEVELS - 1, 2), { 0.2, 0, 0.5 }
+		_, kept = RumbleCampaign.lost(p, boss, 1000)
+		expect(kept).toBe(true)
+		local q = StationProgress.sanitize(p, 1500) -- through a save
+		local run = q.run :: StationProgress.Run
+		expect(`{run.level} {run.retry} {table.concat(run.hp, " ")} {run.at}`).toBe(
+			`{RumbleRules.LEVELS} true 1 1 1 1000`
+		)
+		-- resumed, the battle carries the mark: the second loss ends the run
+		local team = StationProgress.fighters(q)
+		local again = RumbleRules.new(team, nil, {}, 7, RumbleCampaign.options(q, 1, #team, 1500)) :: RumbleRules.Battle
+		expect(`{again.level} {RumbleRules.snapshot(again).retry}`).toBe(`{RumbleRules.LEVELS} true`)
+		_, kept = RumbleCampaign.lost(q, RumbleRules.snapshot(again), 1600)
+		expect(`{kept} {q.run == nil}`).toBe("false true")
+	end)
+
+	-- ECO-9's child: every animal's heaviest move on the first standing foe, every second press missed and the
+	-- others Good, two dodges in three missed and the third Good; it takes the first card offered and never plays
+	-- one. The teams are what the starter eggs hold. 44 of 100 cleared region 1 before the boss could be tried again.
+	it("lets a badly pressing new player clear region 1 at least 8 times in 10 (QA sweep, PLAY-32, ECO-9)", function()
+		local rng, wins, teams = Rng.seed(11, 22, 33), 0, 50
+		for seed = 1, teams do
+			local animals
+			animals, rng = StationIntro.starters(rng)
+			local p = StationProgress.defaults(0)
+			StationProgress.addCards(p, StationProgress.STARTER_CARDS)
+			local pressed, dodged = seed, seed
+			local b: RumbleRules.Battle
+			for _ = 1, 2 do -- the run, and the boss once more when it is lost there
+				b =
+					RumbleRules.new(animals, nil, {}, seed * 7717, RumbleCampaign.options(p, 1, #animals, 0)) :: RumbleRules.Battle
+				for _ = 1, 3000 do
+					if b.phase == "plan" then
+						local target = 1
+						while b.foes[target].hp <= 0 do
+							target += 1
+						end
+						local acts = {}
+						for i, u in b.team do
+							if u.hp > 0 then
+								table.insert(acts, { unit = i, kind = "move", move = 4, target = target })
+							end
+						end
+						local grades = {}
+						for _, seg in RumbleRules.presses(b, { acts = acts }) do
+							for _ = 1, #seg.presses do
+								pressed += 1
+								table.insert(grades, if pressed % 2 == 0 then "miss" else "good")
+							end
+						end
+						RumbleRules.resolve(b, { acts = acts }, { p = grades })
+					elseif b.phase == "dodge" then
+						local grades = {}
+						for k = 1, #b.dodges do
+							dodged += 1
+							grades[k] = if dodged % 3 == 0 then "good" else "miss"
+						end
+						RumbleRules.dodge(b, grades)
+					elseif b.phase == "pick" then
+						RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+					else
+						break
+					end
+				end
+				if b.phase ~= "lost" or not select(2, RumbleCampaign.lost(p, RumbleRules.snapshot(b), 0)) then
+					break
+				end
+			end
+			wins += if b.phase == "cleared" then 1 else 0
+		end
+		expect(wins >= teams * 0.8).toBe(true)
+	end)
+
+	it("drops the run on backing out, and when the boss falls", function()
 		local p = player(10)
 		RumbleCampaign.keep(p, RumbleRules.snapshot(started(p, 2)), 1000)
 		expect(p.run ~= nil).toBe(true)

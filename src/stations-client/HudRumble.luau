@@ -99,17 +99,28 @@ local WHY = {
 	card = "a card can go on one animal",
 	suit = "a card is on the wrong animal",
 }
--- A card's short name: "ATK ★★", or a move card's own ("SWEEP").
+-- A card's name: "Attack ★★" (the one name the lessons, the card's face and the goodbye give it: QA sweep, PLAY-19),
+-- or a move card's own ("SWEEP").
 local function cardText(c: RumbleRules.Card): string
 	local mc = c.move and RumbleRules.MOVE_CARDS[c.move]
-	return if mc then string.upper(mc.name) else `{SUIT[c.suit].short} {STARS[c.stars]}`
+	return if mc then string.upper(mc.name) else `{SUIT[c.suit].name} {STARS[c.stars]}`
 end
 -- How long the server takes over each event (Rumble.luau's waits, its 0.15 s lead-in included), so the play-by-play
 -- keeps up with it; any other event is the lead-in alone.
-local TAKES = { rumble = 1.8, move = 1.3, card = 2.35, combo = 1.95, hit = 1.1, wave = 0.95, won = 0.95, item = 0.65 }
+local TAKES = {
+	rumble = 1.8,
+	move = 1.3,
+	card = 2.35,
+	combo = 1.95,
+	hit = 1.1,
+	glance = 1.1,
+	wave = 0.95,
+	won = 0.95,
+	item = 0.65,
+}
 -- When each event's blows land on the server (a fired card without a flipbook; one with lands on its book's
 -- impact frame): the meter moves then, so a rank-up lands on the hit that caused it. Any other event: its lead-in.
-local IMPACT = { rumble = 0.6, move = 0.6, card = 1.05, combo = 0.75, hit = 0.6 }
+local IMPACT = { rumble = 0.6, move = 0.6, card = 1.05, combo = 0.75, hit = 0.6, glance = 0.6 }
 
 type Act = RumbleRules.Act
 local R = {
@@ -151,7 +162,6 @@ local R = {
 	pulse = nil :: Tween?, -- the ring under the lit model breathing
 	note = nil :: any, -- a campaign battle's note from the server: `banked` (a won level's pay), `settled`, `resumed`
 	sure = false, -- LEAVE has asked (a campaign run still on): the next press leaves
-	touched = false, -- the press runner took a press since `taught` last asked
 	after = nil :: number?, -- the region whose War Map opens when this battle closes (its boss fell)
 }
 
@@ -221,17 +231,22 @@ local function asked(name: string, ...: any): boolean
 end
 
 -- LEAVE. Backing out of a campaign run that is still on ends it (decision 0167 H), so it asks once: the button reads
--- SURE? and the next press leaves.
+-- SURE? and the next press leaves. Between two levels (the card pick) the server keeps the run for an hour (QA
+-- sweep, PLAY-32), so there it leaves at once and says so.
 local leaveBtn: TextButton
 local function leave()
 	local b = R.b
-	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not R.sure then
+	local between = b ~= nil and b.campaign and b.phase == "pick"
+	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not between and not R.sure then
 		R.sure, leaveBtn.Text = true, "SURE?"
 		Style.toast(screen, "You keep what you have won. The run goes back to level 1.", 6, "info")
 		return
 	end
 	if asked("rumble_leave") then
 		R.sure, leaveBtn.Text = false, "LEAVE"
+		if between then
+			Style.toast(screen, `Your run waits for an hour: come back to level {b.level + 1}.`, 6, "good")
+		end
 	end
 end
 leaveBtn = RumbleArt.button(layer, "LEAVE", leave, "tab", UDim2.fromOffset(96, 40))
@@ -509,7 +524,7 @@ local function inFront(cf: CFrame, mid: Vector3, m: Model, o: Instance): boolean
 	return t < 0.95
 		and (cf.Position + ray * t - hit.Position).Magnitude < (hit.Size.Magnitude + own.Size.Magnitude * t) / 2
 end
-local FADE = 0.6 -- a model in front: still there, the one behind seen through it
+local FADE = 0.6 -- a film's other models: still there, the one behind seen through them
 
 -- The camera flicks to model {side, slot} and lights it, or (nil) goes home; `beside`: its side shot (presses), not
 -- the frontal one. Only a change moves it, so the redraw after every choice does not flick again. A model not on this
@@ -545,13 +560,14 @@ local function aim(side: number?, slot: number?, tries: number?, beside: boolean
 	end
 	light(m, side)
 	-- the battle stays round it, teammates too (SHANNON, 2026-12-07: with them stepped out "you cannot see your other
-	-- creatures"), so a move along the line is seen to move; whatever stands in front of it fades
+	-- creatures"), so a move along the line is seen to move; whatever stands in front of it is hidden (QA sweep,
+	-- PLAY-20: faded, the Titan was a grey ghost over a third of the screen and over the foe the lesson pointed at)
 	local f = Workspace:FindFirstChild(R.folder)
 	for _, o in if f then f:GetChildren() else {} do
 		if inFront(cf, mid, m, o) then
 			for _, p in o:GetDescendants() do
 				if p:IsA("BasePart") then
-					p.LocalTransparencyModifier = FADE
+					p.LocalTransparencyModifier = 1
 					table.insert(R.faded, p)
 				end
 			end
@@ -1121,6 +1137,9 @@ nav = function(k: string)
 				end
 			end
 		end
+	elseif k == "press" and S.teach and S.teach.quiet and os.clock() < S.teach.quiet then
+		-- the lesson's words have just changed: a press meant for the card before is dropped (QA sweep, PLAY-2)
+		return
 	elseif k == "press" and S.teach and S.teach.ok then -- (the intro's lesson only tells: any press is its OK)
 		task.spawn(S.teach.ok)
 	elseif k == "press" and o then
@@ -2127,7 +2146,6 @@ end
 local function take(): (string?, number?)
 	local e = table.remove(R.queue, 1)
 	if e then
-		R.touched = true
 		return e.k, e.t
 	end
 	return nil, nil
@@ -2297,18 +2315,25 @@ local function press(n: number, p: RumbleRules.Press, lesson: boolean): string
 	end
 end
 
--- A press the intro teaches (HudIntro's `S.teach.press`, by the press's kind) waits for the player: left alone it
--- comes round again (a mash waits for its first press), and any press at all, a Miss too, lets the turn go on.
-local function taught(kind: string, run: (lesson: boolean) -> string): string
+-- A press the intro teaches (HudIntro's `S.teach.press`, by the press's kind), ring `n`, waits for the player: left
+-- alone it comes round again (a mash waits for its first press), and so does one that was missed, twice more (QA
+-- sweep, PLAY-9). The rules say when (RumbleRules.again), so the server opens the same rounds.
+local function taught(kind: string, n: number, run: (lesson: boolean) -> string): string
 	local T, b = S.teach, R.b
 	if T == nil or not T.press(kind) then
 		return run(false)
 	end
 	local g
-	repeat
-		R.touched = false
+	while true do
 		g = run(true)
-	until R.touched or R.b ~= b or S.teach ~= T
+		local J = R.J
+		if R.b ~= b or S.teach ~= T or J == nil or not RumbleRules.again(J, n) then
+			break
+		elseif J.idle ~= n then -- missed: its word, then once more
+			qte.grade(g)
+			task.wait(0.6)
+		end
+	end
 	T.pressed(kind)
 	return g
 end
@@ -2434,10 +2459,10 @@ runTurn = function()
 				)
 			else
 				local what = if seg.kind == "power"
-					then `{STARS[(seg.card :: RumbleRules.Card).stars]} POWER`
+					then cardText(seg.card :: RumbleRules.Card)
 					else RumbleRules.MOVES[u.role][(actOf(seg.unit) :: Act).move :: number].name
 				qte.title(string.upper(`{u.name} · {what} {k}/{#seg.presses}`))
-				g = taught(p.kind, function(lesson)
+				g = taught(p.kind, ringN, function(lesson)
 					return press(ringN, p, lesson)
 				end)
 			end
@@ -2487,7 +2512,7 @@ runDodges = function()
 			task.wait(1.1)
 		end
 		qte.queue(kinds, k)
-		graded(taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", function()
+		graded(taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", k, function()
 			return tapPress(k, true)
 		end))
 	end
@@ -2573,7 +2598,7 @@ local function narrate(events: { any })
 		local lasts = TAKES[e.t] or 0.15 -- how long the server takes over it
 		local at = IMPACT[e.t] or 0.15
 		if e.t == "sell" then
-			say(`Sold a {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
+			say(`Sold the {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
 		elseif e.t == "rumble" then
 			at = if e.titan then 1.07 else at -- a ZZZ's blows land with the Titan's spell (Rumble.luau)
 			say(`{if e.titan then "TITAN" else `×{e.power}`} RUMBLE! {e.mash} mashes: {hitText(e.hits)}`)
@@ -2622,8 +2647,15 @@ local function narrate(events: { any })
 					-- (the intro's first battles: the team blocks by itself, before dodges are taught)
 					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
+					.. (if e.guard and e.dmg > 0 then " (on Guard: half)" else "")
 					.. (if e.back then `, hit back for {e.back.dmg}` else "")
 			)
+		elseif e.t == "glance" then -- hits too small to dodge (RumbleRules.slight): one line for the lot
+			local sum = 0
+			for _, h in e.hits do
+				sum += h.dmg
+			end
+			say(`The Legion strikes: {sum} damage in all, too little to dodge`)
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
@@ -2808,9 +2840,13 @@ local function drawPanel()
 			chipColour = RumbleMeter.COLOUR[all.rank],
 			line = if won
 				then "All ten levels. The points start again for the next stage."
+				elseif note and note.again then "Lost to the boss. You get one more go at it."
 				elseif note then `Lost at level {b.level}. The run starts again from level 1.`
 				else `At level {b.level}: back to level 1 of the stage, with a fresh hand.`,
-			more = if note and not won then { "What your won levels banked is yours to keep." } else nil,
+			more = if note and note.again
+				then { `AGAIN starts at level {b.level} with your team rested. It waits for an hour.` }
+				elseif note and not won then { "What your won levels banked is yours to keep." }
+				else nil,
 			options = list,
 		}
 	end
@@ -2930,6 +2966,24 @@ end
 root:GetPropertyChangedSignal("Size"):Connect(relayout)
 Style.onInput(relayout)
 
+-- The cover over a battle's first moments (QA sweep, PLAY-3: the first shot was taken before the models had come,
+-- from inside the Titan, with the lesson already over it): up with the battle's first message, off once everyone
+-- standing is here and the home shot has been taken (the wait below, five seconds at most).
+local cover = Instance.new("ScreenGui")
+cover.Name, cover.ResetOnSpawn, cover.IgnoreGuiInset, cover.Enabled = "RumbleCover", false, true, false
+cover.DisplayOrder = screen.DisplayOrder + 2 -- over the intro's lesson card and its ring too
+local coverFill = Instance.new("TextButton") -- (a button: it takes the clicks meant for what it hides)
+coverFill.Size, coverFill.BackgroundColor3, coverFill.BorderSizePixel = UDim2.fromScale(1, 1), C.night, 0
+coverFill.AutoButtonColor, coverFill.Font, coverFill.TextSize = false, Enum.Font.FredokaOne, 28
+coverFill.Text, coverFill.TextColor3 = "To battle…", N.text
+coverFill.Parent = cover
+cover.Parent = screen.Parent
+local function uncover()
+	if cover.Enabled then
+		cover.Enabled = false
+	end
+end
+
 local function open()
 	if layer.Visible then
 		return
@@ -2962,6 +3016,7 @@ end
 
 local function close()
 	layer.Visible = false
+	uncover()
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
 	RumbleArt.set(fastBtn, "tab")
@@ -3036,6 +3091,15 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	R.busy, R.folder, R.centre = payload.busy, payload.folder, payload.centre
 	if first then
 		board.battle(R.b)
+		-- the intro's battles leave SET and PTS off the gauge: no lesson explains them (QA sweep, PLAY-6)
+		for _, name in { "Set", "Points" } do
+			local words = layer:FindFirstChild(name, true)
+			if words and words:IsA("GuiObject") then
+				words.Visible = R.b.scripted == nil
+			end
+		end
+		cover.Enabled = true
+		task.delay(6, uncover) -- (whatever happens to the wait below, the cover never stays)
 	end
 	open()
 	if first then
@@ -3071,7 +3135,11 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 			waited += task.wait(0.1)
 		end
 		if waited > 0 and R.b == b and R.shot == nil then
-			camHome(0.3)
+			camHome(if cover.Enabled then nil else 0.3) -- (under the cover: a cut, so it lifts on the finished shot)
+		end
+		if cover.Enabled then
+			task.wait(0.1) -- (a frame or two for the cut to be drawn)
+			uncover()
 		end
 	end)
 	local phase = R.b.phase

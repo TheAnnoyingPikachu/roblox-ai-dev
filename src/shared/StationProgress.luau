@@ -343,6 +343,7 @@ local function cleanRun(x: any, now: number?): Run?
 		sets = x.sets,
 		charge = x.charge,
 		stars = table.clone(x.stars),
+		retry = if x.retry == true then true else nil, -- (its second go at the boss: RumbleCampaign.lost)
 		at = math.min(x.at, now or MAX_TIME), -- never ahead of the clock
 	}
 end

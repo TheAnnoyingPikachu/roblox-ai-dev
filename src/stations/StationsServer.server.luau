@@ -168,6 +168,7 @@ local function join(player: Player): boolean
 		else
 			toRanch(player)
 		end
+		player:SetAttribute("AtRanch", true) -- the loading cover lifts (LoadCover; QA sweep, PLAY-4)
 	end
 	player.CharacterAdded:Connect(spawned)
 	if player.Character then
@@ -780,10 +781,11 @@ local function campaignKeep(player: Player)
 end
 
 -- `player` backs out of their battle (LEAVE, another battle, a wave fight): a campaign run is dropped, and what its
--- won levels banked stays.
+-- won levels banked stays. A lost battle's run is as `campaignStep` left it: gone, or the boss's level kept for one
+-- more go (RumbleCampaign.lost), which AGAIN and the War Map then resume.
 local function rumbleOut(player: Player)
 	local b = Rumble.battle(player)
-	if b and b.campaign then
+	if b and b.campaign and b.phase ~= "lost" then
 		saves.apply(player, RumbleCampaign.drop)
 	end
 	Rumble.stop(player)
@@ -811,12 +813,18 @@ end)
 -- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once
 -- (once a day for each level: decision 0168; the HUD is told when today's was banked before),
 -- the boss falling settles the region (the rest of the first-clear pay, the stars, the best battle, the chest) and a
--- loss drops the run. What it returns is the battle's `note`, which the HUD's panel shows. The win it pays for was
+-- loss drops the run, but for the first loss to the boss: that keeps the boss's level for one more go (`again`: QA
+-- sweep, PLAY-32, ECO-9). What it returns is the battle's `note`, which the HUD's panel shows. The win it pays for was
 -- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase == "lost" then
-		saves.apply(player, RumbleCampaign.drop)
-		return nil
+		local snap, now, again = RumbleRules.snapshot(b), os.time(), false
+		saves.apply(player, function(q)
+			local r, kept = RumbleCampaign.lost(q, snap, now)
+			again = kept
+			return r
+		end)
+		return if again then { again = true } else nil
 	elseif b.phase ~= "pick" and b.phase ~= "cleared" then
 		return nil
 	end
@@ -2070,7 +2078,15 @@ local router = Router.new({
 			args = {},
 			handler = function(player)
 				if Rumble.has(player) then
-					rumbleOut(player)
+					-- between two levels (the card pick) the run is kept, as when the player leaves the game there: the
+					-- next level waits for the hour (QA sweep, PLAY-32). Anywhere else LEAVE is backing out.
+					local b = Rumble.battle(player)
+					if b and b.campaign and b.phase == "pick" then
+						campaignKeep(player)
+						Rumble.stop(player)
+					else
+						rumbleOut(player)
+					end
 					toPortal(player)
 				end
 				return true, nil
@@ -2169,11 +2185,14 @@ local router = Router.new({
 					return false, "loading"
 				end
 				local done = StationProgress.sanitize(p, os.time()).intro
-				if done and not isAdmin(player) then
-					return false, "intro_done"
+				-- A save that has done the intro may play it again (every player's "Replay the intro"; QA sweep, RUM-7:
+				-- it was an admin's alone): `finish` below gives nothing then, and StationIntro.finish itself refuses a
+				-- done save (under spec). Not from a wave run: its fight has the arena.
+				if done and partyOf[player] then
+					return false, "in_run"
 				end
 				local function finish(): (boolean, string?)
-					if done then -- an admin's replay
+					if done then -- a replay
 						return true, nil
 					end
 					local now = os.time()

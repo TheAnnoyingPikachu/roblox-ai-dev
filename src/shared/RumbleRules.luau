@@ -85,6 +85,7 @@ export type Snapshot = {
 	sets: number,
 	charge: number,
 	stars: { number },
+	retry: boolean?, -- the run is on its second go at the boss's level: the next loss ends it (decision 0168, batch 4)
 }
 -- A scripted battle, the intro's (decision 0167 J): one wave of `foes` (ids, "!" before an elite's, "*" before a
 -- boss's) sized from the team, and when it falls the battle is "cleared". Nothing else in it is drawn by chance but
@@ -93,7 +94,9 @@ export type Script = {
 	foes: { string },
 	hand: { string }, -- the hand, as kinds; it is the whole deck
 	charge: number?, -- RUMBLE!'s charge at the start
-	ready: number?, -- from this turn on RUMBLE! is ready whatever was scored
+	-- from this turn on RUMBLE! is ready whatever was scored, and never before it; until then no foe falls (a hit
+	-- leaves its last point of health), so the battle lasts until RUMBLE! is taught however well it is played
+	ready: number?,
 	immortal: boolean?, -- no hit takes an animal's last point of health
 	block: boolean?, -- no dodge phase: the team blocks every hit by itself (a Great each, marked `auto`)
 	health: number?, -- the Professor's blessing: the team's health times this (the foes are sized without it)
@@ -120,6 +123,7 @@ export type Battle = {
 	base: { hp: number, dmg: number }, -- the team's average health and damage: what its foes are sized from
 	fell: boolean, -- an animal was knocked out in the level being played (decision 0167 G)
 	stars: { number }, -- the stars of each level won this run, by level
+	retry: boolean?, -- a resumed run's (`Snapshot.retry`): `began` carries it on
 	began: Snapshot, -- the level being played as it began
 	level: number,
 	wave: number,
@@ -307,6 +311,11 @@ RumbleRules.FLOOR = 0.25 -- gp_hp: each level of a stage starts every animal on 
 -- Dodges (gp_dodge_grades): what each grade lets through, and a Perfect's hit back (x the animal's damage).
 RumbleRules.LET = { perfect = 0, great = 0, good = 0.5, miss = 1 } :: { [string]: number }
 RumbleRules.HIT_BACK, RumbleRules.GUARD_CUT = 0.5, 0.5
+-- A Legion's turn whose every hit would take no more than this share of its animal's health is not dodged: the hits
+-- land by themselves, each as a Good dodge lets it (`slight`; QA sweep, PLAY-32: half of each turn was dodging hits
+-- of 1 or 2 damage). At 0.05 a starter team dodges nothing in region 1's levels 1 to 3 and about half its turns
+-- after; at the boss and in region 2 nearly every turn is still dodged.
+RumbleRules.SLIGHT = 0.05
 
 -- The Legion (gp_foes: ten levels, two waves of 3 to 6 at first, a few waves of three and a boss at the end).
 -- A foe is sized from the team: its health is HITS of the team's average damage, a hit SHARE of its average
@@ -711,8 +720,12 @@ local function begin(b: Battle)
 		u.guard = nil
 	end
 	local sc = b.scripted
-	if sc and sc.ready and b.turn >= sc.ready then -- the intro: the charge is full by this turn whatever was pressed
-		b.rumble = math.max(b.rumble, RumbleRules.FULL)
+	if sc and sc.ready then
+		-- the intro: the charge is full on this turn whatever was pressed, and just short of it until then however
+		-- well it was pressed, so the turn before is the Guard lesson's alone (QA sweep, PLAY-18, RUM-19)
+		b.rumble = if b.turn >= sc.ready
+			then math.max(b.rumble, RumbleRules.FULL)
+			else math.min(b.rumble, RumbleRules.FULL - 1)
 	end
 	intents(b)
 end
@@ -736,6 +749,7 @@ local function snap(b: Battle): Snapshot
 		sets = b.sets,
 		charge = b.rumble,
 		stars = table.clone(b.stars),
+		retry = b.retry,
 	}
 end
 
@@ -821,6 +835,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		base = base,
 		fell = false,
 		stars = {},
+		retry = if from then from.retry else nil,
 		began = nil :: any, -- (`level` sets it)
 		level = 1,
 		wave = 1,
@@ -1184,8 +1199,10 @@ end
 
 -- `raw` on foe `j`: what it took and whether it fell (`bonus`: a dodge's hit back, whose KO is off the set).
 local function strike(b: Battle, j: number, raw: number, bonus: boolean?): Strike
-	local f = b.foes[j]
-	local dmg = math.min(f.hp, math.max(1, math.floor(raw)))
+	local f, sc = b.foes[j], b.scripted
+	-- (the intro's third battle: no foe falls before the turn RUMBLE! is ready, `Script.ready`)
+	local most = if sc and sc.ready and b.turn < sc.ready then f.hp - 1 else f.hp
+	local dmg = math.min(most, math.max(1, math.floor(raw)))
 	f.hp -= dmg
 	if f.hp <= 0 then
 		fill(b, RumbleRules.FILL.ko, bonus)
@@ -1519,6 +1536,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				for _, e in RumbleRules.dodge(b, table.create(#b.dodges, "great"), true) or {} do
 					table.insert(events, e)
 				end
+			elseif RumbleRules.slight(b) then -- too small to dodge: each lands as a Good dodge lets it, in one event
+				log(events, b, { t = "glance", hits = RumbleRules.dodge(b, table.create(#b.dodges, "good"), true) })
 			end
 		end
 	end
@@ -1584,7 +1603,8 @@ function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
 	for _, e in events do
 		local gained = e.meter - before
 		before = e.meter
-		if e.t == "wave" or e.t == "won" or e.t == "hit" then -- ("hit": a scripted battle's own blocks)
+		-- ("hit": a scripted battle's own blocks; "glance": the Legion's hits too small to dodge)
+		if e.t == "wave" or e.t == "won" or e.t == "hit" or e.t == "glance" then
 			continue
 		end
 		local row: Row = {
@@ -1667,9 +1687,29 @@ function RumbleRules.ready(b: Battle)
 	b.phase = "dodge"
 end
 
+-- Whether the Legion's queued hits are too small to be worth a dodge (QA sweep, PLAY-32): each one, landing in
+-- full, takes no more than SLIGHT of its animal's health, and all of them together leave every animal standing.
+-- Never in a scripted battle: the intro teaches the dodge on hits its blessed team hardly feels.
+function RumbleRules.slight(b: Battle): boolean
+	if b.scripted or #b.dodges == 0 then
+		return false
+	end
+	local left: { [number]: number } = {}
+	for _, d in b.dodges do
+		local u = b.team[d.unit]
+		local dmg = cut(d.dmg * (if u.guard then RumbleRules.GUARD_CUT else 1), u.def)
+		left[d.unit] = (left[d.unit] or u.hp) - dmg
+		if dmg > u.maxHp * RumbleRules.SLIGHT or left[d.unit] <= 0 then
+			return false
+		end
+	end
+	return true
+end
+
 -- The dodges as the server judged them (`grades[k]` for `b.dodges[k]`): what each hit did. Then the next
 -- turn, or the stage is lost when nobody stands (gp_lose: back to its first level). `auto`: a scripted battle's
--- own blocks, marked `auto` and left out of the level's letter.
+-- own blocks and the hits too small to dodge (`slight`: a Good each), marked `auto`, left out of the level's letter
+-- and costing RUMBLE!'s charge nothing.
 function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Event }?, string?)
 	if b.phase ~= "dodge" then
 		return nil, "phase"
@@ -1695,10 +1735,11 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		u.hp -= dmg
 		b.fell = b.fell or u.hp <= 0
 		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name, auto = auto }
+		e.guard = u.guard -- (the play-by-play says the Guard halved it)
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge, true)
 			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK, true)
-		elseif RumbleRules.LET[g] > 0 then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
+		elseif RumbleRules.LET[g] > 0 and not auto then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
 			b.rumble *= 1 - RumbleRules.LOSE.hit * RumbleRules.LET[g]
 		end
 		if not auto then
@@ -1796,7 +1837,8 @@ export type Ring = {
 }
 export type Judging = {
 	rings: { Ring },
-	again: boolean, -- a scripted battle's lessons: a ring that ran out with nothing pressed may open again
+	again: boolean, -- a scripted battle's lessons: a ring left alone, or missed, may open again (`again`)
+	tries: { [number]: number }, -- by ring, how many times it has opened when more than once after a Miss
 	grades: { [number]: Grade }, -- by ring, once it has closed (none for a wasted card's rings)
 	fires: { [number]: boolean }, -- by segment, once the chain decided whether its card fires
 	chain: number,
@@ -1855,6 +1897,7 @@ function RumbleRules.judging(rings: { Ring }, t0: number, again: boolean?): Judg
 	return {
 		rings = rings,
 		again = again == true,
+		tries = {},
 		grades = {},
 		fires = {},
 		chain = 0,
@@ -1933,10 +1976,21 @@ function RumbleRules.settle(J: Judging, now: number)
 	end
 end
 
+-- Whether ring `n`, the last one closed, may open again: only in a scripted battle (the intro's lessons), when it ran
+-- out with nothing pressed (a lesson waits for its player), or when it closed with a Miss and has not yet opened
+-- LESSON_TRIES times (QA sweep, PLAY-9: one wrong arrow was the whole COMBO lesson).
+RumbleRules.LESSON_TRIES = 3
+function RumbleRules.again(J: Judging, n: number): boolean
+	return J.again
+		and J.at == 0
+		and n == J.done
+		and (n == J.idle or (J.grades[n] == "miss" and (J.tries[n] or 1) < RumbleRules.LESSON_TRIES))
+end
+
 -- Ring `n` opens at `at`. Returns when the rules take it to have opened (never before `free`), or nil when it may
 -- not open: it is open or closed already, there is no such ring, or it is a card's whose chain was not reached. A
 -- ring opened over one still running ends that one as it stands, at its full length, and any ring skipped is a Miss
--- at its full length. A scripted battle's ring that ran out with nothing pressed may open again.
+-- at its full length. A scripted battle's last ring may open again (`again`).
 function RumbleRules.open(J: Judging, n: number, at: number): number?
 	RumbleRules.settle(J, at)
 	local ring = J.rings[n]
@@ -1948,8 +2002,10 @@ function RumbleRules.open(J: Judging, n: number, at: number): number?
 		J.idle = 0 -- (given up for a later ring: it does not come round again)
 	end
 	if n <= J.done then
-		if not (J.again and n == J.done and n == J.idle) then
+		if not RumbleRules.again(J, n) then
 			return nil
+		elseif n ~= J.idle then
+			J.tries[n] = (J.tries[n] or 1) + 1
 		end
 		J.grades[n] = nil
 	else

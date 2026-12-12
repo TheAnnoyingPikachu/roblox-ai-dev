@@ -1,0 +1,68 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-288",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's fourth fixes before the public beta: a new player's first ten minutes (the intro's three lesson battles, the first hatch and region 1 of the campaign). In progress: this file is completed with the last commit.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationIntro.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationGoals.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "src/stations-client/RumbleCards.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudMoments.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations-client/HatchSpin.luau",
+    "src/stations-client/HudEggs.luau",
+    "src/stations-client/HudGuide.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/RumbleJudging.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationGoals.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-288.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "RumbleJudging.spec.luau",
+    "StationIntro.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "In progress: completed with the last commit."
+  ],
+  "verification": "In progress.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_progress",
+  "evidence": [
+    "lune run tests/run, 2026-12-12: 1048/1048 passed, 0 failed, 0 load errors (the first working state)"
+  ],
+  "notes": "In progress."
+}

@@ -378,10 +378,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		Style.round(closing, 999)
 		gradient(Style.stroke(closing, WHITE, 5), { WHITE, N.lilac }, 90)
 		local k = cap(w, CAP, MID, 9)
-		if o.block then
-			local s = Style.icon(k, "shield", 48)
-			s.AnchorPoint, s.Position = CENTRE, MID
-		elseif o.key and TURN[o.key] then
+		-- (BLOCK!'s middle names its key as every tap's does: a shield there said nothing of what to press. QA sweep,
+		-- PLAY-17)
+		if o.key and TURN[o.key] then
 			arrow(k, o.key, 52, C.ink)
 		else
 			local t = if Style.touch() then "TAP" elseif gamepad() then "A" else "SPACE"
