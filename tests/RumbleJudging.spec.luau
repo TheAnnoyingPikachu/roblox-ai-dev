@@ -95,6 +95,87 @@ describe("RumbleRules: how far a press's timestamp is believed", function()
 	end)
 end)
 
+-- A turn over the wire, as HudRumble and Rumble.luau run it: the client opens each ring, sends each key with the time
+-- it went down, and judges with the same rules; each message reaches the server `delay(i)` seconds later (never out
+-- of order) and is believed as far as `ping` allows. Returns the client's grades and the server's.
+local function wired(delay: (i: number) -> number, ping: number): (string, string, RumbleRules.Judging, number)
+	local rings = { tap(), combo(), mash(), tap() }
+	local C, S = RumbleRules.judging(rings, 50), RumbleRules.judging(rings, 50)
+	local t, sent, arrival = 50, 0, 0
+	local function send(n: number, key: string, at: number)
+		sent += 1
+		arrival = math.max(arrival, at + delay(sent))
+		local believed = RumbleRules.believed(at, arrival, ping)
+		if key == "open" then
+			RumbleRules.open(S, n, believed)
+		else
+			RumbleRules.input(S, n, key, believed)
+		end
+	end
+	local function ring(n: number, keys: { { any } })
+		local start = RumbleRules.open(C, n, t) :: number
+		send(n, "open", t)
+		for _, k in keys do
+			RumbleRules.input(C, n, k[1], start + k[2])
+			send(n, k[1], start + k[2])
+			t = start + k[2]
+		end
+		if C.at == n then -- it runs out
+			t = start + RumbleRules.MASH_SECONDS + 0.01
+			RumbleRules.settle(C, t)
+			send(n, "end", t)
+		end
+		t += 0.3 -- (the grade shows)
+	end
+	ring(1, { { "press", MARK.tap } })
+	ring(2, { { "up", 0.3 }, { "left", 0.6 }, { "up", 0.9 } })
+	local presses = {}
+	for i = 1, RumbleRules.MASH.perfect do
+		table.insert(presses, { "press", i * 0.13 })
+	end
+	ring(3, presses)
+	ring(4, { { "press", MARK.tap + 0.1 } })
+	local function said(J: RumbleRules.Judging): string
+		return `{J.grades[1]} {J.grades[2]} {J.grades[3]} {J.grades[4]} {J.mash}`
+	end
+	return said(C), said(S), S, arrival
+end
+
+describe("RumbleRules: a turn judged over the wire", function()
+	it("gives a slow phone with jitter the grades its own screen showed", function()
+		local jitter = { 0.02, 0.09, 0, 0.05, 0.1, 0.03, 0.07 }
+		local client, server, S, last = wired(function(i)
+			return 0.15 + jitter[i % #jitter + 1] -- 150 to 250 ms one way
+		end, 0.4)
+		expect(client).toBe("perfect perfect perfect great 14")
+		expect(server).toBe(client)
+		expect(RumbleRules.finish(S, last)).toBeTruthy()
+	end)
+
+	it("judges a press whose message came later than the allowance as later than it was, never as earlier", function()
+		local client, server = wired(function(i)
+			return if i == 2 then 0.5 else 0.05 -- the first Tap's key hangs for half a second
+		end, 0.1)
+		expect(client).toBe("perfect perfect perfect great 14")
+		-- believed 0.5 - (0.05 + 0.15) = 0.3 s after the mark: past the Good window
+		expect(server).toBe("miss perfect perfect great 14")
+	end)
+
+	it("gives a client that backdates every press no more than the allowance", function()
+		-- a script answering 0.2 s late on each ring that claims it was on time: with a ping of 100 ms it is believed
+		local rings = { tap() }
+		local S = RumbleRules.judging(rings, 0)
+		RumbleRules.open(S, 1, 0)
+		local late = MARK.tap + 0.2
+		expect(RumbleRules.input(S, 1, "press", RumbleRules.believed(MARK.tap, late, 0.1))).toBe("perfect")
+		-- 0.5 s late is not: it is taken to be 0.3 s late
+		S = RumbleRules.judging(rings, 0)
+		RumbleRules.open(S, 1, 0)
+		expect(RumbleRules.input(S, 1, "press", RumbleRules.believed(MARK.tap, MARK.tap + 0.5, 0.1))).toBeNil()
+		expect(S.grades[1]).toBe("miss") -- (it had run out)
+	end)
+end)
+
 describe("RumbleRules: a press's grade from its timestamp", function()
 	it("grades a Tap by how far from the mark the key went down, with judge's windows", function()
 		expect(tapped(0)).toBe("perfect")
@@ -292,6 +373,48 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		RumbleRules.open(paid, 1, 0)
 		RumbleRules.settle(paid, 2)
 		expect(RumbleRules.open(paid, 1, 2.5)).toBeNil()
+	end)
+
+	it("does not take the client's word that a ring ran out for a key", function()
+		local J = RumbleRules.judging({ tap() }, 0, true)
+		RumbleRules.open(J, 1, 0)
+		expect(RumbleRules.input(J, 1, "end", 0.9)).toBeNil() -- (on the mark: no grade, and the ring stays open)
+		expect(`{J.at} {J.touched}`).toBe("1 false")
+		RumbleRules.settle(J, 2)
+		expect(RumbleRules.open(J, 1, 2.5)).toBe(2.5) -- still untouched: the lesson's ring comes round again
+	end)
+
+	it("drops a mash's or a combo's key stamped before its ring could open", function()
+		local J = RumbleRules.judging({ tap(), mash(), combo() }, 0)
+		RumbleRules.open(J, 1, 0)
+		RumbleRules.input(J, 1, "press", 0.9) -- the next ring opens no sooner than 1.1
+		expect(RumbleRules.open(J, 2, 1)).toBe(0.9 + GAP)
+		RumbleRules.input(J, 2, "press", 1.05)
+		RumbleRules.input(J, 2, "press", 1.2)
+		expect(J.count).toBe(1)
+		RumbleRules.settle(J, 4)
+		expect(RumbleRules.open(J, 3, 3)).toBe(1.1 + RumbleRules.MASH_SECONDS + GAP)
+		expect(RumbleRules.input(J, 3, "down", 3.2)).toBeNil() -- (a wrong arrow, but before the ring: no Miss)
+		expect(J.at).toBe(3)
+	end)
+
+	it("gives a wasted card's rings no grade and no time when the client never opens them", function()
+		local card = tap()
+		card.seg, card.need = 2, 3
+		local after = tap()
+		after.seg = 3
+		-- the card is the turn's last: the phase finishes as soon as the ring before it has closed
+		local J = RumbleRules.judging({ tap(), card, table.clone(card) }, 0)
+		RumbleRules.open(J, 1, 0)
+		RumbleRules.input(J, 1, "press", 0.9)
+		local out = RumbleRules.finish(J, 0.95) :: any
+		expect(`{#out.p} {out.p[1]} {J.fires[2]}`).toBe("1 perfect false")
+		-- a move comes after the card: its ring opens the gap after the last one, not a card's length later
+		J = RumbleRules.judging({ tap(), card, table.clone(card), after }, 0)
+		RumbleRules.open(J, 1, 0)
+		RumbleRules.input(J, 1, "press", 0.9)
+		expect(RumbleRules.open(J, 4, 1)).toBe(0.9 + GAP)
+		expect(`{J.grades[2]} {J.grades[3]}`).toBe("nil nil")
 	end)
 
 	it("runs a power card's rings only when the server's own chain reached its need", function()

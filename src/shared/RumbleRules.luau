@@ -1972,7 +1972,7 @@ local ARROWS = { up = true, down = true, left = true, right = true }
 -- ring's first moment, or after it ran out).
 function RumbleRules.input(J: Judging, n: number, key: string, at: number): Grade?
 	RumbleRules.settle(J, at)
-	if J.at == 0 or n ~= J.at then
+	if J.at == 0 or n ~= J.at or not (key == "press" or ARROWS[key]) then -- (no key: only the clock moved)
 		return nil
 	end
 	local ring, s = J.rings[n], at - J.start

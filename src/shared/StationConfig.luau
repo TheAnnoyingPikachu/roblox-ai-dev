@@ -1191,8 +1191,9 @@ StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: s
 
 -- Who may play Rumble Turns' campaign and its intro (decision 0167 A): while this is false only admins start a
 -- campaign stage or see the new intro, and everyone else keeps the real-time waves and today's intro.
--- shortcut: a turn's grades still come from the client and in the campaign they decide wins that pay (rule 4), so
--- this stays false; turn it on with the task that makes the server judge the presses itself.
+-- The server judges every press itself now (decision 0168, batch 3, STATION-287), which was the reason it is false.
+-- shortcut: still false because nobody has played the judged presses in Studio or on a phone yet, turn it on (and
+-- StationIntro.spec's line that expects false) once that check is done.
 StationConfig.RUMBLE_OPEN = false
 
 -- The product sold as Roblox developer product `productId`, or nil.

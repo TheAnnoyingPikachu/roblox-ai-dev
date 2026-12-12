@@ -2165,7 +2165,7 @@ end
 -- Wait, a second at most, for the server's grade of every ring up to `upto`: whether the next card fires goes by
 -- the server's chain.
 local function heard(upto: number)
-	local J, t = R.J, 0
+	local J, t = R.J :: RumbleRules.Judging, 0
 	local function all(): boolean
 		for n = 1, upto do
 			if J.grades[n] and R.said[n] == nil then
@@ -2182,7 +2182,7 @@ end
 -- Ring `n` of the phase, from its opening until the rules close it: its grade as timed here. `draw(s)` shows it
 -- `s` seconds in, `key(k)` runs after each key the rules were given. `onKey`: it opens at its first key.
 local function runRing(n: number, draw: (s: number) -> (), key: ((k: string) -> ())?, onKey: boolean?): string
-	local J, b = R.J, R.b
+	local J, b = R.J :: RumbleRules.Judging, R.b
 	R.queue = {}
 	while onKey and #R.queue == 0 and R.b == b do
 		draw(0)
@@ -2222,7 +2222,7 @@ end
 -- Tap, a dodge's arrow (`foe`) or BLOCK! (the Legion's big hit, on the Stop's mark): a ring closing on the gold.
 -- A press of the wrong direction is a Miss.
 local function tapPress(n: number, foe: boolean?): string
-	local r = R.J.rings[n]
+	local r = (R.J :: RumbleRules.Judging).rings[n]
 	local want = if r.want ~= "press" then r.want else nil
 	local block = foe == true and want == nil
 	qte.hint(
@@ -2239,7 +2239,7 @@ end
 
 -- Stop: the fire runs along the bar; stop it in the gold.
 local function stopPress(n: number): string
-	local r = R.J.rings[n]
+	local r = (R.J :: RumbleRules.Judging).rings[n]
 	qte.hint("Press (Space) as the fire reaches the gold")
 	local draw = qte.stop({ wide = r.wide, mark = r.mark })
 	return runRing(n, function(s)
@@ -2249,7 +2249,7 @@ end
 
 -- Combo: three directions in order.
 local function comboPress(n: number, keys: { string }): string
-	local c, J, hit = qte.combo(keys), R.J, 0
+	local c, J, hit = qte.combo(keys), R.J :: RumbleRules.Judging, 0
 	qte.hint("Press the three directions in order")
 	return runRing(n, c.draw, function(k)
 		if not ARROW[k] or hit < 0 then
@@ -2276,7 +2276,7 @@ local function mashPress(
 	bolts: boolean?,
 	onKey: boolean?
 ): string
-	local m, J = qte.mash({ title = title, goal = goal, colour = colour, bolts = bolts }), R.J
+	local m, J = qte.mash({ title = title, goal = goal, colour = colour, bolts = bolts }), R.J :: RumbleRules.Judging
 	qte.hint("Press (Space) as fast as you can")
 	return runRing(n, m.draw, function(k)
 		if k == "press" and J.at == n then
@@ -2329,7 +2329,7 @@ local function finish(b: any)
 		if ok or R.b ~= b then
 			return
 		elseif tries == 4 then
-			Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+			Style.toast(screen, `Waiting for the server to count your presses ({code})`, nil, "info")
 		end
 		task.wait(1)
 	end
@@ -2363,7 +2363,7 @@ runTurn = function()
 	end
 	local segs = RumbleRules.presses(b, plan)
 	begin(RumbleRules.rings(segs))
-	local J, n = R.J, 0 -- `n`: the ring, counted through every segment's presses as RumbleRules.rings lists them
+	local J, n = R.J :: RumbleRules.Judging, 0 -- `n`: the ring, counted through every segment's presses as RumbleRules.rings lists them
 	loadBooks(b, plan)
 	qte.chain(0)
 	for i, seg in segs do
@@ -3179,7 +3179,7 @@ RumbleArt.button(pickerFoot, "Cancel", function()
 	picker.Visible = false
 end, "tab", UDim2.fromOffset(140, 44))
 
--- the way in: the admin menu's Spawn tab (admins only until the server times the presses, decision 0164)
+-- the admin test's way in: the admin menu's Spawn tab (it pays and saves nothing; the campaign's is the War Map)
 if App.adminTests then
 	Style.button(App.adminTests, "Rumble Turns", function()
 		App.show(nil)

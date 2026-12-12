@@ -627,11 +627,14 @@ end
 local function tell(L: Live, P: Phase)
 	local judged = {}
 	for n = P.told + 1, P.J.done do
+		if n == P.J.at then -- (a lesson's ring open again: told when it closes)
+			break
+		end
 		if P.J.grades[n] then
 			table.insert(judged, { n, P.J.grades[n] })
 		end
+		P.told = n
 	end
-	P.told = P.J.done
 	if #judged > 0 then
 		L.send({ judged = judged })
 	end
