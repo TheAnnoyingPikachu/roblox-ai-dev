@@ -50,12 +50,14 @@ code passed QA and playtests, and a migration would need new ones.
 | Saves, remote validation, rate limits (kit) | `SaveStore.spec`, `Kit.spec` with `tests/fakes/DataStore.luau` | `lune run tests/run SaveStore Kit` |
 | Rule 5 (pure modules really are pure) | `Purity.spec` | `lune run tests/run Purity` |
 | Built place contains every mapped node, its scripts and the stamp | `tools/check-place.mjs` (CI and before upload) | `node tools/check-place.mjs garden.project.json build/garden.rbxl` |
-| Published version is the build that was uploaded | `tools/verify-publish.mjs` (publish.yml, Open Cloud Luau execution) | publish run |
+| The uploaded version is this build and its `Shared` and `Kit` modules load on Roblox, before and after it is published | `tools/verify-publish.mjs` (publish.yml, Open Cloud Luau execution) | publish run |
+| A target builds its own game, and a public place is reached only by a public target | `tools/publish-target.mjs` (publish.yml, before the build) | publish run |
 | A PR stays inside its tasks' files | `tools/check-scope.mjs` (CI) | `node tools/check-scope.mjs origin/main` |
 | Game-side Roblox code (worlds, effects, feel) | Studio playtests with notes that record the build stamp | gate 4 |
 
 ## Release path
 
 PR → CI (gate 1) → `v*` tag → publish.yml to `<game>-staging`: stamp, build, check the file,
-upload, verify the published version, restart servers or tick the checklist → SHANNON playtests on
-staging (gate 4) → production publish with SHANNON's approval (gate 5). Details: `studio/gates.md`.
+upload it as a saved version, check that version on Roblox, publish the same file, check the published
+version, restart servers or tick the checklist → SHANNON playtests on staging (gate 4) → the same run to
+`<game>-production` with SHANNON's approval (gate 5). Details: `studio/gates.md`, decision 0169.
