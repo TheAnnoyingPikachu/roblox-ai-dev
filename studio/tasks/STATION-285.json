@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-285",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "infrastructure",
+  "objective": "The publish pipeline before the public beta, from the QA sweep of 2026-12-09 (REL-1, REL-17, REL-22; SHANNON on both cards, 2026-12-09: 'Fix it as suggested'): a public target for Animal Stations that only a release tag on main and SHANNON's approval can reach, and a build that is uploaded as a saved version and checked on Roblox, its rules modules loaded, before it is published. Nothing is published by this task.",
+  "inputs": [
+    "docs/qa/stations-sweep-2026-12-09/release.md REL-1, REL-17, REL-22 (on the branch game7/qa-sweep)",
+    "docs/qa/stations-sweep-2026-12-09/server.md SRV-7 (not changed here)",
+    "studio/gates.md",
+    "CLAUDE.md rule 7"
+  ],
+  "dependencies": [],
+  "files": [
+    ".github/workflows/publish.yml",
+    ".github/workflows/ci.yml",
+    "tools/publish-target.mjs",
+    "tools/verify-publish.mjs",
+    "tools/write-manifest.mjs",
+    "tools/place-check/place-check.test.mjs",
+    "studio/gates.md",
+    "docs/architecture/README.md",
+    "docs/production/game7-rollback-runbook.md",
+    "docs/decisions/0169-publish-pipeline-public-target.md"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "publish.yml offers stations-production, and tools/publish-target.mjs lists every target of publish.yml with the project it builds; a name that is not listed publishes nothing (tool test: the two lists are equal, and each <game>-* target builds <game>.project.json)",
+    "A target whose name ends in production runs only from a v* tag whose commit is on main (the first step of publish.yml)",
+    "A public target stops before the build unless its environment's ROBLOX_PROJECT names the game it builds and its place id is in the repository variable ROBLOX_PUBLIC_PLACE_IDS; any other target stops if its place id is on that list (tool test: Animal Stations' settings on the target that builds Bake Rush are refused; a staging target pointed at a public place is refused)",
+    "publish.yml uploads with versionType=Saved, checks that version, and only then uploads with versionType=Published and checks again; no step may continue on error (tool test on the order of the steps)",
+    "The script sent to Roblox requires every ModuleScript under ReplicatedStorage.Shared and ReplicatedStorage.Kit and fails on any error, naming the module (tool tests: the exact script under Lune loads all 61 modules of a built place, and reports a module that errors and one that requires a missing module)",
+    "stations-production restarts the servers after a checked publish and the run fails if the restart call fails; other targets restart only with ROBLOX_RESTART_SERVERS = true",
+    "REL-22: ci.yml hashes build/stations.rbxl; both workflows fetch the rokit installer at a fixed commit and ask for version 1.2.0; the publish job runs node --test tools/place-check/place-check.test.mjs",
+    "studio/gates.md, docs/architecture/README.md and the rollback runbook describe the new order; decision 0169 has SHANNON's by-hand checklist and what was not exercised",
+    "The save store is unchanged (SRV-7): no file under src/ is touched"
+  ],
+  "verification": "2026-12-12, on a6f87298 plus this change. node --test tools/place-check/place-check.test.mjs: 10 of 10, with build/garden.rbxl built, and again as the publish job runs it (CHECK_PLACE=build/place.rbxl, PROJECT=stations.project.json). A module that errors, added to src/shared for one build and removed, failed the built-place test with its name. Both workflow files parse with a YAML parser (PyYAML). The scripts of five steps were taken out of the parsed publish.yml and run by hand: the tag rule against this repo with gh (a branch: refused; a v tag on main's head: passed; a v tag on a side-branch commit: refused, '4 commits of its own'; gh failing: refused); upload as saved, publish and restart with a shell function standing in for curl (200 with a version number, 403, 200 without a number; the stand-in's own log shows each call); the checklist for a failed check, a full pass and a pass without restart. tools/verify-publish.mjs run end to end with fetch replaced by a local stub: a pass, a module that fails, a timeout, a refused key. tools/publish-target.mjs from the command line for four cases. NOT exercised: the workflow itself, on GitHub or against Roblox (rule 7); GitHub's own expressions (endsWith, env.RESTART, steps.*.outcome) were read, not linted; versionType=Saved and Luau execution on a saved version are from Roblox's reference pages (read 2026-12-12), never called. Decision 0169, 'Not exercised', lists what to watch on the first real run, which should be a stations-staging run from main.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_progress",
+  "notes": "Decision 0169 has the record. Claude's own additions beyond the cards, each because the card's fix left the hole open: the tag must be on main (gate 2 said so and nothing checked it); the repository variable ROBLOX_PUBLIC_PLACE_IDS (decision 0121 answer 44 makes the experience stations-staging publishes to today the public one, so without it the untagged, unreviewed route to the public place stays open whatever the new target requires); a failed restart fails the run. Effects on other targets: production (Bake Rush) now needs ROBLOX_PROJECT and its place on the list before its next run; an environment with ROBLOX_RESTART_SERVERS = true whose key lacks universe:write now ends red instead of with a warning; build/verify-result.json is now build/verify-result-<version>.json, one for each of the two checks. Not done, by choice: Roblox's call that publishes a saved version without a second upload (not documented for places, needs a scope no key has); a notice in the game before a restart (game code); committing manifests to release/manifests; fetching a failed module's error text. A mistake during the checks, 2026-12-12: the first stand-in for curl was put on PATH and did not take effect, so the real curl ran the upload and restart step scripts six times against apis.roblox.com with made-up ids (universe 111, place 222) and the key 'not-a-key'. Four of those requests carried the built place file (Animal Stations, commit a6f87298) as their body. Roblox answered HTTP 401 'Invalid API Key' to all six: nothing was saved, published or restarted. The checks were then redone with curl replaced inside the shell, and the stand-in's log confirms each call."
+}
