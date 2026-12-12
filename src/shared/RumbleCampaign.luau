@@ -22,7 +22,8 @@ RumbleCampaign.CHEST = { first = 3, replay = 1 }
 RumbleCampaign.STARS_FROM, RumbleCampaign.MOVES_FROM = { 1, 2, 5 }, 3
 RumbleCampaign.STARS_WEIGHT, RumbleCampaign.MOVE_WEIGHT = { 6, 3, 1 }, 2
 
-export type Pay = { coins: number, xp: number, samples: number }
+-- (`already`: the level's share was banked earlier today, so this win banked nothing: decision 0168)
+export type Pay = { coins: number, xp: number, samples: number, already: boolean? }
 export type Settled = { first: boolean, coins: number, xp: number, samples: number, cards: { string } }
 
 -- Whether `p` may start stage `stage` (a region, 1 to 10): the region before it is cleared and a team stands.
@@ -128,16 +129,30 @@ function RumbleCampaign.pays(p: Profile, n: number): (Pay, Pay)
 	return { coins = coins, xp = xp, samples = samples }, rest
 end
 
+-- Whether battle `n`'s replay share was already banked on UTC day `day` (days since 1970, StationRewards.day).
+function RumbleCampaign.banked(p: Profile, n: number, day: number): boolean
+	return p.banked.day == day and table.find(p.banked.list, n) ~= nil
+end
+
 -- Level `level` of `stage` is won (decision 0167 G): the replay share of its battle's pay, banked at once. It is
--- what a player who backs out keeps. Every level won banks it, the tenth too.
-function RumbleCampaign.bank(p: Profile, stage: number, level: number): (Profile, boolean, string?, Pay?)
+-- what a player who backs out keeps. Every level won banks it, the tenth too, but each level only once on UTC day
+-- `day`, the server's (decision 0168: backing out after level 1 and starting again was the best income in the
+-- game); a second win that day banks nothing and says so (`already`). The battle is fought already, so the team the
+-- save holds now does not matter (QA sweep, ECO-15).
+function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
-	if not ok then
+	if not ok and why ~= "no_team" then
 		return p, false, why, nil
 	elseif type(level) ~= "number" or level ~= math.floor(level) or level < 1 or level > RumbleRules.LEVELS then
 		return p, false, "level", nil
 	end
-	local coins, xp, samples = pay(p, RumbleRules.number(stage, level), false)
+	local n = RumbleRules.number(stage, level)
+	if RumbleCampaign.banked(p, n, day) then
+		return p, true, nil, { coins = 0, xp = 0, samples = 0, already = true }
+	end
+	p.banked = { day = day, list = if p.banked.day == day then table.clone(p.banked.list) else {} }
+	table.insert(p.banked.list, n)
+	local coins, xp, samples = pay(p, n, false)
 	give(p, coins, xp, samples)
 	return p, true, nil, { coins = coins, xp = xp, samples = samples }
 end
@@ -180,7 +195,8 @@ end
 -- The first time (the best battle was under the region's last): the rest of the first-clear pay of every level not
 -- cleared before (its replay share was banked as it was won), the best battle moves to the region's last, and the
 -- chest holds CHEST.first cards. A replay: CHEST.replay card. The chest is rolled with `rng` (the server's; the same
--- state gives the same cards, so the change may run twice). The kept run is dropped.
+-- state gives the same cards, so the change may run twice). The kept run is dropped. As in `bank`, the team the
+-- save holds now does not matter.
 function RumbleCampaign.settle(
 	p: Profile,
 	stage: number,
@@ -188,7 +204,7 @@ function RumbleCampaign.settle(
 	rng: Rng.State
 ): (Profile, boolean, string?, Settled?, Rng.State)
 	local ok, why = RumbleCampaign.canStart(p, stage)
-	if not ok then
+	if not ok and why ~= "no_team" then
 		return p, false, why, nil, rng
 	elseif type(stars) ~= "table" or #stars ~= RumbleRules.LEVELS then
 		return p, false, "stars", nil, rng

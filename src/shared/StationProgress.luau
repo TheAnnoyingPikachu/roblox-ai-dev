@@ -93,6 +93,9 @@ export type Profile = {
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
 	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleRules.CARD_KINDS
 	run: Run?, -- the campaign run to resume (decision 0167 H, RumbleCampaign); nil when there is none
+	-- the campaign battles whose replay share was banked on UTC `day` (decision 0168, RumbleCampaign.bank: a level
+	-- banks once a day): their numbers, each once; a new day starts the list again
+	banked: { day: number, list: { number } },
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -199,6 +202,7 @@ function StationProgress.defaults(now: number): Profile
 		sound = { music = StationProgress.SOUND_STEPS, effects = StationProgress.SOUND_STEPS, mute = false },
 		herd = now or 0,
 		cards = table.clone(NO_CARDS),
+		banked = { day = 0, list = {} },
 	}
 end
 
@@ -529,6 +533,17 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		StationProgress.addCards(p, StationProgress.STARTER_CARDS)
 	end
 	p.run = cleanRun(record.run, now)
+	-- the levels banked today (decision 0168): real battle numbers, each once, so never more than there are battles;
+	-- a save from before it has none
+	local banked = if type(record.banked) == "table" then record.banked else {}
+	local last = RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS)
+	p.banked.day = int(banked.day, 0, 1e7, 0)
+	for _, n in if type(banked.list) == "table" then banked.list else {} do
+		local whole = type(n) == "number" and n == math.floor(n)
+		if whole and n >= 1 and n <= last and not table.find(p.banked.list, n) then
+			table.insert(p.banked.list, n)
+		end
+	end
 	local loan = if type(record.loan) == "table" then record.loan else {}
 	p.loan = { boss = loan.boss == true, day = int(loan.day, 0, 1e7, 0) }
 	local sound = if type(record.sound) == "table" then record.sound else {}

@@ -160,6 +160,7 @@ local REFUSED: { [string]: string } = {
 	no_team = "Put an animal on your team first",
 	closed = "Clear the region before it first",
 	in_run = "Leave your wave run first",
+	in_battle = "Not during a battle: finish or leave it first",
 	busy = "The arena is busy: try again in a moment",
 	skip_party = "Your party watches this fight to its end",
 	field = "All four arenas are busy: one is free in about %s. Or wait in the wave portal to join a party's next wave",

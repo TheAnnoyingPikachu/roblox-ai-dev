@@ -1035,6 +1035,54 @@ describe("RumbleRules: move cards", function()
 		expect(RumbleRules.pick(b, {})).toBe(true)
 		expect(b.level).toBe(2)
 	end)
+
+	it("the same item twice is one item (QA sweep, ECO-16)", function()
+		local b = battle({ "horn", "horn" })
+		expect(#b.items).toBe(1)
+		expect(b.items[1].id).toBe("horn")
+		local c = battle({ "feather", "feather", "pods" })
+		expect(`{#c.items} {c.items[1].id} {c.items[2].id}`).toBe("2 feather pods")
+	end)
+
+	it("a refused pick leaves the hand as it was (QA sweep, SRV-1)", function()
+		local b = battle()
+		b.phase, b.offer = "pick", { b.deck[1], b.deck[2] }
+		local hand = #b.hand
+		for _, ids in { { b.deck[1].id, 999999 }, { b.deck[1].id, b.deck[1].id } } do
+			local ok, why = RumbleRules.pick(b, ids)
+			expect(ok).toBe(false)
+			expect(why).toBe("card")
+			expect(#b.hand).toBe(hand)
+			expect(b.phase).toBe("pick")
+		end
+		expect(RumbleRules.pick(b, { b.deck[1].id, b.deck[2].id })).toBe(true)
+		expect(#b.hand >= hand).toBe(true) -- (the next level deals from the hand it carried)
+	end)
+
+	it("a move that hits everyone, every press missed, has no hits (QA sweep, ECO-13)", function()
+		for _, sweep in { false, true } do -- the Rhino's Quake, then the Lion's first move under a Sweep card
+			local b = battle()
+			local before = {}
+			for i, f in b.foes do
+				before[i] = f.hp
+			end
+			local plan = light(b)
+			if sweep then
+				plan.acts[1].card = giveMove(b, "sweep")
+			else
+				plan.acts[2].move = 4
+			end
+			local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "miss") }) :: { any }
+			for _, e in events do
+				if e.t == "move" then
+					expect(#e.hits).toBe(0)
+				end
+			end
+			for i, f in b.foes do
+				expect(f.hp).toBe(before[i])
+			end
+		end
+	end)
 end)
 
 describe("RumbleRules: the finishers and BEST", function()

@@ -1176,7 +1176,8 @@ end
 
 -- Writes ranch `i`'s land into the terrain, once (decision 0151): when its first owner arrives, as only a ranch with
 -- an owner is ever visited, so the server starts without writing nine (about three seconds each). Yields until it is
--- written, also when another call is writing it.
+-- written, also when another call is writing it. A write that throws leaves no mark, so the next call writes it
+-- again instead of waiting for ever (QA sweep, WLD-4).
 local landOf: { [number]: string } = {} -- "writing", then "done"
 function World.land(i: number)
 	while landOf[i] == "writing" do
@@ -1187,10 +1188,15 @@ function World.land(i: number)
 	end
 	landOf[i] = "writing"
 	local t, frame = Workspace.Terrain, World.ranchFrame(i)
-	Valley.write(t, frame)
-	Valley.den(t, frame)
-	calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-	landOf[i] = "done"
+	local ok, err = pcall(function()
+		Valley.write(t, frame)
+		Valley.den(t, frame)
+		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
+	end)
+	landOf[i] = if ok then "done" else nil :: any
+	if not ok then
+		warn(`[World] ranch {i}'s land could not be written: {tostring(err)}`)
+	end
 end
 
 -- The frame of ranch `i`'s training ground `k` (StationConfig.STATIONS' order, as ValleyMap.GROUNDS):
@@ -1543,7 +1549,6 @@ World.kit = {
 	pine = pine,
 	bush = bush,
 	rock = rock,
-	eggLook = EGG_LOOK,
 }
 
 return World

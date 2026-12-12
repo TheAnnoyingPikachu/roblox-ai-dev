@@ -206,6 +206,16 @@ do -- the RUMBLE! button's medallion, half over its left edge ("RUMBLE! ON ✓" 
 	ic.Name, ic.AnchorPoint, ic.Position, ic.ZIndex = "RumbleIcon", Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5), 2
 end
 
+-- Send request `name` and, when the server refuses it, say why: whether it went through. A button that changes the
+-- screen waits for this, so a refusal leaves the screen as it was (QA sweep, RUM-23).
+local function asked(name: string, ...: any): boolean
+	local ok, code = request:InvokeServer(name, ...)
+	if not ok then
+		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+	end
+	return ok == true
+end
+
 -- LEAVE. Backing out of a campaign run that is still on ends it (decision 0167 H), so it asks once: the button reads
 -- SURE? and the next press leaves.
 local leaveBtn: TextButton
@@ -216,8 +226,9 @@ local function leave()
 		Style.toast(screen, "You keep what you have won. The run goes back to level 1.", 6, "info")
 		return
 	end
-	R.sure, leaveBtn.Text = false, "LEAVE"
-	request:InvokeServer("rumble_leave")
+	if asked("rumble_leave") then
+		R.sure, leaveBtn.Text = false, "LEAVE"
+	end
 end
 leaveBtn = RumbleArt.button(layer, "LEAVE", leave, "tab", UDim2.fromOffset(96, 40))
 leaveBtn.AnchorPoint = Vector2.new(1, 0)
@@ -229,13 +240,15 @@ local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(20, 10), UDim2.new(
 feedText.TextYAlignment, feedText.RichText = Enum.TextYAlignment.Bottom, true
 local fastBtn: TextButton
 fastBtn = RumbleArt.button(feed, "x2", function()
-	R.speed = if R.speed == 1 then 2 else 1
-	RumbleArt.set(fastBtn, if R.speed == 2 then "tabon" else "tab")
-	request:InvokeServer("rumble_speed", R.speed)
+	local to = if R.speed == 1 then 2 else 1
+	if asked("rumble_speed", to) then -- gold only once the server plays at that speed
+		R.speed = to
+		RumbleArt.set(fastBtn, if to == 2 then "tabon" else "tab")
+	end
 end, "tab", UDim2.fromOffset(110, 44))
 fastBtn.AnchorPoint = Vector2.new(1, 0)
 local skipBtn = RumbleArt.button(feed, "SKIP", function()
-	request:InvokeServer("rumble_speed", 3)
+	asked("rumble_speed", 3)
 end, "tab", UDim2.fromOffset(110, 44))
 skipBtn.AnchorPoint = Vector2.new(1, 1)
 
@@ -2377,7 +2390,18 @@ runDodges = function()
 	R.active = 0
 	R.step = "watching"
 	App.rumbleDraw()
-	local ok, code = request:InvokeServer("rumble_dodge", RumbleRules.encodeGrades(grades))
+	-- a refusal (the shared rate limit, an error) left the battle on an empty screen with nothing coming: the same
+	-- grades go again after a second, twice at most (QA sweep, RUM-16)
+	-- shortcut: three refusals in a row still leave the battle waiting with only LEAVE, upgrade when the server judges
+	-- the presses itself (it then owns the dodge and can time it out)
+	local ok, code
+	for try = 1, 3 do
+		ok, code = request:InvokeServer("rumble_dodge", RumbleRules.encodeGrades(grades))
+		if ok or R.b ~= b or try == 3 then
+			break
+		end
+		task.wait(1)
+	end
 	if not ok then
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 	end
@@ -2573,6 +2597,12 @@ local function drawPanel()
 		return `{Format.commas(p.coins)} coins · {Format.commas(p.xp)} XP`
 			.. (if p.samples > 0 then ` · {Format.plural(p.samples, "sample")}` else "")
 	end
+	-- what the level just won banked: a level banks once a day (decision 0168), and one banked before says so
+	local function banked(p: any): string
+		return if p.already
+			then `Already banked today: it pays again in {Format.ago(86400 - Workspace:GetServerTimeNow() % 86400)}`
+			else `Banked: {paid(p)}`
+	end
 	if b.phase == "pick" then
 		local free = #b.offer == 0 -- the hand holds the whole deck: nothing to pick, Next goes on (decision 0163)
 		for _, c in b.offer do
@@ -2605,9 +2635,9 @@ local function drawPanel()
 			off = if #R.picks > 0 or free then nil else "pick a card",
 			fn = function()
 				if #R.picks > 0 or #R.b.offer == 0 then
-					local ids = table.concat(R.picks, ",")
-					R.picks = {}
-					request:InvokeServer("rumble_pick", ids)
+					if asked("rumble_pick", table.concat(R.picks, ",")) then -- (refused: the picks stay picked)
+						R.picks = {}
+					end
 				else
 					Style.toast(screen, "Pick a card first", nil, "bad")
 				end
@@ -2621,7 +2651,7 @@ local function drawPanel()
 				then `Your hand holds every card: on to level {b.level + 1}`
 				else `Pick one or two cards for your hand (it carries to level {b.level + 1})`,
 			more = if note
-				then { stars(b.stars[b.level]) .. (if note.banked then `  ·  Banked: {paid(note.banked)}` else "") }
+				then { stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else "") }
 				else nil,
 			options = list,
 		}
@@ -2641,8 +2671,10 @@ local function drawPanel()
 			kind = "again",
 			text = "WAR MAP",
 			fn = function()
-				R.after = b.stage
-				request:InvokeServer("rumble_leave")
+				R.after = b.stage -- (read when the battle closes, which may be before the answer is here)
+				if not asked("rumble_leave") then
+					R.after = nil
+				end
 			end,
 		})
 		v = {
@@ -2653,10 +2685,13 @@ local function drawPanel()
 				then "The boss has fallen: the region's rewards are yours."
 				else "The boss has fallen again.",
 			more = {
-				if note.banked then `Level {b.level} banked: {paid(note.banked)}` else "",
+				if note.banked == nil
+					then ""
+					elseif note.banked.already then `Level {b.level}: already banked today`
+					else `Level {b.level} banked: {paid(note.banked)}`,
 				if got and got.first
 					then `First clear: +{paid(got)}`
-					else "A replay: each level's pay was banked as you won it.",
+					else "A replay: each level banks its pay as you win it, once a day.",
 				table.concat(each, " "),
 				`The boss's chest: {if #cards > 0 then table.concat(cards, ", ") else "nothing"}`,
 			},
@@ -2669,7 +2704,7 @@ local function drawPanel()
 			kind = "again",
 			text = "AGAIN",
 			fn = function()
-				request:InvokeServer("rumble_again")
+				asked("rumble_again")
 			end,
 		})
 		v = {
