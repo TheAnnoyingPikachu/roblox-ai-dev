@@ -2574,7 +2574,7 @@ local function taught(kind: string, n: number, run: (lesson: boolean) -> string)
 	while true do
 		g = run(true)
 		local J = R.J
-		if R.b ~= b or S.teach ~= T or J == nil or not RumbleRules.again(J, n) then
+		if R.b ~= b or S.teach ~= T or T.pressing ~= kind or J == nil or not RumbleRules.again(J, n) then
 			break
 		elseif J.idle ~= n then -- missed: its word, then once more
 			qte.grade(g)

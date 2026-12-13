@@ -248,7 +248,7 @@ local STEP = {
 	rumble = "Press RUMBLE!",
 }
 local FREE = "Now you choose! Give every animal a move, then press GO." -- once every lesson is taught
-local LESSON_WAIT = 120 -- seconds one lesson may hold the battle: then every control comes back
+local LESSON_WAIT = 120 -- seconds one lesson may hold the battle: then it is skipped, the rest still come
 
 local function unteach()
 	S.teach, teach = nil, nil
@@ -470,8 +470,10 @@ local function teachOf(): any
 		T.pressing = kind
 		return true
 	end
-	T.pressed = function(_kind: string)
-		T.next()
+	T.pressed = function(kind: string)
+		if T.pressing == kind then -- (not one already skipped for taking too long)
+			T.next()
+		end
 	end
 	return T
 end
@@ -506,7 +508,7 @@ local shown = ""
 local function teachFrame()
 	local T = teach
 	if os.clock() - T.since > LESSON_WAIT and StationIntro.LESSONS[T.at] then -- (nobody is held by a lesson)
-		unteach()
+		T.next()
 		App.rumbleDraw()
 		return
 	end
