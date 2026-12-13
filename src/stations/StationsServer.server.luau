@@ -230,6 +230,8 @@ local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local FishingRules = require(Shared:WaitForChild("FishingRules"))
+local TrainGames = require(Shared:WaitForChild("TrainGames"))
+local DigRules = require(Shared:WaitForChild("DigRules"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
@@ -482,6 +484,130 @@ local function landCatch(player: Player): (boolean, string?)
 		remotes.fx(player, "fish", { caught = c.k, items = items })
 	end
 	return ok, why
+end
+
+-- The training grounds' games and the Fossil Dig (decision 0176). A training game is played on the client from the
+-- seed sent here; the client sends back what it pressed and the run is replayed (TrainGames.replay), so no score is
+-- taken from a client. A dig is held here and the screen is told only what `DigRules.view` gives. Each bone is paid
+-- as it comes up, so leaving loses nothing.
+local playing: { [Player]: { station: string, seed: number, at: number } } = {}
+local digging: { [Player]: DigRules.Dig } = {}
+
+local function playStart(player: Player, station: string): (boolean, string?)
+	local p = saves.get(player)
+	if p == nil then
+		return false, "loading"
+	end
+	-- (a run worth nothing changes nothing: this only asks whether an animal trains there)
+	local _, can, code = StationProgress.play(StationProgress.sanitize(p, os.time()), station, 0, os.time())
+	if not can then
+		return false, code
+	end
+	local seed
+	seed, rng = Rng.int(rng, 1, 2 ^ 31 - 1)
+	playing[player] = { station = station, seed = seed, at = os.clock() }
+	remotes.fx(player, "play", { station = station, seed = seed })
+	return true, nil
+end
+
+local function playEnd(player: Player, sent: string): (boolean, string?)
+	local run = playing[player]
+	if run == nil then
+		return false, "play_none"
+	end
+	playing[player] = nil
+	local game = TrainGames.replay(run.station, run.seed, sent)
+	-- a run cannot end sooner than its own clock, or than the least its game takes
+	if game == nil or os.clock() - run.at < math.max(game.endedAt, TrainGames.GAMES[run.station].min) - 1 then
+		return false, "play_bad"
+	end
+	local score = TrainGames.score(game)
+	local grade = TrainGames.grade(score)
+	local now, cut = os.time(), 0
+	local ok, why = apply(player, function(q)
+		local r, done, code, taken = StationProgress.play(q, run.station, grade.cut, now)
+		cut = taken
+		return r, done, code
+	end)
+	if ok then
+		local p = saves.get(player)
+		local last = if p then p.played[run.station] else nil
+		remotes.fx(player, "play", {
+			station = run.station,
+			score = score,
+			cut = cut,
+			earned = grade.cut,
+			next = if last then math.max(0, last + StationProgress.PLAY_EVERY - now) else 0,
+		})
+	end
+	return ok, why
+end
+
+local function digsLeft(p: StationProgress.Profile, day: number): number
+	return DigRules.PER_DAY - (if p.dug.day == day then p.dug.n else 0)
+end
+
+local function sendDig(player: Player, coins: number, samples: number)
+	local d, p = digging[player], saves.get(player)
+	if d == nil or p == nil then
+		return
+	end
+	remotes.fx(player, "dig", {
+		view = DigRules.view(d),
+		left = digsLeft(StationProgress.sanitize(p, os.time()), StationRewards.day(os.time())),
+		coins = coins,
+		samples = samples,
+	})
+end
+
+local function digStart(player: Player): (boolean, string?)
+	local d = digging[player]
+	if d and not DigRules.over(d) then
+		sendDig(player, 0, 0) -- the one under way goes on
+		return true, nil
+	end
+	local day = StationRewards.day(os.time())
+	local ok, code = apply(player, function(q)
+		return StationProgress.startDig(q, day, DigRules.PER_DAY)
+	end)
+	local p = saves.get(player)
+	if not ok or p == nil then
+		return false, code
+	end
+	local strength = 0
+	for _, a in StationProgress.sanitize(p, os.time()).animals do
+		strength = math.max(strength, StationRules.level(a :: any, "strength"))
+	end
+	local seed
+	seed, rng = Rng.int(rng, 1, 2 ^ 31 - 1)
+	digging[player] = DigRules.new(seed, DigRules.digs(strength))
+	sendDig(player, 0, 0)
+	return true, nil
+end
+
+local function digCell(player: Player, cell: number, tool: string): (boolean, string?)
+	local d, p = digging[player], saves.get(player)
+	if d == nil or p == nil then
+		return false, "dig_over"
+	end
+	local ok, code, up = DigRules.dig(d, cell, tool)
+	if not ok then
+		return false, code
+	end
+	local coins, samples = 0, 0
+	local pays, jars = DigRules.pay(d, up)
+	if pays > 0 then
+		local now = os.time()
+		local items = StationRewards.resolve(StationProgress.sanitize(p, now), { pays = pays, samples = jars })
+		items.coins = math.floor(items.coins)
+		if apply(player, function(q)
+			return StationRewards.grant(q, items, {}, nil, now)
+		end) then
+			coins, samples = items.coins, items.samples
+		end
+	end
+	sendDig(player, coins, samples)
+	return true, nil
 end
 
 local function spinWheel(player: Player): (boolean, string?)
@@ -1652,6 +1778,17 @@ local router = Router.new({
 		spin = { args = {}, handler = spinWheel },
 		fish_cast = { args = {}, handler = castLine },
 		fish_land = { args = {}, handler = landCatch },
+		-- the training grounds' games and the Fossil Dig (decision 0176)
+		play_start = { args = { Payload.enum(ids(StationConfig.STATIONS)) }, handler = playStart },
+		play_end = { args = { Payload.string({ max = 6000, pattern = "^[%d:,]*$" }) }, handler = playEnd },
+		dig_start = { args = {}, handler = digStart },
+		dig_cell = {
+			args = {
+				Payload.int({ min = 1, max = DigRules.W * DigRules.H }),
+				Payload.enum({ "brush", "pick", "hammer" }),
+			},
+			handler = digCell,
+		},
 		trade_ask = {
 			args = { Payload.int({ min = 1, max = 1e12 }) },
 			handler = function(player, userId: number)
@@ -2823,7 +2960,7 @@ Players.PlayerRemoving:Connect(function(player)
 	stepAt[player] = nil
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
-	casts[player] = nil
+	casts[player], playing[player], digging[player] = nil, nil, nil
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)
 	local t = trades[player]

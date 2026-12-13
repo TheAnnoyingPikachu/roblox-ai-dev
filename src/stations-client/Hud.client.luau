@@ -141,6 +141,13 @@ local REFUSED: { [string]: string } = {
 	eggs_full = "Your Egg Storage is full: upgrade it at your ranch",
 	no_bait = "No bait left: one comes back every 10 minutes",
 	fish_far = "Stand at the end of the jetty to fish",
+	not_training = "Send an animal to train here first",
+	play_none = "That run did not count",
+	play_bad = "That run did not count",
+	dig_done = "You have dug enough for today: come back tomorrow",
+	dig_open = "That square is already dug",
+	dig_short = "Not enough digs left for the hammer",
+	dig_over = "This dig is over",
 	fish_none = "That one got away",
 	fish_early = "That one got away",
 	fish_gone = "That one got away",
@@ -1063,6 +1070,8 @@ for _, part in
 		"HudBreach",
 		"HudNotices",
 		"HudFishing",
+		"HudGames",
+		"HudDig",
 		"HudPrompts",
 		"HudRumble",
 	}
@@ -1195,6 +1204,8 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		or CollectionService:HasTag(prompt, "Egg")
 		or CollectionService:HasTag(prompt, "Mill")
 		or CollectionService:HasTag(prompt, "Fishing")
+		or CollectionService:HasTag(prompt, "TrainGame")
+		or CollectionService:HasTag(prompt, "FossilDig")
 	if owners and not mine then
 		Style.toast(screen, "This is not your ranch")
 	elseif CollectionService:HasTag(prompt, "RanchMenu") then
@@ -1218,6 +1229,10 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		send("collect")
 	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
 		Hud.fish(prompt.Parent :: BasePart)
+	elseif CollectionService:HasTag(prompt, "TrainGame") then -- a training ground's game (decision 0176)
+		Hud.train(prompt:GetAttribute("Station"))
+	elseif CollectionService:HasTag(prompt, "FossilDig") then
+		Hud.dig()
 	elseif CollectionService:HasTag(prompt, "Vendor") and prompt:GetAttribute("Kind") == "eggs" then
 		show("shop") -- no gear vendor until gear exists (decision 0121)
 	end
@@ -1564,6 +1579,10 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.landWheel(payload)
 	elseif kind == "fish" then -- a cast's bite, or what was landed (decision 0159)
 		Hud.fishFx(payload)
+	elseif kind == "play" then -- a training game's course, or how a run went (decision 0176)
+		Hud.playFx(payload)
+	elseif kind == "dig" then
+		Hud.digFx(payload)
 	elseif kind == "collected" then
 		Style.toast(
 			screen,

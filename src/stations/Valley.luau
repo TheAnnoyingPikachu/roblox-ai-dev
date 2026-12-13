@@ -297,6 +297,17 @@ end
 -- Dresses the land of `frame` (decision 0157): a gate with the valley's name where each path crosses the ring of
 -- dunes, each valley's landmarks, palms round the pond and the lagoon, a border round each training ground, and
 -- palms, acacias, bushes and rocks out on the land. Heights come from ValleyMap, so it needs no terrain.
+-- The middle of the Fossil Dig's pit on the ranch at `frame` (decision 0176): on the spare valley's level plot,
+-- beside the path in from home, looking back towards it.
+function Valley.digSite(frame: CFrame): CFrame
+	local spare = ValleyMap.landmark("spare")
+	local a = math.rad(spare.deg + 180)
+	local x = spare.x + math.cos(a) * 18 - math.sin(a) * 22
+	local z = spare.z + math.sin(a) * 18 + math.cos(a) * 22
+	local at = (frame * CFrame.new(x, ValleyMap.height(x, z), z)).Position
+	return CFrame.lookAt(at, at + frame:VectorToWorldSpace(Vector3.new(math.cos(a), 0, math.sin(a))))
+end
+
 function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	local height = ValleyMap.height
 	local function on(x: number, z: number, up: number?): Vector3
@@ -598,6 +609,38 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 	for _, y in { 7, 17, 27 } do
 		part(parent, Vector3.new(24.4, 1.2, 2.8), shut * CFrame.new(0, y, 2), INK, M.Metal)
 	end
+
+	-- the Fossil Dig (decision 0176): a roped pit of sand with old bones showing
+	local dig = Valley.digSite(frame)
+	part(parent, Vector3.new(18, 0.3, 15), dig * CFrame.new(0, 0.15, 0), Color3.fromRGB(226, 190, 124), M.Sand)
+	for _, dx in { -10, 0, 10 } do
+		for _, dz in { -8.5, 8.5 } do
+			pillar(parent, (dig * CFrame.new(dx, 0, dz)).Position, 3, 0.35, WOOD_DARK, M.Wood)
+		end
+	end
+	for _, dz in { -8.5, 8.5 } do
+		part(parent, Vector3.new(20, 0.15, 0.15), dig * CFrame.new(0, 2.6, dz), Color3.fromRGB(230, 204, 150), M.Fabric)
+	end
+	for _, dx in { -10, 10 } do
+		part(parent, Vector3.new(0.15, 0.15, 17), dig * CFrame.new(dx, 2.6, 0), Color3.fromRGB(230, 204, 150), M.Fabric)
+	end
+	local BONE = Color3.fromRGB(244, 234, 208)
+	for _, b in { { -4, -2, 25 }, { -2.6, -1.2, 25 }, { -1.2, -0.4, 25 }, { 3, 3, -50 }, { 4.5, -3.5, 70 } } do
+		part(
+			parent,
+			Vector3.new(0.6, 0.5, 3.2),
+			dig * CFrame.new(b[1], 0.4, b[2]) * CFrame.Angles(0, math.rad(b[3]), 0),
+			BONE
+		)
+	end
+	part(parent, Vector3.new(2.6, 2.4, 2.6), dig * CFrame.new(12.5, 1.2, 4), WOOD, M.WoodPlanks)
+	pillar(parent, (dig * CFrame.new(-12, 0, -7)).Position, 6, 0.3, WOOD_DARK, M.Wood)
+	Props.label(
+		part(parent, Vector3.new(7, 2, 0.4), dig * CFrame.new(-12, 6, -7), WOOD, M.WoodPlanks),
+		"Fossil Dig",
+		WHITE,
+		0.6
+	)
 
 	-- palms all round the pond's shore
 	local pond = ValleyMap.POND

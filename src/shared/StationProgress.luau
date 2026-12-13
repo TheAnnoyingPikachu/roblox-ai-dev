@@ -101,6 +101,10 @@ export type Profile = {
 	-- when a region's boss falls). A save from before it has 0.
 	won: number,
 	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
+	-- decision 0176: when each ground's minigame last took time off the training, and the Fossil Digs started on UTC
+	-- day `dug.day`
+	played: { [string]: number },
+	dug: { day: number, n: number },
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -211,6 +215,8 @@ function StationProgress.defaults(now: number): Profile
 		banked = { day = 0, list = {} },
 		won = 0,
 		bounty = 0,
+		played = {},
+		dug = { day = 0, n = 0 },
 	}
 end
 
@@ -496,6 +502,14 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
 	p.bounty = int(record.bounty, 0, 1e7, 0)
+	local played = if type(record.played) == "table" then record.played else {}
+	for _, st in StationConfig.STATIONS do
+		if played[st.id] ~= nil then -- never ahead of the clock
+			p.played[st.id] = math.min(int(played[st.id], 0, MAX_TIME, 0), now or MAX_TIME)
+		end
+	end
+	local dug = if type(record.dug) == "table" then record.dug else {}
+	p.dug = { day = int(dug.day, 0, 1e7, 0), n = int(dug.n, 0, 1000, 0) }
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)
@@ -1390,6 +1404,44 @@ function StationProgress.stop(p: Profile, id: number, now: number): (Profile, bo
 	elseif slot and slot > 0 and #p.team < StationProgress.TEAM_SIZE and not table.find(p.team, id) then
 		table.insert(p.team, math.min(slot, #p.team + 1), id)
 	end
+	return p, true, nil
+end
+
+-- A ground's minigame pays once every PLAY_EVERY seconds (decision 0176).
+StationProgress.PLAY_EVERY = 3600
+
+-- A minigame at `stationId` was played at `now` and earned `cut` seconds (TrainGames.grade): the animal training
+-- there is that much further on. Refused with no animal there. Also returns the seconds taken off: 0 for a run
+-- that earned none, or while the ground's hour has not passed.
+function StationProgress.play(
+	p: Profile,
+	stationId: string,
+	cut: number,
+	now: number
+): (Profile, boolean, string?, number)
+	for i, a in p.animals do
+		if a.at == stationId and a.since then
+			if cut <= 0 or now - (p.played[stationId] or 0) < StationProgress.PLAY_EVERY then
+				return p, true, nil, 0
+			end
+			local copy = table.clone(a)
+			copy.since = math.max(0, a.since - cut)
+			p.animals[i] = copy
+			p.played = table.clone(p.played)
+			p.played[stationId] = now
+			return p, true, nil, cut
+		end
+	end
+	return p, false, "not_training", 0
+end
+
+-- Count a Fossil Dig started on UTC day `day` (StationRewards.day): `perDay` of them a day.
+function StationProgress.startDig(p: Profile, day: number, perDay: number): (Profile, boolean, string?)
+	local n = if p.dug.day == day then p.dug.n else 0
+	if n >= perDay then
+		return p, false, "dig_done"
+	end
+	p.dug = { day = day, n = n + 1 }
 	return p, true, nil
 end
 

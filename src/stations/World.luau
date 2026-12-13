@@ -694,7 +694,7 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 end
 
 -- An unseen spot at `at` with a prompt tagged `tag`, which the HUD answers (HubTrade, HubGifts).
-local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string)
+local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string): ProximityPrompt
 	local p = part(f, Vector3.new(4, 3, 4), CFrame.new(at), WHITE)
 	p.Transparency, p.CanCollide, p.CastShadow, p.Name = 1, false, false, tag
 	local prompt = Instance.new("ProximityPrompt")
@@ -703,6 +703,7 @@ local function promptAt(f: Instance, at: Vector3, tag: string, action: string, o
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- the client draws a paper pill (STATION-162)
 	prompt.Parent = p
 	CollectionService:AddTag(prompt, tag)
+	return prompt
 end
 
 -- An unseen sheet the game writes on: `w` by `h`, its front along the frame's look.
@@ -1221,6 +1222,7 @@ function World.land(i: number)
 		Valley.write(t, frame)
 		Valley.den(t, frame)
 		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
+		calm(t, Valley.digSite(frame).Position, 18) -- or over the Fossil Dig's sand (decision 0176)
 	end)
 	landing = false
 	landOf[i] = if ok then true else nil :: any
@@ -1410,6 +1412,10 @@ local function ranch(root: Instance, i: number, rng: Random)
 		disc = disc,
 		glow = glow,
 	})
+	-- the Fossil Dig's pit, on the open land by the sealed gate (decision 0176)
+	local dig = promptAt(f, Valley.digSite(cf).Position + Vector3.new(0, 3, 0), "FossilDig", "Dig", "Fossil Dig")
+	dig.MaxActivationDistance = 16
+	dig:SetAttribute("Ranch", i)
 end
 
 local function ranches(root: Instance, rng: Random)
