@@ -58,6 +58,10 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(StationConfig.RUMBLE_OPEN).toBe(true)
 	end)
 
+	it("keeps the Fossil Dig under construction (decision 0180)", function()
+		expect(StationConfig.DIG_OPEN).toBe(false)
+	end)
+
 	it("keeps the beta's reward, and gives none once BETA_GIFT is nil", function()
 		local gift = StationConfig.BETA_GIFT
 		expect(`{gift and gift.s} {gift and gift.v}`).toBe("lion sahara_lion")

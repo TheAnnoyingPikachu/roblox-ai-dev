@@ -1418,7 +1418,13 @@ local function ranch(root: Instance, i: number, rng: Random)
 	})
 	-- the Fossil Dig's camp (decision 0180): its prompt at the way in, and an unseen part each client draws the pit on
 	local camp = Valley.digSite(cf)
-	local dig = promptAt(f, (camp * CFrame.new(0, 3, -18)).Position, "FossilDig", "Start digging", "Fossil Dig")
+	local dig = promptAt(
+		f,
+		(camp * CFrame.new(0, 3, -18)).Position,
+		"FossilDig",
+		if StationConfig.DIG_OPEN then "Start digging" else "Under construction",
+		"Fossil Dig"
+	)
 	dig.MaxActivationDistance = 14
 	dig:SetAttribute("Ranch", i)
 	local pit = part(f, Vector3.new(1, 1, 1), camp, WHITE)

@@ -1243,6 +1243,10 @@ function StationConfig.coat(id: string): Coat?
 	return find(StationConfig.COATS, id)
 end
 
+-- The Fossil Dig (decision 0180) is under construction (SHANNON): until this is true its camp stands behind a sign
+-- and only the owner may dig.
+StationConfig.DIG_OPEN = false
+
 function StationConfig.egg(id: string): Egg?
 	return find(StationConfig.EGGS, id)
 end

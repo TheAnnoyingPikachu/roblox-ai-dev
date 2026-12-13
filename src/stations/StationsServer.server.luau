@@ -601,7 +601,9 @@ local function atDig(player: Player): boolean
 end
 
 local function digStart(player: Player): (boolean, string?)
-	if not atDig(player) then
+	if not (StationConfig.DIG_OPEN or isAdmin(player)) then
+		return false, "dig_closed"
+	elseif not atDig(player) then
 		return false, "dig_far"
 	end
 	local d = digging[player]

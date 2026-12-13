@@ -28,6 +28,8 @@
     "docs/decisions/0180-animal-stations-minigames.md",
     "docs/assets/register.md",
     "assets/stations/minigames/**",
+    "src/shared/StationConfig.luau",
+    "tests/StationRelease.spec.luau",
     "studio/tasks/STATION-318.json"
   ],
   "tests": [

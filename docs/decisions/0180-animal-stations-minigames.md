@@ -29,6 +29,10 @@ client draws its own pit, bones and skeleton (`HudDig`); the camp's fixed parts 
   cracked; all five whole add 0.5 and 3 samples. At most 2 wave pays a dig, 6 a day.
 - The server holds the skeleton, and refuses a dig asked for more than 60 studs from your camp. Leaving loses the dig in progress; its day's count is already spent.
 
+**Not open yet** (SHANNON: it goes into the live game before it is finished): `StationConfig.DIG_OPEN` is false, a barrier
+reading UNDER CONSTRUCTION stands across the camp's way in, and only the owner's `dig_start` is answered
+(`dig_closed` for everyone else).
+
 ## Save and requests
 
 - New save fields `played` (ground to time) and `dug` (day, count). `VERSION` is not raised.

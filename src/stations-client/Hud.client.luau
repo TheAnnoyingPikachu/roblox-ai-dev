@@ -154,6 +154,7 @@ local REFUSED: { [string]: string } = {
 	dig_short = "Not enough digs left for the hammer",
 	dig_over = "This dig is over",
 	dig_far = "Go to your dig camp to dig",
+	dig_closed = "The Fossil Dig is under construction: come back soon",
 	fish_none = "That one got away",
 	fish_early = "That one got away",
 	fish_gone = "That one got away",

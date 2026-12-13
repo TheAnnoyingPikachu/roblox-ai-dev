@@ -11,6 +11,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local StationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationConfig"))
 local ValleyMap = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ValleyMap"))
 local Props = require(script.Parent:WaitForChild("Props"))
 local part, pillar = Props.part, Props.pillar
@@ -361,6 +362,20 @@ local function digCamp(parent: Instance, camp: CFrame)
 		post(x, -21, 5.6, 0.22)
 	end
 	block(6.4, 3.6, 0.4, CFrame.new(12, 3.8, -21), Color3.fromRGB(47, 64, 56))
+	if not StationConfig.DIG_OPEN then -- a barrier across the way in, walked through so the owner can still test it
+		local HAZARD = Color3.fromRGB(255, 196, 30)
+		local function soft(p: BasePart): BasePart
+			p.CanCollide, p.CanQuery = false, false
+			return p
+		end
+		for _, x in { -6, 6 } do
+			post(x, -17.6, 6, 0.4)
+		end
+		for k = 0, 9 do
+			soft(block(1.2, 0.8, 0.3, CFrame.new(-5.4 + k * 1.2, 2.2, -17.6), if k % 2 == 0 then HAZARD else INK))
+		end
+		Props.label(soft(block(12, 2.8, 0.4, CFrame.new(0, 5.4, -17.6), HAZARD)), "UNDER CONSTRUCTION", INK, 0.4)
+	end
 	-- the tool rack
 	for _, x in { -29, -21 } do
 		post(x, -2, 5.6, 0.35)
