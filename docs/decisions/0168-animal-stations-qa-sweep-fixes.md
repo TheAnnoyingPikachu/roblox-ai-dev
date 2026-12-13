@@ -1,7 +1,8 @@
 # 0168: Animal Stations: the QA sweep before the public beta, and its fixes
 
 Date: 2026-12-12. Status: accepted (SHANNON's answers on the Workboard, 2026-12-09). Tasks: STATION-284 (batch 1),
-STATION-286 (batch 2), STATION-287 (batch 3); later batches add their own sections here.
+STATION-286 (batch 2), STATION-287 (batch 3); later batches add their own sections here (batch 6, the numbers:
+STATION-290).
 
 ## Why
 
@@ -620,3 +621,302 @@ All drafts, each under spec.
 - RUM-8 on a phone and on HOME, RUM-20 on a phone: see the readings.
 - The wave fights' own meaning of War Drums (charge speed) is still in `BattleRules`; only the words moved.
 - Nothing was seen in Studio. Batches 1 to 5 are one Studio check away from their pull requests.
+
+## Batch 6 (STATION-290): the numbers
+
+The four cards of the sweep's seventh set: 58 (the first Titan), 59 (the wall of regions 8 to 10: SHANNON, "Great
+dodges take a share; regions 8 to 10 need levels 40, 50, 60"), 60 (prices: SHANNON, "Lower prices to fit 100
+battles") and 61 (fishing, the Breach, goals and star chests against fighting). All of it is draft balance that
+SHANNON may tune. Every table below was measured with Lune scripts on the rules themselves, before and after
+(`build/scratch`, not committed); what was only reasoned is listed apart. Nothing in this batch was run in Roblox
+Studio.
+
+### Built
+
+- Card 58, the first Titan (ECO-18). The Region 2 boss's goal, which gives the Elephant, is marked `early`:
+  `StationGoals.due` pays it as soon as that boss has fallen, whatever goal the save is on. The strip stays on the
+  goal the save was on and passes the paid one when it comes to it. The Elephant goes into the empty Titan slot
+  (`StationProgress.give` always did that). The War Map's region 3 has one more line: "Your first Titan comes when
+  the Region 2 boss falls. This region needs one.", or, with a Titan in its slot, that it fights beside the team,
+  or, with the goal paid and the slot empty, to put it in.
+- Card 59, Great dodges (ECO-2). `RumbleRules.LET.great` is 0.25: a Great dodge lets a quarter of the hit through
+  (a Good half, a Perfect nothing, as before). A Great still costs RUMBLE!'s charge nothing, and the intro's own
+  blocks (battles 1 and 2) still let nothing through.
+- Card 59, regions 8 to 10 (ECO-2). A region may have a `late`: its foes' health and hits times this, in a campaign
+  battle only. Regions 8, 9 and 10 have 0.7, 0.53 and 0.45.
+- Card 60, eggs (ECO-3, ECO-21). Seven egg prices are lower (table below). The rule: the egg a region's boss opens
+  costs 5 to 10 replays of that region.
+- Card 60, buildings (ECO-3). Levels 3, 4 and 5 of twelve buildings are about 0.6, a third and a quarter of what
+  they were (table below). The rule: the Brooder's level k costs 5 to 10 replays of region 2k - 1, and no building
+  costs more than three Brooders at the same level.
+- Card 61, a pay (ECO-4). `StationRewards.wavePay` is a tenth of what replaying the region of the save's best
+  battle pays, never under 40. It was the next battle's first clear.
+- Card 61, the eggs (ECO-4). The Lost Egg (fishing), the Breach's eggs, the star chests' two eggs, every tenth
+  level's goal and the Fuse goal give the egg below the best the save has opened. They gave the best.
+- Card 61, the boss goals (ECO-4). A region's boss goal pays what its own stage paid before batch 4, and nothing
+  of stages 11 to 30. See "What was cut from the boss goals".
+
+### Card 58: measured
+
+300 rolled starter teams as they hatch, one run each, region 3 with Good presses and dodges: 11 of 300 without a
+Titan (47 of 300 when the bot also plays its cards, RUMBLE! and Acacia Pods), 300 of 300 with the goal's Elephant.
+The rules of the battle did not change; what changed is when the Elephant comes. Before, nine goals stood before
+it, and they cost 2,600 coins (an egg, the Barn, the Windmill).
+
+### Card 59: the stat level each region needs
+
+Every stat of every animal at one level; the lowest level at which the bot clears the region 36 times of 40. The
+bot is decision 0167's (heaviest move on the first standing foe, every press and every dodge one grade, no cards).
+Commons are the Jackal, the Tortoise and the Meerkat; rares the Lion, the Rhino and the Giraffe; both with the
+free Elephant from region 3 on.
+
+| Region | Good, commons | Good, rares | Great, commons | Great, rares |
+|---|---|---|---|---|
+| 1 | 5 → 5 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 2 | 15 → 15 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 3 | 0 → 0 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 4 | 5 → 5 | 0 → 0 | 0 → 0 | 0 → 0 |
+| 5 | 20 → 20 | 10 → 10 | 0 → 10 | 0 → 0 |
+| 6 | 25 → 25 | 15 → 15 | 0 → 10 | 0 → 5 |
+| 7 | 30 → 30 | 20 → 20 | 0 → 15 | 0 → 5 |
+| 8 | 85 → 45 (level 40: 35 of 40) | 55 → 25 | 0 → 20 | 0 → 10 |
+| 9 | 120 → 50 | 100 → 30 | 0 → 25 | 0 → 15 |
+| 10 | 140 → 60 | 120 → 35 | 0 → 25 | 0 → 15 |
+
+- Training one stat of one animal to the level: 40 is 8 hours, 45 is 13, 50 is 19, 60 is 40. It was 527 hours for
+  85, 1,608 for 120 and 2,300 for 140.
+- How each `late` was chosen (commons and the Elephant, Good and Good, runs cleared of 40). Region 8 at 0.7: level
+  35 clears 10, level 40 clears 35, level 45 clears 39 (of 80 runs: 19, 71, 79). Region 9 at 0.53: level 45 clears
+  22, level 50 clears 37. Region 10 at 0.45: level 50 clears 19, level 55 clears 32, level 60 clears 37 (17 of the
+  first 20: at the edge of the bar), level 65 clears 40. The factors are not rounded to 0.05 as regions 1 to 3
+  are, because 0.02 already moves the level: region 8 at 0.68 clears 57 of 80 at level 35 and 75 of 80 at level 40
+  (at 0.69: 30 and 75). So 0.69 would put region 8's 40 inside the bar; 0.7 was kept, as "about 40".
+- The same bot playing its cards, RUMBLE! and Acacia Pods needs 35, 40 and 45 with commons (85, 120, 140 before)
+  and 20, 20 and 25 with rares (35, 85, 100 before).
+- The share of a Great dodge, by what it asks of commons in regions 5 to 10 (Great presses, 18 of 20): 0.1 asks
+  0, 5, 5, 10, 10, 10. 0.25 asks 10, 10, 15, 20, 25, 25. 0.5 (the same as a Good dodge) asks 15, 20, 25, 35, 40,
+  45. 0.25 was taken: half of what a Good lets through.
+- A Perfect dodge still lets nothing through and hits back. A bot that dodges everything Perfect clears all ten
+  regions with untrained commons, as before (75 to 83 turns in regions 8 to 10).
+- The War Camp and the Titan's Den take levels off the wall, as they did before. With level 2 of the Armory, the
+  War Banners and the Den (30,000 coins for the three, from nothing) regions 8, 9 and 10 ask 30, 35 and 40. With
+  level 3: 25, 30, 35. With level 4: 25, 25, 30. With level 5: 20, 20, 25. The 40, 50, 60 are for a save with none
+  of them.
+- The specs pin it: commons and the Elephant at levels 40, 50 and 60 clear regions 8, 9 and 10 at least 16 times of
+  20 with Good presses and dodges, and at most 5 times of 20 fifteen levels lower; with Great presses and dodges
+  they clear at most 2 of 20 untrained, and at least 16 of 20 fifteen levels under the Good level.
+
+### Card 60: prices before and after
+
+What fighting pays, for the tables (unchanged): a region's first clear, a replay of its ten levels (each level
+banks once a UTC day, batch 1), and the most a day: every region up to it replayed once.
+
+| Region | First clear | First clears so far | A replay | The most a day |
+|---|---|---|---|---|
+| 1 | 511 | 511 | 200 | 200 |
+| 2 | 876 | 1,387 | 346 | 546 |
+| 3 | 1,497 | 2,884 | 594 | 1,140 |
+| 4 | 2,561 | 5,445 | 1,021 | 2,161 |
+| 5 | 4,380 | 9,825 | 1,748 | 3,909 |
+| 6 | 7,485 | 17,310 | 2,990 | 6,899 |
+| 7 | 12,787 | 30,097 | 5,113 | 12,012 |
+| 8 | 21,847 | 51,944 | 8,734 | 20,746 |
+| 9 | 37,322 | 89,266 | 14,924 | 35,670 |
+| 10 | 63,754 | 153,020 | 25,496 | 61,166 |
+
+Eggs, against the region whose boss opens them. A replay is ten battles. Hours are a model, not a measurement (the
+sweep's: 13 seconds to plan a turn, 1.3 a press, 1.7 a move played out, 2 a dodge, 10 a level; 29 to 40 minutes a
+region). Days are at the most a day, for a save that has just opened the egg.
+
+| Egg | Opens after | Price | Replays of that region | Battles | Hours of replays | Days |
+|---|---|---|---|---|---|---|
+| Meadow | the start | 100 → 100 | | | | |
+| Wild | region 1 | 1,500 → 500 | 7.5 → 2.5 | 75 → 25 | 3.6 → 1.2 | 7.5 → 2.5 |
+| Safari | region 1 | 6,000 → 1,500 | 30 → 7.5 | 300 → 75 | 14.6 → 3.6 | 30 → 7.5 |
+| Golden (the gamble) | region 1 | 60,000 → 2,000 | 300 → 10 | 3,000 → 100 | 146 → 4.9 | 300 → 10 |
+| Dusk | region 2 | 30,000 → 3,000 | 86.7 → 8.7 | 867 → 87 | 45 → 4.5 | 54.9 → 5.5 |
+| Oasis | region 4 | 150,000 → 10,000 | 146.9 → 9.8 | 1,469 → 98 | 82.9 → 5.5 | 69.4 → 4.6 |
+| Ivory | region 8 | 750,000 → 80,000 | 85.9 → 9.2 | 859 → 92 | 60.1 → 6.1 | 36.2 → 3.9 |
+| Legend | region 10 | 2,750,000 → 250,000 | 107.9 → 9.8 | 1,079 → 98 | 82.3 → 6.6 | 45 → 4.1 |
+| Mythic, Divine, Celestial, Crown | never (battles 140 to 260) | unchanged | | | | |
+
+Buildings, coins for each level (samples and values are unchanged):
+
+| Building | Level 1 | Level 2 | Level 3 | Level 4 | Level 5 |
+|---|---|---|---|---|---|
+| Ranch House | 1,000 | 8,000 | 60,000 → 36,000 | 400,000 → 100,000 | |
+| Barn | 500 | 3,000 | 15,000 → 9,000 | 75,000 → 25,000 | 400,000 → 100,000 |
+| Training Grounds | 750 | 4,000 | 20,000 → 12,000 | 100,000 → 35,000 | 500,000 → 125,000 |
+| Hatchery | 400 | 2,500 | 12,000 → 7,000 | 60,000 → 20,000 | 300,000 → 75,000 |
+| Egg Storage | 300 | 1,500 | 8,000 → 5,000 | 40,000 → 14,000 | 200,000 → 50,000 |
+| Brooder, Armory, War Banners, War Drums (each) | 1,000 | 5,000 | 25,000 → 15,000 | 120,000 → 40,000 | 500,000 → 125,000 |
+| Windmill (unchanged) | 2,000 | 10,000 | 40,000 | 150,000 | 500,000 |
+| Trophy Lodge | 1,500 | 8,000 | 40,000 → 24,000 | 180,000 → 60,000 | 600,000 → 150,000 |
+| Titan's Den | 3,000 | 15,000 | 60,000 → 36,000 | 250,000 → 80,000 | 800,000 → 200,000 |
+| Fishing Hole | 600 | 3,500 | 18,000 → 11,000 | 90,000 → 30,000 | 450,000 → 110,000 |
+
+Level k against a replay of region 2k - 1 (where a player who keeps a few buildings up meets it: a model). Days are
+at the most a day in that region.
+
+| Level | Region | The Brooder, in replays | The Brooder, in days | All thirteen, coins | All thirteen, in days there | All thirteen, in days at region 10 |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 5.0 | 5.0 | 14,050 | 70 | 0.2 |
+| 2 | 3 | 8.4 | 4.4 | 75,500 | 66 | 1.2 |
+| 3 | 5 | 14.3 → 8.6 | 6.4 → 3.8 | 373,000 → 240,000 | 95 → 61 | 6.1 → 3.9 |
+| 4 | 7 | 23.5 → 7.8 | 10.0 → 3.3 | 1,825,000 → 674,000 | 152 → 56 | 29.8 → 11.0 |
+| 5 | 9 | 33.5 → 8.4 | 14.0 → 3.5 | 5,750,000 → 1,810,000 | 161 → 51 | 94.0 → 29.6 |
+
+- Every level of every building: 8,037,550 → 2,813,550 coins. That is 52.5 → 18.4 times all ten first clears, and
+  129 → 43 days at the most a day after them.
+- All ten first clears alone buy levels 1 and 2 of everything and 17% → 26% of level 3. Lowering levels 3 to 5 did
+  not change much there: levels 1 and 2 are 89,550 of the 153,020, and they were already at 5 and 8.4 replays.
+- The specs pin both rules: no egg in reach costs more than 10 replays of the region that opens it, the dearest
+  egg a region opens costs at least 5, and prices rise up the ladder; the Brooder's level k is 5 to 10 replays of
+  region 2k - 1, no building but the Windmill is over three Brooders, and every building's prices rise.
+
+### Card 61: what each source pays, before and after
+
+Coins, plus eggs at their shop price (which the price pass also lowered: the two effects are together here). A
+save at best battle 100; fishing is six casts an hour (one bait every ten minutes); the Breach is once an hour.
+
+| Source, an hour | Coins | Eggs at shop price |
+|---|---|---|
+| Fighting: a replay of region 10 (about 40 minutes; at most 61,166 a day from all ten regions) | 25,496 | |
+| Fishing, power 100 | 22,938 → 6,912 | 495,450 → 14,502 |
+| Fishing, power 250 (the Fishing Hole's top level) | 33,547 → 10,109 | 1,385,617 → 40,377 |
+| The Breach, a helper | 25,374 → 7,647 | 275,000 → 8,000 |
+| The Breach, third place | 59,206 → 17,843 | 275,000 → 8,000 |
+| The Breach, second place | 76,122 → 22,941 | 275,000 → 8,000 |
+| The Breach, first place (a player alone in a server is always first) | 109,954 → 33,137 | 3,025,000 → 88,000 |
+| The Windmill at level 5, for comparison (unchanged) | 2,500 | |
+
+| Source, once | Coins | Eggs at shop price |
+|---|---|---|
+| Region 10's first clear, for comparison | 63,754 | |
+| Two star chests (the stars of one region; the average of the five) | 101,496 → 30,588 | 2,224,000 → 64,800 |
+| The level goals up to player level 30 (what all first clears reach; when each comes is a model) | 14,192 → 4,348 | 2,930,000 → 84,500 |
+| All ten boss goals | 201,648 → 20,016 | 8,706,000 → 84,500 |
+
+The same at best battle 50 (a replay of region 5 pays 1,748 in about 35 minutes; at most 3,909 a day): fishing at
+power 100, 1,574 + 27,450 → 472 + 642 an hour; a Breach helper 1,743 + 15,000 → 522 + 300; first place 7,553 +
+165,000 → 2,262 + 3,300; two star chests 6,972 + 144,000 → 2,088 + 3,200. At best battle 20 (346 in about 31
+minutes; 546 a day): fishing 315 + 5,850 → 108 + 372; a helper 348 + 3,000 → 120 + 150; first place 1,508 +
+33,000 → 520 + 1,650; two star chests 1,392 + 48,000 → 480 + 2,000.
+
+- A pay: 116 → 40 coins at best battle 20, 581 → 174 at 50, 8,458 → 2,549 at 100. Ten pays are one replay of the
+  region.
+- The Lost Egg comes as often as before (3% of casts at power 100, 8.4% at 250: one every 5.6 or 2 hours). At best
+  battle 100 it was a Legend Egg (108 replays of region 10 at the old price) and is an Ivory Egg (3.1 replays).
+- What still pays more than an hour of fighting, with eggs counted at shop price: the Breach's first place (33,137
+  coins and an Ivory Egg for one short fight, every hour, and always for a player alone in a server), and fishing
+  at power 250 (10,109 coins and 40,377 in eggs). In coins alone nothing does. By the day, anything on a timer
+  can out-pay fighting, because fighting banks once a day (61,166 at most) and a timer does not stop: 144 casts a
+  day are 165,881 coins at power 100.
+
+### What was cut from the boss goals
+
+Batch 4 folded the goals of stages 11 to 30 into the ten regions' boss goals, so each paid three stages' rewards.
+With that, and a pay worth a next battle's first clear, a boss goal paid 2.4 times its region's whole first clear
+in coins. Now a region's boss goal pays its own stage's reward and no more: 0.24 of its region's first clear.
+
+| Region | First clear | The boss goal before (batch 4) | The boss goal now |
+|---|---|---|---|
+| 1 | 511 | a Safari Egg, 12 pays (816 coins), 64 samples | a Safari Egg (1,500 at the shop) |
+| 2 | 876 | the Elephant, 12 pays (1,392), 68 samples | the Elephant |
+| 3 | 1,497 | 18 pays (3,582), 78 samples | 6 pays (354), 6 samples |
+| 4 | 2,561 | 18 pays (6,120), 84 samples | 6 pays (612), 8 samples |
+| 5 | 4,380 | three best eggs (Oasis: 450,000 at the old price) | one egg below the best (Dusk: 3,000) |
+| 6 | 7,485 | 18 pays (17,874), 96 samples | 6 pays (1,794), 12 samples |
+| 7 | 12,787 | 18 pays (30,546), 102 samples | 6 pays (3,066), 14 samples |
+| 8 | 21,847 | 18 pays (52,182), 108 samples | 6 pays (5,238), 16 samples |
+| 9 | 37,322 | 18 pays (89,136), 114 samples | 6 pays (8,952), 18 samples |
+| 10 | 63,754 | three best eggs (Legend: 8,250,000 at the old price) | one egg below the best (Ivory: 80,000) |
+
+Cut in all: 96 pays, 640 samples and four best eggs (what stages 11 to 30 paid), and the two best eggs left are
+now the egg below the best. A save that was paid a boss goal keeps what it got; nothing is taken back. The spec
+holds that a boss goal's coins are under one replay of its region and that it gives one egg at most.
+
+### Changes to the numbers
+
+All drafts, each under spec.
+
+| What | Before | After |
+|---|---|---|
+| `RumbleRules.LET.great` (what a Great dodge lets through) | 0 | 0.25 |
+| `RumbleRules.STAGES[8..10].late` (campaign foes' health and hits) | none | 0.7, 0.53, 0.45 |
+| Wild, Safari, Golden, Dusk, Oasis, Ivory, Legend Egg | 1,500, 6,000, 60,000, 30,000, 150,000, 750,000, 2,750,000 | 500, 1,500, 2,000, 3,000, 10,000, 80,000, 250,000 |
+| Levels 3, 4, 5 of every building but the Windmill | see the table | about 0.6, a third, a quarter |
+| `StationRewards.wavePay` | the next battle's first clear | a tenth of a replay of the best battle's region |
+| The Lost Egg, the Breach's eggs, star chests 2 and 4, every tenth level's goal, the Fuse goal | the best egg | the egg below the best |
+| A region's boss goal | three stages' rewards | its own stage's |
+| The Region 2 boss's goal | paid in its turn | paid when the boss falls |
+
+The save's shape is unchanged, and `StationProgress.VERSION` stays as it was. A lower price takes nothing from a
+save that bought at the old one; no coins are given back.
+
+### Readings of a suggestion
+
+- Card 58, "whatever goal the player is on": only the goal that gives the Elephant is paid out of turn. The other
+  boss goals still wait their turn.
+- Card 58, "say 'your first Titan' on region 3 of the War Map": one line on region 3's panel, in three wordings
+  (none yet, in its slot, owned but not in its slot). Region 2's panel says nothing new.
+- Card 59, "a small share": a quarter. It costs RUMBLE!'s charge nothing, so the gauge does not fall on a press
+  the game calls Great; only the damage changed.
+- Card 59, "lower `ease` or flatten `sized`": neither as written. An `ease` also softens the admin test, which
+  sizes foes from the team, and `sized` is "as strong as wave n" by decision 0167 and its spec. `late` is the same
+  factor in a campaign battle only.
+- Card 59, "about 40, 50 and 60": for the weakest trio a starter roll gives, with the free Elephant, no War Camp
+  and no cards played. Better animals need less (the table).
+- Card 60, eggs: the card names Dusk, Oasis, Ivory and Legend. The Safari Egg had to come under the Dusk Egg, and
+  the Wild Egg under the Safari Egg, so both moved. The Golden Egg is priced at the rule's top for the region that
+  opens it (10 replays of region 1), as a ticket and not as ten Safari Eggs.
+- Card 60, buildings: the card gives no rule for them. The eggs' rule was carried over to the Brooder's line, with
+  level k met in region 2k - 1. Levels 1 and 2 already fitted it and were left.
+- Card 60, the Windmill: left. Its price buys coins an hour, so it is priced by how soon it pays itself back (33
+  to 333 hours of milling for each level), not in replays.
+- Card 61, "coin prizes are cut to a tenth of a region replay": read as the unit (ECO-4: "make a pay ... a tenth
+  of a region replay"), not as every prize being one tenth. So the daily gifts and the wheel, which are counted in
+  pays too, pay less as well: the week's 35 pays were 296,030 coins at best battle 100 and are 89,215.
+- Card 61, "these prizes give the egg below your best": the four the card names. The daily gifts and the wheel
+  still give the best egg (two in a week of gifts, three among a month's milestones, 4.75% of wheel spins).
+- Card 61, the Breach: ECO-4 also said to give the first-place egg only when two or more helped. The card does
+  not, so it was not built.
+- Card 61, the Region 1 boss's Safari Egg: it is named, not "your best egg", so it was left. It is worth 7.5
+  replays of region 1 at the shop.
+
+### Reasoned, not tested
+
+- The War Map's line for region 3 (`HudWaveMenu`): HUD code that cannot run under Lune. It compiles (Compile.spec)
+  and was sized against the line above it.
+- The server's goal payer (`payGoals`) was read, not run: it asks `StationGoals.due` and `finish`, which are under
+  spec, so an early goal is paid on the save's next change after the boss falls.
+- Hours of replays are the sweep's time model, not a clock.
+- Whether a quarter through a Great dodge feels fair, and whether regions 8 to 10 feel like a wall or a slope, was
+  not felt in play: the bot presses one grade for a whole run, and a real player mixes them.
+- Nobody has played with the new prices. The tables say what a price costs in battles, not whether it is fun to
+  save for.
+
+### Not done
+
+- Card 56 (the eggs past battle 100) is another batch's. The Mythic, Divine, Celestial and Crown Eggs keep their
+  old prices, and the Wild, Golden and Safari Eggs still all open with the Region 1 boss. When that card moves an
+  egg's opening, the price spec fails until the egg is priced for its new region.
+- A Perfect dodge still lets nothing through. A player who dodges everything Perfect has no wall. For SHANNON:
+  should a Perfect take a share too, or is that the reward for the 80 ms window?
+- For SHANNON: the Breach's first place for a player alone in a server (33,137 coins and an Ivory Egg an hour at
+  best battle 100, against 25,496 for a replay of region 10). ECO-4's rule (no podium prize under two helpers)
+  would end it; so would dropping the egg from first place.
+- For SHANNON: the Lost Egg's chance (3% to 8.4% of casts). At the Fishing Hole's top level its eggs are worth
+  40,377 coins an hour at shop price. A third of the chance would put fishing under fighting by the hour.
+- For SHANNON: the Golden Egg at 2,000. It is the only place the divine and celestial animals hatch until card 56.
+- For SHANNON: the Region 1 boss's Safari Egg (2.9 times region 1's first clear at shop price) or the Wild Egg.
+- For SHANNON: the Windmill. Level 1 (2,000 coins) mills 1,440 coins a day when emptied every eight hours, more
+  than a save in region 2 can bank from replays (546). Level 5 mills 60,000 a day, as much as every replay of all
+  ten regions. Seen while measuring; not in these cards, not changed.
+- For SHANNON: levels 1 and 2 of the buildings were left. All thirteen at level 2 are 66 days of replays for a
+  save in region 3; a player there picks one or two.
+- The daily gifts' and the wheel's best eggs, and the old wave runs' boss chests, were left.
+- Finishing "Buy an egg and hatch it" by owning a fourth animal is as it was; the early Elephant now also counts
+  as that fourth animal for a save still on that goal.
+- Regions 1 to 7 were not retuned. Region 2 still asks commons for level 15 from a player who dodges Good.
+- Nothing was seen in Studio. Batches 1 to 6 are one Studio check away from their pull requests.
