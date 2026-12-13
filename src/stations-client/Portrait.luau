@@ -17,7 +17,8 @@ local Portrait = {}
 local FOV = 26
 local LOOK = Vector3.new(0.62, 0.22, -0.75).Unit -- from the front, a little to the right and above
 
--- rainbow: in its rainbow coat (decision 0058), whose texture the server leaves on the copy as "Coat"
+-- coat: the coat it wears; a painted one (StationConfig.PAINTED_COATS) has its texture on the copy as "Coat_<id>",
+-- left there by the server. `true` is the rainbow coat of a save from before coats.
 -- centre: framed on what the camera sees of it (its visible parts), not the size its asset lists, so a long neck,
 -- tail or tusks sit in the middle and it fills the picture (the hatch cards)
 export type Options = {
@@ -26,7 +27,7 @@ export type Options = {
 	tint: Color3?,
 	silhouette: Color3?,
 	zoom: number?,
-	rainbow: boolean?,
+	coat: (string | boolean)?,
 	centre: boolean?,
 }
 
@@ -59,13 +60,16 @@ local function fill(view: ViewportFrame, source: Model, asset: string, options: 
 		return
 	end
 	local model = source:Clone()
-	local coat = if options.rainbow then source:GetAttribute("Coat") else nil
-	if type(coat) == "string" then
+	local id = if options.coat == true then "rainbow" else options.coat
+	local texture = if type(id) == "string" then source:GetAttribute(`Coat_{id}`) else nil
+	if type(texture) == "string" then
 		for i, d in model:GetDescendants() do
 			if d:IsA("MeshPart") and d.Material == Enum.Material.Neon then
-				d.Color = Color3.fromHSV(i * 0.21 % 1, 0.8, 1)
+				d.Color = if id == "galaxy"
+					then Color3.fromHSV(0.55 + i * 0.13 % 0.3, 0.75, 1)
+					else Color3.fromHSV(i * 0.21 % 1, 0.8, 1)
 			elseif d:IsA("MeshPart") then
-				d.TextureID = coat
+				d.TextureID = texture
 			end
 		end
 	end

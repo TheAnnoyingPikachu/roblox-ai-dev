@@ -162,7 +162,7 @@ function Hud.animalCard(grid: Instance, a: any, order: number)
 	local view = Portrait.new(
 		card,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(148, 118), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(148, 118), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	view.Position = UDim2.fromOffset(4, 4)
 	Style.round(view, 10)
@@ -226,7 +226,7 @@ function Hud.animalDetail(col: Instance, a: any)
 	local view = Portrait.new(
 		head,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(140, 140), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(140, 140), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	Style.round(view, 14)
 	Style.stroke(view, C.ink, 3)
@@ -390,7 +390,7 @@ function Hud.animalDetail(col: Instance, a: any)
 					require(script.Parent:WaitForChild("RevealCard")).show( -- the hatch reveal's card
 						screen,
 						StationRules.assetOf(new.s, new.v),
-						new.rainbow,
+						new.coat or new.rainbow,
 						(if coat then Style.COAT[coat.id] else nil) or colour,
 						1,
 						2.4

@@ -86,14 +86,16 @@ local function textureOf(texture: number?, decal: number?): string?
 	return nil
 end
 
--- The texture of asset `name`'s rainbow coat, read once; nil when it has none or it did not load.
+-- The texture of asset `name`'s painted coat `id` (StationConfig.PAINTED_COATS), read once; nil when it has
+-- none or it did not load.
 local coats: { [string]: string | boolean } = {}
-local function coat(name: string): string?
-	if coats[name] == nil then
-		local entry = StationAssets[name]
-		coats[name] = (entry and textureOf(entry.rainbowTexture, entry.rainbowDecal)) or false
+local function coat(name: string, id: string): string?
+	local key = `{name}/{id}`
+	if coats[key] == nil then
+		local entry: any = StationAssets[name]
+		coats[key] = (entry and textureOf(entry[`{id}Texture`], entry[`{id}Decal`])) or false
 	end
-	return (coats[name] or nil) :: string?
+	return (coats[key] or nil) :: string?
 end
 
 local RAINBOW = ColorSequence.new({
@@ -412,7 +414,8 @@ function Creatures.describeFoe(model: Model, foeId: string, stats: StationConfig
 end
 
 -- How each coat of decision 0110 looks (the concept board "Ten coats"): a tint and an outline over the
--- model (a Highlight) and an effect about it. The rainbow and prismatic coats wear the rainbow texture.
+-- model (a Highlight) and an effect about it. A painted coat (rainbow, galaxy, prismatic) is a texture, so its
+-- Highlight leaves the inside alone; galaxy and prismatic also move (stations-client/CoatFx, decision 0181).
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -434,8 +437,8 @@ local COAT_LOOKS: { [string]: { fill: Color3, fillT: number, edge: Color3?, fx: 
 	verdant = { fill = rgb(70, 190, 70), fillT = 0.5, fx = { rgb(150, 240, 90), rgb(50, 150, 50) } },
 	galaxy = {
 		fill = rgb(40, 20, 110),
-		fillT = 0.3,
-		edge = rgb(120, 200, 255),
+		fillT = 1,
+		edge = rgb(150, 120, 255),
 		fx = { rgb(255, 255, 255), rgb(150, 120, 255) },
 	},
 	gilded = {
@@ -452,15 +455,15 @@ local COAT_LOOKS: { [string]: { fill: Color3, fillT: number, edge: Color3?, fx: 
 	},
 	prismatic = {
 		fill = rgb(255, 255, 255),
-		fillT = 0.75,
+		fillT = 1,
 		edge = rgb(255, 255, 255),
-		fx = { rgb(255, 252, 210), rgb(255, 200, 60) },
+		fx = { rgb(170, 240, 255), rgb(255, 170, 240) },
 	},
 }
 
 -- `coatId`: the coat it wears (decision 0110; `true` is the rainbow coat of a caller from before coats).
--- The rainbow and prismatic coats put on the rainbow texture with a few sparkles, and the client turns the
--- Neon pieces of a model whose "Rainbow" attribute is set (`describe`) through the colours; the others are
+-- A painted coat puts its own texture on; rainbow and prismatic add glitter, and the client turns the Neon
+-- pieces of a model whose "Rainbow" attribute is set (`describe`) through the colours. All but rainbow also wear
 -- COAT_LOOKS.
 function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?, coatId: (string | boolean)?): Model?
 	local source = template(name)
@@ -468,7 +471,7 @@ function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?
 		return nil
 	end
 	local id = if coatId == true then "rainbow" elseif type(coatId) == "string" then coatId else nil
-	local texture = if id == "rainbow" or id == "prismatic" then coat(name) else nil
+	local texture = if id and table.find(StationConfig.PAINTED_COATS, id) then coat(name, id) else nil
 	local model = source:Clone()
 	model:PivotTo(at)
 	if texture then
@@ -477,6 +480,11 @@ function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?
 				d.TextureID = texture
 			end
 		end
+	end
+	if id == "galaxy" or id == "prismatic" then
+		model:SetAttribute("CoatShow", id) -- what CoatFx moves about it
+	end
+	if id == "rainbow" or id == "prismatic" then
 		local unit = model:GetAttribute("Scale") :: number
 		local glitter = Instance.new("ParticleEmitter")
 		glitter.Name = "Glitter"
@@ -583,7 +591,9 @@ function Creatures.publishPortraits()
 				d.Anchored = true
 			end
 		end
-		copy:SetAttribute("Coat", coat(name)) -- its rainbow coat's texture, for a rainbow animal's picture
+		for _, id in StationConfig.PAINTED_COATS do -- their textures, for a painted animal's picture
+			copy:SetAttribute(`Coat_{id}`, coat(name, id))
+		end
 		copy.Parent = folder
 	end
 	local first: { [string]: boolean } = {}

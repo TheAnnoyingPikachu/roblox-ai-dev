@@ -84,6 +84,9 @@ export type Coat = {
 }
 export type Station = { id: string, name: string, stat: Stat }
 
+-- The coats that are textures of their own (decisions 0058, 0181); the others only tint the animal.
+StationConfig.PAINTED_COATS = { "rainbow", "galaxy", "prismatic" }
+
 -- Each stat has one job in a wave fight (decision 0032, BattleRules): Speed is attack speed,
 -- Strength damage, Stamina the rest between attacks, Mana the charge towards the power attack,
 -- Health HP and Defence cuts incoming damage.
@@ -1193,6 +1196,10 @@ StationConfig.HERD_FLOOR = {
 -- `store`, which adds this set's number from set 2 on. Raising it starts every player from nothing; the old stores
 -- are kept as they were, so setting it back brings them back. Studio's `_studio` stores follow it too.
 StationConfig.SAVE_SET = 2
+
+-- The public game's universe (decision 0181): there the stores carry no suffix (`Saves.suffix`), so public players
+-- start fresh and test progress stays behind in the `_staging` stores. Never change it: a change is a wipe.
+StationConfig.PRODUCTION_UNIVERSE = 10778849796
 
 function StationConfig.store(name: string): string
 	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET

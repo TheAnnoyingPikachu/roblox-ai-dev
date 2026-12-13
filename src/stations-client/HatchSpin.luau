@@ -163,13 +163,13 @@ type Card = {
 	asset: string,
 	key: string, -- the look of its picture: cards with one key pass their pictures on to each other
 	colour: Color3,
-	rainbow: boolean?,
+	coat: string?,
 	tint: Color3?,
 	view: ViewportFrame?,
 }
--- `word` under the picture (a rarity or a coat) in `colour`, which tints the card; `rainbow` (Portrait's) and
+-- `word` under the picture (a rarity or a coat) in `colour`, which tints the card; `coat` (Portrait's) and
 -- `tint` (over the whole picture) dress the animal; `colours` paints the card and its word (the rainbow coats).
-type Look = { word: string, colour: Color3, rainbow: boolean?, tint: Color3?, colours: ColorSequence? }
+type Look = { word: string, colour: Color3, coat: string?, tint: Color3?, colours: ColorSequence? }
 
 -- A white card like the menus': animal `asset`'s picture over its look's word.
 local function card(parent: Instance, asset: string, look: Look): Card
@@ -197,9 +197,9 @@ local function card(parent: Instance, asset: string, look: Look): Card
 		scale = scale,
 		dim = dim,
 		asset = asset,
-		key = asset .. (if look.rainbow then "*" else "") .. (if look.tint then look.tint:ToHex() else ""),
+		key = asset .. (look.coat or "") .. (if look.tint then look.tint:ToHex() else ""),
 		colour = look.colour,
-		rainbow = look.rainbow,
+		coat = look.coat,
 		tint = look.tint,
 		view = nil,
 	}
@@ -285,7 +285,7 @@ local function roll(sp: Strip, t: number, jumped: boolean, spare: { [string]: { 
 					view = Portrait.new(c.frame, c.asset, {
 						size = UDim2.fromOffset(PICTURE, PICTURE),
 						background = WHITE:Lerp(c.colour, 0.45),
-						rainbow = c.rainbow,
+						coat = c.coat,
 						centre = true,
 					})
 					view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), 2
@@ -351,7 +351,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		pcall(ContentProvider.PreloadAsync, ContentProvider, sounds)
 		local portraits = ReplicatedStorage:FindFirstChild("Portraits")
 		local source = worn and portraits and portraits:FindFirstChild(StationRules.assetOf(a.s, a.v))
-		local texture = source and source:GetAttribute("Coat") -- the rainbow coats' (a picture made before it loads stays grey)
+		local texture = source and worn and source:GetAttribute(`Coat_{worn.id}`) -- (a picture made before it loads stays grey)
 		if type(texture) == "string" then
 			pcall(ContentProvider.PreloadAsync, ContentProvider, { texture })
 		end
@@ -552,12 +552,13 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		local list: { Card } = {}
 		for k = 1, win + 3 do
 			local c = rounds[(k - 1) % #rounds + 1]
-			local hue = Style.COAT[c.id] -- nil for the rainbow coats: the rainbow texture and a rainbow card
+			local hue = Style.COAT[c.id] -- nil for the rainbow coats, which have a rainbow card
+			local painted = table.find(StationConfig.PAINTED_COATS, c.id) ~= nil -- its own texture, no tint over it
 			list[k] = card(coatWindow, asset, {
 				word = c.name,
 				colour = hue or WHITE,
-				rainbow = hue == nil,
-				tint = hue,
+				coat = if painted then c.id else nil,
+				tint = if painted then nil else hue,
 				colours = if hue then nil else App.RAINBOW,
 			})
 		end

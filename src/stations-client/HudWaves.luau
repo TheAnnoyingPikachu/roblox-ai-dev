@@ -318,7 +318,7 @@ do -- the reveal's labels are its own (the chunk's 200 locals: see Hud)
 		require(script.Parent:WaitForChild("RevealCard")).show( -- the animal's picture under the words
 			screen,
 			StationRules.assetOf(a.s, a.v),
-			a.rainbow,
+			a.coat or a.rainbow,
 			RARITY_COLOUR[rarity] or C.text,
 			big,
 			if quick then 1.2 else 2.6 + big * 0.6,

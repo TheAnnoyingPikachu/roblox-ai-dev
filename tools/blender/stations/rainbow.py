@@ -51,9 +51,9 @@ def hsv(h, s, v):
     )
 
 
-def coat(name):
-    """Imports the exported model, bakes where each texel is and returns (the coat as an image, the model's
-    painted meshes, its Neon meshes)."""
+def bake(name):
+    """Imports the exported model and bakes where each texel is. Returns (positions, which texels the model uses,
+    the painted texture's lightness stretched to 0..1, its painted meshes, its Neon meshes)."""
     kit.reset()
     bpy.ops.import_scene.fbx(filepath=os.path.join(FILES, f"{name}.fbx"))
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -84,29 +84,40 @@ def coat(name):
     on = np.abs(at).sum(axis=-1) > 1e-6  # texels the model uses (and the margin round them)
     if not on.any():
         raise ValueError(f"{name}: the position bake is empty")
+    rgb = pixels(source)
+    lum = rgb @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
+    dark, light = np.percentile(lum[on], (4, 96))
+    t = np.clip((lum - dark) / max(light - dark, 1e-3), 0, 1)
+    return at, on, t, painted, [o for o in meshes if o.name.endswith("_glow")]
+
+
+def save(name, out, on, folder):
+    """Writes `out` (size x size x 3) as the coat image build/blender/stations/<folder>/<name>.png."""
+    out = np.where(on[..., None], out, 0.5)
+    size = out.shape[0]
+    img = bpy.data.images.new(f"{name}_{folder}", size, size, alpha=False)
+    img.pixels.foreach_set(np.concatenate([out, np.ones((size, size, 1))], axis=-1).astype(np.float32).ravel())
+    os.makedirs(os.path.join(kit.OUT, folder), exist_ok=True)
+    img.filepath_raw = os.path.join(kit.OUT, folder, f"{name}.png")
+    img.file_format = "PNG"
+    img.save()
+    return img
+
+
+def coat(name):
+    """The rainbow coat: (its image, the model's painted meshes, its Neon meshes)."""
+    at, on, t, painted, neon = bake(name)
     lo, hi = at[on].min(axis=0), at[on].max(axis=0)
     n = (at - lo) / np.maximum(hi - lo, 1e-6)  # the model faces -Y: n.y is 0 at the nose, n.z 1 at the top
     span = hi - lo
     along = (n[..., 1] * span[1] + (1 - n[..., 2]) * span[2] * 0.8) / (span[1] + span[2] * 0.8)
     hue = BANDS * along + 0.1 * np.abs(n[..., 0] - 0.5) + 0.035 * np.sin(n[..., 2] * 7 * np.pi)
 
-    rgb = pixels(source)
-    lum = rgb @ np.array([0.3, 0.59, 0.11], dtype=np.float32)
-    dark, light = np.percentile(lum[on], (4, 96))
-    t = np.clip((lum - dark) / max(light - dark, 1e-3), 0, 1)
     out = hsv(hue % 1.0, 0.9 - 0.24 * t, 0.4 + 0.6 * t**0.8)
-    out[~on] = 0.5
-
-    img = bpy.data.images.new(f"{name}_rainbow", size, size, alpha=False)
-    img.pixels.foreach_set(np.concatenate([out, np.ones((size, size, 1))], axis=-1).astype(np.float32).ravel())
-    os.makedirs(OUT, exist_ok=True)
-    img.filepath_raw = os.path.join(OUT, f"{name}.png")
-    img.file_format = "PNG"
-    img.save()
-    return img, painted, [o for o in meshes if o.name.endswith("_glow")]
+    return save(name, out, on, "rainbow"), painted, neon
 
 
-def card(name, img, painted, neon):
+def card(name, img, painted, neon, style="rainbow"):
     m = bpy.data.materials.new("coat")
     m.use_nodes = True
     nt = m.node_tree
@@ -121,7 +132,7 @@ def card(name, img, painted, neon):
     groups = {ob.name[len(name) + 1 :]: [ob] for ob in painted + neon}
     glow = {part: CARD_GLOW[i % len(CARD_GLOW)] for i, part in enumerate(p for p in groups if p.endswith("_glow"))}
     lo, hi = kit._ground_dims(painted + neon)
-    kit.beauty(f"{name}_rainbow", groups, lo, hi, glow)
+    kit.beauty(f"{name}_{style}", groups, lo, hi, glow)
 
 
 def main():
@@ -139,4 +150,5 @@ def main():
             card(name, img, painted, neon)
 
 
-main()
+if __name__ == "__main__":
+    main()

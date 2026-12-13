@@ -46,8 +46,8 @@ const lines = [
 				"-- centres, joints: the rig, in studs from the point on the ground under the model's middle",
 				"-- lift: for a piece of a place, built where it stands: how far above the place's ground its lowest point is",
 				"-- (x right, y up, z towards the head): where each mesh's centre is, and where each piece turns.",
-				"-- rainbowDecal / rainbowTexture: the Decal and Image ids of its rainbow coat (decision 0058), a second",
-				"-- texture for the same model.",
+				"-- rainbowDecal / rainbowTexture (and galaxy*, prismatic*): the Decal and Image ids of its painted coats",
+				"-- (decisions 0058, 0181), further textures for the same model.",
 				"-- eyes, lid: where its eyes are ({ x, y, z, size }, in the axes of `centres`) and its brow's colour, to close",
 				"-- them (the Titan asleep in its den).",
 				"-- skinned, root: one whole mesh moved by bones named after the joints (decision 0102); root is where",
@@ -56,7 +56,7 @@ const lines = [
 		: []),
 	"",
 	game === "stations"
-		? "export type Asset = {\n\tsize: { number },\n\tparts: { string },\n\tglow: { [string]: { number } },\n\tcentres: { [string]: { number } },\n\tjoints: { [string]: { number } },\n\tlift: number?,\n\teyes: { { number } }?,\n\tlid: { number }?,\n\tskinned: boolean?,\n\troot: { number }?,\n\tmodel: number?,\n\tdecal: number?,\n\ttexture: number?,\n\trainbowDecal: number?,\n\trainbowTexture: number?,\n}"
+		? "export type Asset = {\n\tsize: { number },\n\tparts: { string },\n\tglow: { [string]: { number } },\n\tcentres: { [string]: { number } },\n\tjoints: { [string]: { number } },\n\tlift: number?,\n\teyes: { { number } }?,\n\tlid: { number }?,\n\tskinned: boolean?,\n\troot: { number }?,\n\tmodel: number?,\n\tdecal: number?,\n\ttexture: number?,\n\trainbowDecal: number?,\n\trainbowTexture: number?,\n\tgalaxyDecal: number?,\n\tgalaxyTexture: number?,\n\tprismaticDecal: number?,\n\tprismaticTexture: number?,\n}"
 		: game === "spire"
 		? "export type Asset = {\n\tsize: { number },\n\tparts: { string },\n\tglow: { [string]: { number } },\n\tmodel: number?,\n\tdecal: number?,\n\ttexture: number?,\n}"
 		: game === "night"
@@ -88,8 +88,10 @@ for (const [name, entry] of Object.entries(manifest)) {
 	lines.push(`\t\tmodel = ${entry.decal_only ? "nil" : id(u.model)},`);
 	lines.push(`\t\tdecal = ${id(u.decal)},`);
 	lines.push(`\t\ttexture = ${id(u.texture)},`);
-	const coat = uploaded[`${name}_rainbow`];
-	if (coat) lines.push(`\t\trainbowDecal = ${id(coat.decal)},`, `\t\trainbowTexture = ${id(coat.texture)},`);
+	for (const style of ["rainbow", "galaxy", "prismatic"]) {
+		const coat = uploaded[`${name}_${style}`];
+		if (coat) lines.push(`\t\t${style}Decal = ${id(coat.decal)},`, `\t\t${style}Texture = ${id(coat.texture)},`);
+	}
 	if (entry.skinned) lines.push("\t\tskinned = true,");
 	if (entry.root) lines.push(`\t\troot = { ${entry.root.join(", ")} },`);
 	if (entry.lift) lines.push(`\t\tlift = ${entry.lift},`);

@@ -206,7 +206,7 @@ local function ownCard(holder: Instance, a: any): (Frame, () -> ())
 	local view = Portrait.new(
 		banner,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(86, 86), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(86, 86), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6), 4
 	(view:FindFirstChildOfClass("UICorner") :: UICorner).CornerRadius = UDim.new(0.5, 0) -- round
@@ -356,7 +356,7 @@ local function otherCard(holder: Instance, m: Model, what: any, owner: number?):
 	local view = Portrait.new(
 		card,
 		StationRules.assetOf(what.s, what.v),
-		{ size = UDim2.fromOffset(74, 74), background = darker(colour), rainbow = m:GetAttribute("Rainbow") == true }
+		{ size = UDim2.fromOffset(74, 74), background = darker(colour), coat = m:GetAttribute("CoatId") }
 	)
 	view.Position, view.ZIndex = UDim2.fromOffset(10, 54), 3
 	Style.round(view, 14)

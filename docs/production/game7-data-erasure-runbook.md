@@ -10,8 +10,8 @@ sets were kept on purpose (decision 0160), so they still hold data.
 
 - Set: set 1 is the bare base name; from set 2 the number is added. `StationConfig.SAVE_SET` is the newest, so the
   sets to clear are 1 to `SAVE_SET`. Today `SAVE_SET = 2`.
-- Suffix (`Saves.suffix`): `_staging` on live servers today; `_studio` for Studio testing; none only for profiles in a
-  universe set as `productionUniverseId` (none is set today).
+- Suffix (`Saves.suffix`): none in the public universe (`StationConfig.PRODUCTION_UNIVERSE`, decision 0181), for
+  every store; `_studio` for Studio testing; `_staging` for saves made before that was published.
 
 So today `StationsProfile`, for example, means `StationsProfile`, `StationsProfile2`, and each of them with
 `_staging` and with `_studio`.

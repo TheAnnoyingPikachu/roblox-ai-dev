@@ -24,7 +24,9 @@ local EVERY = 60
 local MOST = 50 -- sends a server makes in one look
 
 local function list(): MemoryStoreSortedMap
-	return MemoryStoreService:GetSortedMap(StationConfig.store("StationsReady") .. Saves.suffix())
+	return MemoryStoreService:GetSortedMap(
+		StationConfig.store("StationsReady") .. Saves.suffix(StationConfig.PRODUCTION_UNIVERSE)
+	)
 end
 
 -- The message and the key when alerts are set up, else nothing.

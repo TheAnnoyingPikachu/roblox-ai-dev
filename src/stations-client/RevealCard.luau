@@ -11,12 +11,12 @@ local RevealCard = {}
 
 local shown: Frame? = nil
 
--- Show animal `asset` (in its rainbow coat when `rainbow`) on `screen` in `colour`, `big` 0 (common) to 5 (secret),
+-- Show animal `asset` (in the coat it wears, `coat`: Portrait's) on `screen` in `colour`, `big` 0 (common) to 5 (secret),
 -- for `seconds`. `quick`: a common or uncommon hatch's small pop, no rays (STATION-160).
 function RevealCard.show(
 	screen: ScreenGui,
 	asset: string,
-	rainbow: boolean?,
+	coat: (string | boolean)?,
 	colour: Color3,
 	big: number,
 	seconds: number,
@@ -54,7 +54,7 @@ function RevealCard.show(
 		ray.Parent = rays
 	end
 	TweenService:Create(rays, TweenInfo.new(seconds + 1, Enum.EasingStyle.Linear), { Rotation = 60 }):Play()
-	local view = Portrait.new(card, asset, { size = UDim2.fromScale(1, 1), background = colour, rainbow = rainbow })
+	local view = Portrait.new(card, asset, { size = UDim2.fromScale(1, 1), background = colour, coat = coat })
 	view.ZIndex = 41
 	local round = view:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 	round.CornerRadius = UDim.new(0.5, 0) -- a medallion

@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-319",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Galaxy and Prismatic coats have looks of their own, Eternals are granted with no coat and are not in the egg store, and the public universe saves in its own unsuffixed stores (decision 0181).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0181-animal-stations-galaxy-prismatic-eternals-public-saves.md"
+  ],
+  "dependencies": [
+    "STATION-315"
+  ],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationAssets.luau",
+    "src/stations/*.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/*.luau",
+    "tools/blender/stations/coats.py",
+    "tools/blender/stations/rainbow.py",
+    "tools/blender/upload-assets.mjs",
+    "tools/blender/write-assets-module.mjs",
+    "tools/blender/stations/uploaded.json",
+    "assets/stations/*_galaxy.jpg",
+    "assets/stations/*_prismatic.jpg",
+    "tests/StationRelease.spec.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0181-animal-stations-galaxy-prismatic-eternals-public-saves.md",
+    "docs/production/game7-data-erasure-runbook.md",
+    "studio/tasks/STATION-319.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A Galaxy and a Prismatic animal wear their own textures in the world and in their pictures",
+    "A bought or gifted Eternal has no coat, and the egg store lists none",
+    "Every store the game opens takes its suffix from the public universe id"
+  ],
+  "verification": "Headless tests; the coats rendered in Blender and looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}

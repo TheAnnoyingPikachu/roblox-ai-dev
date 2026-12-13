@@ -106,7 +106,7 @@ export type Option = {
 	hp: { number }?,
 	rank: string?,
 	art: string?,
-	rainbow: boolean?,
+	coat: string?,
 	card: any?,
 	title: string?,
 	sell: number?,
@@ -1337,7 +1337,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				size = UDim2.fromOffset(ps, ps),
 				background = C.cardHi,
 				zoom = 0.9,
-				rainbow = o.rainbow,
+				coat = o.coat,
 			})
 			pic.Position, pic.ZIndex = UDim2.fromOffset(if small then 4 else (w - ps) // 2, if small then 4 else y), 2
 			Style.stroke(pic, C.ink, 2)

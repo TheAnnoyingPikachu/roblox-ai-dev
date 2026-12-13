@@ -30,7 +30,7 @@ export type PlanRow = {
 	slot: number,
 	name: string,
 	asset: string,
-	rainbow: boolean?,
+	coat: string?,
 	hp: number,
 	maxHp: number,
 	state: string, -- "fallen" | "planned"
@@ -132,7 +132,7 @@ function RumblePlan.new(layer: Frame): Board
 			size = UDim2.fromOffset(52, 52),
 			background = C.cardHi,
 			zoom = 0.9,
-			rainbow = d.rainbow,
+			coat = d.coat,
 		})
 		pic.ZIndex, pic.BackgroundTransparency = 1, 1 -- the animal stands in the slot's recess
 		local order = Style.text(card, "", 14, C.ink, UDim2.fromOffset(24, 24))
