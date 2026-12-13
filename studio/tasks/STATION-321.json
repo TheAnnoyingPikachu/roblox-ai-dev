@@ -1,0 +1,32 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-321",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The phone screens the QA sweep found broken fit a phone: the welcome letter, the War Map, the menus, fishing, the hatch scene and messages (decision 0183).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0183-animal-stations-phone-screens.md"
+  ],
+  "dependencies": [
+    "STATION-319"
+  ],
+  "files": [
+    "src/stations-client/*.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0183-animal-stations-phone-screens.md",
+    "studio/tasks/STATION-321.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "On a simulated phone the welcome letter's button, the War Map's ten regions and the hatch scene's buttons are on the screen and can be pressed",
+    "Desktop layouts are as they were, but for the hatch scene waiting for the player"
+  ],
+  "verification": "Headless tests; a simulated iPhone 14 in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}

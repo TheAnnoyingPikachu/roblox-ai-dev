@@ -19,7 +19,9 @@ BestBoard.TOP, BestBoard.WRITE_EVERY, BestBoard.READ_EVERY = 100, 60, 120
 local store: OrderedDataStore? = nil
 do
 	local ok, got = pcall(function()
-		return DataStoreService:GetOrderedDataStore(StationConfig.store("StationsBestWave") .. Saves.suffix())
+		return DataStoreService:GetOrderedDataStore(
+			StationConfig.store("StationsBestWave") .. Saves.suffix(StationConfig.PRODUCTION_UNIVERSE)
+		)
 	end)
 	if ok then
 		store = got

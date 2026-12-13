@@ -270,7 +270,7 @@ function Hud.monthView()
 			local view = Portrait.new(
 				tile,
 				StationRules.assetOf(items.rainbow, nil),
-				{ size = UDim2.fromOffset(52, 44), rainbow = true, background = C.cardHi }
+				{ size = UDim2.fromOffset(52, 44), coat = "rainbow", background = C.cardHi }
 			)
 			view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 22), 3
 		else

@@ -1177,8 +1177,8 @@ end
 -- Robux and the beta (decision 0117) --------------------------------------------------------------------------
 
 -- Each exclusive variant is sold for Robux as a developer product. `product` is its Roblox developer product id:
--- nil until SHANNON creates the product on the Creator Dashboard (the shelf then shows "Coming soon"). A `beta` one is
--- the Beta Shop's: on the shelf only while BETA_GIFT is set (a receipt for it is still granted after).
+-- nil until SHANNON creates the product on the Creator Dashboard. No shelf shows them (decision 0181): selling one
+-- needs a shelf again. A receipt for a product is still granted. `beta` marks the beta reward's own.
 export type Product = { id: string, s: string, v: string, product: number?, beta: boolean? }
 StationConfig.PRODUCTS = {
 	{ id = "sahara_lion", s = "lion", v = "sahara_lion", product = nil, beta = true },
@@ -1220,6 +1220,10 @@ StationConfig.HERD_FLOOR = {
 -- are kept as they were, so setting it back brings them back. Studio's `_studio` stores follow it too.
 StationConfig.SAVE_SET = 2
 
+-- The public game's universe (decision 0181): there the stores carry no suffix (`Saves.suffix`), so public players
+-- start fresh and test progress stays behind in the `_staging` stores. Never change it: a change is a wipe.
+StationConfig.PRODUCTION_UNIVERSE = 10778849796
+
 function StationConfig.store(name: string): string
 	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET
 end
@@ -1241,7 +1245,7 @@ StationConfig.BADGES = {
 } :: { [string]: number }
 
 -- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
--- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
+-- animal once (`Profile.beta`). That is the only way to it (decision 0181). Set it to nil when the beta ends.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
 -- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 13 December 2026;

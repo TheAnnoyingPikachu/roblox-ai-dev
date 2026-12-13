@@ -181,20 +181,20 @@ describe("StationAssets", function()
 		end
 	end)
 
-	it("has a rainbow coat for every animal and variant, and for nothing else", function()
-		local coats = 0
+	-- decision 0181; a coat without its texture id would have every server load the Decal to find it
+	it("has every coat, its texture resolved, for every animal and variant, and for nothing else", function()
+		local animals: { [string]: boolean } = {}
 		for _, sp in StationConfig.SPECIES do
-			coats += 1
-			expect(StationAssets[StationRules.assetOf(sp.id, nil)].rainbowDecal == nil).toBe(false)
+			animals[StationRules.assetOf(sp.id, nil)] = true
 			for _, va in sp.variants do
-				coats += 1
-				expect(StationAssets[StationRules.assetOf(sp.id, va.id)].rainbowDecal == nil).toBe(false)
+				animals[StationRules.assetOf(sp.id, va.id)] = true
 			end
 		end
-		for _, asset in StationAssets do
-			coats -= if asset.rainbowDecal then 1 else 0
+		for name, asset in StationAssets do
+			for _, coat in StationConfig.COATS do
+				expect((asset :: any)[`{coat.id}Texture`] ~= nil).toBe(animals[name] == true)
+			end
 		end
-		expect(coats).toBe(0)
 	end)
 
 	-- QA sweep, REL-6: every server loaded 26 jointed models the ForgeGUI ones had replaced, and every phone

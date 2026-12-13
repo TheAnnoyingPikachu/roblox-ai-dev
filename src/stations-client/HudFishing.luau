@@ -4,6 +4,7 @@
 -- this draws and times the rest (the bobber, the line, the bar), display only.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local GuiService = game:GetService("GuiService")
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,9 +44,11 @@ local world: Folder? = nil -- the bobber and the line, on this client only
 local bob: BasePart? = nil
 local kept: { walk: number, jump: number, height: number }? = nil
 
--- The panel, right of the middle (at the foot of the screen on a phone) ----------------------------------------------
+-- The panel, right of the middle (at the foot of the left side on a phone) ----------------------------------------------
 local panel = Style.panel(root, UDim2.fromOffset(380, 470))
 panel.Name, panel.Visible = "Fishing", false
+local shrink = Instance.new("UIScale") -- a phone is lower than the panel (QA sweep, HUD-23: its title was off the top)
+shrink.Parent = panel
 local title = Style.text(panel, "Fishing Hole", 24, C.text, UDim2.new(1, -40, 0, 30))
 title.Position = UDim2.fromOffset(20, 14)
 local bait = Style.small(panel, "", 15, C.muted, UDim2.new(1, -40, 0, 20))
@@ -216,7 +219,7 @@ local function buttons(list: { { string } })
 			else
 				Hud.stopFishing()
 			end
-		end, kind, UDim2.fromOffset(if #list == 1 then 140 else 150, 44))
+		end, kind, UDim2.new(0, if #list == 1 then 140 else 150, 1, 0))
 	end
 end
 
@@ -240,6 +243,7 @@ end
 function Hud.stopFishing()
 	phase, held = nil, false
 	panel.Visible = false
+	GuiService.TouchControlsEnabled = S.openName == nil and not S.fighting
 	dropLine()
 	hold(false)
 end
@@ -251,9 +255,13 @@ function Hud.fish(from: BasePart?)
 	end
 	spot, phase, at = from, "cast", os.clock()
 	local small = Style.compact(root.Size.Y.Offset)
-	panel.AnchorPoint = if small then Vector2.new(0.5, 1) else Vector2.new(1, 0.5)
-	panel.Position = if small then UDim2.new(0.5, 0, 1, -12) else UDim2.new(1, -24, 0.5, 0)
+	panel.AnchorPoint = if small then Vector2.new(0, 1) else Vector2.new(1, 0.5)
+	panel.Position = if small then UDim2.new(0, 12, 1, -8) else UDim2.new(1, -24, 0.5, 0) -- (the bobber in sight)
+	shrink.Scale = math.min(1, (root.Size.Y.Offset - 16) / 470)
+	foot.Size = UDim2.new(1, -40, 0, if small then 56 else 44) -- (the buttons stay a thumb high, shrunk as they are)
+	foot.Position = UDim2.new(0, 20, 1, if small then -64 else -58)
 	panel.Visible = true
+	GuiService.TouchControlsEnabled = false -- (nobody walks while fishing, and the stick lay on the panel)
 	baitText()
 	say.Text, hint.Text = "Casting...", ""
 	show({ [say] = true })

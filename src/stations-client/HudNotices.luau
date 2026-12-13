@@ -6,6 +6,7 @@
 
 local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationNotices = require(Shared:WaitForChild("StationNotices"))
@@ -34,6 +35,7 @@ local dot = Style.dot(letter, "1")
 -- On a phone the other notes stand left of the dock (Hud.client), so the letter keeps the corner by itself, smaller:
 -- at full size it reaches down over the dock on a small screen.
 local column = holder.Parent :: Instance
+local note = Style.panel(nav, UDim2.fromOffset(340, 440))
 local function place()
 	local small = Style.compact(App.root.Size.Y.Offset)
 	local size = if small then 60 else LETTER
@@ -41,15 +43,20 @@ local function place()
 	holder.Parent = if small then nav else column
 	holder.AnchorPoint = if small then Vector2.new(1, 0) else Vector2.zero
 	holder.Position = if small then UDim2.new(1, -14, 0, 4) else UDim2.new()
+	-- a phone has no room under the letter (QA sweep, HUD-1: "Next" was below the screen): the note takes the
+	-- corner from the top, wider, and only as tall as the screen
+	local screen = App.root.Size
+	note.Position = UDim2.new(1, -14, 0, if small then 4 else 12 + LETTER + 8)
+	note.Size =
+		UDim2.fromOffset(if small then math.min(460, screen.X.Offset - 28) else 340, math.min(440, screen.Y.Offset - 8))
 end
 App.root:GetPropertyChangedSignal("Size"):Connect(place)
 Style.onInput(place)
 place()
 
 -- The note: under the letter, in the corner.
-local note = Style.panel(nav, UDim2.fromOffset(340, 440))
 note.Name, note.Visible, note.ZIndex = "Notices", false, 20
-note.AnchorPoint, note.Position = Vector2.new(1, 0), UDim2.new(1, -14, 0, 12 + LETTER + 8)
+note.AnchorPoint = Vector2.new(1, 0)
 local head = Style.text(note, "Notices", 18, C.muted, UDim2.new(1, -70, 0, 24))
 head.Position = UDim2.fromOffset(16, 14)
 local body = Instance.new("Frame")
@@ -67,6 +74,7 @@ end
 
 local function close()
 	note.Visible, open = false, nil
+	GuiService.TouchControlsEnabled = S.openName == nil and not S.fighting
 end
 local shut = Style.button(note, "X", close, "danger", UDim2.fromOffset(34, 34))
 shut.AnchorPoint, shut.Position = Vector2.new(1, 0), UDim2.new(1, -12, 0, 10)
@@ -99,20 +107,24 @@ local function drawPage(n: StationNotices.Notice)
 	local title = Style.text(body, p.title, 24, C.text, UDim2.new(1, 0, 0, tall))
 	title.TextWrapped, title.TextYAlignment = true, Enum.TextYAlignment.Top
 	y += tall + 8
+	local small = Style.compact(App.root.Size.Y.Offset) -- a phone: smaller art, so the words and button fit
 	if p.art == "guardian" then -- the beta reward's own picture (ForgeGUI, from the Sahara Guardian's model)
 		local art = Instance.new("ImageLabel")
-		art.Name, art.Image, art.ScaleType = "Guardian", Style.image("ui_guardian"), Enum.ScaleType.Crop
-		art.BackgroundColor3, art.Position, art.Size = C.gold, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, 172)
+		local high = if small then 100 else 172
+		art.Name, art.Image = "Guardian", Style.image("ui_guardian")
+		art.ScaleType = if small then Enum.ScaleType.Fit else Enum.ScaleType.Crop
+		art.BackgroundColor3, art.Position, art.Size = C.gold, UDim2.fromOffset(0, y), UDim2.new(1, 0, 0, high)
 		Style.round(art, 12)
 		Style.stroke(art, C.ink, 3)
 		art.Parent = body
 		local only = Style.chip(art, "BETA ONLY", C.bad, Color3.new(1, 1, 1))
 		only.Position = UDim2.fromOffset(8, 8)
-		y += 182
+		y += high + 10
 	elseif p.art == "letter" then
-		local art = Style.icon(body, "ui_letter", 120)
+		local high = if small then 72 else 120
+		local art = Style.icon(body, "ui_letter", high)
 		art.AnchorPoint, art.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, y)
-		y += 128
+		y += high + 8
 	end
 	local text = Style.small(body, p.text, 16, C.text, UDim2.new(1, 0, 1, -y - 56))
 	text.Position, text.TextWrapped, text.TextYAlignment = UDim2.fromOffset(0, y), true, Enum.TextYAlignment.Top
@@ -167,6 +179,7 @@ letter.Activated:Connect(function()
 	Style.sound("press")
 	draw()
 	note.Visible = true
+	GuiService.TouchControlsEnabled = false -- (QA sweep, PHN-3: the jump button lay on the note and took its taps)
 end)
 
 -- "Your animals are ready" (decision 0178): Roblox's own opt-in prompt, once a session, right after the player

@@ -113,7 +113,7 @@ end
 
 -- What Roblox's rules allow each player, by their country and age (QA sweep, REL-8): asked as they load and kept for
 -- the session. "Could not ask" is "not allowed": with no answer a player may not trade (`mayTrade`, both sides of an
--- invite) and is not sold anything random for Robux (the `PaidRandomOk` attribute, which the shop's shelf reads).
+-- invite). Nothing sold for Robux is random (decision 0181); ask here before that changes.
 local policies: { [Player]: any } = {}
 local function askPolicy(player: Player)
 	for _ = 1, 3 do
@@ -122,7 +122,6 @@ local function askPolicy(player: Player)
 			return
 		elseif ok and type(info) == "table" then
 			policies[player] = info
-			player:SetAttribute("PaidRandomOk", info.ArePaidRandomItemsRestricted == false)
 			return
 		end
 		warn(`[Policy] could not ask: {info}`)
@@ -403,15 +402,6 @@ local function claimReward(
 	return ok, why
 end
 
--- A granted animal's coat, rolled like a hatch from no egg (no signature coat), from `seed`.
-local function shopCoat(seed: string): string?
-	local n = 0
-	for k = 1, #seed do
-		n = (n * 31 + string.byte(seed, k)) % 2147483647
-	end
-	return StationRules.pickCoat({} :: any, Random.new(n):NextInteger(1, StationRules.PPM))
-end
-
 -- Give `player` the beta reward once (StationConfig.BETA_GIFT) when a month's gifts are all claimed, and show
 -- it (decision 0155). Asked after each month claim and at load, which heals a claim whose gift was lost.
 local function betaGift(player: Player)
@@ -422,10 +412,9 @@ local function betaGift(player: Player)
 	if not StationRewards.monthDone(p) then
 		return
 	end
-	local coat = shopCoat(`beta{player.UserId}`)
 	local given: any = nil
 	saves.apply(player, function(q)
-		local r, _, _, animal = StationRewards.betaGift(q, coat)
+		local r, _, _, animal = StationRewards.betaGift(q, nil)
 		given = given or animal
 		return r
 	end)
@@ -2957,6 +2946,7 @@ end
 
 saves = Saves.start({
 	name = StationConfig.store("StationsProfile"), -- decision 0160: SAVE_SET's fresh start
+	productionUniverseId = StationConfig.PRODUCTION_UNIVERSE,
 	-- never a blank profile (beta blocker 5, SHANNON's pick A): a save another server still holds is waited for up
 	-- to two minutes behind the loading cover, and a session that cannot save sends the player to rejoin
 	waitBusy = 120,
@@ -3062,10 +3052,9 @@ MarketplaceService.ProcessReceipt = function(info)
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
 	local key = `r{info.PurchaseId}`
-	local coat = shopCoat(key)
 	local given: any, why: string? = nil, nil
 	saves.apply(player, function(q)
-		local r, _, code, animal = StationProgress.grant(q, item.s, item.v, key, coat)
+		local r, _, code, animal = StationProgress.grant(q, item.s, item.v, key, nil) -- (no coat: 0181)
 		given, why = given or animal, why or code
 		return r
 	end)

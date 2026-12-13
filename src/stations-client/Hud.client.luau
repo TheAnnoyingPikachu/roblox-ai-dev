@@ -285,6 +285,10 @@ local function show(name: string?)
 	if name and name ~= S.openName and sheets[name] then
 		Style.pop(sheets[name])
 	end
+	-- a phone's stick and jump lie over every menu and take its taps (QA sweep, PHN-3); a battle keeps them off
+	if (name == nil) ~= (S.openName == nil) then
+		game:GetService("GuiService").TouchControlsEnabled = name == nil and not S.fighting
+	end
 	S.openName = name
 	for n, sh in sheets do
 		sh.backdrop.Visible = n == name
@@ -995,6 +999,15 @@ do
 		if stack == nil then
 			return
 		end
+		-- a phone: along the top, in the middle, clear of the dock and To battle (QA sweep, HUD-4: over the dock)
+		local small = Style.compact(root.Size.Y.Offset)
+		local list = stack:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+		list.HorizontalAlignment = if small then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Right
+		stack.AnchorPoint = Vector2.new(if small then 0.5 else 1, 0)
+		if small then
+			stack.Position = UDim2.new(0.5, 0, 0, 4)
+			return
+		end
 		local bottom = 150
 		if nav.Visible and side.Visible then
 			for _, note in side:GetChildren() do
@@ -1014,6 +1027,7 @@ local adminToggle = Style.button(root, "Admin", function()
 end, "ghost", UDim2.fromOffset(84, 40))
 adminToggle.AnchorPoint, adminToggle.Position = Vector2.new(1, 1), UDim2.new(1, -16, 1, -22)
 adminToggle.TextSize = 16
+adminToggle.ZIndex = 0 -- under the travel panel and the notices, which a phone lays over it
 table.insert(layouts, function(small) -- a phone: clear of jump, under the notes
 	adminToggle.AnchorPoint = if small then Vector2.new(1, 0) else Vector2.new(1, 1)
 	adminToggle.Position = if small then UDim2.new(1, -182, 0, 12) else UDim2.new(1, -16, 1, -22)

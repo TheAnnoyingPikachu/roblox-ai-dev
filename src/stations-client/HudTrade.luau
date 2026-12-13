@@ -71,7 +71,7 @@ local function tradeCell(
 	local view = Portrait.new(
 		card,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(88, 72), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(88, 72), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	view.Position = UDim2.fromOffset(10, 8)
 	local name = Style.text(card, label, 12, C.text, UDim2.fromOffset(100, 30))

@@ -25,10 +25,17 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(StationConfig.store("StationsProfile")).toBe("StationsProfile2")
 	end)
 
-	it("keeps the saves in the staging stores until a production release is approved", function()
+	it("gives the public universe unsuffixed stores, every one of them (decision 0181)", function()
+		expect(StationConfig.PRODUCTION_UNIVERSE).toBe(10778849796)
 		local source = fs.readFile(SERVER)
 		expect(string.find(source, 'name = StationConfig.store("StationsProfile")', 1, true) ~= nil).toBe(true)
-		expect(string.find(source, "productionUniverseId", 1, true)).toBeNil()
+		expect(string.find(source, "productionUniverseId = StationConfig.PRODUCTION_UNIVERSE", 1, true) ~= nil).toBe(
+			true
+		)
+		for _, name in { "BestBoard", "Notify", "TowerBoard", "TradeLedger" } do
+			local other = fs.readFile(`src/stations/{name}.luau`)
+			expect(`{name} {string.find(other, "Saves.suffix()", 1, true)}`).toBe(`{name} nil`)
+		end
 	end)
 
 	it("ships no asset id still waiting for its upload", function()
