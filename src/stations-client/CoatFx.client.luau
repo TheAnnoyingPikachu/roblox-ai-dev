@@ -122,7 +122,12 @@ SHOWS.rainbow = function(folder, size, light)
 	end
 	light.Parent = arch
 	return function(t, frame)
-		arch.CFrame = frame * CFrame.new(0, tall * 0.2, 0)
+		-- across the viewer's line of sight: seen from the animal's front the arch was a stick
+		local towards = (workspace.CurrentCamera.CFrame.Position - frame.Position) * Vector3.new(1, 0, 1)
+		if towards.Magnitude > 0.1 then
+			arch.CFrame = CFrame.lookAlong(frame.Position + Vector3.new(0, tall * 0.2, 0), towards.Unit)
+				* CFrame.Angles(0, math.pi / 2, 0)
+		end
 		light.Color = Color3.fromHSV(t * 0.2 % 1, 0.5, 1)
 		for k, comet in comets do
 			local lift = math.sin(t * 1.3 + k * math.pi) * tall * 0.38
