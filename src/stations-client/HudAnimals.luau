@@ -324,11 +324,45 @@ function Hud.animalDetail(col: Instance, a: any)
 		release.TextSize = 16
 		local mates = StationProgress.fusable(S.profile, a)
 		if #mates >= StationProgress.FUSE then
-			Style.button(buttons, `Fuse {StationProgress.FUSE}`, function()
-				send("fuse", table.unpack(mates, 1, StationProgress.FUSE))
-				chosen = nil
-			end, "primary", UDim2.fromOffset(100, 44)).TextSize =
-				16
+			-- a second click confirms, as Release does, and the first says what goes in and what comes out (QA
+			-- sweep, HUD-13 and PLAY-41); the four share a name, so they are told apart by their power
+			local asked = false
+			local fuse: TextButton
+			fuse = Style.button(buttons, `Fuse {StationProgress.FUSE}`, function()
+				if not asked then
+					asked = true
+					fuse.Text = "Sure?"
+					local powers = {}
+					for k = 1, StationProgress.FUSE do
+						local _, x = StationProgress.find(S.profile, mates[k])
+						powers[k] = if x then Format.commas(BattleRules.powerOf(live(x))) else "?"
+					end
+					Style.small(
+						buttons,
+						`{StationProgress.FUSE} become 1 with a better coat: the ones with {table.concat(powers, ", ")} power. `
+							.. "Each stat level becomes the average of the four.",
+						13,
+						C.text
+					).LayoutOrder =
+						1
+					return
+				end
+				if send("fuse", table.unpack(mates, 1, StationProgress.FUSE)) then
+					local _, made = StationProgress.find(S.profile, a.id) -- the first of the four is the one kept
+					local new: any = made or a
+					local coat = StationRules.coatOf(new)
+					Style.toast(screen, `Fused! Meet your {StationTrade.nameOf(new)}.`, nil, "good")
+					require(script.Parent:WaitForChild("RevealCard")).show( -- the hatch reveal's card
+						screen,
+						StationRules.assetOf(new.s, new.v),
+						new.rainbow,
+						(if coat then Style.COAT[coat.id] else nil) or colour,
+						1,
+						2.4
+					)
+				end
+			end, "primary", UDim2.fromOffset(100, 44))
+			fuse.TextSize = 16
 		end
 	end
 end

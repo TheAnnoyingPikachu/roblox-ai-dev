@@ -30,7 +30,8 @@
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
-    "Card 47 (HUD-18, PLAY-25): an animal's page describes Rumble Turns' press of its class (tap, stop, combo, mash) with 'tap' on a touch screen and 'press' elsewhere, for whoever plays Rumble Turns; everyone else's page keeps the wave fights' line, in touch words on a touch screen"
+    "Card 47 (HUD-18, PLAY-25): an animal's page describes Rumble Turns' press of its class (tap, stop, combo, mash) with 'tap' on a touch screen and 'press' elsewhere, for whoever plays Rumble Turns; everyone else's page keeps the wave fights' line, in touch words on a touch screen",
+    "Card 48 (HUD-13, PLAY-41): the first tap on Fuse 4 only turns the button to 'Sure?' and writes under it that four become one in a better coat, the power of each of the four taken, and that each stat level becomes the average; the second tap sends; a fuse that went through shows the new animal on the hatch reveal's card with a notice naming it, and the page stays on it"
   ],
   "verification": "In progress.",
   "output_artifacts": [],
