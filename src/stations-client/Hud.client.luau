@@ -387,6 +387,7 @@ S.hideResult = function() end -- set once the fight panel exists
 -- Travel: a pop-out beside its button with the hub, your ranch and the wave arena (no teleport pads)
 local travel = Style.panel(nav, UDim2.fromOffset(236, 214))
 travel.AnchorPoint, travel.Position, travel.Visible = Vector2.new(0, 1), UDim2.fromOffset(114, 488), false
+travel.ZIndex = 5 -- over the notes, which stand beside it on a phone
 local places = Instance.new("Frame")
 places.BackgroundTransparency = 1
 places.Position, places.Size = UDim2.fromOffset(12, 10), UDim2.new(1, -24, 1, -20)
@@ -912,9 +913,10 @@ do
 				f:Destroy()
 			end
 		end
+		local small = Style.compact(root.Size.Y.Offset)
 		local others = 0
 		for _, other in game:GetService("Players"):GetPlayers() do
-			if other ~= player then
+			if other ~= player and not small then -- a phone has no room for faces: the row would grow with the server
 				others += 1
 				local face = Instance.new("ImageLabel")
 				face.Size, face.BackgroundColor3, face.LayoutOrder = UDim2.fromOffset(32, 32), C.info, others
@@ -926,7 +928,6 @@ do
 		end
 		-- a Roblox friend here: battles pay a tenth more (decision 0175)
 		matesText.Text = if player:GetAttribute("Friend") then "✓ Friend +10%" else "Friends: +10%"
-		local small = Style.compact(root.Size.Y.Offset)
 		matesText.Visible = not small
 		-- a phone has no room for that line: the button says it
 		invite.Text = if not small
@@ -962,6 +963,10 @@ do
 	table.insert(layouts, function(small)
 		showMates()
 		eggNote.Size = UDim2.fromOffset(if small then 250 else 300, 62)
+		-- a phone's dock fills the right edge under the letter: the notes stand left of it, under the goal, and the
+		-- invite row last of them, clear of the Breach's STRIKE button
+		side.Position = if small then UDim2.new(1, -180, 0, 80) else UDim2.new(1, -14, 0, 12)
+		mates.LayoutOrder = if small then 3 else 0
 	end)
 	-- messages always stack under the notes and move down when a note shows (STATION-160): Style.toast's stack
 	game:GetService("RunService").Heartbeat:Connect(function()

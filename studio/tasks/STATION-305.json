@@ -1,0 +1,30 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-305",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "On a phone the invite row, the Breach note, the egg note and the notice letter no longer cover the dock buttons.",
+  "inputs": [
+    "docs/decisions/0150-animal-stations-notice-board.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-304"
+  ],
+  "files": [
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudNotices.luau",
+    "studio/tasks/STATION-305.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "On the smallest phone in the Device Simulator nothing in the top right covers Animals, Eggs, Gifts or More, and the desk layout is unchanged",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks, and the home screen looked at in Studio's Device Simulator.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Phones show no faces in the invite row, so the row does not grow with the server."
+}
