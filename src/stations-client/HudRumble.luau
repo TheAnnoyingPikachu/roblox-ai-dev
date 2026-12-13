@@ -39,6 +39,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -3061,6 +3062,7 @@ local function drawPanel()
 	local function paid(p: any): string
 		return `{Format.commas(p.coins)} coins · {Format.commas(p.xp)} XP`
 			.. (if p.samples > 0 then ` · {Format.plural(p.samples, "sample")}` else "")
+			.. (if note and note.friend then " · friend +10%" else "") -- (decision 0175)
 	end
 	-- what the level just won banked: a level banks once a day (decision 0168), and one banked before says so
 	local function banked(p: any): string
@@ -3156,7 +3158,11 @@ local function drawPanel()
 			more = if note
 				then {
 					stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else ""),
-					"Stars count when the boss falls.", -- (QA sweep, PLAY-42)
+					-- the next reward (decision 0175), and when the stars count (QA sweep, PLAY-42)
+					`{Format.plural(
+						RumbleRules.LEVELS - b.level,
+						"win"
+					)} to the boss: {Format.plural(RumbleCampaign.boss(S.profile, b.stage), "new card")}. Stars count then.`,
 					missed("For"), -- (the last entry: nil leaves the list a line shorter)
 				}
 				else nil,

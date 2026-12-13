@@ -673,6 +673,28 @@ do
 	function Hud.nextWave(text: string)
 		battleSub.Text = text
 	end
+
+	-- the next reward (decision 0175): how far to the boss's chest, on a bar over To battle, once the tutorial is done
+	local ahead, setAhead = Style.bar(nav, UDim2.fromOffset(296, 24), C.accent)
+	ahead.Name, ahead.Visible = "NextReward", false
+	ahead.AnchorPoint = Vector2.new(0.5, 1)
+	local aheadText = Style.small(ahead, "", 13, C.text, UDim2.fromScale(1, 1))
+	aheadText.TextXAlignment, aheadText.ZIndex = Enum.TextXAlignment.Center, 2
+	table.insert(layouts, function(small)
+		ahead.Size = UDim2.fromOffset(if small then 250 else 296, if small then 20 else 24)
+		ahead.Position = UDim2.new(0.5, 0, 1, if small then -76 else -98)
+	end)
+	local StationIntro = require(Shared:WaitForChild("StationIntro"))
+	function Hud.nextReward(p: StationProgress.Profile?)
+		ahead.Visible = p ~= nil and StationIntro.step(p) == nil
+		if p == nil or not ahead.Visible then
+			return
+		end
+		local now = math.floor(game:GetService("Workspace"):GetServerTimeNow())
+		local wins, cards = RumbleCampaign.ahead(p, #StationProgress.fighters(p), now)
+		aheadText.Text = `{Format.plural(wins, "win")} to the boss: {Format.plural(cards, "new card")}`
+		setAhead(1 - wins / RumbleRules.LEVELS)
+	end
 end
 
 -- A key from the dock opens its menu, closes it again, or goes straight from one menu to another. B too: on the
@@ -902,12 +924,14 @@ do
 				face.Parent = faces
 			end
 		end
-		matesText.Text = if others > 0 then "Ranch mates" else "Play together"
+		-- a Roblox friend here: battles pay a tenth more (decision 0175)
+		matesText.Text = if player:GetAttribute("Friend") then "✓ Friend +10%" else "Friends: +10%"
 		local small = Style.compact(root.Size.Y.Offset)
 		matesText.Visible = not small
 		mates.Size = UDim2.fromOffset((if small then 104 else 202) + others * 38, 44)
 	end
 	game:GetService("Players").PlayerAdded:Connect(showMates)
+	player:GetAttributeChangedSignal("Friend"):Connect(showMates)
 	game:GetService("Players").PlayerRemoving:Connect(function()
 		task.defer(showMates)
 	end)
@@ -1082,6 +1106,7 @@ local function refresh()
 		)
 	end
 	Hud.arenaPlace.Text = if Hud.rumbles() then "Battle arena" else "Wave arena"
+	Hud.nextReward(if Hud.rumbles() then S.profile else nil)
 	local goal = StationGoals.next(S.profile)
 	if goal then
 		local done, of = StationGoals.progress(S.profile, goal)

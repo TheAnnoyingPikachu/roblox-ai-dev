@@ -258,7 +258,7 @@ local function wavePanel(col: Instance, team: { any })
 	local payHead =
 		Style.small(inner, if first then "FIRST CLEAR PAYS" else "A REPLAY PAYS", 12, C.muted, UDim2.new(1, 0, 0, 16))
 	payHead.LayoutOrder = 7
-	local coinsWon, xpWon, samplesWon = StationProgress.payout(S.profile, S.wave)
+	local coinsWon, xpWon, samplesWon = StationProgress.payout(S.profile, S.wave, player:GetAttribute("Friend") == true)
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency = 1
 	pay.Size, pay.LayoutOrder = UDim2.new(1, 0, 0, 26), 8
@@ -565,7 +565,11 @@ local function bountyCard(at: UDim2)
 	local bounty = o.bounty :: RumbleRules.Bounty
 	local twist = RumbleRules.TWISTS[bounty.twist]
 	local claimed = RumbleCampaign.claimed(S.profile, day)
-	local coins, xp = RumbleCampaign.prize(S.profile, RumbleRules.number(o.stage :: number, bounty.level))
+	local coins, xp = RumbleCampaign.prize(
+		S.profile,
+		RumbleRules.number(o.stage :: number, bounty.level),
+		player:GetAttribute("Friend") == true
+	)
 	local b = Style.button(page, "", function()
 		if send("rumble_bounty") then
 			show(nil)
@@ -798,7 +802,7 @@ local function region(team: { any })
 		UDim2.new(0.5, 0, 0, 18)
 	)
 	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
-	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave)
+	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave, player:GetAttribute("Friend") == true)
 	local later: string? = nil
 	if rumble then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
 		-- the whole region's pay: each level's share unless it was banked today (it banks once a day, decision
@@ -807,7 +811,7 @@ local function region(team: { any })
 		local banked, last = 0, { coins = 0, xp = 0 }
 		coinsWon, xpWon = 0, 0
 		for w = st.first, st.last do
-			local won, rest = RumbleCampaign.pays(S.profile, w)
+			local won, rest = RumbleCampaign.pays(S.profile, w, player:GetAttribute("Friend") == true)
 			if RumbleCampaign.banked(S.profile, w, day) then
 				banked += 1
 			else

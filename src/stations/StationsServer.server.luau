@@ -880,6 +880,7 @@ end)
 -- sweep, PLAY-32, ECO-9). What it returns is the battle's `note`, which the HUD's panel shows. The win it pays for was
 -- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
+	local friend = player:GetAttribute("Friend") == true
 	if b.phase == "lost" then
 		Analytics.event(player, "RumbleLost", 1, `region {b.stage}`, `level {b.level}`) -- (QA sweep, REL-11)
 		local snap, now, again = RumbleRules.snapshot(b), os.time(), false
@@ -896,7 +897,7 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	Analytics.because(player, "rumble_pay")
 	local banked: RumbleCampaign.Pay? = nil
 	saves.apply(player, function(q)
-		local r, _, _, pay = RumbleCampaign.bank(q, stage, level, day)
+		local r, _, _, pay = RumbleCampaign.bank(q, stage, level, day, friend)
 		banked = banked or pay
 		return r
 	end)
@@ -904,12 +905,12 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		if stage == 1 then -- the funnel's battles before the first boss (QA sweep, REL-11): `best` moves only at the boss
 			Analytics.step(player, Analytics.BATTLE + level)
 		end
-		return { banked = banked }
+		return { banked = banked, friend = friend }
 	end
 	local stars, state, first = table.clone(b.stars), rng, true
 	local settled: RumbleCampaign.Settled? = nil
 	saves.apply(player, function(q)
-		local r, _, _, out, after = RumbleCampaign.settle(q, stage, stars, state)
+		local r, _, _, out, after = RumbleCampaign.settle(q, stage, stars, state, friend)
 		if first then -- (at write time it runs again from the same state: the same cards)
 			first, settled, rng = false, out, after
 		end
@@ -920,7 +921,7 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		sum += n
 	end
 	Analytics.event(player, "RegionCleared", 1, `region {stage}`, `{sum} stars`) -- (QA sweep, REL-11)
-	return { banked = banked, settled = settled }
+	return { banked = banked, settled = settled, friend = friend }
 end
 
 -- The daily bounty's battle (decision 0174): nothing of it is kept or banked; winning it claims the day's prize.
@@ -929,16 +930,17 @@ local function bountyStep(player: Player, b: RumbleRules.Battle): any?
 		return nil
 	end
 	local stage, bounty, state, first = b.stage, b.bounty :: RumbleRules.Bounty, rng, true
+	local friend = player:GetAttribute("Friend") == true
 	local prize: RumbleCampaign.Prize? = nil
 	Analytics.because(player, "rumble_pay")
 	saves.apply(player, function(q)
-		local r, _, _, out, after = RumbleCampaign.claim(q, stage, bounty, state)
+		local r, _, _, out, after = RumbleCampaign.claim(q, stage, bounty, state, friend)
 		if first then
 			first, prize, rng = false, out, after
 		end
 		return r
 	end)
-	return { bounty = prize }
+	return { bounty = prize, friend = friend }
 end
 
 -- The two items a request names for a battle's slots ("pods,horn").
@@ -1105,7 +1107,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	local members = table.clone(party.members)
 	local team, ownerOf, hp = {}, {}, {}
 	local lent: { [Player]: { k: number, replaces: number } } = {}
-	local pay: { [Player]: { coins: number, xp: number, samples: number, first: boolean } } = {}
+	local pay: { [Player]: { coins: number, xp: number, samples: number, first: boolean, friend: boolean } } = {}
 	for k, m in members do
 		local copy = StationProgress.sanitize(saves.get(m) :: any, os.time())
 		local carried = party.hp[m]
@@ -1125,8 +1127,9 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			table.insert(ownerOf, k)
 			table.insert(hp, if carried and carried[j] and not fresh then carried[j] else 1)
 		end
-		local coins, xp, samples = StationProgress.payout(copy, level)
-		pay[m] = { coins = coins, xp = xp, samples = samples, first = level > copy.best }
+		local friend = m:GetAttribute("Friend") == true
+		local coins, xp, samples = StationProgress.payout(copy, level, friend)
+		pay[m] = { coins = coins, xp = xp, samples = samples, first = level > copy.best, friend = friend }
 		party.pots[m] = party.pots[m] or { coins = 0, samples = 0 }
 		party.wins[m] = party.wins[m] or 0
 	end
@@ -1182,7 +1185,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			end
 			if result.won and not won then -- the taps won it
 				saves.apply(m, function(q)
-					return (StationProgress.clear(q, level, true))
+					return (StationProgress.clear(q, level, true, mine.friend))
 				end)
 			end
 			saves.apply(m, function(q)
@@ -1283,7 +1286,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
 			Analytics.because(m, "wave_pay")
 			saves.apply(m, function(q)
-				return (StationProgress.clear(q, level, true))
+				return (StationProgress.clear(q, level, true, pay[m].friend))
 			end)
 		end
 	end
@@ -2775,7 +2778,30 @@ local function load(player: Player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
 end
+-- Who has a Roblox friend in this server (decision 0175): the "Friend" attribute, which the pay reads and the HUD's
+-- invite row shows. Asked again when anyone comes or goes; only the newest asking writes (the call yields).
+local asking = 0
+local function seekFriends()
+	asking += 1
+	local mine, here = asking, Players:GetPlayers()
+	for _, p in here do
+		task.spawn(function()
+			local found = false
+			for _, other in here do
+				if not found and other ~= p then
+					local ok, yes = pcall(p.IsFriendsWithAsync, p, other.UserId)
+					found = ok and yes == true
+				end
+			end
+			if asking == mine then
+				p:SetAttribute("Friend", found or nil)
+			end
+		end)
+	end
+end
+
 Players.PlayerAdded:Connect(function(player)
+	task.spawn(seekFriends)
 	if join(player) then
 		load(player)
 	end
@@ -2785,8 +2811,10 @@ for _, p in Players:GetPlayers() do
 		task.spawn(load, p)
 	end
 end
+task.spawn(seekFriends)
 
 Players.PlayerRemoving:Connect(function(player)
+	task.defer(seekFriends) -- after the player has gone
 	leaving[player] = true
 	Follower.remove(player)
 	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)

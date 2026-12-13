@@ -727,3 +727,46 @@ describe("RumbleCampaign: the daily bounty (decision 0174)", function()
 		end
 	end)
 end)
+
+describe("RumbleCampaign: a friend in the server and the next reward (decision 0175)", function()
+	it("pays a tenth more coins and XP, rounded up, and samples as before", function()
+		for n, more in { [0] = 0, [1] = 2, [10] = 11, [11] = 13, [100] = 110 } do
+			expect(StationProgress.friendly(n, true)).toBe(more)
+			expect(StationProgress.friendly(n, false)).toBe(n)
+		end
+		local plain, rest = RumbleCampaign.pays(player(), 10)
+		local more, moreRest = RumbleCampaign.pays(player(), 10, true)
+		expect(more.coins).toBe(StationProgress.friendly(plain.coins, true))
+		expect(more.xp).toBe(StationProgress.friendly(plain.xp, true))
+		expect(more.samples).toBe(plain.samples)
+		expect(moreRest.coins > rest.coins).toBe(true)
+	end)
+
+	it("reaches the save through a banked level, a boss and a bounty", function()
+		local alone = select(4, RumbleCampaign.bank(player(), 1, 3, DAY)) :: RumbleCampaign.Pay
+		local p, _, _, got = RumbleCampaign.bank(player(), 1, 3, DAY, true)
+		expect((got :: RumbleCampaign.Pay).coins).toBe(StationProgress.friendly(alone.coins, true))
+		expect(p.coins - player().coins).toBe((got :: RumbleCampaign.Pay).coins)
+
+		local _, _, _, out = RumbleCampaign.settle(player(), 1, TWOS, Rng.seed(1, 2, 3))
+		local _, _, _, friends = RumbleCampaign.settle(player(), 1, TWOS, Rng.seed(1, 2, 3), true)
+		expect((friends :: any).coins > (out :: any).coins).toBe(true)
+
+		local bounty = RumbleCampaign.bounty(player(), DAY).bounty :: RumbleRules.Bounty
+		local _, _, _, one = RumbleCampaign.claim(player(), 1, bounty, Rng.seed(1, 2, 3))
+		local _, _, _, two = RumbleCampaign.claim(player(), 1, bounty, Rng.seed(1, 2, 3), true)
+		expect((two :: any).coins).toBe(StationProgress.friendly((one :: any).coins, true))
+		expect((two :: any).xp).toBe(StationProgress.friendly((one :: any).xp, true))
+	end)
+
+	it("counts the wins to the boss and the cards in its chest", function()
+		local wins, cards = RumbleCampaign.ahead(player(), 3, 0)
+		expect(wins).toBe(RumbleRules.LEVELS)
+		expect(cards).toBe(RumbleCampaign.CHEST.first)
+		local all = player(10 * #RumbleRules.STAGES)
+		expect(select(2, RumbleCampaign.ahead(all, 3, 0))).toBe(RumbleCampaign.CHEST.replay)
+		local p = player()
+		p.run = { stage = 1, level = 9, hp = { 1, 1, 1 }, at = 0 } :: any
+		expect(RumbleCampaign.ahead(p, 3, 0)).toBe(2)
+	end)
+end)

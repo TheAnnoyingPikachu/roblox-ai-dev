@@ -100,6 +100,19 @@ function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: numbe
 	return nil
 end
 
+-- The next reward ahead of `p` with a team of `size` (decision 0175): the boss's chest of the region they are in.
+-- The wins still to go, from the level their next battle starts at, and the cards the chest will hold.
+function RumbleCampaign.ahead(p: Profile, size: number, now: number): (number, number)
+	local stage, level = RumbleCampaign.here(p, size, now)
+	return RumbleRules.LEVELS - level + 1, RumbleCampaign.boss(p, stage)
+end
+
+-- How many cards the chest of `stage`'s boss holds for `p`.
+function RumbleCampaign.boss(p: Profile, stage: number): number
+	local first = p.best < RumbleRules.number(stage, RumbleRules.LEVELS)
+	return if first then RumbleCampaign.CHEST.first else RumbleCampaign.CHEST.replay
+end
+
 -- What RumbleRules.new takes for `p` at `stage` with a team of `size` at `now`: foes by the battle's number, the
 -- player's deck, what is still locked, and the kept run to resume when there is one.
 function RumbleCampaign.options(p: Profile, stage: number, size: number, now: number): RumbleRules.Options
@@ -169,10 +182,10 @@ end
 
 -- Today's pay of wave `n` for `p` (StationProgress.payout: the Trophy Lodge and the Gilded coat count), its first
 -- clear's or a replay's.
-local function pay(p: Profile, n: number, first: boolean): (number, number, number)
+local function pay(p: Profile, n: number, first: boolean, friend: boolean?): (number, number, number)
 	local as = table.clone(p)
 	as.best = if first then n - 1 else n
-	return StationProgress.payout(as, n)
+	return StationProgress.payout(as, n, friend)
 end
 
 local function give(p: Profile, coins: number, xp: number, samples: number)
@@ -184,11 +197,11 @@ end
 -- What battle `n` pays `p` in Rumble Turns (decision 0167 G), for the War Map to show: its replay share when the
 -- level is won (`bank`'s), and what is added for it when the region's boss falls for the first time (`settle`'s:
 -- nothing for a battle cleared before).
-function RumbleCampaign.pays(p: Profile, n: number): (Pay, Pay)
-	local coins, xp, samples = pay(p, n, false)
+function RumbleCampaign.pays(p: Profile, n: number, friend: boolean?): (Pay, Pay)
+	local coins, xp, samples = pay(p, n, false, friend)
 	local rest = { coins = 0, xp = 0, samples = 0 }
 	if n > p.best then
-		local c, x, s = pay(p, n, true)
+		local c, x, s = pay(p, n, true, friend)
 		rest = { coins = c - coins, xp = x - xp, samples = s - samples }
 	end
 	return { coins = coins, xp = xp, samples = samples }, rest
@@ -218,7 +231,13 @@ local function hurry(p: Profile): number?
 	return train
 end
 
-function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
+function RumbleCampaign.bank(
+	p: Profile,
+	stage: number,
+	level: number,
+	day: number,
+	friend: boolean?
+): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
 		return p, false, why, nil
@@ -232,7 +251,7 @@ function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: numb
 	end
 	p.banked = { day = day, list = if p.banked.day == day then table.clone(p.banked.list) else {} }
 	table.insert(p.banked.list, n)
-	local coins, xp, samples = pay(p, n, false)
+	local coins, xp, samples = pay(p, n, false, friend)
 	give(p, coins, xp, samples)
 	return p, true, nil, { coins = coins, xp = xp, samples = samples, train = hurry(p) }
 end
@@ -276,9 +295,9 @@ end
 -- What the bounty on battle `n` pays `p` beside its card: BOUNTY_COINS times the level's first-clear coins, and its
 -- first-clear XP.
 RumbleCampaign.BOUNTY_COINS = 3
-function RumbleCampaign.prize(p: Profile, n: number): (number, number)
+function RumbleCampaign.prize(p: Profile, n: number, friend: boolean?): (number, number)
 	local coins, xp = pay(p, n, true)
-	return coins * RumbleCampaign.BOUNTY_COINS, xp
+	return StationProgress.friendly(coins * RumbleCampaign.BOUNTY_COINS, friend), StationProgress.friendly(xp, friend)
 end
 
 export type Prize = { coins: number, xp: number, samples: number, train: number?, card: string }
@@ -290,7 +309,8 @@ function RumbleCampaign.claim(
 	p: Profile,
 	stage: number,
 	bounty: RumbleRules.Bounty,
-	rng: Rng.State
+	rng: Rng.State,
+	friend: boolean?
 ): (Profile, boolean, string?, Prize?, Rng.State)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -299,7 +319,7 @@ function RumbleCampaign.claim(
 		return p, false, "claimed", nil, rng
 	end
 	p.bounty = bounty.day
-	local coins, xp = RumbleCampaign.prize(p, RumbleRules.number(stage, bounty.level))
+	local coins, xp = RumbleCampaign.prize(p, RumbleRules.number(stage, bounty.level), friend)
 	give(p, coins, xp, 0)
 	local cards
 	cards, rng = RumbleCampaign.chest(stage, 1, rng, true)
@@ -318,7 +338,8 @@ function RumbleCampaign.settle(
 	p: Profile,
 	stage: number,
 	stars: { number },
-	rng: Rng.State
+	rng: Rng.State,
+	friend: boolean?
 ): (Profile, boolean, string?, Settled?, Rng.State)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -330,7 +351,7 @@ function RumbleCampaign.settle(
 	local out: Settled = { first = p.best < last, coins = 0, xp = 0, samples = 0, cards = {} }
 	for level = 1, RumbleRules.LEVELS do
 		local n = RumbleRules.number(stage, level)
-		local _, rest = RumbleCampaign.pays(p, n)
+		local _, rest = RumbleCampaign.pays(p, n, friend)
 		out.coins += rest.coins
 		out.xp += rest.xp
 		out.samples += rest.samples
