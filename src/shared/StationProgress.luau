@@ -103,6 +103,7 @@ export type Profile = {
 	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
 	families: { string }, -- species whose family reward is claimed (decision 0178, StationRewards)
 	codes: { string }, -- reward codes redeemed, as StationRewards.codeKey writes them (decision 0178)
+	tower: { week: number, best: number }?, -- the weekly tower's best floor, and its week (RumbleCampaign.climbed)
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -131,7 +132,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 10 -- 10: claimed families and redeemed codes (decision 0178); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 10 -- 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -501,6 +502,9 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
 	p.bounty = int(record.bounty, 0, 1e7, 0)
+	if type(record.tower) == "table" then
+		p.tower = { week = int(record.tower.week, 0, 1e6, 0), best = int(record.tower.best, 0, 1000, 0) }
+	end
 	for _, id in if type(record.families) == "table" then record.families else {} do
 		if type(id) == "string" and StationConfig.species(id) and not table.find(p.families, id) then
 			table.insert(p.families, id)

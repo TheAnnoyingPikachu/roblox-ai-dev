@@ -587,6 +587,36 @@ local function bountyCard(at: UDim2)
 	line(Style.small(b, prize, 12, C.text, UDim2.new(1, -20, 0, 32)), 66)
 end
 
+-- The weekly tower's card (decision 0179): your best floor this week and the board's top three.
+local function towerCard(at: UDim2)
+	local open = RumbleCampaign.towerOpen(S.profile)
+	local week = RumbleCampaign.week(StationRewards.day(Workspace:GetServerTimeNow()))
+	local t = S.profile.tower
+	local best = if t and t.week == week then t.best else 0
+	local b = Style.button(page, "", function()
+		if send("rumble_tower") then
+			show(nil)
+		end
+	end, if open then "primary" else "off", UDim2.fromOffset(220, 104))
+	b.Name, b.Position, b.ZIndex = "WeeklyTower", at, 8
+	local function line(label: TextLabel, y: number)
+		label.Position, label.ZIndex, label.TextYAlignment = UDim2.fromOffset(10, y), 9, Enum.TextYAlignment.Top
+	end
+	line(Style.text(b, "WEEKLY TOWER", 17, C.text, UDim2.new(1, -20, 0, 20)), 8)
+	local mine = if not open
+		then "Beat region 1's boss to open it"
+		elseif best > 0 then `Your best: floor {best}`
+		else "Every region in one run"
+	line(Style.small(b, mine, 12, C.text, UDim2.new(1, -20, 0, 16)), 30)
+	local rows = string.split(tostring(game:GetService("ReplicatedStorage"):GetAttribute("TowerTop") or ""), "\n")
+	local top = if rows[1] == ""
+		then "Nobody on the board yet this week."
+		else table.concat(rows, "\n", 1, math.min(3, #rows))
+	local board = Style.small(b, top, 11, C.text, UDim2.new(1, -20, 0, 52))
+	board.TextTruncate = Enum.TextTruncate.AtEnd
+	line(board, 48)
+end
+
 -- The world view: the campaign's regions across one land, each with its stars, the locked ones shut.
 local function world()
 	-- the bounty card has a column of its own on a phone held wide, sits under the map on one held upright, and
@@ -600,6 +630,12 @@ local function world()
 	if rumbles() then
 		bountyCard(
 			if aside then UDim2.fromOffset(2, 4) elseif phone then UDim2.new(0, 4, 1, -112) else UDim2.fromOffset(12, 56)
+		)
+		towerCard(
+			if aside
+				then UDim2.fromOffset(2, 112)
+				elseif phone then UDim2.new(0, 4, 1, -220)
+				else UDim2.fromOffset(12, 168)
 		)
 	end
 	local m = map(holder, "ui_world", Color3.fromRGB(200, 180, 130))

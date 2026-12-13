@@ -770,3 +770,33 @@ describe("RumbleCampaign: a friend in the server and the next reward (decision 0
 		expect(RumbleCampaign.ahead(p, 3, 0)).toBe(2)
 	end)
 end)
+
+describe("RumbleCampaign: the weekly tower (decision 0179)", function()
+	it("opens after region 1's boss, and climbs from the region under the highest open", function()
+		expect(RumbleCampaign.towerOpen(player(9))).toBeFalsy()
+		expect(RumbleCampaign.towerOpen(player(10))).toBeTruthy()
+		expect(RumbleCampaign.tower(player(10)).stage).toBe(1)
+		expect(RumbleCampaign.tower(player(25)).stage).toBe(2)
+		expect(RumbleCampaign.tower(player(25)).tower).toBe(true)
+	end)
+
+	it("pays each fifth floor once a week, keeping the week's best through a save", function()
+		local p = player(25)
+		expect(RumbleCampaign.climbed(p, 4, 100)).toBe(0)
+		local coins = p.coins
+		local five = RumbleCampaign.climbed(p, 5, 100)
+		expect(five > 0).toBeTruthy()
+		expect(p.coins).toBe(coins + five)
+		expect(RumbleCampaign.climbed(p, 5, 100)).toBe(0)
+		RumbleCampaign.climbed(p, 3, 100) -- a shorter climb takes nothing back
+		expect((p.tower :: any).best).toBe(5)
+		expect((StationProgress.sanitize(p, 0).tower :: any).best).toBe(5)
+		expect(RumbleCampaign.climbed(p, 5, 101)).toBe(five) -- a new week
+	end)
+
+	it("turns its week over on Monday", function()
+		-- day 0 was Thursday 1 January 1970, day 4 the first Monday
+		expect(RumbleCampaign.week(3)).toBe(RumbleCampaign.week(0))
+		expect(RumbleCampaign.week(4)).toBe(RumbleCampaign.week(0) + 1)
+	end)
+end)

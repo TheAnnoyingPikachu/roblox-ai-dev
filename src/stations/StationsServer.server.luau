@@ -28,6 +28,8 @@ local Notify = require(script.Parent:WaitForChild("Notify"))
 World.build()
 local BestBoard = require(script.Parent:WaitForChild("BestBoard"))
 BestBoard.start() -- the hub's top-100 board (decision 0129)
+local TowerBoard = require(script.Parent:WaitForChild("TowerBoard"))
+TowerBoard.start() -- the weekly tower's top floors (decision 0179)
 Creatures.publishPortraits()
 
 -- What stands on each ranch follows its owner's upgrades (a free ranch shows a new one).
@@ -864,7 +866,7 @@ end
 -- or the place closes (a card pick still open is made first: RumbleCampaign.left).
 local function campaignKeep(player: Player)
 	local b = Rumble.battle(player)
-	local snap, now = if b and b.campaign and not b.bounty then RumbleCampaign.left(b) else nil, os.time()
+	local snap, now = if b and b.campaign and not RumbleRules.aside(b) then RumbleCampaign.left(b) else nil, os.time()
 	if snap then
 		saves.apply(player, function(q)
 			return RumbleCampaign.keep(q, snap, now)
@@ -877,7 +879,7 @@ end
 -- more go (RumbleCampaign.lost), which AGAIN and the War Map then resume.
 local function rumbleOut(player: Player)
 	local b = Rumble.battle(player)
-	if b and b.campaign and not b.bounty and b.phase ~= "lost" then -- (a bounty's battle has no run)
+	if b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" then -- (a bounty or climb has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
 	Rumble.stop(player)
@@ -972,6 +974,35 @@ local function bountyStep(player: Player, b: RumbleRules.Battle): any?
 	return { bounty = prize, friend = friend }
 end
 
+-- The weekly tower (decision 0179): each floor won counts for the week and pays its reward floors; nothing else of
+-- the battle is kept or banked.
+local towerPaid: { [RumbleRules.Battle]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function towerStep(player: Player, b: RumbleRules.Battle): any?
+	if b.phase ~= "pick" and b.phase ~= "cleared" and b.phase ~= "lost" then
+		return nil
+	end
+	local week = RumbleCampaign.week(StationRewards.day(os.time()))
+	if b.phase ~= "lost" then
+		local floor, coins, first = RumbleRules.number(b.stage, b.level), 0, true
+		local friend = player:GetAttribute("Friend") == true
+		Analytics.because(player, "rumble_pay")
+		saves.apply(player, function(q)
+			local got = RumbleCampaign.climbed(q, floor, week, friend)
+			if first then
+				first, coins = false, got
+			end
+			return q
+		end)
+		towerPaid[b] = (towerPaid[b] or 0) + coins
+		if saves.isOnline(player) then
+			TowerBoard.report(player.UserId, floor)
+		end
+	end
+	local p = saves.get(player)
+	local t = if p then p.tower else nil
+	return { tower = { best = if t and t.week == week then t.best else 0, coins = towerPaid[b] or 0 } }
+end
+
 -- The two items a request names for a battle's slots ("pods,horn").
 local function rumbleItems(text: string): { string }
 	local picked = {}
@@ -985,8 +1016,14 @@ end
 
 -- Start region `stage` for `player` with their own team, or resume the run kept for it. `items` fill the slots once
 -- the save's items are open (RumbleCampaign.unlocks). `day`: the daily bounty of that day instead (decision 0174),
--- at the region it is in whatever `stage` says.
-local function campaignStart(player: Player, stage: number, items: { string }, day: number?): (boolean, string?)
+-- at the region it is in whatever `stage` says. `tower`: the weekly tower instead (decision 0179), likewise.
+local function campaignStart(
+	player: Player,
+	stage: number,
+	items: { string },
+	day: number?,
+	tower: boolean?
+): (boolean, string?)
 	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
 		return false, "admin"
 	elseif partyOf[player] then
@@ -1001,14 +1038,17 @@ local function campaignStart(player: Player, stage: number, items: { string }, d
 	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
 		return false, "tutorial"
 	end
-	if day then
+	if day or tower then
 		local b = Rumble.battle(player) -- a campaign level still on is finished or left first: its run is not touched
-		if RumbleCampaign.claimed(copy, day) then
+		if day and RumbleCampaign.claimed(copy, day) then
 			return false, "claimed"
-		elseif b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared" then
+		elseif tower and not RumbleCampaign.towerOpen(copy) then
+			return false, "tower"
+		elseif b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared" then
 			return false, "in_battle"
 		end
-		stage = RumbleCampaign.bounty(copy, day).stage :: number
+		local aside = if day then RumbleCampaign.bounty(copy, day) else RumbleCampaign.tower(copy)
+		stage = aside.stage :: number
 	end
 	local ok, why = RumbleCampaign.canStart(copy, stage)
 	if not ok then
@@ -1026,16 +1066,29 @@ local function campaignStart(player: Player, stage: number, items: { string }, d
 			titan = i
 		end
 	end
-	local opts = if day then RumbleCampaign.bounty(p, day) else RumbleCampaign.options(p, stage, #team, now)
+	local opts = if day
+		then RumbleCampaign.bounty(p, day)
+		elseif tower then RumbleCampaign.tower(p)
+		else RumbleCampaign.options(p, stage, #team, now)
 	WaveShow.clear(player)
 	local arena = freeArena(nil)
 	if arena == nil then
 		return false, "busy"
 	end
 	makeWay(arena, { player })
-	local started, no = Rumble.start(player, team, titan, if opts.locked then {} else items, arena, function(payload)
-		remotes.fx(player, "rumble", payload)
-	end, opts, if day then bountyStep else campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
+	local started, no = Rumble.start(
+		player,
+		team,
+		titan,
+		if opts.locked then {} else items,
+		arena,
+		function(payload)
+			remotes.fx(player, "rumble", payload)
+		end,
+		opts,
+		if day then bountyStep elseif tower then towerStep else campaignStep,
+		if opts.resume then { resumed = opts.resume.level } else nil
+	)
 	if started then
 		campaignKeep(player)
 		if at == "map" then
@@ -2248,6 +2301,13 @@ local router = Router.new({
 				return campaignStart(player, 0, {}, StationRewards.day(os.time()))
 			end,
 		},
+		-- The weekly tower (decision 0179): every region in one run with the player's own team and no items.
+		rumble_tower = {
+			args = {},
+			handler = function(player)
+				return campaignStart(player, 0, {}, nil, true)
+			end,
+		},
 		-- The server judges the presses (decision 0168, batch 3; rule 4): `rumble_turn` brings only the plan and opens
 		-- the turn's press phase, the Press event below brings each ring's opening and each key with its time, and
 		-- `rumble_done` closes the phase open now (the turn's presses or the Legion's dodges) once the client has sent
@@ -2289,6 +2349,8 @@ local router = Router.new({
 					return false, "phase"
 				elseif b.bounty then -- (today's bounty, which a new day may have changed)
 					return campaignStart(player, 0, {}, StationRewards.day(os.time()))
+				elseif b.tower then
+					return campaignStart(player, 0, {}, nil, true)
 				end
 				-- a campaign run starts again through Start: the save's cards and locks as they are now
 				local items = {}

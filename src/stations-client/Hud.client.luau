@@ -103,6 +103,7 @@ local REFUSED: { [string]: string } = {
 	code_limit = "You can't use any more codes",
 	not_yet = "Log in on more days to claim that",
 	spun = "You've had today's gift: come back tomorrow",
+	tower = "Beat region 1's boss to open the tower",
 	reward = "That reward does not exist",
 	coins = "Not enough coins",
 	trade_unknown = "That animal is not yours any more",
