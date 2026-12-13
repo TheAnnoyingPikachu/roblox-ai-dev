@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-302",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Perfect streaks give stamina, a Perfect Guard throws damage back, a level can be followed by a heal or a full pool instead of cards, card power presses can be held, the free move is weaker, and a hatched animal stays out of the pen until the reel lands.",
+  "inputs": [
+    "docs/decisions/0171-animal-stations-move-stamina-and-faster-presses.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-301"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/RumbleRules.spec.luau",
+    ".github/workflows/publish.yml",
+    "docs/decisions/0173-animal-stations-streaks-picks-held-presses-and-a-hidden-hatch.md",
+    "studio/tasks/STATION-302.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every third Perfect in a row adds 1 stamina, a Perfect Guard block hits back twice as hard, heal and full stamina can be picked instead of cards, and a held press is judged on release (RumbleRules.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. See the pull request for what was looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Streak, reflect and heal amounts are guesses; decision 0173. publish.yml changes a comment only."
+}

@@ -773,6 +773,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	local panelBuilt: { Instance } = {}
 	local panelFits: { () -> () } = {}
 	local panelHasCards = false
+	local panelBoons = false -- a heal and a full pool are offered beside NEXT LEVEL: four buttons in the row
 
 	-- The stamina bar with `delta` shown on it (the option under the cursor's change; 0 none).
 	local function paintStam(delta: number)
@@ -2254,7 +2255,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	end
 
 	local function layPanel()
-		local w = if small then 560 else 640
+		local w = if panelBoons then (if small then 580 else 680) else (if small then 560 else 640)
 		local h = if panelHasCards then (if small then 310 else 390) else (if small then 200 else 240)
 		-- `more` lines push the cards down; a panel with no cards has room for two before it grows
 		local lh = if small then 20 else 24
@@ -2286,7 +2287,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		end
 		table.clear(panelBuilt)
 		table.clear(panelFits)
-		panelHasCards = false
+		panelHasCards, panelBoons = false, false
 		if v == nil then
 			over.Visible = false
 			return
@@ -2333,7 +2334,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				end)
 				gui = g
 			else
-				local art = if o.kind == "leave" then "tab" else "tabon"
+				-- (a boon not chosen wears the plain tab)
+				local art = if o.kind == "leave" or (o.kind == "boon" and not o.chosen) then "tab" else "tabon"
 				local b = RumbleArt.button(buttons, o.text, function()
 					on.point(id)
 					fn()
@@ -2341,12 +2343,17 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				b.LayoutOrder = k
 				table.insert(panelBuilt, b)
 				local kind = o.kind
+				panelBoons = panelBoons or kind == "boon"
 				table.insert(panelFits, function()
-					b.Size = UDim2.fromOffset(
-						if kind == "leave" then 150 else (if small then 170 else 210),
-						if small then 44 else 52
-					)
-					b.TextSize = if small then 17 else 20
+					local wide = if kind == "leave" then 150 else (if small then 170 else 210)
+					if panelBoons then
+						wide = if kind == "leave"
+							then (if small then 100 else 120)
+							elseif kind == "boon" then (if small then 130 else 150)
+							else (if small then 150 else 180)
+					end
+					b.Size = UDim2.fromOffset(wide, if small then 44 else 52)
+					b.TextSize = if kind == "boon" then (if small then 15 else 17) else (if small then 17 else 20)
 				end)
 				gui = b
 			end

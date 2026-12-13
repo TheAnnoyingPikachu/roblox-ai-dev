@@ -34,7 +34,7 @@ local RED = Color3.fromRGB(226, 46, 36) -- the concepts' red: the palette's berr
 local WINDOW = RumbleRules.WINDOW :: { [string]: number }
 
 type RingO = { key: string?, wide: number, mark: number, foe: boolean?, block: boolean?, chain: number? }
-type StopO = { wide: number, mark: number }
+type StopO = { wide: number, mark: number, hold: boolean? } -- `hold`: keep it down, let go in the gold
 type MashO = { title: string, goal: number, colour: Color3, bolts: boolean? }
 type IntroO = { title: string, colour: Color3, stars: number, wasted: string? }
 export type Combo = { draw: (seconds: number) -> (), hit: (i: number) -> (), wrong: (i: number) -> () }
@@ -47,7 +47,7 @@ export type Qte = {
 	stop: (o: StopO) -> (x: number) -> (),
 	combo: (keys: { string }) -> Combo,
 	mash: (o: MashO) -> Mash,
-	grade: (g: string, fix: boolean?) -> (),
+	grade: (g: string, fix: boolean?, run: number?, paid: boolean?) -> (),
 	chain: (n: number, need: number?, stars: number?) -> (),
 	intro: (o: IntroO) -> (),
 	words: (text: string, colour: Color3, seconds: number?) -> (),
@@ -258,6 +258,12 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	end
 	-- a tap anywhere on the stage is a press: the ring says TAP (QA sweep, RUM-17)
 	down(stage, "press", true)
+	-- the finger or button coming up: a held press is judged by it (HudRumble drops it at any other time)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input == took then
+			push("release")
+		end
+	end)
 
 	-- the touch pad: arrows bottom left, PRESS bottom right
 	local pad = frame(root, UDim2.fromScale(1, 1), MID, nil, 7)
@@ -431,7 +437,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	function qte.stop(o: StopO): (x: number) -> ()
 		local w = fresh("stop", UDim2.new(0.5, 200, 0.5, -64), UDim2.new(0.5, 44, 0.5, 0))
 		local k = cap(w, 76, UDim2.new(0.5, -226, 0.5, 0), 2)
-		word(k, "STOP", 20, C.ink, nil, UDim2.new(0.5, 0, 0.5, -10)).ZIndex = 2
+		word(k, if o.hold then "HOLD" else "STOP", 20, C.ink, nil, UDim2.new(0.5, 0, 0.5, -10)).ZIndex = 2
 		local key = Style.key(k, "Space")
 		key.AnchorPoint, key.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8)
 		local bar = frame(w, UDim2.fromOffset(440, 48), UDim2.new(0.5, 44, 0.5, 0), N.glass, 2)
@@ -472,7 +478,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		local tag = frame(w, UDim2.fromOffset(74, 26), UDim2.new(0.5, 44, 0.5, -62), C.sand, 3)
 		Style.round(tag, 8)
 		Style.stroke(tag, C.ink, 2)
-		word(tag, "STOP!", 16, C.ink)
+		word(tag, if o.hold then "LET GO!" else "STOP!", 16, C.ink)
 		word(w, "▼", 22, N.gold, 2, UDim2.new(0.5, 44, 0.5, -38)).ZIndex = 3
 		return function(x: number)
 			fill.Size = UDim2.fromScale(math.clamp(x * 0.5, 0, 1), 1)
@@ -635,7 +641,8 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	-- `fix`: the server judged the press otherwise (HudRumble): only the word and its sound, over whatever is on
 	-- the stage by now.
 	local popFade: { Tween } = {}
-	function qte.grade(g: string, fix: boolean?)
+	-- `run`: Perfect presses in a row, shown from the second on; `paid`: this one brought 1 stamina back
+	function qte.grade(g: string, fix: boolean?, run: number?, paid: boolean?)
 		local look = GRADE[g]
 		if look == nil then
 			return
@@ -643,7 +650,11 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		for _, t in popFade do
 			t:Cancel()
 		end
-		pop.Text, pop.TextColor3, pop.Position, pop.Visible = look.text, look.colour, cur.popAt, true
+		local text = look.text
+		if run and run >= 2 then
+			text = if paid then `×{run}  +1 STAMINA!` else `{text} ×{run}`
+		end
+		pop.Text, pop.TextColor3, pop.Position, pop.Visible = text, look.colour, cur.popAt, true
 		pop.TextTransparency, popEdge.Transparency = 0, 0
 		RumbleFx.punch(pop, 1.3)
 		popFade = {
@@ -848,7 +859,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			queueRow:ClearAllChildren()
 			for i, kind in kinds do
 				local r = disc(queueRow, 70, N.glass, 1)
-				local press = RumbleArt.ICON[kind] ~= nil and kind ~= "block"
+				local press = kind == "hold" or (RumbleArt.ICON[kind] ~= nil and kind ~= "block")
 				if press then
 					local shrink = Instance.new("UIScale")
 					shrink.Scale, shrink.Parent = 0.75, r
@@ -857,7 +868,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 				Style.stroke(r, if press then C.ink else C.bad, 5)
 				local face = disc(r, 50, C.sand, 2)
 				Style.stroke(face, C.ink, 2)
-				if press then
+				if kind == "hold" then
+					word(face, "HOLD", 14, C.ink).ZIndex = 3
+				elseif press then
 					local s = RumbleArt.icon(face, kind, 34)
 					s.AnchorPoint, s.Position = CENTRE, MID
 				elseif kind == "block" then
