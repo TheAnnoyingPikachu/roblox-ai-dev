@@ -977,6 +977,8 @@ redraw.waves = function()
 		((b:FindFirstChild("Label") :: TextLabel):FindFirstChild("Inset") :: UIPadding).PaddingLeft = UDim.new(0, 48)
 	end
 	local team = StationProgress.fighters(S.profile)
+	-- (Style.column: each tab, each view of the campaign and a phone's picked wave keep their own place)
+	page:SetAttribute("View", `{tab}/{view}/{waveDetail}`)
 	if tab == "campaign" then
 		if view ~= "world" and S.wave > CAMPAIGN * LevelRules.STAGE then -- past the campaign: its last region
 			S.wave = CAMPAIGN * LevelRules.STAGE

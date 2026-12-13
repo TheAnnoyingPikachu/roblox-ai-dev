@@ -425,7 +425,9 @@ redraw.eggs = function()
 	end
 
 	local phone = Style.compact(App.root.Size.Y.Offset)
+	page:SetAttribute("View", "list") -- (Style.column: the list and each egg's page keep their own place)
 	if phone and eggDetail then -- the chosen egg, full-screen (STATION-161)
+		page:SetAttribute("View", `one{shelfEgg}`)
 		local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 6)
 		Style.back(col, function()
 			eggDetail = false

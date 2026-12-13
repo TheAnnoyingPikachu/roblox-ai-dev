@@ -494,7 +494,9 @@ redraw.animals = function()
 		chosen = pick and pick.id
 	end
 	local phone = Style.compact(App.root.Size.Y.Offset)
+	page:SetAttribute("View", animalsTab) -- (Style.column: each tab's list keeps its own place)
 	if phone and detail and pick and animalsTab ~= "seen" then -- the chosen animal, full-screen
+		page:SetAttribute("View", `one{pick.id}`)
 		local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 8)
 		Style.back(col, function()
 			detail = false
