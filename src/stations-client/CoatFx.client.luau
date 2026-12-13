@@ -8,7 +8,7 @@ local RunService = game:GetService("RunService")
 
 local FAR = 180 -- studs from the camera past which a show is put away
 
-type Body = { part: BasePart, ring: BasePart?, size: number, orbit: number, height: number, speed: number, at: number }
+type Body = { part: BasePart, size: number, orbit: number, height: number, speed: number, at: number }
 type Show = { kind: string, folder: Folder, bodies: { Body }, light: PointLight }
 
 local shows: { [Model]: Show } = {}
@@ -39,6 +39,23 @@ local function tail(part: BasePart, width: number, colour: ColorSequence, second
 	return trail
 end
 
+-- A ring of `radius` round `part`, level with it: two half circles of Beam, which follow the part by themselves.
+local function ring(part: BasePart, radius: number, width: number, colour: Color3)
+	local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+	a.CFrame = CFrame.fromMatrix(Vector3.new(radius, 0, 0), Vector3.zAxis, Vector3.yAxis)
+	b.CFrame = CFrame.fromMatrix(Vector3.new(-radius, 0, 0), -Vector3.zAxis, Vector3.yAxis)
+	a.Parent, b.Parent = part, part
+	for _, side in { 1, -1 } do
+		local beam = Instance.new("Beam")
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.CurveSize0, beam.CurveSize1 = side * radius * 4 / 3, side * radius * 4 / 3
+		beam.Width0, beam.Width1, beam.Segments = width, width, 20
+		beam.Color, beam.LightEmission, beam.FaceCamera = ColorSequence.new(colour), 1, true
+		beam.Transparency = NumberSequence.new(0.15)
+		beam.Parent = part
+	end
+end
+
 -- A show for `model`, sized by its hit box; nil until that has arrived.
 local function build(model: Model, kind: string): Show?
 	local hit = model:FindFirstChild("Hit")
@@ -55,23 +72,14 @@ local function build(model: Model, kind: string): Show?
 		local size = tall * 0.17
 		local planet = neon(folder, Vector3.one * size, Color3.fromRGB(150, 105, 255), Enum.PartType.Ball)
 		light.Color, light.Parent = planet.Color, planet
-		local ring = neon(
-			folder,
-			Vector3.new(size * 0.06, size * 2, size * 2),
-			Color3.fromRGB(150, 220, 255),
-			Enum.PartType.Cylinder
-		)
-		ring.Transparency = 0.45
-		table.insert(
-			bodies,
-			{ part = planet, ring = ring, size = size, orbit = 1, height = 0.34, speed = 0.55, at = 0 }
-		)
+		ring(planet, size * 1.15, size * 0.24, Color3.fromRGB(150, 225, 255))
+		table.insert(bodies, { part = planet, size = size, orbit = 1, height = 0.34, speed = 0.55, at = 0 })
 		for k, colour in { Color3.new(1, 1, 1), Color3.fromRGB(110, 225, 255), Color3.fromRGB(255, 130, 225) } do
-			local star = neon(folder, Vector3.one * tall * 0.055, colour, Enum.PartType.Ball)
-			tail(star, tall * 0.06, ColorSequence.new(colour, Color3.fromRGB(90, 40, 190)), 0.45)
+			local star = neon(folder, Vector3.one * tall * 0.07, colour, Enum.PartType.Ball)
+			tail(star, tall * 0.075, ColorSequence.new(colour, Color3.fromRGB(90, 40, 190)), 0.7)
 			table.insert(bodies, {
 				part = star,
-				size = tall * 0.055,
+				size = tall * 0.07,
 				orbit = 0.86 + k * 0.09,
 				height = -0.3 + k * 0.2,
 				speed = 1.5 - k * 0.22,
@@ -147,10 +155,10 @@ RunService.RenderStepped:Connect(function()
 			local lift = body.height * hit.Size.Y + math.sin(a * 2 + k) * hit.Size.Y * 0.06
 			local at = centre + Vector3.new(math.cos(a) * radius * body.orbit, lift, math.sin(a) * radius * body.orbit)
 			if show.kind == "galaxy" then
+				-- tilted and turning: the planet's ring goes with it
 				body.part.CFrame = CFrame.new(at)
-				if body.ring then
-					body.ring.CFrame = CFrame.new(at) * CFrame.Angles(0, t * 0.7, math.rad(68))
-				end
+					* CFrame.Angles(0, t * 0.7, 0)
+					* CFrame.Angles(math.rad(24), 0, math.rad(14))
 			else
 				local colour = Color3.fromHSV((t * 0.22 + k / 6) % 1, 0.55, 1)
 				body.part.Color = colour
