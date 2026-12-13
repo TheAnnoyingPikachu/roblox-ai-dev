@@ -1369,8 +1369,9 @@ local function ranch(root: Instance, i: number, rng: Random)
 		lamp(f, o + Vector3.new(math.cos(a), 0, math.sin(a)) * 24)
 	end
 	World.teleporter(f, o)
-	-- an unseen wall round the map, at the foot of its mountains
-	local mid = at(ValleyMap.MID.x, 0, ValleyMap.MID.z).Position
+	-- an unseen wall round the map, at the foot of its mountains. It starts as deep as the land is solid: from the
+	-- homestead's height there was room to swim under it across the lagoon (QA sweep, WLD-8)
+	local mid = at(ValleyMap.MID.x, -Valley.DEPTH, ValleyMap.MID.z).Position
 	for k = 0, 47 do
 		local a, b = k / 48 * math.pi * 2, (k + 1) / 48 * math.pi * 2
 		barrier(

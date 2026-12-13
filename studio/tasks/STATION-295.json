@@ -24,6 +24,9 @@
     "src/stations-client/HudTrade.luau",
     "src/stations-client/HudWaveMenu.luau",
     "src/stations-client/LoadCover.client.luau",
+    "src/stations/Ranch.luau",
+    "src/stations/Valley.luau",
+    "src/stations/World.luau",
     "studio/tasks/STATION-295.json",
     "tests/RumbleCampaign.spec.luau"
   ],
