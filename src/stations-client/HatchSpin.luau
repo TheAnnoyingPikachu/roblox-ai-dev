@@ -752,6 +752,10 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			end
 			local landed = t >= s.stopAt
 			s.number.Text = tostring(shown)
+			-- white on a tall bar; ink while it stands over the empty part, where white is faint
+			local high = shown >= 10
+			s.number.TextColor3, s.number.TextStrokeTransparency =
+				if high then WHITE else C.ink, if high then 0.2 else 1
 			s.fill.Size = UDim2.fromScale(1, clamp01(shown / StationConfig.BASE_MAX))
 			Style.paint(s.fill, if shown >= 10 then numberColour(shown) else C.good)
 			Style.paint(s.frame, if landed and s.value >= 10 then C.card:Lerp(numberColour(s.value), 0.25) else C.card)
