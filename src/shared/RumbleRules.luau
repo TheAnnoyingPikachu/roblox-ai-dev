@@ -43,6 +43,9 @@ export type Unit = {
 	wide: number, -- Speed: its dodge windows times this
 	mana: number, -- Mana: its cards' damage times this
 	guard: boolean?,
+	spectral: boolean?, -- the Spectral coat: once a level a hit that would knock it out leaves 1 health (`spared`)
+	spared: boolean?,
+	charged: boolean?, -- a coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as a level begins
 }
 export type Hit = { name: string, kind: string, hits: number, mult: number } -- kind "dir" or "stop"
 export type Foe = {
@@ -141,6 +144,7 @@ export type Battle = {
 	sets: number, -- sets played this stage
 	mark: { points: number, sets: number }, -- `points` and `sets` as this level began
 	rumble: number, -- RUMBLE!'s charge: the points since the last RUMBLE!, less what hits let through cost
+	drums: number, -- the charge a stage starts with: the War Drums' (`headStart`)
 	items: { { id: string, left: number } },
 	smoke: boolean, -- Smoke Gourd: wider dodges this turn
 	sold: boolean, -- a card sold this turn
@@ -183,6 +187,11 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 -- one more room for every STAMINA_ROOM of the team's Stamina stat. Guard gives 1 back (gp_guard).
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 10
 RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4, 1
+-- What three things bought for the wave fights do here (QA sweep, ECO-11; drafts). The War Drums: a stage starts
+-- with DRUMS points of RUMBLE!'s charge for each percent of the upgrade over 100 (`headStart`: 5 to 25 of the 100
+-- it needs). A coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as each level begins, for each
+-- animal in one, never past the cap. The Spectral coat is in `dodge`.
+RumbleRules.DRUMS, RumbleRules.CHARGED_STAMINA = 0.5, 1
 
 -- Points (gp_rumble_*): scored most by cards. FULL is the charge RUMBLE! needs.
 RumbleRules.FULL = 100
@@ -220,6 +229,16 @@ RumbleRules.CHARGE = {
 	{ at = 500, power = 3, titan = true },
 } :: { { at: number, power: number, titan: boolean? } }
 RumbleRules.S_TIER = 5 -- S: the gauge's last named block, and the first limit break
+-- The rank a level's third star asks for: S, and A in the first STAR_EASY regions, where no item or RUMBLE! helps
+-- and S took every press Perfect (QA sweep, ECO-14).
+RumbleRules.STAR_EASY = 2
+function RumbleRules.starTier(stage: number): number
+	return if stage <= RumbleRules.STAR_EASY then RumbleRules.S_TIER - 1 else RumbleRules.S_TIER
+end
+-- RUMBLE!'s charge at a stage's start for War Drums at `charge` percent (StationProgress.value's, 100 with none).
+function RumbleRules.headStart(charge: number): number
+	return math.max(0, charge - 100) * RumbleRules.DRUMS
+end
 
 -- Combos (gp_combo_*; SHANNON: for now the same stars on two or more animals): after all the cards, a joint
 -- hit on every foe, COMBO_SHARE of the fired cards' damage for each card in it; three or more and the Titan
@@ -590,6 +609,8 @@ function RumbleRules.unit(animal: Owned, titan: boolean?): Unit
 		def = f.def,
 		wide = 1 + 0.5 * speed / (speed + 100),
 		mana = 1 + mana / (mana + 100),
+		spectral = f.spectral,
+		charged = if f.energy > 0 then true else nil, -- (the wave fight's head start: its coat is `charged`)
 	}
 end
 
@@ -765,6 +786,10 @@ local function level(b: Battle, L: number)
 	end
 	for _, u in b.team do
 		u.hp = math.max(u.hp, math.ceil(u.maxHp * RumbleRules.FLOOR))
+		u.spared = nil -- the Spectral coat holds once a level
+		if u.charged then
+			b.stamina = math.min(b.cap, b.stamina + RumbleRules.CHARGED_STAMINA)
+		end
 	end
 	b.fell = false
 	begin(b)
@@ -783,7 +808,7 @@ local function stage(b: Battle)
 	for _ = 1, if sc then #pile else math.min(RumbleRules.HAND_START, #pile) do
 		table.insert(b.hand, table.remove(pile, if sc then 1 else roll(r, #pile)) :: Card)
 	end
-	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else 0, 0, 0, 0, {}
+	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else b.drums, 0, 0, 0, {}
 	level(b, 1)
 end
 
@@ -798,10 +823,12 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 	if from and #from.hp ~= #team then
 		return nil
 	end
-	local start, roomFrom = {}, 0
+	local start, roomFrom, drums = {}, 0, 0
 	local base = { hp = 0, dmg = 0 }
 	for i, a in team do
 		local u = RumbleRules.unit(a, i == titan)
+		local camp = (a :: any).camp -- its owner's War Camp (StationProgress.fighters): the same on every animal
+		drums = math.max(drums, RumbleRules.headStart(if camp then camp.charge else 100))
 		base.hp += u.maxHp / #team
 		base.dmg += u.dmg / #team
 		if sc and sc.health then -- the Professor's blessing (the foes are sized without it)
@@ -853,6 +880,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		sets = 0,
 		mark = { points = 0, sets = 0 },
 		rumble = 0,
+		drums = drums,
 		items = slots,
 		smoke = false,
 		sold = false,
@@ -1231,10 +1259,11 @@ local function onward(b: Battle, events: { Event })
 		log(events, b, { t = "wave", wave = b.wave })
 		return
 	end
-	-- the level's stars (decision 0167 G): the win, nobody knocked out in it, a level rating of S or better
+	-- the level's stars (decision 0167 G): the win, nobody knocked out in it, a level rating of S or better (A in
+	-- the first regions: `starTier`)
 	local won, all = RumbleRules.overall(b)
 	local _, tier = RumbleRules.rank(won.points / math.max(1, won.sets))
-	local stars = 1 + (if b.fell then 0 else 1) + (if tier >= RumbleRules.S_TIER then 1 else 0)
+	local stars = 1 + (if b.fell then 0 else 1) + (if tier >= RumbleRules.starTier(b.stage) then 1 else 0)
 	b.stars[b.level] = stars
 	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won, stars = stars })
 	if b.level >= RumbleRules.LEVELS or b.scripted then
@@ -1303,12 +1332,19 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				act = a
 			end
 		end
-		local function take(): { Grade }
+		-- `idle`: an attack that comes up with no foe left to hit (the animals before it felled them all). Its presses
+		-- were made before anyone knew, so they score nothing, take nothing off the set and are left out of the level's
+		-- letter (QA sweep, PLAY-11); they still count in the chain, so a card after them comes back as before.
+		local function take(idle: boolean?): { Grade }
 			local gs = {}
 			for _ = 1, #seg.presses do
 				at += 1
 				local g = grades.p[at]
 				table.insert(gs, g)
+				if idle then
+					chain += if g ~= "miss" then 1 else 0
+					continue
+				end
 				table.insert(b.pays, RumbleRules.pay(g))
 				if g == "perfect" then
 					fill(b, RumbleRules.FILL.perfect)
@@ -1368,11 +1404,19 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				e.hp = if slot.id == "feather" or slot.id == "pods" then ally.hp else nil -- its ally's health now
 				log(events, b, e)
 			end
-			local gs = take()
+			local mv = if a.kind == "move" then RumbleRules.MOVES[u.role][a.move :: number] else nil
+			local idle = mv ~= nil and not mv.heal and #alive(b.foes) == 0
+			local gs = take(idle)
 			if a.kind == "guard" then
 				u.guard = true
 				b.stamina = math.min(b.cap, b.stamina + RumbleRules.GUARD_BACK)
 				log(events, b, { t = "guard", unit = seg.unit })
+			elseif idle and mv then -- nothing to hit: a move card on it stays in the hand, its stamina back
+				local _, held = cardOf(b, a.card)
+				if held and held.suit == "move" then
+					b.stamina = math.min(b.cap, b.stamina + RumbleRules.cost(held))
+				end
+				log(events, b, { t = "move", unit = seg.unit, name = mv.name, grades = gs, hits = {}, idle = true })
 			else
 				local m = RumbleRules.MOVES[u.role][a.move :: number]
 				local per = RumbleRules.moveDamage(u, m.weight) / m.weight
@@ -1446,8 +1490,8 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				log(events, b, { t = "card", unit = seg.unit, card = c, fired = false, chain = chain, need = seg.need })
 				continue
 			end
-			local gs = take() -- (asked for before anyone knew the field was clear: they count, as a move's do)
 			local j = nearest(b, a.target) -- the moves came first: a felled foe passes it on, as a move does
+			local gs = take(j == nil) -- (with the field clear its presses score nothing, as an idle move's)
 			if j == nil then -- the moves cleared the field: no fill, no combo; the card and its stamina come back
 				b.stamina = math.min(b.cap, b.stamina + RumbleRules.cost(c))
 				log(events, b, {
@@ -1580,6 +1624,8 @@ export type Row = {
 	damage: number,
 	heal: number,
 	ko: number, -- foes it fells
+	hits: { Strike }, -- every strike of it, in order: the HUD reads what the acts before a move leave of a foe
+	idle: boolean?, -- a move row: an attack with no foe left to hit
 }
 export type Forecast = { gain: number, damage: number, heal: number, rows: { Row } }
 
@@ -1618,11 +1664,14 @@ function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
 			damage = 0,
 			heal = 0,
 			ko = 0,
+			hits = {},
+			idle = e.idle,
 		}
 		for _, list in { e.hits or {}, e.again or {} } do
 			for _, h in list do
 				row.damage += h.dmg
 				row.ko += if h.ko then 1 else 0
+				table.insert(row.hits, h)
 			end
 		end
 		if e.t == "item" and e.hp and e.ally then
@@ -1732,9 +1781,15 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		-- (the intro's team cannot fall: a hit leaves its last point of health)
 		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
 		local dmg = if raw > 0 then math.min(most, cut(raw, u.def)) else 0
+		-- the Spectral coat (QA sweep, ECO-11): once a level, a hit that would knock it out leaves it on 1 health
+		local spared = u.spectral and not u.spared and dmg >= u.hp and u.hp > 1
+		if spared then
+			dmg, u.spared = u.hp - 1, true
+		end
 		u.hp -= dmg
 		b.fell = b.fell or u.hp <= 0
 		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name, auto = auto }
+		e.spared = spared or nil
 		e.guard = u.guard -- (the play-by-play says the Guard halved it)
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge, true)

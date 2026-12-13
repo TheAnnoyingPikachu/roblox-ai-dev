@@ -1235,7 +1235,7 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(held).toBe(true)
 		expect(copy.stamina).toBe(plain.stamina) -- as if no card was planned
 		expect(best).toBe(gain)
-		expect(best).toBe(bare + 2 * RumbleRules.FILL.perfect) -- its two presses, not FILL.card
+		expect(best).toBe(bare) -- no FILL.card, and its two presses score nothing either (QA sweep, PLAY-11)
 	end)
 
 	it("checks a part-planned turn with `partial`, refusing all but the unplanned", function()
@@ -1884,5 +1884,177 @@ describe("RumbleRules: a scripted battle (decision 0167, the intro's)", function
 		expect(`{b.turn} {b.rumble}`).toBe(`2 {RumbleRules.FULL}`)
 		plan.rumble = true
 		expect(RumbleRules.check(b, plan)).toBe(0)
+	end)
+end)
+
+describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
+	it(
+		"scores nothing for an attack that comes up with no foe left, and takes nothing off for its Misses (PLAY-11)",
+		function()
+			local function turn(late: string): (RumbleRules.Battle, { any })
+				local b = battle()
+				for _, f in b.foes do
+					f.hp = 1
+				end
+				local plan = light(b)
+				plan.acts[2].move = 4 -- the Rhino's Quake fells every foe: the Flamingo and the Elephant hit nothing
+				plan.acts[3].card = giveMove(b, "double")
+				local p = {}
+				for _, seg in RumbleRules.presses(b, plan) do
+					for _ = 1, #seg.presses do
+						table.insert(p, if seg.unit > 2 then late else "perfect")
+					end
+				end
+				return b, RumbleRules.resolve(b, plan, { p = p }) :: { any }
+			end
+			local b, events = turn("miss")
+			local hit, idle = b.set, 0
+			for _, e in events do
+				if e.t == "move" and e.idle then
+					idle += 1
+					expect(#e.hits).toBe(0)
+					expect(e.unit > 2).toBe(true)
+				end
+			end
+			expect(idle).toBe(2)
+			expect(#b.pays).toBe(1 + 4) -- the Lion's press and the Quake's four: the letter leaves the rest out
+			local move = false
+			for _, c in b.hand do
+				move = move or c.move == "double"
+			end
+			expect(move).toBe(true) -- the move card on an idle move stays in the hand
+			-- and its stamina came back (the next wave's turn has begun: one turn's stamina on top)
+			expect(b.stamina).toBe(RumbleRules.STAMINA_START + RumbleRules.STAMINA_TURN)
+			expect((turn("perfect")).set).toBe(hit) -- Perfect or Miss, the presses that hit nothing score the same
+			-- Mend is no attack: it still heals and scores with the field clear
+			b = battle()
+			for _, f in b.foes do
+				f.hp = 1
+			end
+			b.team[1].hp = 1
+			local plan = light(b)
+			plan.acts[2].move, plan.acts[3].move = 4, 2
+			events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+			expect(events[3].heal ~= nil and events[3].idle == nil).toBe(true)
+		end
+	)
+
+	it("forecasts each row's strikes, and marks an attack that would hit nothing (PLAY-13, PLAY-11)", function()
+		local b = battle()
+		tough(b)
+		b.foes[1].hp = 5
+		local rows = RumbleRules.forecast(b, light(b)).rows
+		expect(`{rows[1].hits[1].foe} {rows[1].hits[1].dmg} {rows[1].hits[1].ko}`).toBe("1 5 true")
+		expect(rows[2].hits[1].foe).toBe(2) -- the next animal's hit passes on to the nearest foe standing
+		for _, f in b.foes do
+			f.hp = 1
+		end
+		local plan = light(b)
+		plan.acts[2].move = 4
+		rows = RumbleRules.forecast(b, plan).rows
+		expect(`{rows[3].idle} {rows[3].score} {#rows[3].hits}`).toBe("true 0 0")
+		expect(rows[2].idle).toBe(nil)
+	end)
+
+	it("asks rank A for the third star in regions 1 and 2, and S from region 3 (ECO-14)", function()
+		expect(RumbleRules.starTier(1)).toBe(RumbleRules.S_TIER - 1)
+		expect(RumbleRules.starTier(2)).toBe(RumbleRules.S_TIER - 1)
+		expect(RumbleRules.starTier(3)).toBe(RumbleRules.S_TIER)
+		local function stars(stage: number): number
+			local b = RumbleRules.new({ animal("lion"), animal("rhino") }, nil, {}, 7, { stage = stage }) :: Battle
+			nearlyWon(b)
+			b.points += RumbleRules.RANKS[RumbleRules.S_TIER - 1].at -- a level rated A, under S
+			local plan = light(b)
+			local won = firstOf(RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }, "won")
+			expect(won.overall.rank).toBe("A")
+			return won.stars
+		end
+		expect(stars(1)).toBe(3)
+		expect(stars(2)).toBe(3)
+		expect(stars(3)).toBe(2)
+	end)
+
+	it("starts a stage with RUMBLE! part charged by the War Drums (ECO-11)", function()
+		expect(RumbleRules.headStart(100)).toBe(0)
+		expect(RumbleRules.headStart(110)).toBe(5)
+		expect(RumbleRules.headStart(150)).toBe(25)
+		for _, u in StationConfig.UPGRADES do -- and no upgrade's words still name the waves
+			expect(`{u.id} {string.find(u.gives, "in waves") or string.find(u.gives, "from waves")}`).toBe(`{u.id} nil`)
+		end
+		local function team(charge: number?): { StationRules.Owned }
+			local out = { animal("lion"), animal("rhino") }
+			for _, a in out do
+				(a :: any).camp = if charge then { attack = 100, health = 100, charge = charge } else nil
+			end
+			return out
+		end
+		expect((RumbleRules.new(team(nil), nil, {}, 7) :: Battle).rumble).toBe(0)
+		local b = RumbleRules.new(team(150), nil, {}, 7) :: Battle
+		expect(b.rumble).toBe(25)
+		expect(b.rumble < RumbleRules.FULL).toBe(true) -- a head start, never a free RUMBLE!
+		b.phase = "lost"
+		RumbleRules.restart(b)
+		expect(b.rumble).toBe(25) -- each time the stage starts
+		local snap = table.clone(RumbleRules.snapshot(b))
+		snap.level, snap.charge = 3, 60
+		local resumed = RumbleRules.new(team(150), nil, {}, 7, { resume = snap }) :: Battle
+		expect(resumed.rumble).toBe(60) -- a kept run goes on with the charge it had
+		-- the intro's battles keep their script's charge
+		local script = { foes = { "shadow_knight" }, hand = {}, charge = 90 }
+		expect((RumbleRules.new(team(150), nil, {}, 7, { scripted = script }) :: Battle).rumble).toBe(90)
+	end)
+
+	it("leaves a Spectral animal on 1 health at its first knockout of a level (ECO-11)", function()
+		local ghost = animal("lion");
+		(ghost :: any).coat = "spectral"
+		local b = RumbleRules.new({ ghost, animal("rhino") }, nil, {}, 7) :: Battle
+		expect(b.team[1].spectral).toBe(true)
+		expect(b.team[2].spectral).toBe(nil)
+		local function struck(): any
+			tough(b)
+			fierce(b)
+			b.foes = { b.foes[1] }
+			b.foes[1].target, b.foes[1].next = 1, { name = "Slash", kind = "dir", hits = 1, mult = 1 }
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			return firstOf(RumbleRules.dodge(b, table.create(#b.dodges, "miss")) :: { any }, "hit")
+		end
+		local full = b.team[1].hp
+		local e = struck()
+		expect(`{e.spared} {e.dmg} {b.team[1].hp} {b.fell}`).toBe(`true {full - 1} 1 false`)
+		e = struck() -- once: the next one knocks it out
+		expect(`{e.spared} {b.team[1].hp} {b.fell}`).toBe("nil 0 true")
+		-- the next level it holds again
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+		expect(b.team[1].spared).toBe(nil)
+		expect(struck().spared).toBe(true)
+		-- a plain coat is knocked out
+		b = RumbleRules.new({ animal("lion"), animal("rhino") }, nil, {}, 7) :: Battle
+		expect(`{struck().spared} {b.team[1].hp}`).toBe("nil 0")
+	end)
+
+	it("gives a level one more stamina at its start for each animal in a coat that starts charged (ECO-11)", function()
+		local function team(n: number): { StationRules.Owned }
+			local out = { animal("lion"), animal("rhino"), animal("flamingo") }
+			for i = 1, n do
+				(out[i] :: any).coat = "galaxy"
+			end
+			return out
+		end
+		local plain = RumbleRules.new(team(0), nil, {}, 7) :: Battle
+		expect(plain.stamina).toBe(RumbleRules.STAMINA_START)
+		expect(plain.team[1].charged).toBe(nil)
+		local b = RumbleRules.new(team(2), nil, {}, 7) :: Battle
+		expect(b.team[1].charged).toBe(true)
+		expect(b.stamina).toBe(RumbleRules.STAMINA_START + 2 * RumbleRules.CHARGED_STAMINA)
+		b.cap = RumbleRules.STAMINA_START + 1
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+		expect(`{b.level} {b.stamina}`).toBe(`2 {b.cap}`) -- every level, and never past the cap
 	end)
 end)
