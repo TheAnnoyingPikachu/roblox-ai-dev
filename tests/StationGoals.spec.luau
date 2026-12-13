@@ -1,5 +1,6 @@
 --!strict
 local T = require("./framework")
+local LevelRules = require("../src/shared/LevelRules")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local StationConfig = require("../src/shared/StationConfig")
 local StationGoals = require("../src/shared/StationGoals")
@@ -49,7 +50,7 @@ describe("StationGoals teaching goals and level rewards (decision 0123)", functi
 		expect(ids.fuse).toBe(ids.boss50 + 1)
 	end)
 
-	it("pays a reward every 5 player levels to 100, the best egg on every tenth, each once", function()
+	it("pays a reward every 5 player levels to 100, the egg below the best on every tenth, each once", function()
 		expect(#StationGoals.LEVELS).toBe(20)
 		local p = fresh()
 		expect(StationGoals.levelDue(p)).toBeNil()
@@ -62,7 +63,9 @@ describe("StationGoals teaching goals and level rewards (decision 0123)", functi
 		expect(ok).toBe(true)
 		goal = StationGoals.levelDue(p) :: StationGoals.Goal
 		expect(goal.id).toBe("lvl10")
-		expect(StationGoals.items(p, goal).eggs[1]).toBe((StationRewards.bestEgg(p)))
+		p.best = 20 -- the Dusk Egg is open: the reward is the Safari Egg (QA sweep, ECO-4)
+		expect(table.concat(StationGoals.items(p, goal).eggs, " ")).toBe("safari")
+		expect(StationGoals.items(p, goal).eggs[1]).toBe((select(2, StationRewards.bestEgg(p))))
 		local _, again = StationGoals.finish(p, "lvl5", items, animalsFor(items), 0)
 		expect(again).toBe(false) -- paid once
 	end)
@@ -234,37 +237,57 @@ describe("StationGoals", function()
 	)
 
 	it(
-		"pays the first boss a Safari Egg, the second a Titan, every fifth the best egg, the others coins and samples, each with what stages 11 to 30 paid folded in",
+		"pays the first boss a Safari Egg, the second a Titan, the fifth and tenth the egg below the best, the others coins and samples",
 		function()
-			local p = fresh()
 			local by = {}
 			for _, goal in StationGoals.LIST do
 				by[goal.id] = goal
 			end
-			local first = StationGoals.items(p, by.boss10)
-			expect(table.concat(first.eggs, " ")).toBe("safari")
-			expect(`{first.coins} {first.samples}`).toBe(`{12 * StationRewards.wavePay(p)} {2 * (11 + 21)}`)
-			local best = StationRewards.bestEgg(p)
-			expect(table.concat(StationGoals.items(p, by.boss50).eggs, " ")).toBe(`{best} {best} {best}`)
-			expect(#StationGoals.items(p, by.boss100).eggs).toBe(3)
-			local titan = StationGoals.items(p, by.boss20)
-			expect(titan.animal).toBe("elephant")
-			expect(`{#titan.eggs} {titan.samples}`).toBe(`0 {2 * (12 + 22)}`)
-			local items = StationGoals.items(p, by.boss40)
-			expect(items.coins).toBe(18 * StationRewards.wavePay(p))
-			expect(items.samples).toBe(2 * (4 + 14 + 24))
-			expect(#items.eggs).toBe(0)
-			-- all ten together pay what all thirty did: 132 wave pays, 714 samples, six best eggs
+			local function at(region: number): StationRewards.Items -- as it is paid: the boss has just fallen
+				local p = fresh()
+				p.best = region * 10
+				return StationGoals.items(p, by[`boss{region * 10}`])
+			end
+			local first = at(1)
+			expect(`{table.concat(first.eggs, " ")} {first.coins} {first.samples}`).toBe("safari 0 0")
+			local titan = at(2)
+			expect(`{titan.animal} {#titan.eggs} {titan.coins} {titan.samples}`).toBe("elephant 0 0 0")
+			expect(table.concat(at(5).eggs, " ")).toBe("ivory") -- (the Legend Egg is the best then: batch 8)
+			expect(table.concat(at(10).eggs, " ")).toBe("divine") -- (the Celestial Egg is)
+			local items = at(4)
+			local p = fresh()
+			p.best = 40
+			expect(`{items.coins} {items.samples} {#items.eggs}`).toBe(`{6 * StationRewards.wavePay(p)} 8 0`)
+			-- all ten together: 36 wave pays, 74 samples, a Safari Egg and two eggs below the best. What stages 11 to
+			-- 30 paid (96 pays, 640 samples, four best eggs) is cut (QA sweep, ECO-4; decision 0168, batch 6)
 			local pays, samples, eggs = 0, 0, 0
 			for stage = 1, 10 do
 				local spec = by[`boss{stage * 10}`].reward
 				pays += spec.pays or 0
 				samples += spec.samples or 0
-				eggs += if spec.egg == "best" then spec.eggs or 1 else 0
+				eggs += if spec.egg == "below" then spec.eggs or 1 else 0
+				expect(spec.egg ~= "best").toBe(true)
 			end
-			expect(`{pays} {samples} {eggs}`).toBe("132 714 6")
+			expect(`{pays} {samples} {eggs}`).toBe("36 74 2")
 		end
 	)
+
+	it("pays a region's boss goal less in coins than one replay of that region (QA sweep, ECO-4)", function()
+		for _, goal in StationGoals.LIST do
+			local wave = tonumber(string.match(goal.id, "^boss(%d+)$"))
+			if wave then
+				local p = fresh()
+				p.best = wave
+				local replay = 0
+				for n = wave - 9, wave do
+					replay += LevelRules.reward(n, n)
+				end
+				local items = StationGoals.items(p, goal)
+				-- (it paid 6 to 8 replays' worth when three stages' rewards were folded into each: 2.4 first clears)
+				expect(`{goal.id} {items.coins < replay} {#items.eggs <= 1}`).toBe(`{goal.id} true true`)
+			end
+		end
+	end)
 
 	it("catches a returning save up, one goal after another", function()
 		local p = fresh()
@@ -274,13 +297,39 @@ describe("StationGoals", function()
 		p.best = 27
 		p.rewards.spinDay = 20000
 		p = StationProgress.train(p, p.animals[4].id, "track", 0)
-		expect(settle(p)).toBe(2) -- team, egg (four animals); then a building waits for an upgrade
+		-- team, egg (four animals), and the Region 2 boss's Titan out of turn; then a building waits for an upgrade
+		expect(settle(p)).toBe(3)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
 		expect(settle(p)).toBe(0)
 		p.upgrades.barn, p.upgrades.windmill = 1, 1
-		-- build, wave3, train, gift, boss10, barn, mill, boss20 (its Titan in the empty slot), titan
-		expect(settle(p)).toBe(9)
+		-- build, wave3, train, gift, boss10, barn, mill, then titan (the Region 2 boss's goal is passed: it is paid)
+		expect(settle(p)).toBe(8)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("boss30")
+	end)
+
+	it("gives the first Titan when the Region 2 boss falls, whatever goal the save is on (QA sweep, ECO-18)", function()
+		local p = fresh()
+		for _ = 1, 3 do
+			StationProgress.give(p, "jackal", nil, 1)
+		end
+		p.goals = { "egg" }
+		expect(settle(p)).toBe(1) -- team; the save now waits on "Upgrade a ranch building"
+		p.best = 10
+		expect(StationGoals.due(p)).toBe(nil) -- the Region 1 boss's goal still waits its turn
+		p.best = 20
+		local goal = StationGoals.due(p) :: StationGoals.Goal
+		expect(goal.id).toBe("boss20")
+		expect(StationGoals.items(p, goal).animal).toBe("elephant")
+		expect(settle(p)).toBe(1)
+		expect(`{p.animals[4].s} {p.titan == p.animals[4].id}`).toBe("elephant true") -- in its slot, for region 3
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build") -- the strip has not moved
+		expect(StationGoals.due(p)).toBe(nil) -- and it is paid once
+		-- the goals before it, done later, pass it without paying it again
+		p.goals = { "team", "egg", "build", "wave3", "train", "gift", "boss10", "barn", "mill", "boss20" }
+		p.titan = nil
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("titan")
+		expect(StationGoals.due(p)).toBe(nil)
+		expect(#p.animals).toBe(4)
 	end)
 
 	it("has ids a save can keep, and ends when every goal is done", function()

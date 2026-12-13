@@ -222,7 +222,9 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	if cost.samples > 0 then
 		Style.amount(price, "samples", tostring(cost.samples))
 	end
-	local b = Style.button(card, if can then "Upgrade" else "Not yet", function()
+	-- "Not yet" read as "not in the game yet" (QA sweep, PLAY-29)
+	local short = if S.profile.coins < cost.coins then `Need {Format.short(cost.coins)}` else "Need samples"
+	local b = Style.button(card, if can then "Upgrade" else short, function()
 		send("upgrade", u.id)
 	end, if can then "primary" else "off", UDim2.fromOffset(112, 40))
 	b.AnchorPoint, b.Position, b.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -10), 16
@@ -249,7 +251,7 @@ redraw.ranch = function()
 	-- what the ranch animals earned while away (decision 0124)
 	local herd = StationProgress.herdHeld(S.profile, Workspace:GetServerTimeNow())
 	local label = if herd > 0
-		then `Collect {Format.commas(herd)} coins`
+		then `Collect {Format.plural(herd, "coin")}`
 		else `Animals earn {Format.commas(StationProgress.herdRate(S.profile))}/h`
 	local collect = Style.button(ranch.count, label, function()
 		send("collect_herd")

@@ -1,5 +1,6 @@
 --!strict
 local T = require("./framework")
+local StationConfig = require("../src/shared/StationConfig")
 local StationNotices = require("../src/shared/StationNotices")
 local StationProgress = require("../src/shared/StationProgress")
 
@@ -17,6 +18,21 @@ describe("StationNotices", function()
 		end
 		expect(seen.welcome).toBe(true)
 		expect(StationNotices.find("nope")).toBe(nil)
+	end)
+
+	it("names no shop that sells nothing and no group without a name (QA sweep, REL-10)", function()
+		local selling = false
+		for _, item in StationConfig.PRODUCTS do
+			selling = selling or (item.beta == true and item.product ~= nil)
+		end
+		for _, n in StationNotices.LIST do
+			for _, page in n.pages do
+				expect(string.find(page.text, "the group", 1, true)).toBe(nil)
+				if not selling then
+					expect(string.find(page.text, "Beta Shop", 1, true)).toBe(nil)
+				end
+			end
+		end
 	end)
 
 	it("is unread until the save says it was read, once, and the save keeps that", function()

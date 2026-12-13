@@ -35,10 +35,10 @@ local spinning = false
 local function rewardWords(items: any): string
 	local parts = {}
 	if items.coins > 0 then
-		table.insert(parts, `{Format.commas(items.coins)} coins`)
+		table.insert(parts, Format.plural(items.coins, "coin"))
 	end
 	if items.samples > 0 then
-		table.insert(parts, `{items.samples} samples`)
+		table.insert(parts, Format.plural(items.samples, "sample"))
 	end
 	local counts, order = {}, {}
 	for _, id in items.eggs do
@@ -50,11 +50,11 @@ local function rewardWords(items: any): string
 	for _, id in order do
 		local def = StationConfig.egg(id)
 		local name = if def then def.name else id
-		table.insert(parts, if counts[id] > 1 then `{counts[id]} {name}s` else `a {name}`)
+		table.insert(parts, if counts[id] > 1 then `{counts[id]} {name}s` else Format.a(name))
 	end
 	if items.boost then
 		local what = if items.boost == "hatch" then "Hatching" else "Training"
-		table.insert(parts, `{what} x2 for {Format.ago(items.seconds)}`)
+		table.insert(parts, `{what} x2 for {Format.left(items.seconds)}`)
 	end
 	if items.rainbow then
 		local sp = StationConfig.species(items.rainbow)
@@ -66,7 +66,10 @@ local function rewardWords(items: any): string
 	if items.animal then
 		local sp = StationConfig.species(items.animal)
 		local name = if sp then sp.name else items.animal
-		table.insert(parts, if sp and sp.role == StationConfig.TITAN then `an {name}, your first Titan` else `a {name}`)
+		table.insert(
+			parts,
+			Format.a(name) .. if sp and sp.role == StationConfig.TITAN then ", your first Titan" else ""
+		)
 	end
 	return table.concat(parts, ", ")
 end
@@ -159,7 +162,7 @@ function Hud.boostChips(parent: Instance)
 	for _, b in { { "hatch", "Hatching" }, { "train", "Training" } } do
 		local left = StationProgress.boostLeft(S.profile, b[1], now)
 		if left > 0 then
-			Style.chip(parent, `{b[2]} x2: {Format.ago(left)}`, C.info, Color3.new(1, 1, 1))
+			Style.chip(parent, `{b[2]} x2: {Format.left(left)}`, C.info, Color3.new(1, 1, 1))
 		end
 	end
 end
@@ -231,8 +234,8 @@ function Hud.monthView()
 	local sub = Style.small(
 		card,
 		if guardian
-			then `{r.monthDays} days played · claim all {#StationRewards.MILESTONES} for the {guardian.name} (beta only)`
-			else `{r.monthDays} days played · a missed day never resets it`,
+			then `{Format.plural(r.monthDays, "day")} played · claim all {#StationRewards.MILESTONES} for the {guardian.name} (beta only)`
+			else `{Format.plural(r.monthDays, "day")} played · a missed day never resets it`,
 		13,
 		C.muted,
 		UDim2.new(1, -230, 0, 26)
@@ -339,7 +342,7 @@ function Hud.wheelView()
 	local now = Workspace:GetServerTimeNow()
 	local can = StationRewards.canSpin(S.profile, now)
 	local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-	local b = Style.button(side, if can then "Spin it" else `Next spin in {Format.ago(nextIn)}`, function()
+	local b = Style.button(side, if can then "Spin it" else `Next spin in {Format.left(nextIn)}`, function()
 		if spinning then
 			return
 		end
@@ -363,6 +366,7 @@ function Hud.wheelView()
 		UDim2.new(1, 0, 0, 30)
 	)
 	line.TextWrapped, line.LayoutOrder = true, 5
+	line.AutomaticSize = Enum.AutomaticSize.Y -- the jackpot's odds are its last line (QA sweep, HUD-25)
 	return disc
 end
 
@@ -376,7 +380,7 @@ redraw.gifts = function()
 	Style.clear(gifts.count)
 	local now = Workspace:GetServerTimeNow()
 	local midnight = (StationRewards.day(now) + 1) * 86400 - now
-	Style.small(gifts.chips, `New at midnight UTC · {Format.ago(midnight)}`, 13, C.muted, UDim2.fromOffset(240, 20))
+	Style.small(gifts.chips, `New gifts in {Format.left(midnight)}`, 13, C.muted, UDim2.fromOffset(240, 20))
 	local week, _, spin = giftsReady()
 	local due = (if week then 1 else 0) + (if spin then 1 else 0)
 	for _, d in StationRewards.MILESTONES do
@@ -386,6 +390,9 @@ redraw.gifts = function()
 	if due > 0 then
 		Style.chip(gifts.count, `{due} to collect`, C.bad, Color3.new(1, 1, 1))
 	end
+	-- the gem in the tiles, named once (QA sweep, PLAY-29)
+	local gem = "The green gems are samples: with coins they upgrade your ranch."
+	Style.small(gifts.body, gem, 13, C.muted, UDim2.new(1, -12, 0, 18)).LayoutOrder = 0
 	Hud.weekView()
 	Hud.monthView()
 	wheelDisc = Hud.wheelView()
@@ -442,7 +449,7 @@ function Hud.spinHub()
 	local now = Workspace:GetServerTimeNow()
 	if not StationRewards.canSpin(S.profile, now) then
 		local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-		Style.toast(screen, `Your next spin is in {Format.ago(nextIn)}`)
+		Style.toast(screen, `Your next spin is in {Format.left(nextIn)}`)
 		return
 	end
 	spinning = true

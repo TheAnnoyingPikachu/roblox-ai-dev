@@ -72,6 +72,30 @@ function Format.ago(seconds: number): string
 	return `{s // 86400}d`
 end
 
+local UNITS: { { any } } = { { 86400, "d" }, { 3600, "h" }, { 60, "m" }, { 1, "s" } }
+
+-- Seconds still to run -> the two largest units: "45s", "4m 30s", "1h 59m", "1d 23h". For countdowns: `ago`
+-- drops the rest, so a timer read up to half short (QA sweep, HUD-6).
+function Format.left(seconds: number): string
+	if seconds ~= seconds or seconds < 0 or seconds == math.huge then
+		return "0s"
+	end
+	local s = math.floor(seconds)
+	for k, unit in UNITS do
+		if s >= unit[1] then
+			local after = UNITS[k + 1]
+			local rest = if after then (s % unit[1]) // after[1] else 0
+			return `{s // unit[1]}{unit[2]}` .. if rest > 0 then ` {rest}{after[2]}` else ""
+		end
+	end
+	return "0s"
+end
+
+-- "Oasis Egg" -> "an Oasis Egg", "Meadow Egg" -> "a Meadow Egg" (QA sweep, HUD-25). By the first letter only.
+function Format.a(words: string): string
+	return `{if string.find(words, "^[AEIOUaeiou]") then "an" else "a"} {words}`
+end
+
 -- (1, "egg") -> "1 egg", (3, "egg") -> "3 eggs", (2, "box", "boxes") -> "2 boxes".
 function Format.plural(n: number, one: string, many: string?): string
 	return `{Format.commas(n)} {if n == 1 then one else many or (one .. "s")}`

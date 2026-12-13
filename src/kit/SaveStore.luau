@@ -7,11 +7,14 @@
 -- Guarantees (each one has a test in tests/SaveStore.spec.luau):
 --   * A failed or refused load never writes. The session runs on defaults, offline, and says why.
 --   * The load claims a session lock; a second server cannot claim a fresh lock (status "busy").
+--   * A locked record, or one from a newer build, is an answer: the load asks once and does not retry.
 --   * Every change runs on the in-memory profile at once and is queued. A flush re-reads the stored
 --     record, sanitises it, re-runs the queued changes in order and stores the result in one
 --     UpdateAsync, so a stale copy can never overwrite newer progress.
 --   * At most one write per `coalesce` seconds while changes are queued, plus an `autosave` write.
 --   * A failed flush puts its changes back at the front of the queue.
+--   * TROUBLE failed flushes in a row (each after its own retries) call `onTrouble(key, true)` once; the next
+--     flush that is stored calls `onTrouble(key, false)`.
 --   * A write that finds the lock gone or taken writes nothing and the session goes offline.
 --   * `finish` writes once more and releases the lock.
 --
@@ -22,6 +25,10 @@ local SaveLock = require("./SaveLock")
 
 local SaveStore = {}
 SaveStore.__index = SaveStore
+
+-- Failed flushes in a row before `onTrouble` is told. One flush is already `attempts` tries, and the next comes
+-- `coalesce` seconds after it began, so one bad write that a retry mends never counts.
+SaveStore.TROUBLE = 3
 
 export type Change<P> = (P) -> P
 export type Store = { UpdateAsync: (self: any, key: string, transform: (any) -> any) -> any }
@@ -55,6 +62,7 @@ export type Session<P> = {
 	writing: boolean,
 	lastWrite: number,
 	closing: boolean,
+	failed: number, -- flushes failed in a row
 }
 
 type Self<P> = {
@@ -66,6 +74,7 @@ type Self<P> = {
 	lockStale: number,
 	inflightWait: number,
 	onLost: ((key: string) -> ())?,
+	onTrouble: ((key: string, on: boolean) -> ())?,
 }
 
 function SaveStore.new<P>(options: Options<P>)
@@ -135,11 +144,14 @@ function SaveStore.load(self: any, key: string, now: number, budget: number?): S
 		-- login op, so the first write comes `coalesce` seconds after the first change.
 		lastWrite = now,
 		closing = false,
+		failed = 0,
 	}
 	if o.store then
 		local busy, newer = false, false
+		-- Only a call that throws is tried again: "newer" and "busy" were thrown as errors too, so each look at a
+		-- save another server held cost three calls and six seconds (QA sweep, SRV-15).
 		local ok, record = withRetries(self, `load {key}`, function()
-			local stored = o.store:UpdateAsync(key, function(old: any)
+			return o.store:UpdateAsync(key, function(old: any)
 				newer = old ~= nil and o.tooNew ~= nil and o.tooNew(old)
 				if newer then
 					return nil
@@ -150,20 +162,14 @@ function SaveStore.load(self: any, key: string, now: number, budget: number?): S
 				end
 				return SaveLock.stamp(o.sanitize(old, now) :: any, session.id, now)
 			end)
-			if newer then
-				error("record is newer than this server's content")
-			elseif busy then
-				error("record is locked by another session")
-			end
-			return stored
 		end)
-		if ok then
-			session.status = "online"
-			session.profile = o.sanitize(record, now)
-		elseif newer then
+		if newer then
 			session.status = "newer"
 		elseif busy then
 			session.status = "busy"
+		elseif ok then
+			session.status = "online"
+			session.profile = o.sanitize(record, now)
 		end
 	end
 	self.sessions[key] = session
@@ -260,10 +266,18 @@ local function flushSession(self: any, session: Session<any>, now: number, final
 			p = op(p)
 		end
 		session.profile = p
+		if session.failed >= SaveStore.TROUBLE and self.onTrouble and not session.closing then
+			self.onTrouble(key, false)
+		end
+		session.failed = 0
 		return true
 	end
 	for i, op in ops do
 		table.insert(session.queue, i, op)
+	end
+	session.failed += 1
+	if session.failed == SaveStore.TROUBLE and self.onTrouble and not session.closing then
+		self.onTrouble(key, true)
 	end
 	return false
 end

@@ -2,9 +2,9 @@
 -- Pure Animal Stations planners and daily wheel (decision 0094, concept B "grows with you"). The weekly
 -- planner has a reward for each day logged in that week (it starts again on Monday); the monthly planner
 -- counts days logged in the month (never reset by a missed day) and has milestones, day 28 the month's
--- rainbow animal. One free wheel spin a day. Coins are counted in "wave pays": what the player's next new
--- wave pays (never under 40), so a reward is worth the same at any point of the game; eggs are the best
--- one the player has unlocked. Days are UTC. No Roblox APIs: the server passes the clock, the roll and the
+-- rainbow animal. One free wheel spin a day. Coins are counted in "wave pays": a tenth of what replaying the
+-- player's best region pays (never under 40; `wavePay`), so a reward is worth the same at any point of the game;
+-- eggs are the best one the player has unlocked, or the one below it. Days are UTC. No Roblox APIs: the server passes the clock, the roll and the
 -- animals inside won eggs (rolled with StationRules.hatch), so a save change can run twice.
 
 local LevelRules = require("./LevelRules")
@@ -69,8 +69,8 @@ StationRewards.FIRST_MONTH = 2026 * 12 + 10 -- November 2026
 -- The wheel: eight prizes, `ppm` in a million. The jackpot is a rainbow mythic; after PITY spins without
 -- one, its chance doubles (taken from the smallest coin prize) until it comes.
 StationRewards.WHEEL = {
-	{ name = "2 wave pays", ppm = 300000, prize = { pays = 2 } },
-	{ name = "5 wave pays", ppm = 200000, prize = { pays = 5 } },
+	{ name = "Coins", ppm = 300000, prize = { pays = 2 } },
+	{ name = "More coins", ppm = 200000, prize = { pays = 5 } },
 	{ name = "Meadow Egg", ppm = 150000, prize = { egg = "meadow" } },
 	{ name = "Hatching x2, 30 min", ppm = 120000, prize = { boost = "hatch", seconds = 1800 } },
 	{ name = "Training x2, 30 min", ppm = 100000, prize = { boost = "train", seconds = 1800 } },
@@ -125,9 +125,16 @@ function StationRewards.visit(p: Profile, now: number): Profile
 	return p
 end
 
--- What the player's next new wave pays: one "wave pay".
+-- One "wave pay": a tenth of what replaying the region of the player's best battle pays, never under MIN_PAY. It
+-- was the next battle's first clear, a minute's fight in the waves: three pays were a whole region's replay (QA
+-- sweep, ECO-4).
 function StationRewards.wavePay(p: Profile): number
-	return math.max(StationRewards.MIN_PAY, LevelRules.reward(p.best + 1, p.best))
+	local last = math.max(1, math.ceil(p.best / LevelRules.STAGE)) * LevelRules.STAGE
+	local sum = 0
+	for n = last - LevelRules.STAGE + 1, last do
+		sum += LevelRules.reward(n, n)
+	end
+	return math.max(StationRewards.MIN_PAY, sum // LevelRules.STAGE)
 end
 
 -- The best egg `p` has unlocked, and the one before it (the Meadow Egg when that is the best).
@@ -370,13 +377,14 @@ function StationRewards.spin(
 	return p, true, nil
 end
 
--- Star chests (decision 0097): one every StationProgress.CHEST_STARS stars, in this order and round again.
+-- Star chests (decision 0097): one every StationProgress.CHEST_STARS stars, in this order and round again. Their
+-- eggs are the one below the best (QA sweep, ECO-4: prizes handed out the egg the shop sold dearest).
 -- Boss chests (decision 0098): clearing a boss wave in a run, by the boss wave's number.
 StationRewards.CHESTS = {
 	{ pays = 10 },
-	{ egg = "best" },
+	{ egg = "below" },
 	{ pays = 20, samples = 10 },
-	{ egg = "best", boost = "train", seconds = 3600 },
+	{ egg = "below", boost = "train", seconds = 3600 },
 	{ egg = "golden" },
 } :: { Spec }
 StationRewards.BOSS_CHESTS = {

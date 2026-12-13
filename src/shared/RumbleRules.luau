@@ -139,6 +139,7 @@ export type Battle = {
 	hand: { Card },
 	stamina: number,
 	cap: number,
+	gain: number, -- stamina in at each turn's start: STAMINA_TURN and what the team's Stamina adds
 	set: number, -- this set's points (the turn's attacks): what the gauge rates, from 0 each turn (decision 0165)
 	points: number, -- every point of the stage so far: the overall rating's
 	sets: number, -- sets played this stage
@@ -187,6 +188,11 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 -- one more room for every STAMINA_ROOM of the team's Stamina stat. Guard gives 1 back (gp_guard).
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 10
 RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4, 1
+-- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
+-- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
+-- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
+-- at about level 100, in its stars. A scripted battle keeps +2: the intro's lessons count its stamina.
+RumbleRules.STAMINA_GAIN, RumbleRules.GAIN_MAX = 600, 2
 -- What three things bought for the wave fights do here (QA sweep, ECO-11; drafts). The War Drums: a stage starts
 -- with DRUMS points of RUMBLE!'s charge for each percent of the upgrade over 100 (`headStart`: 5 to 25 of the 100
 -- it needs). A coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as each level begins, for each
@@ -328,7 +334,9 @@ RumbleRules.HEAL_PODS, RumbleRules.HORN, RumbleRules.SMOKE = 0.3, 2, 1.5
 RumbleRules.FLOOR = 0.25 -- gp_hp: each level of a stage starts every animal on at least this share
 
 -- Dodges (gp_dodge_grades): what each grade lets through, and a Perfect's hit back (x the animal's damage).
-RumbleRules.LET = { perfect = 0, great = 0, good = 0.5, miss = 1 } :: { [string]: number }
+-- A Great lets a quarter through (QA sweep, ECO-2: it let nothing through, so a player who dodged Great cleared all
+-- ten regions with untrained commons and stats meant nothing); it still costs RUMBLE!'s charge nothing.
+RumbleRules.LET = { perfect = 0, great = 0.25, good = 0.5, miss = 1 } :: { [string]: number }
 RumbleRules.HIT_BACK, RumbleRules.GUARD_CUT = 0.5, 0.5
 -- A Legion's turn whose every hit would take no more than this share of its animal's health is not dodged: the hits
 -- land by themselves, each as a Good dodge lets it (`slight`; QA sweep, PLAY-32: half of each turn was dodging hits
@@ -359,8 +367,12 @@ RumbleRules.CARD_EVERY = 2 -- it plays it every second turn
 -- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10
 -- (decision 0167 B: nine bosses, so the Ogre Commander leads regions 5 and 8). `ease`: its foes' health and hits
 -- times this (decision 0167 D: region 1 is softer; SHANNON, 2026-12-08, "soften 2 if you see it necessary": region 2
--- too, and region 3 half as much). Each region's trick (decision 0166) is not built.
-export type Stage = { pools: { { string } }, elites: { string }?, boss: string, ease: number? }
+-- too, and region 3 half as much). `late`: the same, in a campaign battle only (QA sweep, ECO-2: past battle 70 the
+-- waves' power grows about 1.35 times a region and a stat level buys less and less, so a player who dodges Good
+-- needed stat levels 85, 120 and 140 with common animals; these bring regions 8 to 10 to about 40, 50 and 60, and
+-- the spec holds them there). The admin test sizes foes from the team, so it is left as it was. Each region's trick
+-- (decision 0166) is not built.
+export type Stage = { pools: { { string } }, elites: { string }?, boss: string, ease: number?, late: number? }
 RumbleRules.STAGES = {
 	{ -- 1 The Vanguard
 		pools = { { "shadow_knight", "shadow_archer", "heavy_knight" } },
@@ -427,6 +439,7 @@ RumbleRules.STAGES = {
 		},
 		elites = { "ogre_enforcer", "necromancer" },
 		boss = "ogre_commander",
+		late = 0.7, -- commons and the free Elephant at stat level 40, Good and Good: 35 runs of 40 (10 at level 35)
 	},
 	{ -- 9 The Golem Wall
 		pools = {
@@ -436,6 +449,7 @@ RumbleRules.STAGES = {
 		},
 		elites = { "ogre_commander", "shieldbearer_commander" },
 		boss = "siege_golem",
+		late = 0.53, -- the same team at level 50: 37 of 40 (22 at level 45)
 	},
 	{ -- 10 The Burning Fields
 		pools = {
@@ -445,6 +459,7 @@ RumbleRules.STAGES = {
 		},
 		elites = { "cavalry_commander", "shieldbearer_commander", "ogre_commander", "necromancer", "siege_golem" },
 		boss = "ancient_alpha_dragon",
+		late = 0.45, -- the same team at level 60: 37 of 40 (32 at level 55, 19 at level 50)
 	},
 } :: { Stage }
 RumbleRules.WAVES = { -- foes in each wave of each level
@@ -476,6 +491,28 @@ end
 function RumbleRules.sized(n: number): (number, number)
 	local p, size = LevelRules.power(n), RumbleRules.SIZE
 	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
+end
+
+-- How a campaign region looks for `team` (the fighters, the Titan among them), for the War Map: "easy", "even" or
+-- "hard" (QA sweep, ECO-8: the map compared the wave fights' powers, which Rumble Turns does not use, and said
+-- "you are stronger" over a region the team cleared 0 times in 20). The team's summed damage and health (Defence
+-- counted as the health it saves) against three of the animals the region's boss battle is sized from, its `ease`
+-- and `late` counted. ODDS is fitted to the bot of decision 0167 pressing and dodging Good with no cards, over four
+-- teams at eight stat levels in all ten regions: under `even` it cleared 1 run of 20 at most, from `easy` 17 at
+-- least, and anything between. A player who dodges Great or Perfect wins "hard" regions: it is a hint, not a gate.
+RumbleRules.ODDS = { even = 1.7, easy = 2.3 }
+function RumbleRules.odds(team: { Owned }, stage: number): string
+	local st = RumbleRules.STAGES[stage]
+	local by = (st.ease or 1) * (st.late or 1)
+	local hp, dmg = RumbleRules.sized(RumbleRules.number(stage, RumbleRules.LEVELS))
+	local ours, hits = 0, 0
+	for _, a in team do
+		local u = RumbleRules.unit(a)
+		ours += u.maxHp * (1 + u.def / BattleRules.DEF_HALF)
+		hits += u.dmg
+	end
+	local match = math.sqrt(hits / (3 * dmg * by) * ours / (3 * hp * by))
+	return if match >= RumbleRules.ODDS.easy then "easy" elseif match >= RumbleRules.ODDS.even then "even" else "hard"
 end
 
 -- The plan as the client sends it: a short string the server parses strictly (the router
@@ -662,7 +699,8 @@ local function foesOf(b: Battle, k: number): { Foe }
 	if b.campaign then
 		hp, dmg = RumbleRules.sized(RumbleRules.number(b.stage, L))
 	end
-	local ease = RumbleRules.STAGES[b.stage].ease or 1
+	local st = RumbleRules.STAGES[b.stage]
+	local ease = (st.ease or 1) * (if b.campaign then st.late or 1 else 1)
 	local hpBy, dmgBy = if sc then sc.hp or 1 else ease, if sc then sc.dmg or 1 else ease
 	local out = {}
 	for _, code in b.waves[k] do
@@ -735,7 +773,7 @@ end
 -- A new turn: stamina in, guards down, the foes' intents.
 local function begin(b: Battle)
 	b.turn += 1
-	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else RumbleRules.STAMINA_TURN))
+	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else b.gain))
 	b.sold, b.smoke, b.dodges, b.phase = false, false, {}, "plan"
 	for _, u in b.team do
 		u.guard = nil
@@ -875,6 +913,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		hand = {},
 		stamina = 0,
 		cap = RumbleRules.CAP + math.min(RumbleRules.ROOM_MAX, roomFrom // RumbleRules.STAMINA_ROOM),
+		gain = RumbleRules.STAMINA_TURN
+			+ (if sc then 0 else math.min(RumbleRules.GAIN_MAX, roomFrom // RumbleRules.STAMINA_GAIN)),
 		set = 0,
 		points = 0,
 		sets = 0,
@@ -1777,7 +1817,9 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		if u.hp <= 0 or f.hp <= 0 then
 			continue
 		end
-		local raw = d.dmg * RumbleRules.LET[g] * (if u.guard then RumbleRules.GUARD_CUT else 1)
+		-- (the intro's own blocks let nothing through, as a Great did when they were written: QA sweep, ECO-2)
+		local let = if auto and b.scripted then 0 else RumbleRules.LET[g]
+		local raw = d.dmg * let * (if u.guard then RumbleRules.GUARD_CUT else 1)
 		-- (the intro's team cannot fall: a hit leaves its last point of health)
 		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
 		local dmg = if raw > 0 then math.min(most, cut(raw, u.def)) else 0
@@ -1794,8 +1836,8 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge, true)
 			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK, true)
-		elseif RumbleRules.LET[g] > 0 and not auto then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
-			b.rumble *= 1 - RumbleRules.LOSE.hit * RumbleRules.LET[g]
+		elseif g ~= "great" and let > 0 and not auto then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
+			b.rumble *= 1 - RumbleRules.LOSE.hit * let
 		end
 		if not auto then
 			table.insert(b.pays, RumbleRules.pay(g))

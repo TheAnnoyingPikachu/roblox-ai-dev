@@ -4,6 +4,7 @@ local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local RumbleRules = require("../src/shared/RumbleRules")
+local StationConfig = require("../src/shared/StationConfig")
 local StationIntro = require("../src/shared/StationIntro")
 local StationProgress = require("../src/shared/StationProgress")
 
@@ -493,4 +494,79 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1))
 		expect(p.run).toBeNil()
 	end)
+end)
+
+-- Prices against what fighting pays (QA sweep, ECO-3; SHANNON, 2026-12-09: "Lower prices to fit 100 battles"). A
+-- replay of a region is its ten levels' replay shares, which a save banks once a day.
+describe("RumbleCampaign: prices fit the campaign's 100 battles (decision 0168, batch 6)", function()
+	local function replay(region: number): number
+		local sum = 0
+		for level = 1, RumbleRules.LEVELS do
+			local n = RumbleRules.number(region, level)
+			sum += LevelRules.reward(n, n)
+		end
+		return sum
+	end
+
+	it(
+		"prices the egg a region's boss opens at 5 to 10 replays of that region, and no egg in reach above 10",
+		function()
+			local dearest: { [number]: number } = {}
+			local last, met = 0, 0
+			for _, e in StationConfig.EGGS do
+				local wave = e.wave
+				if wave and wave <= RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS) then
+					local region = math.ceil(wave / RumbleRules.LEVELS)
+					local replays = e.price / replay(region)
+					expect(`{e.id} {replays <= 10}`).toBe(`{e.id} true`)
+					if not e.gamble then -- (the Golden Egg is no rung of the ladder)
+						expect(`{e.id} {e.price > last}`).toBe(`{e.id} true`)
+						last, met = e.price, met + 1
+						dearest[region] = math.max(dearest[region] or 0, replays)
+					end
+				end
+			end
+			expect(met).toBe(8) -- Safari, Dusk, Oasis, Ivory, Legend, Mythic, Divine, Celestial (the Wild Egg has no boss)
+			for region, replays in dearest do
+				expect(`{region} {replays >= 5}`).toBe(`{region} true`)
+			end
+		end
+	)
+
+	-- QA sweep, ECO-7 and SRV-18: the Mythic, Divine and Celestial Eggs opened at waves 140 to 230, past the campaign's
+	-- last battle, and the Wild, Golden and Safari Eggs all opened with the Region 1 boss.
+	it("opens every egg that holds an animal inside the campaign, the Wild Egg from the start", function()
+		local last = RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS)
+		local opens = {}
+		for _, e in StationConfig.EGGS do
+			if #e.odds + #e.rare > 0 then
+				expect(`{e.id} {e.wave == nil or e.wave <= last}`).toBe(`{e.id} true`)
+			end
+			if not e.gamble then
+				table.insert(opens, `{e.id} {if e.wave then e.wave // RumbleRules.LEVELS else 0}`)
+			end
+		end
+		expect(table.concat(opens, ", ")).toBe(
+			"meadow 0, wild 0, safari 1, dusk 2, oasis 3, ivory 4, legend 5, mythic 6, divine 8, celestial 10, crown 26"
+		)
+	end)
+
+	it(
+		"prices a building's level k against a replay of region 2k - 1: the Brooder's 5 to 10, none over three Brooders",
+		function()
+			local brooder = StationConfig.upgrade("brooder") :: StationConfig.Upgrade
+			for k, level in brooder.levels do
+				local replays = level.coins / replay(2 * k - 1)
+				expect(`{k} {replays >= 5 and replays <= 10}`).toBe(`{k} true`)
+			end
+			for _, u in StationConfig.UPGRADES do
+				for k, level in u.levels do
+					-- (the Windmill's price buys coins an hour: it is priced by how soon it pays itself back)
+					local fits = u.id == "windmill" or level.coins <= 3 * brooder.levels[k].coins
+					expect(`{u.id} {k} {fits}`).toBe(`{u.id} {k} true`)
+					expect(`{u.id} {k} {k == 1 or level.coins > u.levels[k - 1].coins}`).toBe(`{u.id} {k} true`)
+				end
+			end
+		end
+	)
 end)
