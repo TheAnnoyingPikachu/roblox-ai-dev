@@ -408,6 +408,20 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		expect(K.chain).toBe(1)
 	end)
 
+	it("does not count the rounds a lesson's ring was left alone as tries (seen in Studio, 2026-12-13)", function()
+		local J = RumbleRules.judging({ tap(), tap() }, 0, true)
+		for round = 1, 4 do -- a child watches it go round four times
+			RumbleRules.open(J, 1, round * 3)
+			RumbleRules.settle(J, round * 3 + 2)
+		end
+		for try = 1, RumbleRules.LESSON_TRIES do -- then misses: still two more goes
+			expect(RumbleRules.open(J, 1, 20 + try * 5) ~= nil).toBe(true)
+			RumbleRules.settle(J, 20 + try * 5 + 0.2)
+			expect(RumbleRules.input(J, 1, "up", 20 + try * 5 + 0.5)).toBe("miss")
+			expect(`{try} {RumbleRules.again(J, 1)}`).toBe(`{try} {try < RumbleRules.LESSON_TRIES}`)
+		end
+	end)
+
 	it("does not take the client's word that a ring ran out for a key", function()
 		local J = RumbleRules.judging({ tap() }, 0, true)
 		RumbleRules.open(J, 1, 0)

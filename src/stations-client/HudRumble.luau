@@ -127,6 +127,7 @@ local R = {
 	b = nil :: any, -- the battle as the server last sent it
 	busy = false,
 	centre = nil :: CFrame?,
+	camTween = nil :: Tween?, -- the camera's move under way (camHome)
 	folder = "",
 	plan = { acts = {} } :: RumbleRules.Plan, -- its acts always in ascending unit order (act() inserts sorted)
 	step = "plan", -- unleash, plan, pressing, dodging, watching, over
@@ -433,6 +434,12 @@ local function camHome(seconds: number?, to: CFrame?)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 48
+	-- a move still under way is dropped first: a cut made under it was carried off to that move's end (seen in
+	-- Studio, 2026-12-13: a battle opened on bare ground, the first shot's tween outliving the retaken one's cut)
+	if R.camTween then
+		R.camTween:Cancel()
+		R.camTween = nil
+	end
 	if seconds == nil then
 		cam.CFrame = want
 		return
@@ -445,7 +452,8 @@ local function camHome(seconds: number?, to: CFrame?)
 		blur.Size, blur.Parent = 14, cam
 		TweenService:Create(blur, TweenInfo.new(seconds), { Size = 0 }):Play()
 	end
-	TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want }):Play()
+	R.camTween = TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want })
+	R.camTween:Play()
 end
 
 -- The character stands still for a battle's length, whatever the input (QA sweep, HUD-27: only the touch stick was
