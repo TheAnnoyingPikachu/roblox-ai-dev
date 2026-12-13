@@ -249,15 +249,21 @@ function Hud.animalDetail(col: Instance, a: any)
 		Style.text(head, `{Format.commas(BattleRules.powerOf(now))} power`, 18, C.text, UDim2.new(1, -152, 0, 22))
 	power.Position = UDim2.fromOffset(152, 122)
 	local touch = Style.touch()
-	local words = if StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
+	local rumble = StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
+	local words = if rumble
 		then string.format(PRESS_WORDS.rumble[RumbleRules.PRESS[role]] or "", if touch then "tap" else "press")
 		else PRESS_WORDS[if touch then "touch" else "keys"][BattleRules.pressOf(a)] or ""
 	local press = Style.small(col, words, 13, C.muted, UDim2.new(1, -8, 0, 18))
 	press.LayoutOrder = 2
+	local trait = if rumble then RumbleRules.TRAITS[RumbleRules.traitOf(a.s, a.v) or ""] else nil
+	if trait then -- (decision 0177; two lines on a narrow column)
+		local t = Style.small(col, `Trait · {trait.name}: {trait.about}.`, 13, C.text, UDim2.new(1, -8, 0, 34))
+		t.LayoutOrder, t.TextWrapped = 3, true
+	end
 	local worn = StationRules.coatOf(a)
 	if worn then
 		local coat = Style.chip(col, `{string.upper(worn.name)} COAT`, Style.COAT[worn.id] or Color3.new(1, 1, 1))
-		coat.LayoutOrder, coat.TextSize = 3, 13
+		coat.LayoutOrder, coat.TextSize = 4, 13
 		if Style.COAT[worn.id] == nil then -- rainbow, prismatic
 			local colours = Instance.new("UIGradient")
 			colours.Color = RAINBOW
@@ -322,7 +328,7 @@ function Hud.animalDetail(col: Instance, a: any)
 	local buttons = Instance.new("Frame")
 	buttons.BackgroundTransparency = 1
 	-- above the six stats (QA sweep, PLAY-23: under them "Join team" was below the bottom of a 753-pixel window)
-	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 4
+	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 5
 	buttons.AutomaticSize = Enum.AutomaticSize.Y
 	Style.list(buttons, 6, true, true)
 	buttons.Parent = col

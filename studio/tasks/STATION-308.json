@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-308",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rumble Turns has armoured, healer and charger enemies from region 2 on, each marked, explained and beaten by its own choice.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0173-animal-stations-streaks-picks-held-presses-and-a-hidden-hatch.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-307"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/stations/Rumble.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/FoeTags.luau",
+    "tests/RumbleRules.spec.luau",
+    "docs/decisions/0177-animal-stations-traits-and-enemy-types.md",
+    "studio/tasks/STATION-308.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "No type in region 1, on a boss or in a scripted battle; charger, armoured and healer come in at battles 14, 21 and 31 (RumbleRules.spec)",
+    "Armour, the heal and the charge each work and are answered as decision 0177 says (RumbleRules.spec)",
+    "The starters still clear regions 2 to 10 at the levels the specs hold (RumbleRules.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. The marks, the key and the healer's turn have not been looked at in Studio yet.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Existing enemy models only, no new art or animation. Numbers are drafts (decision 0177)."
+}

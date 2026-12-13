@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-307",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Every species and variant has a battle trait in Rumble Turns, readable on its card and in battle, so each hatch plays differently.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0173-animal-stations-streaks-picks-held-presses-and-a-hidden-hatch.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-305"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/FoeTags.luau",
+    "tests/RumbleRules.spec.luau",
+    "docs/decisions/0177-animal-stations-traits-and-enemy-types.md",
+    "studio/tasks/STATION-307.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every species and variant has a trait, no Titan one that heals it, and a scripted battle has none (RumbleRules.spec)",
+    "The chosen animal in Animals and the selected animal in a battle's planning show their trait in plain words",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. The screens have not been looked at in Studio yet.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "No save change. Numbers are drafts (decision 0177)."
+}

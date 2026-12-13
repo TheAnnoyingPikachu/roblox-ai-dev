@@ -9,8 +9,11 @@
 local Style = require(script.Parent:WaitForChild("Style"))
 local C, N = Style.C, Style.N
 
+-- A line in a colour: an enemy type's mark, or a line of the battle's key (decision 0177).
+export type Line = { text: string, colour: Color3 }
 export type Tag = {
 	name: string,
+	mark: Line?, -- its enemy type
 	model: Model,
 	hp: number,
 	maxHp: number,
@@ -82,7 +85,7 @@ local function over(t: Tag, hit: BasePart, small: boolean)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FoeTag"
 	gui.LightInfluence, gui.MaxDistance = 0, 500 -- (like the bar it stands on: nothing is between it and the camera)
-	gui.Size = UDim2.fromOffset(if small then 76 else 190, if small then 26 else 54)
+	gui.Size = UDim2.fromOffset(if small then 76 else 190, (if small then 26 else 54) + (if t.mark then 22 else 0))
 	gui.SizeOffset = Vector2.new(0, 0.5) -- (standing on the point over the bar, not across it)
 	gui.StudsOffset = Vector3.new(0, hit.Size.Y / 2 + 1.7, 0)
 	gui.Adornee = hit
@@ -93,6 +96,9 @@ local function over(t: Tag, hit: BasePart, small: boolean)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	list.SortOrder = Enum.SortOrder.LayoutOrder
+	if t.mark then
+		pill(column, t.mark.text, if small then 11 else 12, t.mark.colour, C.ink).LayoutOrder = 0
+	end
 	local text, colour, ink = verdict(t, not small)
 	if text then
 		pill(column, text, (if small then 13 else 15) + (if t.ko == "sure" then 3 else 0), colour, ink).LayoutOrder = 1
@@ -110,7 +116,7 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	local f = Style.frame(parent, UDim2.fromOffset(if small then 92 else 170, if small then 34 else 46), C.sand)
 	f.LayoutOrder = order
 	Style.round(f, 10)
-	Style.stroke(f, C.ink, 2)
+	Style.stroke(f, if t.mark then t.mark.colour else C.ink, if t.mark then 4 else 2)
 	if not small then
 		local name = Style.text(f, t.name, 13, C.ink, UDim2.new(1, -62, 0, 22))
 		name.Position, name.TextWrapped, name.TextTruncate = UDim2.fromOffset(8, 4), false, Enum.TextTruncate.AtEnd
@@ -134,8 +140,20 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	end
 end
 
-function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean)
+-- `key`: the lines that explain what is on screen, down the left under the foes' row.
+function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean, key: { Line })
 	FoeTags.hide()
+	if #key > 0 then
+		local k = Instance.new("Frame")
+		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.XY
+		k.Position = UDim2.fromOffset(if small then 8 else 16, if small then 90 else 120)
+		Style.list(k, 4).SortOrder = Enum.SortOrder.LayoutOrder
+		for i, line in key do
+			pill(k, line.text, if small then 11 else 13, line.colour, C.ink).LayoutOrder = i
+		end
+		k.Parent = parent
+		table.insert(made, k)
+	end
 	local r: Frame? = nil
 	if not picking then
 		local f = Instance.new("Frame")
