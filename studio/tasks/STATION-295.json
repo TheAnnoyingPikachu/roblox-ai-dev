@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-295",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's ninth fixes before the public beta: the world, waste and records (SHANNON, 2026-12-09: 'Fix it as suggested' on every card). Cards 54 (wave words in the campaign), 63 (two ways out of bounds), 64 (eight kinds of waste), 65 (downloads nothing uses), 72 (a written playtest) and 74 (records and the pipeline) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-291",
+    "STATION-292"
+  ],
+  "files": [
+    "src/shared/RumbleCampaign.luau",
+    "src/stations-client/HatchSpin.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudEggs.luau",
+    "src/stations-client/HudMoments.luau",
+    "src/stations-client/HudPrompts.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations-client/HudTrade.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "studio/tasks/STATION-295.json",
+    "tests/RumbleCampaign.spec.luau"
+  ],
+  "tests": [
+    "RumbleCampaign.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 54"
+  ],
+  "verification": "lune run tests/run, stylua, selene, validate-tasks, check-scope and scan-secrets. Nothing run in Roblox Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress"
+}

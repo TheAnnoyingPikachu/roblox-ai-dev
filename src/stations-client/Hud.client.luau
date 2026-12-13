@@ -25,6 +25,7 @@ local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local UiLayout = require(Shared:WaitForChild("UiLayout"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local Ui = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Ui"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -183,6 +184,11 @@ local eggTickers: { () -> () } = {} -- and of every egg hatching
 -- main chunk may hold 200 locals at once (Luau's limit), and every local a later function uses takes one
 -- of them to the end. A new helper that one screen calls belongs here, or inside a `do` block.
 local Hud = {}
+
+-- Whether this player's battles are Rumble Turns (decision 0167 A): they read the campaign's words, not the waves'.
+function Hud.rumbles(): boolean
+	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
+end
 
 -- The root: a frame the size of the screen in design units, scaled up or down to fit it. The
 -- "UiSize" attribute of the player (a Vector2) stands in for the screen: a way to look at the
@@ -412,6 +418,9 @@ do
 		Hud.travelTo(table.unpack(p, 3)) -- not p[4]: a nil there is an extra argument, and "home" takes none
 	end, p[2], UDim2.new(1, 0, 0, 44))
 	b.LayoutOrder = k + 1
+	if p[4] == "arena" then
+		Hud.arenaPlace = b -- refresh names it, once the server has said who is an admin
+	end
 end
 
 -- Sound (decision 0122): music and effects volume and mute, from a button on the Go to… panel (a phone's More
@@ -1056,11 +1065,21 @@ local function refresh()
 	coinsText.Text = Format.short(S.profile.coins)
 	samplesText.Text = Format.short(S.profile.samples)
 	local best = S.profile.best
-	Hud.nextWave(
-		if best == 0
-			then "Wave 1 · your first fight"
-			else `Wave {math.min(best + 1, LevelRules.LAST)} · your best is {best}`
-	)
+	if Hud.rumbles() then
+		local region, fromLevel = RumbleCampaign.here(
+			S.profile,
+			#StationProgress.fighters(S.profile),
+			math.floor(game:GetService("Workspace"):GetServerTimeNow())
+		)
+		Hud.nextWave(`Region {region} · Level {fromLevel}`)
+	else
+		Hud.nextWave(
+			if best == 0
+				then "Wave 1 · your first fight"
+				else `Wave {math.min(best + 1, LevelRules.LAST)} · your best is {best}`
+		)
+	end
+	Hud.arenaPlace.Text = if Hud.rumbles() then "Battle arena" else "Wave arena"
 	local goal = StationGoals.next(S.profile)
 	if goal then
 		local done, of = StationGoals.progress(S.profile, goal)

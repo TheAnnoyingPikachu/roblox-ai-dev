@@ -73,6 +73,19 @@ function RumbleCampaign.deck(p: Profile): { string }
 	return out
 end
 
+-- A campaign player's words (QA sweep, PLAY-22, PLAY-24, HUD-26). `best` moves only when a region's boss falls, so
+-- what opens at best `wave` opens with the boss of region `gate(wave)`. `here` is the region the next battle is in and
+-- the level it starts from: a kept run's, else 1.
+function RumbleCampaign.gate(wave: number): number
+	return math.ceil(wave / RumbleRules.LEVELS)
+end
+
+function RumbleCampaign.here(p: Profile, size: number, now: number): (number, number)
+	local stage = math.min(p.best // RumbleRules.LEVELS + 1, #RumbleRules.STAGES)
+	local run = RumbleCampaign.kept(p, stage, size, now)
+	return stage, if run then run.level else 1
+end
+
 -- The run `p` left at `stage` with a team of `size` (the Titan counted), if it is still kept at `now`; else nil.
 function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: number): RumbleRules.Snapshot?
 	local run = p.run

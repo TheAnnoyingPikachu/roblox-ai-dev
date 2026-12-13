@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -19,8 +20,9 @@ local C = Style.C
 local TIPS = {
 	"Tip: start an egg before you fight. An empty nest is wasted time.",
 	"Tip: training goes on while you are away. Fill every station before you leave.",
-	"Tip: play with friends. Everyone in the portal's ring joins the wave, and everyone gets full pay.",
 	"Tip: four of one animal fuse into a coat of the next tier.",
+	-- last: the wave fights' party, left out for whoever plays Rumble Turns, which is played alone (HUD-26)
+	"Tip: play with friends. Everyone in the portal's ring joins the wave, and everyone gets full pay.",
 }
 
 local player = Players.LocalPlayer
@@ -98,7 +100,8 @@ local function sync()
 	words.Text = if busy then SAVE_WORDS else "Getting your ranch ready. This takes a moment."
 	screen.Enabled = on
 	if on and sweep == nil then
-		tip.Text = TIPS[math.random(#TIPS)]
+		local rumbles = StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
+		tip.Text = TIPS[math.random(if rumbles then #TIPS - 1 else #TIPS)]
 		local started = os.clock()
 		sweep = RunService.RenderStepped:Connect(function()
 			stripe.Position = UDim2.fromScale(((os.clock() - started) * 0.5) % 1.3 - 0.3, 0)

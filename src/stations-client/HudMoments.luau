@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationGoals = require(Shared:WaitForChild("StationGoals"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
@@ -100,8 +101,9 @@ function Hud.levelUp(level: number | StationConfig.Egg) -- a level, or an egg ju
 		local opened: StationConfig.Egg? = if type(due) == "table" then due else nil
 		look = opened
 		if opened then
-			medalText.Text, title.Text = tostring(opened.wave), `{opened.name} unlocked!`
-			line.Text = `For beating wave {opened.wave}`
+			local region = if Hud.rumbles() then RumbleCampaign.gate(opened.wave :: number) else nil
+			medalText.Text, title.Text = tostring(region or opened.wave), `{opened.name} unlocked!`
+			line.Text = if region then `For beating the Region {region} boss` else `For beating wave {opened.wave}`
 		else
 			local n = due :: number
 			local p = S.profile

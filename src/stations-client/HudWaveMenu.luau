@@ -1010,7 +1010,11 @@ redraw.waves = function()
 	Style.clear(waves.tabs)
 	S.wave = math.clamp(S.wave, 1, math.min(S.profile.best + 1, LevelRules.LAST))
 	local total = StationProgress.starTotal(S.profile)
-	Style.chip(waves.chips, `Best: wave {S.profile.best}`)
+	-- Rumble Turns counts regions and levels, not waves: only its Rift Dive tab is the old climb (QA sweep, PLAY-22)
+	waves.title.Text = if rumbles() then "War Map" else "Wave Portal"
+	if not rumbles() or tab == "rift" then
+		Style.chip(waves.chips, `Best: wave {S.profile.best}`)
+	end
 	Style.chip(
 		waves.chips,
 		`{total} stars · next chest at {(S.profile.chests + 1) * StationProgress.CHEST_STARS}`,

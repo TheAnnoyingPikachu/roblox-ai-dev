@@ -54,6 +54,28 @@ describe("RumbleCampaign: who may play what (decision 0167)", function()
 		expect(select(2, RumbleCampaign.canStart(StationProgress.defaults(0), 1))).toBe("no_team")
 	end)
 
+	-- QA sweep, PLAY-22 and PLAY-24: a campaign player was told of waves, and "Your best wave is 0" after nine wins
+	it("names the boss that opens what a best wave opens", function()
+		for wave, region in { [5] = 1, [10] = 1, [20] = 2, [80] = 8, [100] = 10 } do
+			expect(RumbleCampaign.gate(wave)).toBe(region)
+		end
+	end)
+
+	it("says which region and level the next battle is, a kept run's level first", function()
+		local function at(p: Profile, now: number): string
+			local region, level = RumbleCampaign.here(p, 3, now)
+			return `{region}.{level}`
+		end
+		expect(at(player(), 0)).toBe("1.1")
+		expect(at(player(9), 0)).toBe("1.1")
+		expect(at(player(10), 0)).toBe("2.1")
+		expect(at(player(100), 0)).toBe("10.1") -- all won: the last region again
+		local p = player(10)
+		p.run = { stage = 2, level = 7, hp = { 1, 1, 1 }, at = 50 } :: any
+		expect(at(p, 60)).toBe("2.7")
+		expect(at(p, 50 + StationProgress.RUN_SECONDS + 1)).toBe("2.1") -- the run is no longer kept
+	end)
+
 	it("unlocks Sell, combos and items when region 1's boss has fallen", function()
 		for best, open in { [0] = false, [9] = false, [10] = true, [55] = true } do
 			local u = RumbleCampaign.unlocks(best)

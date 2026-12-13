@@ -195,7 +195,8 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local words = if share then `{what} {said(now)}.` else `{now} {what}.`
 	if u.id == "windmill" and u.share and level > 0 then -- decision 0124: or its share of the next wave
 		local rate = Format.commas(StationProgress.millRate(S.profile))
-		words = `{rate} coins an hour now: {u.share[level]}% of your next wave's pay, or {now} if more.`
+		local fight = if Hud.rumbles() then "battle" else "wave"
+		words = `{rate} coins an hour now: {u.share[level]}% of your next {fight}'s pay, or {now} if more.`
 		if cost then
 			words ..= ` Next: {u.share[level + 1]}%.`
 		end

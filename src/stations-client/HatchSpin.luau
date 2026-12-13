@@ -312,7 +312,7 @@ local function coatLine(c: StationConfig.Coat, egg: StationConfig.Egg?): string
 	local does = if c.all
 		then `+{c.all}% every stat`
 		elseif c.spectral then "survives a knockout once a battle"
-		elseif c.xp then `+{c.xp}% XP from its waves`
+		elseif c.xp then `+{c.xp}% XP from its {if App.Hud.rumbles() then "battles" else "waves"}`
 		else `+{c.pct}% {STAT_NAME[c.stat :: string] or c.stat}{if c.charged then ", +1 stamina in battles" else ""}`
 	local weight, all = c.ppm, StationRules.PPM
 	if egg then

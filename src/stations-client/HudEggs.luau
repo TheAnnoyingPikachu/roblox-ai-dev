@@ -14,6 +14,7 @@ local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local player = game:GetService("Players").LocalPlayer
@@ -212,7 +213,10 @@ local function shelfCard(col: Instance, k: number, def: StationConfig.Egg, best:
 	art.AnchorPoint, art.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
 	if locked then
 		art.ImageTransparency = 0.5
-		local lock = Style.chip(card, `Wave {def.wave}`, C.ink, Color3.new(1, 1, 1))
+		local opens = if Hud.rumbles()
+			then `Region {RumbleCampaign.gate(def.wave :: number)} boss`
+			else `Wave {def.wave}`
+		local lock = Style.chip(card, opens, C.ink, Color3.new(1, 1, 1))
 		lock.AnchorPoint, lock.Position, lock.TextSize, lock.ZIndex =
 			Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 72), 13, 3
 	end
@@ -314,7 +318,10 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	buy.Parent = col
 	local function buyN(n: number)
 		if locked then
-			Style.toast(screen, `Beat wave {def.wave} to unlock the {def.name}`, nil, "bad")
+			local beat = if Hud.rumbles()
+				then `the Region {RumbleCampaign.gate(def.wave :: number)} boss`
+				else `wave {def.wave}`
+			Style.toast(screen, `Beat {beat} to unlock the {def.name}`, nil, "bad")
 			return
 		end
 		if buying then
@@ -346,7 +353,9 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	if locked then
 		local why = Style.small(
 			col,
-			`Your best wave is {best}. This egg opens at wave {def.wave}.`,
+			if Hud.rumbles()
+				then `This egg opens when you beat the Region {RumbleCampaign.gate(def.wave :: number)} boss.`
+				else `Your best wave is {best}. This egg opens at wave {def.wave}.`,
 			13,
 			C.bad,
 			UDim2.new(1, -8, 0, 18)
@@ -424,13 +433,11 @@ redraw.eggs = function()
 			nextAt = d.wave
 		end
 	end
-	Style.small(
-		eggs.chips,
-		`Best wave {best}.{if nextAt then ` The next egg opens at wave {nextAt}.` else ""}`,
-		13,
-		C.muted,
-		UDim2.fromOffset(300, 20)
-	)
+	local words = `Best wave {best}.{if nextAt then ` The next egg opens at wave {nextAt}.` else ""}`
+	if Hud.rumbles() then
+		words = if nextAt then `Next egg: beat the Region {RumbleCampaign.gate(nextAt)} boss.` else ""
+	end
+	Style.small(eggs.chips, words, 13, C.muted, UDim2.fromOffset(300, 20))
 	if ready > 0 then
 		Style.chip(eggs.count, `{ready} ready to open`, C.good, Color3.new(1, 1, 1))
 	end
