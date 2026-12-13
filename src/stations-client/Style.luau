@@ -97,6 +97,11 @@ Style.SOUNDS = {
 	hatch_stat = "rbxassetid://95232497173451",
 	hatch_high = "rbxassetid://94928268097251",
 	hatch_jackpot = "rbxassetid://77777221998231",
+	-- the takes the owner picked (STATION-297)
+	hatch_egg = "rbxassetid://@EGG@", -- the egg cracks as the hatch scene opens
+	train_done = "rbxassetid://@TRAIN@", -- a training point lands
+	power = "rbxassetid://@POWER@", -- a power card fires
+	heavy_hit = "rbxassetid://@HIT@", -- a blow lands in a turn-based battle
 }
 local VOLUME = {
 	buy = 0.55,
@@ -116,11 +121,16 @@ local VOLUME = {
 	hatch_stat = 3,
 	hatch_high = 0.3,
 	hatch_jackpot = 0.5,
+	-- not yet set by ear in Studio: the egg take is quiet (-26 dBFS), the training one loud (-12)
+	hatch_egg = 1.6,
+	train_done = 0.35,
+	power = 0.6,
+	heavy_hit = 0.45,
 }
 local sounds: { [string]: Sound } = {}
 
 -- The two sound groups the player's volumes set (decision 0122): "Music" (the fight tracks) and "Effects"
--- (everything else: the UI, hits, the fight's stings).
+-- (everything else: the UI, hits, the fight's stings). Music is also the ranch's and the hub's tracks (STATION-297).
 local groups: { [string]: SoundGroup } = {}
 function Style.group(name: string): SoundGroup
 	local g = groups[name]

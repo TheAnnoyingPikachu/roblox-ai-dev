@@ -1,0 +1,36 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-297",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the owner's picked music and sounds in the game, and give the turn-based battle its music.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "dependencies": [
+    "STATION-296"
+  ],
+  "files": [
+    "src/stations-client/HudFight.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/Style.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HatchSpin.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "One music track plays at a time: battle or boss in a battle, else the ranch's or the hub's.",
+    "Every new asset id has a row in the asset register."
+  ],
+  "verification": "Checks: stylua, selene, lune tests, validate-tasks, check-scope. Not run in Roblox Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Volumes and the music changes need one listen in Studio before publishing."
+}

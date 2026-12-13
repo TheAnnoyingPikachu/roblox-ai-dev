@@ -2660,6 +2660,13 @@ local function narrate(events: { any })
 		local name = if u then u.name else ""
 		local lasts = TAKES[e.t] or 0.15 -- how long the server takes over it
 		local at = IMPACT[e.t] or 0.15
+		local thud = e.t == "combo"
+			or e.t == "rumble"
+			or (e.t == "move" and not (e.heal or e.idle))
+			or (e.t == "hit" and e.dmg > 0)
+		if e.t == "card" and e.fired then
+			Style.sound("power")
+		end
 		if e.t == "sell" then
 			say(`Sold the {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
 		elseif e.t == "rumble" then
@@ -2733,12 +2740,14 @@ local function narrate(events: { any })
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
+			S.sting("win", 0.7)
 			say(
 				if b.scripted
 					then "The battle is won!"
 					else `Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`
 			)
 		elseif e.t == "lost" then
+			S.sting("lose", 0.7)
 			say("Your team is down.")
 		end
 		local tag = if e.t == "move" or e.t == "hit"
@@ -2767,6 +2776,10 @@ local function narrate(events: { any })
 				if tag then -- (a loss floats in berry; under 1 floats nothing)
 					meter.score(tag, d, tint)
 				end
+			end
+			if thud and t >= math.min(at, lasts) then
+				thud = false
+				Style.sound("heavy_hit")
 			end
 			if t >= lasts then
 				break
@@ -3135,6 +3148,7 @@ local function close()
 		pills.Visible = not S.intro
 	end
 	R.note, R.sure, leaveBtn.Text = nil, false, "LEAVE"
+	S.music(nil)
 	if R.after then -- the region's boss fell and WAR MAP was pressed: its map, with the stars just won
 		task.defer(App.warMap, R.after)
 		R.after = nil
@@ -3256,6 +3270,15 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 	end)
 	local phase = R.b.phase
+	if phase == "plan" or phase == "dodge" or phase == "pick" then
+		local boss = false
+		for _, f in R.b.foes do
+			boss = boss or f.boss == true
+		end
+		S.music(if boss then "boss" else "fight")
+	else
+		S.music(nil)
+	end
 	if phase == "plan" then
 		-- at a full charge the plan opens on the UNLEASH screen, once each time the charge gets there
 		local full = RumbleRules.charge(R.b.rumble) == #RumbleRules.CHARGE

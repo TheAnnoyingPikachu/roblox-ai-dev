@@ -1414,3 +1414,15 @@ Still to do before the game is published with this:
   menus (card 41). Both now reach every player.
 - The real-time waves are no longer offered in the campaign; retiring their code is sweep card 57.
 
+## Sound (STATION-297, sweep card 25)
+
+The owner picked nine ForgeGUI takes on 13 December 2026: a track for the ranch, one for the hub, one for battles
+and one for bosses, and sounds for a boss arriving, an egg cracking, a training point, a power card and a blow.
+
+- One looping track plays at a time, in the Music group, so the player's Music volume covers all four: a battle's
+  while one is on, else the ranch's or the hub's by where the camera is.
+- The turn-based battle had no music at all. It now has the battle or boss track, the win and lose stings the
+  real-time fights already used, the power sound and the blow.
+- The win and lose stings stay the licensed APM ones; none were generated.
+- Volumes are set from the files' loudness, not by ear. Nothing here has been heard in Studio.
+

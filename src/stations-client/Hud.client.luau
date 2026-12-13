@@ -826,7 +826,7 @@ do
 			elseif level > seen.level then -- a point has landed: a second and a half of "+1", and a chime
 				seen.level, seen.pop = level, os.clock() + 1.5
 				if not S.fighting and not S.intro then
-					Style.sound("claim")
+					Style.sound("train_done")
 				end
 			end
 			if station and level < StationConfig.MAX_LEVEL then

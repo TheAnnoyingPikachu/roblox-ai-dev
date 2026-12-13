@@ -689,6 +689,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 
 	-- sounds by time; a jump of the clock (Skip) plays none of the ones it passes
 	local cues: { { at: number, name: string, speed: number? } } = {
+		{ at = 0, name = "hatch_egg" },
 		{ at = SPIN_FROM - 0.05, name = "hatch_spin" },
 		{ at = landAt - 2.4, name = "hatch_riser" },
 		{ at = landAt, name = "hatch_land" },
