@@ -82,7 +82,8 @@ export type Profile = {
 	chests: number, -- star chests opened (one is due every CHEST_STARS stars)
 	trades: Trades, -- trades today (UTC `day`), all time, requests off, and the history (decision 0099)
 	goals: { string }, -- ids of the goals finished and paid (decision 0115, StationGoals)
-	intro: boolean, -- the intro is done or skipped (decision 0116, StationIntro): it never shows twice
+	intro: boolean, -- the intro's battle is won (decision 0116, StationIntro): it never shows twice
+	tour: number, -- the step of the tutorial after it (decision 0170, StationIntro.STEPS), 0 when none is left
 	receipts: { string }, -- the Robux purchases granted, newest last (decision 0117): a receipt is granted once
 	beta: boolean, -- the beta reward is given (decision 0117)
 	notices: { string }, -- ids of the notices read (decision 0150, StationNotices)
@@ -197,6 +198,7 @@ function StationProgress.defaults(now: number): Profile
 		trades = { day = 0, count = 0, total = 0, off = false, log = {} },
 		goals = {},
 		intro = false,
+		tour = 0,
 		receipts = {},
 		beta = false,
 		notices = {},
@@ -492,6 +494,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.won = int(record.won, 0, 1e9, 0)
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
+	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)
 	local seen: { [string]: boolean } = {}
 	for _, id in if type(record.goals) == "table" then record.goals else {} do -- which ids exist is StationGoals' business
 		if type(id) == "string" and #id <= 16 and not seen[id] and #p.goals < StationProgress.MAX_GOALS then

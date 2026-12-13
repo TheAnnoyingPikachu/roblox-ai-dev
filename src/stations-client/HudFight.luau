@@ -56,7 +56,7 @@ do
 		hub = "rbxassetid://122273240225707",
 		fight = "rbxassetid://107160549358897",
 		boss = "rbxassetid://97779886835913",
-		horn = "rbxassetid://72469097823882",
+		horn = "rbxassetid://@HORN@",
 		win = "rbxassetid://1836473422",
 		lose = "rbxassetid://9039598193",
 		roar = "rbxassetid://9113980319",
@@ -751,9 +751,6 @@ local function firePower(slot: number, presses: number?)
 	end
 	if ok then
 		Style.sound("claim")
-		if S.fired and not failed then -- the intro's lessons: this kind of press was done
-			S.fired[p.press] = true
-		end
 	else
 		p.sent = false
 		if p.full and not failed then -- turned down for good while the meter is still full: a fresh card to press again
@@ -964,7 +961,6 @@ do
 			if clicks > 0 then
 				local n, at = math.min(clicks, 20), aim
 				clicks, aim = clicks - n, nil
-				S.strikes = (S.strikes or 0) + n -- the intro's first lesson counts them
 				task.spawn(function()
 					request:InvokeServer("strike", n, at)
 				end)

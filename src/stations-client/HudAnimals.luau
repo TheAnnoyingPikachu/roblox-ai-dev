@@ -153,7 +153,9 @@ function Hud.animalCard(grid: Instance, a: any, order: number)
 		redraw.animals()
 	end, if picked then "primary" else "ghost", UDim2.fromOffset(156, 196))
 	card.Name, card.LayoutOrder = nameOf(a), order
-	if order == 1 then
+	if a.at then
+		card:SetAttribute("Guide", "TrainingCard") -- (the tutorial rings it: HudTour)
+	elseif order == 1 then
 		card:SetAttribute("Guide", "AnimalCard") -- (HudGuide: on a phone "Train" is a press on a card away)
 	end
 	local view = Portrait.new(

@@ -336,7 +336,9 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 			got += 1
 		end
 		buying = false
-		if got > 0 then -- one notice a purchase, not one an egg (QA sweep, PLAY-28)
+		-- one notice a purchase, not one an egg (QA sweep, PLAY-28); the tutorial's eggs go to the nests, and its card
+		-- says so
+		if got > 0 and not S.tourNav then
 			local what = if got == 1 then `{def.name} bought. It is` else `{got} {def.name}s bought. They are`
 			Style.toast(screen, `{what} in your Egg Storage.`, 3)
 		end

@@ -163,6 +163,7 @@ local REFUSED: { [string]: string } = {
 	no_team = "Put an animal on your team first",
 	closed = "Clear the region before it first",
 	in_run = "Leave your wave run first",
+	tutorial = "Finish the Professor's lesson first",
 	in_battle = "Not during a battle: finish or leave it first",
 	busy = "The arena is busy: try again in a moment",
 	skip_party = "Your party watches this fight to its end",
@@ -262,8 +263,8 @@ local sheets: { [string]: Style.Sheet } = {}
 local redraw: { [string]: () -> () } = {}
 S.openName = nil
 local nav = Instance.new("Frame") -- the ranch's HUD (the dock, the goal, To battle): it makes way for the rest
-function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done
-	nav.Visible = S.openName == nil and not S.fighting and not S.intro
+function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done (its tutorial shows it)
+	nav.Visible = S.openName == nil and not S.fighting and (not S.intro or S.tourNav == true)
 end
 
 local function show(name: string?)
@@ -678,7 +679,7 @@ end
 -- open portal window it only closes it (QA sweep, HUD-9: it started a wave fight from any tab).
 UserInputService.InputBegan:Connect(function(input, typing)
 	local hot = hotkeys[input.KeyCode]
-	if typing or hot == nil or S.fighting or S.intro then
+	if typing or hot == nil or S.fighting or (S.intro and not S.tourNav) then
 		return
 	elseif hot.sheet and S.openName == hot.sheet then
 		Style.sound("close")
@@ -696,9 +697,11 @@ end)
 do
 	local goal = Style.pill(nav, UDim2.fromOffset(456, 58), 16)
 	goal.Name = "Goal"
+	App.goalStrip = goal -- (HudTour hides it but on its own card)
 	local openLog = Instance.new("TextButton") -- the strip opens the goal log
 	openLog.Name, openLog.Text, openLog.BackgroundTransparency = "Open", "", 1
 	openLog.Size, openLog.ZIndex = UDim2.fromScale(1, 1), 5
+	openLog:SetAttribute("Guide", "GoalStrip") -- (the tutorial rings it: HudTour)
 	openLog.Parent = goal
 	openLog.Activated:Connect(function()
 		show("goals")
@@ -800,9 +803,7 @@ do
 		local p, now = S.profile, Workspace:GetServerTimeNow()
 		local hatches: { Item }, trains: { Item } = {}, {}
 		for _, e in p.eggs do
-			-- (the intro's starter eggs open by themselves, one scene after another: not listed meanwhile. QA sweep,
-			-- PLAY-21)
-			local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
+			local def = e.since and StationConfig.egg(e.egg)
 			if def then
 				local due = StationProgress.dueAt(p, e) :: number
 				table.insert(hatches, {
@@ -1022,6 +1023,7 @@ for _, part in
 		"HudHatch",
 		"HudIntro",
 		"HudGuide",
+		"HudTour",
 		"HudMoments",
 		"HudBreach",
 		"HudNotices",
@@ -1140,8 +1142,15 @@ end
 -- The prompts in the world: the Ranch House door, the egg storage and a finished egg (the owner
 -- only), the wave gate and the vendors' stalls.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	-- (nothing in a battle or the intro: E is a battle key too, and a menu opened over the battle; QA sweep, HUD-27)
-	if who ~= player or S.fighting or S.intro then
+	-- (nothing in a battle or the intro: E is a battle key too, and a menu opened over the battle; QA sweep, HUD-27.
+	-- The tutorial lets the eggs', the storage's and the house's prompts through: HudTour)
+	local ours = S.tourNav
+		and (
+			CollectionService:HasTag(prompt, "Egg")
+			or CollectionService:HasTag(prompt, "EggStorage")
+			or CollectionService:HasTag(prompt, "RanchMenu")
+		)
+	if who ~= player or S.fighting or (S.intro and not ours) then
 		return
 	end
 	local mine = prompt:GetAttribute("Ranch") == who:GetAttribute("Ranch")
@@ -1185,7 +1194,7 @@ task.spawn(function() -- once a second: countdowns, and a finished egg can be op
 			local ready, now = 0, Workspace:GetServerTimeNow()
 			local first: number?, firstName: string? = nil, nil
 			for k, e in S.profile.eggs do
-				local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
+				local def = e.since and StationConfig.egg(e.egg)
 				if def and now >= (StationProgress.dueAt(S.profile, e) :: number) then
 					ready += 1
 					first, firstName = first or k, firstName or def.name
@@ -1250,14 +1259,14 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		if first then
 			task.spawn(request.InvokeServer, request, "rewards") -- today counts for the planners
-			if payload.intro then -- a returning player: what happened while they were away (decision 0121)
+			if payload.intro and (payload.tour or 0) == 0 then -- a returning player: what happened while away (0121)
 				task.delay(2, Hud.welcomeBack, payload, workspace:GetServerTimeNow())
 			end
 		end
 		refresh()
 		Hud.intro()
 	elseif kind == "intro" then -- the Professor's battle `k` is won (decisions 0116 and 0158)
-		Hud.introWon(payload.k)
+		Hud.introWon()
 	elseif kind == "announce" then -- another player's rare hatch (SHANNON, 2026-11-24)
 		Hud.announce(payload.who, payload.what)
 	elseif kind == "hatched" then -- the case spin and the stat reels (decision 0153); nothing hatches in the world
