@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-304",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Battles pay a tenth more coins and XP with a Roblox friend in the server, and a next reward bar shows the wins to the boss and its cards.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-302",
+    "STATION-303"
+  ],
+  "files": [
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "docs/decisions/0175-animal-stations-friend-bonus-and-next-reward.md",
+    "studio/tasks/STATION-304.json"
+  ],
+  "tests": [
+    "RumbleCampaign.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "With a friend in the server a banked level, a boss and a bounty pay a tenth more coins and XP, and the wins and cards to the next boss are right (RumbleCampaign.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. See the pull request for what was looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The bonus has not been tried with two real friends; decision 0175."
+}

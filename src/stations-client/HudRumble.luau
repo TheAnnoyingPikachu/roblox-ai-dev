@@ -39,6 +39,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
+local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -147,6 +148,10 @@ local R = {
 	sent = 0, -- messages on the press channel this phase
 	said = {} :: { [number]: string }, -- the server's grade of each ring, as they come
 	picks = {} :: { number }, -- cards chosen after a won level
+	boon = nil :: string?, -- or "heal" / "stamina" chosen in their place (decision 0173)
+	streak = 0, -- Perfect presses in a row, as timed here
+	spare = 0, -- the stamina the pool has room for: a streak pays only into it
+	holding = false, -- a held press is on: the key's coming up is told
 	speed = 1,
 	items = { pods = true, horn = true } :: { [string]: boolean },
 	narrating = nil :: any, -- the play-by-play running now
@@ -241,7 +246,16 @@ local leaveBtn: TextButton
 local function leave()
 	local b = R.b
 	local between = b ~= nil and b.campaign and b.phase == "pick"
-	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not between and not R.sure then
+	-- (a bounty has no run to lose, so it is left at once)
+	if
+		b
+		and b.campaign
+		and not b.bounty
+		and b.phase ~= "lost"
+		and b.phase ~= "cleared"
+		and not between
+		and not R.sure
+	then
 		R.sure, leaveBtn.Text = true, "SURE?"
 		-- (QA sweep, PLAY-42: "you keep what you have won", and the stars just won were gone from the map)
 		Style.toast(
@@ -304,6 +318,9 @@ end
 -- the presses (RumbleQte: the Forge concepts' ring, fire bar, combo and RUMBLE! button; its touch pad queues here)
 -- (stamped as the key goes down, on the clock the server shares: Workspace:GetServerTimeNow())
 local function push(k: string)
+	if k == "release" and not R.holding then
+		return
+	end
 	table.insert(R.queue, { k = k, t = Workspace:GetServerTimeNow() })
 end
 local qte = RumbleQte.new(layer, push)
@@ -1684,7 +1701,8 @@ local function options(): string?
 			fn = opener("cards", cardsWhy),
 		},
 	}
-	if b.locked then -- (decision 0167 E: items open with region 1's boss; until then the side bar has no ITEMS)
+	-- (decision 0167 E: items open with region 1's boss; a battle with none, the daily bounty's, has no ITEMS either)
+	if b.locked or #b.items == 0 then
 		table.remove(tabs, 2)
 	end
 
@@ -1867,7 +1885,7 @@ local function options(): string?
 			kind = "guard",
 			text = `Takes {math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)}% less from every hit`,
 			tag = `+{b.guardBack}`,
-			sub = "In place of its attack. Choose it again to attack instead.",
+			sub = "A Perfect block hits back twice as hard. Choose it again to attack.",
 			chosen = guarding,
 			stam = if guarding then nil else b.guardBack,
 			fn = function()
@@ -2290,7 +2308,10 @@ App.rumbleDraw = function()
 		wave = b.wave,
 		waves = #b.waves,
 		turn = b.turn,
-		title = if b.scripted then (if S.teach then S.teach.title else "The Professor's team") else nil,
+		title = if b.scripted
+			then (if S.teach then S.teach.title else "The Professor's team")
+			elseif b.bounty then `{RumbleRules.TWISTS[b.bounty.twist].name} · Wave {b.wave}/{#b.waves}` -- (0174)
+			else nil,
 	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
 		-- a new set starts from nothing: the last one's points stay up only through its dodges and a won panel
@@ -2512,6 +2533,20 @@ local function stopPress(n: number): string
 	end)
 end
 
+-- Hold: keep it down while the fire runs, let go in the gold (the fire starts as the key goes down).
+local function holdPress(n: number): string
+	local J = R.J :: RumbleRules.Judging
+	local r = J.rings[n]
+	qte.hint("Hold (Space), and let go as the fire reaches the gold")
+	local draw = qte.stop({ wide = r.wide, mark = r.mark, hold = true })
+	R.holding = true
+	local g = runRing(n, function(s)
+		draw(if J.count == 1 then s / r.mark else 0)
+	end)
+	R.holding = false
+	return g
+end
+
 -- Combo: three directions in order.
 local function comboPress(n: number, keys: { string }): string
 	local c, J, hit = qte.combo(keys), R.J :: RumbleRules.Judging, 0
@@ -2555,6 +2590,8 @@ local function press(n: number, p: RumbleRules.Press, lesson: boolean): string
 		return tapPress(n)
 	elseif p.kind == "stop" then
 		return stopPress(n)
+	elseif p.kind == "hold" then
+		return holdPress(n)
 	elseif p.kind == "combo" then
 		return comboPress(n, p.keys :: { string })
 	else
@@ -2585,8 +2622,14 @@ local function taught(kind: string, n: number, run: (lesson: boolean) -> string)
 	return g
 end
 
+-- A graded press on screen, with the run of Perfect ones it makes (decision 0173: the server counts its own).
 local function graded(g: string)
-	qte.grade(g)
+	R.streak = if g == "perfect" then R.streak + 1 else 0
+	local paid = R.streak > 0 and R.streak % RumbleRules.STREAK == 0 and R.spare > 0
+	if paid then
+		R.spare -= 1
+	end
+	qte.grade(g, nil, R.streak, paid)
 	task.wait(0.15)
 end
 
@@ -2636,6 +2679,7 @@ runTurn = function()
 		return
 	end
 	local segs = RumbleRules.presses(b, plan)
+	R.streak, R.spare = b.streak, b.cap - b.stamina + (RumbleRules.check(b, plan) or 0)
 	begin(RumbleRules.rings(segs))
 	-- `n`: the ring, counted through every segment's presses as RumbleRules.rings lists them
 	local J, n = R.J :: RumbleRules.Judging, 0
@@ -2743,6 +2787,7 @@ runDodges = function()
 	local b = R.b
 	R.step = "dodging"
 	begin(RumbleRules.dodgeRings(b))
+	R.streak, R.spare = b.streak, b.cap - b.stamina
 	qte.chain(0) -- (CHAIN would sit behind the header)
 	qte.title(nil)
 	local kinds = {}
@@ -2923,7 +2968,7 @@ local function narrate(events: { any })
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
 					.. (if e.guard and e.dmg > 0 then " (on Guard: half)" else "")
 					.. (if e.spared then " (its Spectral coat holds it on 1 health)" else "") -- (ECO-11)
-					.. (if e.back then `, hit back for {e.back.dmg}` else "")
+					.. (if e.back then `, {if e.guard then "thrown back" else "hit back"} for {e.back.dmg}` else "")
 			)
 		elseif e.t == "glance" then -- hits too small to dodge (RumbleRules.slight): one line for the lot
 			local sum = 0
@@ -3017,6 +3062,7 @@ local function drawPanel()
 	local function paid(p: any): string
 		return `{Format.commas(p.coins)} coins · {Format.commas(p.xp)} XP`
 			.. (if p.samples > 0 then ` · {Format.plural(p.samples, "sample")}` else "")
+			.. (if note and note.friend then " · friend +10%" else "") -- (decision 0175)
 	end
 	-- what the level just won banked: a level banks once a day (decision 0168), and one banked before says so
 	local function banked(p: any): string
@@ -3045,6 +3091,7 @@ local function drawPanel()
 					else `NO {SUIT[c.suit].name} ANIMAL`,
 				chosen = table.find(R.picks, c.id) ~= nil,
 				fn = function()
+					R.boon = nil
 					local k = table.find(R.picks, c.id)
 					if k then
 						table.remove(R.picks, k)
@@ -3057,15 +3104,44 @@ local function drawPanel()
 				end,
 			})
 		end
+		-- or, in place of the cards, a heal or a full pool (decision 0173)
+		local hurt = false
+		for _, u in b.team do
+			hurt = hurt or u.hp < u.maxHp
+		end
+		for _, x in
+			{
+				{
+					"heal",
+					`HEAL {math.floor(RumbleRules.BOON_HEAL * 100 + 0.5)}%`,
+					if hurt then nil else "nobody is hurt",
+				},
+				{ "stamina", "FULL STAMINA", nil },
+			}
+		do
+			local boon = x[1] :: string
+			table.insert(list, {
+				id = `panel:{boon}`,
+				kind = "boon",
+				text = if R.boon == boon then `✓ {x[2]}` else x[2] :: string,
+				chosen = R.boon == boon,
+				off = x[3],
+				fn = function()
+					R.boon = if R.boon == boon then nil else boon
+					R.picks = {}
+					drawPanel()
+				end,
+			})
+		end
 		table.insert(list, {
 			id = "panel:next", -- (its own id: E or RB on the panel never runs it as the planning "next")
 			kind = "next",
 			text = "NEXT LEVEL",
-			off = if #R.picks > 0 or free then nil else "pick a card",
+			off = if #R.picks > 0 or free or R.boon then nil else "pick a card",
 			fn = function()
-				if #R.picks > 0 or #R.b.offer == 0 then
-					if asked("rumble_pick", table.concat(R.picks, ",")) then -- (refused: the picks stay picked)
-						R.picks = {}
+				if #R.picks > 0 or #R.b.offer == 0 or R.boon then
+					if asked("rumble_pick", R.boon or table.concat(R.picks, ",")) then -- (refused: they stay picked)
+						R.picks, R.boon = {}, nil
 					end
 				else
 					Style.toast(screen, "Pick a card first", nil, "bad")
@@ -3077,15 +3153,30 @@ local function drawPanel()
 			chip = overallChip(level),
 			chipColour = RumbleMeter.COLOUR[level.rank],
 			line = if free
-				then `Your hand holds every card: on to level {b.level + 1}`
-				else `Pick one or two cards for your hand (it carries to level {b.level + 1})`,
+				then `Your hand holds every card: heal, fill your stamina, or go on to level {b.level + 1}`
+				else `Before level {b.level + 1}: take one or two cards, or heal, or start with full stamina`,
 			more = if note
 				then {
 					stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else ""),
-					"Stars count when the boss falls.", -- (QA sweep, PLAY-42)
+					-- the next reward (decision 0175), and when the stars count (QA sweep, PLAY-42)
+					`{Format.plural(
+						RumbleRules.LEVELS - b.level,
+						"win"
+					)} to the boss: {Format.plural(RumbleCampaign.boss(S.profile, b.stage), "new card")}. Stars count then.`,
 					missed("For"), -- (the last entry: nil leaves the list a line shorter)
 				}
 				else nil,
+			options = list,
+		}
+	elseif b.bounty and b.phase == "cleared" then -- (decision 0174) the daily bounty's prize; LEAVE is the way out
+		local p = note and note.bounty
+		local c = p and RumbleRules.ofKind(p.card)
+		v = {
+			title = "BOUNTY WON!",
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
+			line = if p then banked(p) else "Today's bounty was claimed already.",
+			more = if c then { `A power card for your deck: {SUIT[c.suit].name} {STARS[c.stars]}` } else nil,
 			options = list,
 		}
 	elseif note and b.phase == "cleared" then -- the region's boss has fallen: the settlement, then the War Map
@@ -3147,17 +3238,18 @@ local function drawPanel()
 			chipColour = RumbleMeter.COLOUR[all.rank],
 			line = if won
 				then "All ten levels. The points start again for the next stage."
+				elseif b.bounty then "Nothing is lost: try today's bounty again."
 				elseif note and note.again then "Lost to the boss. You get one more go at it."
 				elseif note then `Lost at level {b.level}. The run starts again from level 1.`
 				else `At level {b.level}: back to level 1 of the stage, with a fresh hand.`,
 			more = if note and note.again
 				then { `AGAIN starts at level {b.level} with your team rested. It waits for an hour.` }
-				elseif note and not won then { "What your won levels banked is yours to keep." }
+				elseif note and not won and not b.bounty then { "What your won levels banked is yours to keep." }
 				else nil,
 			options = list,
 		}
 	end
-	if not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
+	if b.bounty or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
 		table.insert(list, {
 			id = "panel:leave",
 			kind = "leave",
@@ -3227,6 +3319,8 @@ local function bindKeys(on: boolean)
 					then (if p.X > 0 then "right" else "left")
 					else (if p.Y > 0 then "up" else "down")
 			end
+		elseif state == Enum.UserInputState.End and k == "press" then
+			k = "release"
 		elseif state ~= Enum.UserInputState.Begin then
 			k = nil
 		end
@@ -3238,7 +3332,7 @@ local function bindKeys(on: boolean)
 			elseif feed.Visible and k == "skip" then
 				task.spawn(asked, "rumble_speed", 3)
 			end
-		elseif k and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or the won panel
+		elseif k and k ~= "release" and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or won
 			nav(k)
 		elseif k and k ~= "back" and k ~= "prev" and k ~= "next" then -- (they would grade as nothing: kept out)
 			push(k)
@@ -3359,6 +3453,7 @@ local function close()
 		R.after = nil
 	end
 	R.plan, R.step, R.selling, R.marks = { acts = {} }, "plan", false, { fan = R.marks.fan } -- (as fresh: ids recur)
+	R.boon, R.holding = nil, false
 	R.unit, R.tab, R.pick, R.at, R.slide = 0, "home", nil, "", 0 -- (no fresh(): it needs R.b)
 	ui.point(nil, nil) -- before the meter's UNLEASH screen goes: the cursor ring may be in it
 	meter.stop()
@@ -3395,7 +3490,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if payload.why == "idle" then -- the server ended a battle left alone (ArenaRules.IDLE): say why
 			-- shortcut: a toast that stays ten minutes, not a card that waits for a tap, upgrade if players come
 			-- back later than that and ask where their battle went
-			local kept = b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared"
+			local kept = b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared"
 			Style.toast(
 				screen,
 				"No move for five minutes, so your battle ended."
@@ -3500,7 +3595,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	elseif phase == "dodge" then
 		task.spawn(runDodges)
 	else
-		R.step, R.cursor, R.picks = "over", 1, {}
+		R.step, R.cursor, R.picks, R.boon = "over", 1, {}, nil
 		App.rumbleDraw()
 		if not R.b.scripted then -- (an intro battle's end is HudIntro's card: the server's "intro" message brings it)
 			drawPanel()

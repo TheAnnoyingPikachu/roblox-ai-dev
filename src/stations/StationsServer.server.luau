@@ -52,6 +52,10 @@ for i = 1, World.RANCHES do
 end
 -- and the eggs waiting in its hatchery
 local syncHerd: (i: number, animals: { any }, grounds: number, titan: number?, team: { number }) -> ()
+-- New animals a hatch scene has not shown yet, by ranch: not stood in the pen until it has ("seen"), so the pen
+-- never gives an animal away (decision 0173). HOLD_MAX seconds covers a scene that never says.
+local unseen: { [number]: { [number]: boolean } } = {}
+local HOLD_MAX = 30
 -- `eggs`: the profile's list, each hatching one with `due`, when it can be opened (the Brooder shortens it)
 -- Which nest each hatching egg sits in, in the order of the hatching eggs: an egg keeps its nest until it is
 -- opened, so the others never move into a nest whose egg is still cracking (SHANNON, 2026-11-25). Display only.
@@ -250,6 +254,14 @@ end
 -- The Titan that stands in its den: the profile's, once the Titan's Den is built.
 local function denTitan(p: StationProgress.Profile): number?
 	return if (p.upgrades.den or 0) > 0 then p.titan else nil
+end
+-- Ranch `i`'s herd again from its owner's save.
+local function resyncHerd(i: number)
+	local owner = owners[i]
+	local p = owner and saves.get(owner)
+	if p then
+		syncHerd(i, p.animals, p.upgrades.grounds or 0, denTitan(p), p.team)
+	end
 end
 local remotes: Remotes.Handle
 -- The save goes to its player at most once a frame, however many changes the frame made (QA sweep, SRV-14):
@@ -823,7 +835,7 @@ end
 -- or the place closes (a card pick still open is made first: RumbleCampaign.left).
 local function campaignKeep(player: Player)
 	local b = Rumble.battle(player)
-	local snap, now = if b and b.campaign then RumbleCampaign.left(b) else nil, os.time()
+	local snap, now = if b and b.campaign and not b.bounty then RumbleCampaign.left(b) else nil, os.time()
 	if snap then
 		saves.apply(player, function(q)
 			return RumbleCampaign.keep(q, snap, now)
@@ -836,7 +848,7 @@ end
 -- more go (RumbleCampaign.lost), which AGAIN and the War Map then resume.
 local function rumbleOut(player: Player)
 	local b = Rumble.battle(player)
-	if b and b.campaign and b.phase ~= "lost" then
+	if b and b.campaign and not b.bounty and b.phase ~= "lost" then -- (a bounty's battle has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
 	Rumble.stop(player)
@@ -868,6 +880,7 @@ end)
 -- sweep, PLAY-32, ECO-9). What it returns is the battle's `note`, which the HUD's panel shows. The win it pays for was
 -- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
+	local friend = player:GetAttribute("Friend") == true
 	if b.phase == "lost" then
 		Analytics.event(player, "RumbleLost", 1, `region {b.stage}`, `level {b.level}`) -- (QA sweep, REL-11)
 		local snap, now, again = RumbleRules.snapshot(b), os.time(), false
@@ -884,7 +897,7 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	Analytics.because(player, "rumble_pay")
 	local banked: RumbleCampaign.Pay? = nil
 	saves.apply(player, function(q)
-		local r, _, _, pay = RumbleCampaign.bank(q, stage, level, day)
+		local r, _, _, pay = RumbleCampaign.bank(q, stage, level, day, friend)
 		banked = banked or pay
 		return r
 	end)
@@ -892,12 +905,12 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		if stage == 1 then -- the funnel's battles before the first boss (QA sweep, REL-11): `best` moves only at the boss
 			Analytics.step(player, Analytics.BATTLE + level)
 		end
-		return { banked = banked }
+		return { banked = banked, friend = friend }
 	end
 	local stars, state, first = table.clone(b.stars), rng, true
 	local settled: RumbleCampaign.Settled? = nil
 	saves.apply(player, function(q)
-		local r, _, _, out, after = RumbleCampaign.settle(q, stage, stars, state)
+		local r, _, _, out, after = RumbleCampaign.settle(q, stage, stars, state, friend)
 		if first then -- (at write time it runs again from the same state: the same cards)
 			first, settled, rng = false, out, after
 		end
@@ -908,7 +921,26 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		sum += n
 	end
 	Analytics.event(player, "RegionCleared", 1, `region {stage}`, `{sum} stars`) -- (QA sweep, REL-11)
-	return { banked = banked, settled = settled }
+	return { banked = banked, settled = settled, friend = friend }
+end
+
+-- The daily bounty's battle (decision 0174): nothing of it is kept or banked; winning it claims the day's prize.
+local function bountyStep(player: Player, b: RumbleRules.Battle): any?
+	if b.phase ~= "cleared" then
+		return nil
+	end
+	local stage, bounty, state, first = b.stage, b.bounty :: RumbleRules.Bounty, rng, true
+	local friend = player:GetAttribute("Friend") == true
+	local prize: RumbleCampaign.Prize? = nil
+	Analytics.because(player, "rumble_pay")
+	saves.apply(player, function(q)
+		local r, _, _, out, after = RumbleCampaign.claim(q, stage, bounty, state, friend)
+		if first then
+			first, prize, rng = false, out, after
+		end
+		return r
+	end)
+	return { bounty = prize, friend = friend }
 end
 
 -- The two items a request names for a battle's slots ("pods,horn").
@@ -923,8 +955,9 @@ local function rumbleItems(text: string): { string }
 end
 
 -- Start region `stage` for `player` with their own team, or resume the run kept for it. `items` fill the slots once
--- the save's items are open (RumbleCampaign.unlocks).
-local function campaignStart(player: Player, stage: number, items: { string }): (boolean, string?)
+-- the save's items are open (RumbleCampaign.unlocks). `day`: the daily bounty of that day instead (decision 0174),
+-- at the region it is in whatever `stage` says.
+local function campaignStart(player: Player, stage: number, items: { string }, day: number?): (boolean, string?)
 	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
 		return false, "admin"
 	elseif partyOf[player] then
@@ -938,6 +971,15 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	local at = StationIntro.step(copy)
 	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
 		return false, "tutorial"
+	end
+	if day then
+		local b = Rumble.battle(player) -- a campaign level still on is finished or left first: its run is not touched
+		if RumbleCampaign.claimed(copy, day) then
+			return false, "claimed"
+		elseif b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared" then
+			return false, "in_battle"
+		end
+		stage = RumbleCampaign.bounty(copy, day).stage :: number
 	end
 	local ok, why = RumbleCampaign.canStart(copy, stage)
 	if not ok then
@@ -955,7 +997,7 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 			titan = i
 		end
 	end
-	local opts = RumbleCampaign.options(p, stage, #team, now)
+	local opts = if day then RumbleCampaign.bounty(p, day) else RumbleCampaign.options(p, stage, #team, now)
 	WaveShow.clear(player)
 	local arena = freeArena(nil)
 	if arena == nil then
@@ -964,7 +1006,7 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	makeWay(arena, { player })
 	local started, no = Rumble.start(player, team, titan, if opts.locked then {} else items, arena, function(payload)
 		remotes.fx(player, "rumble", payload)
-	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
+	end, opts, if day then bountyStep else campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
 	if started then
 		campaignKeep(player)
 		if at == "map" then
@@ -1065,7 +1107,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	local members = table.clone(party.members)
 	local team, ownerOf, hp = {}, {}, {}
 	local lent: { [Player]: { k: number, replaces: number } } = {}
-	local pay: { [Player]: { coins: number, xp: number, samples: number, first: boolean } } = {}
+	local pay: { [Player]: { coins: number, xp: number, samples: number, first: boolean, friend: boolean } } = {}
 	for k, m in members do
 		local copy = StationProgress.sanitize(saves.get(m) :: any, os.time())
 		local carried = party.hp[m]
@@ -1085,8 +1127,9 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			table.insert(ownerOf, k)
 			table.insert(hp, if carried and carried[j] and not fresh then carried[j] else 1)
 		end
-		local coins, xp, samples = StationProgress.payout(copy, level)
-		pay[m] = { coins = coins, xp = xp, samples = samples, first = level > copy.best }
+		local friend = m:GetAttribute("Friend") == true
+		local coins, xp, samples = StationProgress.payout(copy, level, friend)
+		pay[m] = { coins = coins, xp = xp, samples = samples, first = level > copy.best, friend = friend }
 		party.pots[m] = party.pots[m] or { coins = 0, samples = 0 }
 		party.wins[m] = party.wins[m] or 0
 	end
@@ -1142,7 +1185,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			end
 			if result.won and not won then -- the taps won it
 				saves.apply(m, function(q)
-					return (StationProgress.clear(q, level, true))
+					return (StationProgress.clear(q, level, true, mine.friend))
 				end)
 			end
 			saves.apply(m, function(q)
@@ -1243,7 +1286,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
 			Analytics.because(m, "wave_pay")
 			saves.apply(m, function(q)
-				return (StationProgress.clear(q, level, true))
+				return (StationProgress.clear(q, level, true, pay[m].friend))
 			end)
 		end
 	end
@@ -1582,6 +1625,18 @@ local router = Router.new({
 			end,
 		},
 		buy = { args = { Payload.enum(ids(StationConfig.EGGS)) }, handler = buy },
+		-- the hatch scene has shown its animal: it may stand in the pen now
+		seen = {
+			args = {},
+			handler = function(player)
+				local i = ranchOf(player)
+				if i and unseen[i] then
+					unseen[i] = nil
+					resyncHerd(i)
+				end
+				return true
+			end,
+		},
 		-- the planners and the daily wheel (decision 0094): count today, claim, spin
 		rewards = {
 			args = {},
@@ -1912,6 +1967,17 @@ local router = Router.new({
 				if i then -- its own nest is free from now on (the others keep theirs)
 					table.remove(nestList(i, hatching), nth)
 				end
+				local newId = (born :: any).id :: number
+				if i then
+					unseen[i] = unseen[i] or {}
+					unseen[i][newId] = true
+					task.delay(HOLD_MAX, function()
+						if unseen[i] and unseen[i][newId] then
+							unseen[i][newId] = nil
+							resyncHerd(i)
+						end
+					end)
+				end
 				saves.apply(player, function(q)
 					return (StationIntro.settle((StationProgress.crack(q, k, now))))
 				end)
@@ -2115,6 +2181,13 @@ local router = Router.new({
 				return campaignStart(player, stage, rumbleItems(items or ""))
 			end,
 		},
+		-- The daily bounty (decision 0174): today's level with the player's own team and no items.
+		rumble_bounty = {
+			args = {},
+			handler = function(player)
+				return campaignStart(player, 0, {}, StationRewards.day(os.time()))
+			end,
+		},
 		-- The server judges the presses (decision 0168, batch 3; rule 4): `rumble_turn` brings only the plan and opens
 		-- the turn's press phase, the Press event below brings each ring's opening and each key with its time, and
 		-- `rumble_done` closes the phase open now (the turn's presses or the Legion's dodges) once the client has sent
@@ -2138,7 +2211,8 @@ local router = Router.new({
 				for d in string.gmatch(idsText, "%d+") do
 					table.insert(picked, tonumber(d) :: number)
 				end
-				local ok, why = Rumble.pick(player, picked)
+				local boon = if idsText == "heal" or idsText == "stamina" then idsText else nil
+				local ok, why = Rumble.pick(player, picked, boon)
 				if ok then -- the next level has begun: a campaign run is kept from here
 					campaignKeep(player)
 				end
@@ -2153,6 +2227,8 @@ local router = Router.new({
 					return Rumble.again(player)
 				elseif b.phase ~= "lost" and b.phase ~= "cleared" then
 					return false, "phase"
+				elseif b.bounty then -- (today's bounty, which a new day may have changed)
+					return campaignStart(player, 0, {}, StationRewards.day(os.time()))
 				end
 				-- a campaign run starts again through Start: the save's cards and locks as they are now
 				local items = {}
@@ -2702,7 +2778,30 @@ local function load(player: Player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
 end
+-- Who has a Roblox friend in this server (decision 0175): the "Friend" attribute, which the pay reads and the HUD's
+-- invite row shows. Asked again when anyone comes or goes; only the newest asking writes (the call yields).
+local asking = 0
+local function seekFriends()
+	asking += 1
+	local mine, here = asking, Players:GetPlayers()
+	for _, p in here do
+		task.spawn(function()
+			local found = false
+			for _, other in here do
+				if not found and other ~= p then
+					local ok, yes = pcall(p.IsFriendsWithAsync, p, other.UserId)
+					found = ok and yes == true
+				end
+			end
+			if asking == mine then
+				p:SetAttribute("Friend", found or nil)
+			end
+		end)
+	end
+end
+
 Players.PlayerAdded:Connect(function(player)
+	task.spawn(seekFriends)
 	if join(player) then
 		load(player)
 	end
@@ -2712,8 +2811,10 @@ for _, p in Players:GetPlayers() do
 		task.spawn(load, p)
 	end
 end
+task.spawn(seekFriends)
 
 Players.PlayerRemoving:Connect(function(player)
+	task.defer(seekFriends) -- after the player has gone
 	leaving[player] = true
 	Follower.remove(player)
 	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)
@@ -2740,7 +2841,7 @@ Players.PlayerRemoving:Connect(function(player)
 		owners[i] = nil
 		World.setRanchOwner(i, nil)
 		show(i, {})
-		nestsOf[i] = nil
+		nestsOf[i], unseen[i] = nil, nil
 		showEggs(i, {})
 		syncHerd(i, {}, 0, nil, {})
 	end
@@ -2917,7 +3018,11 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local den = if titan then Ranch.den(i) else nil
 	local wanted: { [number]: StationProgress.Animal } = {}
 	for _, a in animals do -- one that trains is in its training area, not here
-		if a.at == nil and ((den and a.id == titan) or table.find(team, a.id)) then
+		if
+			a.at == nil
+			and ((den and a.id == titan) or table.find(team, a.id))
+			and not (unseen[i] and unseen[i][a.id])
+		then
 			wanted[a.id] = a
 		end
 	end

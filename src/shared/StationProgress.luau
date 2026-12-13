@@ -100,6 +100,7 @@ export type Profile = {
 	-- campaign levels won, all time (decision 0168, batch 4: the goal "Win 3 battles" counts them; `best` moves only
 	-- when a region's boss falls). A save from before it has 0.
 	won: number,
+	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -209,6 +210,7 @@ function StationProgress.defaults(now: number): Profile
 		cards = table.clone(NO_CARDS),
 		banked = { day = 0, list = {} },
 		won = 0,
+		bounty = 0,
 	}
 end
 
@@ -350,6 +352,7 @@ local function cleanRun(x: any, now: number?): Run?
 		charge = x.charge,
 		stars = table.clone(x.stars),
 		retry = if x.retry == true then true else nil, -- (its second go at the boss: RumbleCampaign.lost)
+		rested = if x.rested == true then true else nil, -- (a full pool picked after the level before)
 		at = math.min(x.at, now or MAX_TIME), -- never ahead of the clock
 	}
 end
@@ -492,6 +495,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	end
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
+	p.bounty = int(record.bounty, 0, 1e7, 0)
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)
@@ -1441,8 +1445,14 @@ function StationProgress.canFight(p: Profile, level: number): (boolean, string?)
 	return true, nil
 end
 
+-- With a Roblox friend in the server a battle pays a tenth more coins and XP, rounded up (decision 0175).
+function StationProgress.friendly(n: number, friend: boolean?): number
+	return if friend then n + (n + 9) // 10 else n
+end
+
 -- What clearing wave `level` pays `p` now: coins (the Trophy Lodge adds to them), player XP and samples.
-function StationProgress.payout(p: Profile, level: number): (number, number, number)
+-- `friend`: a friend of theirs is in the server.
+function StationProgress.payout(p: Profile, level: number, friend: boolean?): (number, number, number)
 	local coins = LevelRules.reward(level, p.best) * StationProgress.value(p, "lodge") // 100
 	local pct, n = 100, 0 -- the Gilded coat (decision 0110): more XP for each on the team, up to COAT_XP_MAX
 	for _, a in StationProgress.fighters(p) do
@@ -1451,13 +1461,20 @@ function StationProgress.payout(p: Profile, level: number): (number, number, num
 			pct, n = pct + coat.xp, n + 1
 		end
 	end
-	return coins, LevelRules.xp(level, p.best) * pct // 100, LevelRules.samples(level, p.best)
+	return StationProgress.friendly(coins, friend),
+		StationProgress.friendly(LevelRules.xp(level, p.best) * pct // 100, friend),
+		LevelRules.samples(level, p.best)
 end
 
 -- Pay for clearing wave `level` (the server has decided the fight was won) and record it as the
 -- best if it is. `carried` (a shared fight, decision 0108): another player opened the wave, so it may be
 -- further on than this save could open alone; it is still a wave that exists, won with a team.
-function StationProgress.clear(p: Profile, level: number, carried: boolean?): (Profile, boolean, string?)
+function StationProgress.clear(
+	p: Profile,
+	level: number,
+	carried: boolean?,
+	friend: boolean?
+): (Profile, boolean, string?)
 	local ok, code = StationProgress.canFight(p, if carried then math.min(level, p.best + 1) else level)
 	if carried and (level > LevelRules.LAST or level ~= math.floor(level)) then
 		ok, code = false, "wave"
@@ -1465,7 +1482,7 @@ function StationProgress.clear(p: Profile, level: number, carried: boolean?): (P
 	if not ok then
 		return p, false, code
 	end
-	local coins, xp, samples = StationProgress.payout(p, level)
+	local coins, xp, samples = StationProgress.payout(p, level, friend)
 	p.coins = math.min(p.coins + coins, StationProgress.MAX_COINS)
 	p.xp = math.min(p.xp + xp, StationProgress.MAX_XP)
 	p.samples = math.min(p.samples + samples, StationProgress.MAX_SAMPLES)

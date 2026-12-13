@@ -283,7 +283,8 @@ describe("RumbleRules: the chain and the cards", function()
 		end
 		expect(card.fired).toBe(true)
 		expect(card.chain >= 3).toBe(true)
-		expect(b.stamina).toBe(2 + 1) -- the card's 2 spent, Peck's 1 back
+		-- the card's 2 spent, Peck's 1 back, and 1 for every third Perfect in a row (six presses here)
+		expect(b.stamina).toBe(2 + 1 + 6 // RumbleRules.STREAK)
 		for _, c in b.hand do
 			expect(c.id ~= id).toBe(true) -- out of the hand
 		end
@@ -2115,8 +2116,9 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 				move = move or c.move == "double"
 			end
 			expect(move).toBe(true) -- the move card on an idle move stays in the hand
-			-- and its stamina came back (the next wave's turn has begun: one turn's stamina on top)
-			expect(b.stamina).toBe(RumbleRules.MOVES.defense[4].cost - 2 + RumbleRules.STAMINA_TURN)
+			-- and its stamina came back (the next wave's turn has begun: one turn's stamina on top, and five Perfects'
+			-- streak)
+			expect(b.stamina).toBe(RumbleRules.MOVES.defense[4].cost - 2 + RumbleRules.STAMINA_TURN + 1)
 			expect((turn("perfect")).set).toBe(hit) -- Perfect or Miss, the presses that hit nothing score the same
 			-- Mend is no attack: it still heals and scores with the field clear
 			b = battle()
@@ -2321,5 +2323,73 @@ describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
 		local opts = { scripted = { foes = { "shadow_knight" }, hand = {} }, locked = true }
 		local b = RumbleRules.new(swimmers(140), 4, {}, 7, opts) :: Battle
 		expect(b.gain).toBe(RumbleRules.STAMINA_TURN)
+	end)
+end)
+
+describe("RumbleRules: streaks, picks and held presses (decision 0173)", function()
+	it("gives 1 stamina for every third Perfect in a row, and starts over after anything less", function()
+		local b = battle()
+		tough(b)
+		fierce(b)
+		local plan = light(b)
+		local good = pressAll(b, plan, "perfect")
+		good[2] = "great"
+		RumbleRules.resolve(b, plan, { p = good })
+		expect(b.streak).toBe(#good - 2)
+	end)
+
+	it("throws the blow back harder from a Perfect block on Guard", function()
+		local function back(guard: boolean): number
+			local b = battle()
+			tough(b)
+			b.phase = "dodge"
+			b.team[1].guard = guard
+			b.dodges = { { foe = 1, unit = 1, press = { kind = "stop" }, dmg = 1, name = "Bite" } }
+			for _, e in RumbleRules.dodge(b, { "perfect" }) :: { any } do
+				if e.t == "hit" then
+					return e.back.dmg
+				end
+			end
+			return 0
+		end
+		expect(math.abs(back(true) - back(false) * RumbleRules.REFLECT) <= 1).toBe(true)
+	end)
+
+	it("takes a heal or a full pool instead of cards, and keeps it with the run", function()
+		local function won(): RumbleRules.Battle
+			local b = battle()
+			b.phase = "pick"
+			b.team[1].hp = 1
+			return b
+		end
+		local b = won()
+		expect((RumbleRules.pick(b, {}, "heal"))).toBe(true)
+		expect(b.team[1].hp > b.team[1].maxHp * RumbleRules.BOON_HEAL).toBe(true)
+		b = won()
+		local hand = #b.hand
+		expect((RumbleRules.pick(b, {}, "stamina"))).toBe(true)
+		expect(b.stamina).toBe(b.cap)
+		expect(#b.hand).toBe(hand)
+		expect(RumbleRules.snapshot(b).rested).toBe(true)
+		expect((RumbleRules.pick(won(), {}, "gold"))).toBe(false)
+		b = won()
+		expect((RumbleRules.pick(b, { 1 }, "heal"))).toBe(false)
+	end)
+
+	it("judges a held press from the moment the key goes down to the moment it comes up", function()
+		local function grade(held: number): string?
+			local J = RumbleRules.judging(
+				RumbleRules.rings({
+					{ unit = 1, kind = "power", presses = { { kind = "hold" } }, need = 0 },
+				}),
+				0
+			)
+			RumbleRules.open(J, 1, 0)
+			expect(RumbleRules.input(J, 1, "release", 0.1)).toBe(nil) -- nothing held yet
+			expect(RumbleRules.input(J, 1, "press", 0.5)).toBe(nil)
+			return RumbleRules.input(J, 1, "release", 0.5 + held)
+		end
+		expect(grade(RumbleRules.MARK.stop)).toBe("perfect")
+		expect(grade(0.2)).toBe("miss")
 	end)
 end)

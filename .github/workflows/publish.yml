@@ -24,7 +24,7 @@
 #   other environment restarts them when its variable ROBLOX_RESTART_SERVERS is true; otherwise
 #   restart them by hand: Creator Hub > the experience > Configurations > Server management.
 #   Garden places: set Max Players to 6 in the place settings (a place file cannot carry it;
-#   docs/architecture/garden.md section 7). Animal Stations places (stations-*): Max Players 3, one a ranch.
+#   docs/architecture/garden.md section 7). Animal Stations places (stations-*): Max Players 9, one a ranch (decision 0156).
 name: Publish
 
 on:
