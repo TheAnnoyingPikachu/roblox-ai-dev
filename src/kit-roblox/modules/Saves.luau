@@ -33,7 +33,9 @@ export type Options = {
 	sanitize: (record: any, now: number) -> any,
 	snapshot: ((p: any, now: number) -> any)?,
 	onChanged: ((player: Player, profile: any) -> ())?,
-	onStatus: ((player: Player, status: string) -> ())?, -- "online" | "busy" | "offline" | "lost"
+	-- "online" | "busy" | "offline" | "lost" at the load, and later "unsaved" when SaveStore.TROUBLE writes in a row
+	-- have failed (the session plays on and keeps trying), then "online" again when one is stored
+	onStatus: ((player: Player, status: string) -> ())?,
 	-- a "busy" load (the save still locked by another server) is tried again every 5 s for this long, with the
 	-- player's `ProfileLoading` attribute set meanwhile and requests held (isLoaded false); 0 or nil: once
 	waitBusy: number?,
@@ -102,6 +104,12 @@ function Saves.start(options: Options)
 		local player = byKey[key]
 		if player and options.onStatus then
 			options.onStatus(player, "lost")
+		end
+	end
+	saves.onTrouble = function(key, on)
+		local player = byKey[key]
+		if player and options.onStatus then
+			options.onStatus(player, if on then "unsaved" else "online")
 		end
 	end
 

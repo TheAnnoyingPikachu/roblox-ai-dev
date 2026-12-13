@@ -12,6 +12,8 @@
 --     UpdateAsync, so a stale copy can never overwrite newer progress.
 --   * At most one write per `coalesce` seconds while changes are queued, plus an `autosave` write.
 --   * A failed flush puts its changes back at the front of the queue.
+--   * TROUBLE failed flushes in a row (each after its own retries) call `onTrouble(key, true)` once; the next
+--     flush that is stored calls `onTrouble(key, false)`.
 --   * A write that finds the lock gone or taken writes nothing and the session goes offline.
 --   * `finish` writes once more and releases the lock.
 --
@@ -22,6 +24,10 @@ local SaveLock = require("./SaveLock")
 
 local SaveStore = {}
 SaveStore.__index = SaveStore
+
+-- Failed flushes in a row before `onTrouble` is told. One flush is already `attempts` tries, and the next comes
+-- `coalesce` seconds after it began, so one bad write that a retry mends never counts.
+SaveStore.TROUBLE = 3
 
 export type Change<P> = (P) -> P
 export type Store = { UpdateAsync: (self: any, key: string, transform: (any) -> any) -> any }
@@ -55,6 +61,7 @@ export type Session<P> = {
 	writing: boolean,
 	lastWrite: number,
 	closing: boolean,
+	failed: number, -- flushes failed in a row
 }
 
 type Self<P> = {
@@ -66,6 +73,7 @@ type Self<P> = {
 	lockStale: number,
 	inflightWait: number,
 	onLost: ((key: string) -> ())?,
+	onTrouble: ((key: string, on: boolean) -> ())?,
 }
 
 function SaveStore.new<P>(options: Options<P>)
@@ -135,6 +143,7 @@ function SaveStore.load(self: any, key: string, now: number, budget: number?): S
 		-- login op, so the first write comes `coalesce` seconds after the first change.
 		lastWrite = now,
 		closing = false,
+		failed = 0,
 	}
 	if o.store then
 		local busy, newer = false, false
@@ -260,10 +269,18 @@ local function flushSession(self: any, session: Session<any>, now: number, final
 			p = op(p)
 		end
 		session.profile = p
+		if session.failed >= SaveStore.TROUBLE and self.onTrouble and not session.closing then
+			self.onTrouble(key, false)
+		end
+		session.failed = 0
 		return true
 	end
 	for i, op in ops do
 		table.insert(session.queue, i, op)
+	end
+	session.failed += 1
+	if session.failed == SaveStore.TROUBLE and self.onTrouble and not session.closing then
+		self.onTrouble(key, true)
 	end
 	return false
 end

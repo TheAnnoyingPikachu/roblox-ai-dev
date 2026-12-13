@@ -2484,12 +2484,15 @@ saves = Saves.start({
 		return type(record) == "table" and type(record.version) == "number" and record.version > StationProgress.VERSION
 	end,
 	onStatus = function(player, status)
+		-- "unsaved": three writes in a row failed (QA sweep, SRV-11). The player is told for as long as it lasts
+		-- (LoadCover reads `Unsaved`), it is logged, and nobody is kicked: the session keeps trying.
+		player:SetAttribute("Unsaved", status == "unsaved" or nil)
 		if status ~= "online" then
 			Analytics.event(player, "SaveTrouble", 1, status)
 		end
 		if status == "newer" then
 			player:Kick("A new update is out. Please rejoin to play it.")
-		elseif status ~= "online" and not RunService:IsStudio() then
+		elseif status ~= "online" and status ~= "unsaved" and not RunService:IsStudio() then
 			player:Kick(
 				if status == "lost"
 					then "Your ranch was opened on another server. Please rejoin."

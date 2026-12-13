@@ -54,6 +54,22 @@ local tip = Style.text(card, TIPS[1], 15, C.muted, UDim2.new(1, -48, 0, 44))
 tip.Position = UDim2.fromOffset(24, 154)
 screen.Parent = player:WaitForChild("PlayerGui")
 
+-- Saving is in trouble (QA sweep, SRV-11): the server sets `Unsaved` once three writes in a row have failed and
+-- clears it when one is stored. A strip at the top of the screen says so for as long as it lasts.
+local trouble = Instance.new("ScreenGui")
+trouble.Name, trouble.ResetOnSpawn, trouble.DisplayOrder, trouble.Enabled = "StationsSaving", false, 45, false
+local strip = Style.panel(trouble, UDim2.fromOffset(500, 44))
+strip.AnchorPoint, strip.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
+local troubleWords =
+	Style.text(strip, "Saving is having trouble. What you do now may not be kept.", 16, C.text, UDim2.new(1, -24, 1, 0))
+troubleWords.Position, troubleWords.TextXAlignment = UDim2.fromOffset(12, 0), Enum.TextXAlignment.Center
+trouble.Parent = player:WaitForChild("PlayerGui")
+local function unsaved()
+	trouble.Enabled = player:GetAttribute("Unsaved") == true
+end
+player:GetAttributeChangedSignal("Unsaved"):Connect(unsaved)
+unsaved()
+
 -- Whether the player is still on the way in: not at the ranch yet, or a picture of the offer card not here.
 -- shortcut: HOLD seconds at most, so a model that never loads cannot lock the screen; a "Play anyway" button if
 -- players are ever seen waiting it out

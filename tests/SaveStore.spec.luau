@@ -256,6 +256,34 @@ describe("SaveStore writes", function()
 		expect(store:read("k").coins).toBe(3)
 	end)
 
+	it("three failed flushes in a row are reported once, and the next stored one takes it back (SRV-11)", function()
+		local store = FakeDataStore.new()
+		local saves = make(store)
+		local told = {}
+		saves.onTrouble = function(key: string, on: boolean)
+			table.insert(told, `{key} {on}`)
+		end
+		saves:load("k", 0)
+		saves:apply("k", add(1))
+		store:failNext(6) -- two flushes fail (three tries each), and the third is stored: nobody is told
+		expect(saves:flush("k", 7)).toBe(false)
+		expect(saves:flush("k", 14)).toBe(false)
+		expect(saves:flush("k", 21)).toBe(true)
+		expect(#told).toBe(0)
+		saves:apply("k", add(1))
+		store:failNext(12) -- four in a row: told at the third, and only once
+		for k = 1, 4 do
+			expect(saves:flush("k", 21 + 7 * k)).toBe(false)
+			expect(table.concat(told, ", ")).toBe(if k < 3 then "" else "k true")
+		end
+		expect(saves:get("k").coins).toBe(2) -- (the session plays on with its changes kept)
+		expect(saves:flush("k", 60)).toBe(true)
+		expect(table.concat(told, ", ")).toBe("k true, k false")
+		expect(store:read("k").coins).toBe(2)
+		expect(saves:flush("k", 67)).toBe(true) -- (a good write after a good write says nothing)
+		expect(#told).toBe(2)
+	end)
+
 	it("a write that finds the lock taken writes nothing and goes offline", function()
 		local store = FakeDataStore.new()
 		local saves = make(store)
