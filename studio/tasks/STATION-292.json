@@ -33,6 +33,11 @@
     "src/stations/LiveConfig.luau",
     "src/stations/Analytics.luau",
     "tests/RumbleCampaign.spec.luau",
+    "tests/StationRewards.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationRules.spec.luau",
+    "tests/FishingRules.spec.luau",
+    "tests/StationGoals.spec.luau",
     "tests/SaveStore.spec.luau",
     "tests/StationRelease.spec.luau",
     "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
@@ -42,11 +47,17 @@
   ],
   "tests": [
     "RumbleCampaign.spec.luau",
+    "StationRewards.spec.luau",
+    "StationProgress.spec.luau",
+    "StationRules.spec.luau",
+    "FishingRules.spec.luau",
+    "StationGoals.spec.luau",
     "SaveStore.spec.luau",
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
-    "Card 55 (HUD-9): B on the open portal window closes it, as every other dock key does, and starts no fight"
+    "Card 55 (HUD-9): B on the open portal window closes it, as every other dock key does, and starts no fight",
+    "Card 56 (ECO-7, SRV-18): every egg that holds an animal opens inside the campaign's 100 battles, the Wild Egg from the start, and each egg whose opening moved costs 5 to 10 replays of the region whose boss opens it (RumbleCampaign.spec)"
   ],
   "verification": "In progress.",
   "output_artifacts": [],
