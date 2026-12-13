@@ -338,8 +338,15 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		titleL.Text, titleL.Visible = text or "", text ~= nil
 	end
 
+	-- (the runner writes a keyboard's words: a pad and a touch screen read their own, QA sweep card 41)
 	function qte.hint(text: string?)
-		hintL.Text = text or ""
+		local s = text or ""
+		if Style.touch() then
+			s = string.gsub(string.gsub(s, "Press %(Space%)", "Tap"), "Press", "Tap")
+		elseif gamepad() then
+			s = string.gsub(s, "%(Space%)", "(A)")
+		end
+		hintL.Text = s
 	end
 
 	-- Tap, a dodge's arrow or BLOCK!: a ring closing on the mark over bands as wide as the judge's windows.

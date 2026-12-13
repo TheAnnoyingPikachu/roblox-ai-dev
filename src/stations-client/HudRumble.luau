@@ -128,6 +128,8 @@ local R = {
 	busy = false,
 	centre = nil :: CFrame?,
 	camTween = nil :: Tween?, -- the camera's move under way (camHome)
+	base = nil :: CFrame?, -- where camHome sent it, and when the sway about it may start
+	still = 0,
 	folder = "",
 	plan = { acts = {} } :: RumbleRules.Plan, -- its acts always in ascending unit order (act() inserts sorted)
 	step = "plan", -- unleash, plan, pressing, dodging, watching, over
@@ -265,18 +267,36 @@ feed.Name, feed.AnchorPoint, feed.Position = "RumbleFeed", Vector2.new(0.5, 1), 
 local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(20, 10), UDim2.new(1, -152, 1, -20))
 feedText.TextYAlignment, feedText.RichText = Enum.TextYAlignment.Bottom, true
 local fastBtn: TextButton
-fastBtn = RumbleArt.button(feed, "x2", function()
+local function toggleFast()
 	local to = if R.speed == 1 then 2 else 1
 	if asked("rumble_speed", to) then -- gold only once the server plays at that speed
 		R.speed = to
 		RumbleArt.set(fastBtn, if to == 2 then "tabon" else "tab")
 	end
-end, "tab", UDim2.fromOffset(110, 44))
+end
+fastBtn = RumbleArt.button(feed, "x2", toggleFast, "tab", UDim2.fromOffset(110, 44))
 fastBtn.AnchorPoint = Vector2.new(1, 0)
 local skipBtn = RumbleArt.button(feed, "SKIP", function()
 	asked("rumble_speed", 3)
 end, "tab", UDim2.fromOffset(110, 44))
 skipBtn.AnchorPoint = Vector2.new(1, 1)
+do -- LEAVE, x2 and SKIP wear their pad button's picture while a pad is in hand (QA sweep, card 41)
+	local input = game:GetService("UserInputService")
+	for b, key in
+		{ [leaveBtn] = Enum.KeyCode.ButtonSelect, [fastBtn] = Enum.KeyCode.ButtonY, [skipBtn] = Enum.KeyCode.ButtonX }
+	do
+		local g = Instance.new("ImageLabel")
+		g.Name, g.BackgroundTransparency, g.ZIndex = "Pad", 1, 8
+		g.Size, g.AnchorPoint, g.Position = UDim2.fromOffset(28, 28), Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5)
+		g.Image = input:GetImageForKeyCode(key)
+		local function show()
+			g.Visible = input.PreferredInput == Enum.PreferredInput.Gamepad
+		end
+		show()
+		Style.onInput(show)
+		g.Parent = b
+	end
+end
 
 -- the presses (RumbleQte: the Forge concepts' ring, fire bar, combo and RUMBLE! button; its touch pad queues here)
 -- (stamped as the key goes down, on the clock the server shares: Workspace:GetServerTimeNow())
@@ -323,17 +343,28 @@ blur.Name, blur.Size = "RumbleWhip", 0
 -- 2026-12-06: "zoom out from the animals slightly"). Rumble.luau stands the player's character out of it.
 local HOME_YAW, HOME_PITCH = math.rad(24), math.rad(24)
 local HOME_RECT = { 0.04, 0.8, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
--- shortcut: one rect for every screen, measured at 1736x753 and 1920x1080; a phone's own panels may want their own.
+-- (measured at 1736x753 and 1920x1080; a phone's has the team's chips up its left side and a short box below)
+local PHONE_RECT = { 0.17, 0.79, 0.27, 0.69 }
 local function view(): CFrame?
 	local c, cam = R.centre, Workspace.CurrentCamera
 	if c == nil or cam == nil then
 		return nil
 	end
 	local pts = { c.Position }
+	-- each side's tallest, and where the team's tallest stands across the line (the camera's side is +Z)
+	local tall, tallAt, mid, n = { 0, 0 }, 0, 0, 0
 	local f = Workspace:FindFirstChild(R.folder)
 	for _, m in if f then f:GetChildren() else {} do
 		local hit, side = m:FindFirstChild("Hit") :: BasePart?, m:GetAttribute("Side")
 		if hit and (side == 1 or side == 2) then
+			local z = c:PointToObjectSpace(hit.Position).Z
+			if side == 1 then
+				mid, n = mid + z, n + 1
+				if hit.Size.Y > tall[1] then
+					tallAt = z
+				end
+			end
+			tall[side] = math.max(tall[side], hit.Size.Y)
 			for i = 0, 7 do
 				local corner = Vector3.new(i % 2 * 2 - 1, i // 2 % 2 * 2 - 1, i // 4 * 2 - 1)
 				table.insert(pts, hit.CFrame * (corner * hit.Size / 2))
@@ -341,6 +372,12 @@ local function view(): CFrame?
 		end
 	end
 	local yaw, pitch = HOME_YAW, HOME_PITCH
+	-- a tall animal on the camera's side hides the foes (the Elephant Titan, a Giraffe): look from the other side,
+	-- wider and a little higher, so it stands at the back of its own line (qa_cmp_views)
+	if tall[1] > 1.4 * tall[2] and tallAt > mid / math.max(1, n) then
+		yaw, pitch = -math.rad(42), math.rad(27)
+	end
+	local rect = if R.phone then PHONE_RECT else HOME_RECT
 	local look = c:VectorToWorldSpace(
 		Vector3.new(math.cos(yaw) * math.cos(pitch), -math.sin(pitch), -math.sin(yaw) * math.cos(pitch))
 	)
@@ -348,8 +385,8 @@ local function view(): CFrame?
 	local right, up = rot.RightVector, rot.UpVector
 	local tanV = math.tan(math.rad(48) / 2)
 	local tanH = tanV * cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
-	local x0, x1 = (2 * HOME_RECT[1] - 1) * tanH, (2 * HOME_RECT[2] - 1) * tanH
-	local y0, y1 = (1 - 2 * HOME_RECT[4]) * tanV, (1 - 2 * HOME_RECT[3]) * tanV
+	local x0, x1 = (2 * rect[1] - 1) * tanH, (2 * rect[2] - 1) * tanH
+	local y0, y1 = (1 - 2 * rect[4]) * tanV, (1 - 2 * rect[3]) * tanV
 	-- standing w back, each point allows the eye's right and up shifts an interval: the least w where they all meet
 	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye in what is left's middle
 	local function fit(w: number): Vector3?
@@ -438,6 +475,7 @@ local function camHome(seconds: number?, to: CFrame?)
 	if cam == nil or want == nil then
 		return
 	end
+	R.base, R.still = want, os.clock() + (seconds or 0) + 0.6 -- (the drift waits for the move to land)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 48
 	-- a move still under way is dropped first: a cut made under it was carried off to that move's end (seen in
@@ -461,6 +499,26 @@ local function camHome(seconds: number?, to: CFrame?)
 	R.camTween = TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want })
 	R.camTween:Play()
 end
+
+-- While nothing moves the camera, it sways a little round what it looks at, so a battle waiting on the player is
+-- not a still picture (off with reduced motion). It eases in, and any camHome starts it over.
+game:GetService("RunService").RenderStepped:Connect(function()
+	local cam, base = Workspace.CurrentCamera, R.base
+	if cam == nil or base == nil or R.centre == nil or not S.fighting or GuiService.ReducedMotionEnabled then
+		return
+	end
+	local t = os.clock() - R.still
+	if t <= 0 then
+		return
+	end
+	local much = math.min(1, t / 3)
+	local pivot = base.Position + base.LookVector * ((R.centre :: CFrame).Position - base.Position).Magnitude
+	local turn = math.sin(t * 0.32) * math.rad(2.2) * much
+	cam.CFrame = CFrame.new(pivot + Vector3.new(0, math.sin(t * 0.55) * 0.25 * much, 0))
+		* CFrame.Angles(0, turn, 0)
+		* CFrame.new(-pivot)
+		* base
+end)
 
 -- The character stands still for a battle's length, whatever the input (QA sweep, HUD-27: only the touch stick was
 -- hidden, so a keyboard or gamepad player walked it off its spot), and is let go when the battle closes. The
@@ -1287,17 +1345,35 @@ local function options(): string?
 		end
 		return nil
 	end
-	local function choose(at: string) -- a choice made: the cursor stays on it (nothing jumps on)
-		R.at = at
-		Style.sound("claim")
-		App.rumbleDraw()
-	end
-
 	local stand = {} -- the standing animals: a dot each, and ‹ › go round them
 	for i, x in b.team do
 		if x.hp > 0 then
 			table.insert(stand, i)
 		end
+	end
+	-- A choice made. A move with its target, or Guard, finishes this animal: on to the next without a plan, and to
+	-- GO once all have one (QA sweep, card 44). Else, and in a lesson, the cursor stays where it was.
+	local function choose(at: string)
+		R.at = at
+		Style.sound("claim")
+		local finished = at == "guard" or string.match(at, "^move:") ~= nil
+		if not S.teach and finished and complete(actOf(R.unit)) then
+			local from = table.find(stand, R.unit) or 1
+			local nextUp: number? = nil
+			for d = 1, #stand - 1 do
+				local i = stand[(from - 1 + d) % #stand + 1]
+				if not complete(actOf(i)) then
+					nextUp = i
+					break
+				end
+			end
+			if nextUp then
+				R.unit, R.tab, R.at = nextUp, "moves", ""
+			else
+				R.tab, R.at = "home", "go"
+			end
+		end
+		App.rumbleDraw()
 	end
 	if not table.find(stand, R.unit) then
 		R.unit = stand[1] or 0
@@ -3004,6 +3080,9 @@ local KEYS = {
 	[Enum.KeyCode.E] = "next",
 	[Enum.KeyCode.ButtonL1] = "prev",
 	[Enum.KeyCode.ButtonR1] = "next",
+	[Enum.KeyCode.ButtonSelect] = "leave",
+	[Enum.KeyCode.ButtonY] = "fast",
+	[Enum.KeyCode.ButtonX] = "skip",
 } :: { [Enum.KeyCode]: string }
 local function bindKeys(on: boolean)
 	if not on then
@@ -3033,7 +3112,15 @@ local function bindKeys(on: boolean)
 		elseif state ~= Enum.UserInputState.Begin then
 			k = nil
 		end
-		if k and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or the won panel
+		if k == "leave" or k == "fast" or k == "skip" then -- (the three buttons: never a press)
+			if k == "leave" and leaveBtn.Visible then
+				task.spawn(leave) -- (asks the server: it must not hold the key)
+			elseif feed.Visible and k == "fast" then
+				task.spawn(toggleFast)
+			elseif feed.Visible and k == "skip" then
+				task.spawn(asked, "rumble_speed", 3)
+			end
+		elseif k and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or the won panel
 			nav(k)
 		elseif k and k ~= "back" and k ~= "prev" and k ~= "next" then -- (they would grade as nothing: kept out)
 			push(k)
@@ -3065,11 +3152,11 @@ local function relayout()
 	if ic then -- the medallion follows the meter's own layout
 		ic.Size = if small then UDim2.fromOffset(18, 18) else UDim2.fromOffset(26, 26)
 	end
-	leaveBtn.Size = if small then UDim2.fromOffset(80, 36) else UDim2.fromOffset(96, 40)
+	leaveBtn.Size = if small then UDim2.fromOffset(92, 49) else UDim2.fromOffset(96, 40) -- (49 units: 44 px)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
 	feed.Size = if small then UDim2.fromOffset(600, 104) else UDim2.fromOffset(760, 120)
 	feedText.TextSize = if small then 12 else 14 -- the older lines; the newest is 4 bigger
-	local size = if small then UDim2.fromOffset(96, 44) else UDim2.fromOffset(110, 44) -- 44: the touch rule
+	local size = if small then UDim2.fromOffset(100, 49) else UDim2.fromOffset(110, 44) -- 49 units: 44 px
 	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -12, 0, if small then 6 else 12)
 	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -12, 1, if small then -6 else -12)
 	if layer.Visible then -- (card faces take their phone details at a draw)
@@ -3161,7 +3248,7 @@ local function close()
 	ui.panel(nil, opt)
 	freeBooks()
 	light(nil)
-	R.shot, R.aimed, blur.Size = nil, "", 0
+	R.shot, R.base, R.aimed, blur.Size = nil, nil, "", 0
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)

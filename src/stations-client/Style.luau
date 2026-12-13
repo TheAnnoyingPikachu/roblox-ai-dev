@@ -1107,10 +1107,19 @@ end
 
 local inputWatchers: { () -> () } = {}
 local keyCaps: { [GuiObject]: boolean } = {} -- until each is destroyed
+-- a cap's words for the thing in hand: a pad's A where a keyboard says Space or Enter
+local function capText(key: string): string
+	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	return if pad and (key == "Space" or key == "Enter") then "A" else key
+end
 local function inputChanged()
 	local touch = Style.touch()
 	for cap in keyCaps do
 		cap.Visible = not touch
+		local key = cap:GetAttribute("Key")
+		if key and cap:IsA("TextLabel") then
+			cap.Text = capText(key :: string)
+		end
 	end
 	for _, fn in inputWatchers do
 		fn()
@@ -1140,6 +1149,9 @@ function Style.key(parent: Instance, text: string, night: boolean?): TextLabel
 	k.BorderSizePixel = 0
 	k.Font = Ui.theme.font
 	k.Text = text
+	if text == "Space" or text == "Enter" then
+		k:SetAttribute("Key", text)
+	end
 	k.TextSize = 14
 	k.TextColor3 = if night then N.text else INK
 	k.ZIndex = 5
@@ -1149,6 +1161,10 @@ function Style.key(parent: Instance, text: string, night: boolean?): TextLabel
 	p.PaddingLeft, p.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
 	p.Parent = k
 	k.Visible = not Style.touch()
+	local key = k:GetAttribute("Key")
+	if key then
+		k.Text = capText(key :: string)
+	end
 	keyCaps[k] = true
 	k.Destroying:Connect(function()
 		keyCaps[k] = nil

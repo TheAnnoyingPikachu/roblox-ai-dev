@@ -2,7 +2,7 @@
 -- Rumble Turns' planning menu (STATION-258, 263 and 268, decisions 0163 and 0164; SHANNON 2026-12-07's HUD v2 boards:
 -- "the your team menu the attack through cards bar and the attack sequence chain at the bottom", compact and
 -- vertical). Three panels along the bottom, left of the score gauge, all the while a turn is planned:
---   YOUR TEAM: the team's stamina as a bar of cells (what the plan spends dashed; whatever the cursor is on that costs
+--   YOUR TEAM: the team's stamina as one gauge (what the plan spends dark; whatever the cursor is on that costs
 --     or gives stamina shows on it first: the cells it would spend flash, the ones it would bring back glow, with the
 --     change in a chip), then a tall card an animal in team order (its portrait, name, health, its plan, an order
 --     badge, its item's and card's chips; the selected one raised and ringed, a fallen one "DOWN"; a tap selects).
@@ -585,18 +585,28 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	local teamHead = label(team, "YOUR TEAM", 18, C.ink)
 	local stam = strip(team, 5, 24, 2)
 	stam.AnchorPoint = Vector2.new(1, 0)
+	stam.BackgroundColor3 = CREAM -- (a phone's stands on the scene, not on the team's panel)
+	Style.round(stam, 11)
+	local stamPad = Instance.new("UIPadding")
+	stamPad.Parent = stam
 	local bolt = RumbleArt.icon(stam, "stamina", 22)
 	bolt.LayoutOrder, bolt.ZIndex = 1, 2
-	local cellRow = Style.frame(stam, UDim2.new(), C.ink)
-	cellRow.Name, cellRow.LayoutOrder, cellRow.ZIndex = "Cells", 2, 2
-	local cellList = Style.list(cellRow, 2, true)
-	cellList.VerticalAlignment = CENTRE_Y
-	local cellPad = Instance.new("UIPadding")
-	cellPad.Parent = cellRow
-	local cellCorner = Style.round(cellRow, 6)
-	local cells: { Frame } = {}
-	local stamNum = label(stam, "", 15, C.ink)
-	stamNum.LayoutOrder = 3
+	local gauge = Style.frame(stam, UDim2.new(), TRACK)
+	-- (named as the cells before it were: the intro's lesson finds the stamina bar by "Cells")
+	gauge.Name, gauge.LayoutOrder, gauge.ZIndex, gauge.ClipsDescendants = "Cells", 2, 2, true
+	Style.round(gauge, 6)
+	Style.stroke(gauge, C.ink, 2)
+	local function segment(name: string, colour: Color3, z: number): Frame
+		local f = Style.frame(gauge, UDim2.fromScale(0, 1), colour)
+		f.Name, f.ZIndex = name, z
+		return f
+	end
+	local spentSeg = segment("Spent", SPENT, 3)
+	local fullSeg = segment("Full", C.gold, 4)
+	local previewSeg = segment("Preview", C.bad, 5)
+	local stamNum = line(gauge, 15, C.ink)
+	stamNum.Size, stamNum.TextXAlignment, stamNum.ZIndex = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center, 6
+	Style.stroke(stamNum, WHITE, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	local stamChip = chip(stam, 12, C.bad, WHITE)
 	stamChip.LayoutOrder = 4
 	local teamCards = frame(team, "Cards", 1)
@@ -774,77 +784,84 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local st = v.stam
 		local cap, left, spent = st.cap, st.left, st.spent
 		delta = math.clamp(delta, -left, math.max(0, cap - left))
-		local cw, chh = P(13), P(17)
-		while #cells < cap do
-			local c = Style.frame(cellRow, UDim2.new(), TRACK)
-			c.LayoutOrder, c.ZIndex = #cells + 1, 3
-			Style.round(c, 3)
-			local shine = Instance.new("UIGradient")
-			shine.Name, shine.Rotation, shine.Parent = "Shine", 90, c
-			shine.Color = ColorSequence.new(WHITE, Color3.fromRGB(205, 190, 170))
-			table.insert(cells, c)
+		local function share(n: number): number
+			return math.clamp(n / math.max(1, cap), 0, 1)
 		end
-		for k, c in cells do
-			c.Visible = k <= cap
-			c.Size = UDim2.fromOffset(cw, chh)
-			c.BackgroundTransparency = 0
-			local kind = if k <= left
-				then (if delta < 0 and k > left + delta then "cost" else "full")
-				elseif k <= left + math.max(0, delta) then "gain"
-				elseif k <= left + math.max(0, delta) + spent then "spent"
-				else "empty"
-			c.BackgroundColor3 = if kind == "full"
-				then C.gold
-				elseif kind == "cost" then C.bad
-				elseif kind == "gain" then C.good
-				elseif kind == "spent" then SPENT
-				else TRACK
-			if (kind == "cost" or kind == "gain") and not calm() then
-				local t = TweenService:Create(c, BLINK, { BackgroundTransparency = 0.6 })
-				t:Play()
-				table.insert(blinks, t)
-			end
+		-- one gauge, as wide for a pool of 80 as for 8: gold what is left, dashed-dark what the plan spends, and what
+		-- the cursor is on would spend (red) or bring back (green) flashing
+		local full = share(left + math.min(0, delta))
+		gauge.Size = UDim2.fromOffset(P(if small then 120 else 150), P(22))
+		fullSeg.BackgroundColor3 = C.gold
+		move(fullSeg, QUICK, { Size = UDim2.fromScale(full, 1) })
+		spentSeg.Position = UDim2.fromScale(share(left + math.max(0, delta)), 0)
+		spentSeg.Size = UDim2.fromScale(share(spent), 1)
+		previewSeg.Visible, previewSeg.BackgroundTransparency = delta ~= 0, 0
+		previewSeg.Position = UDim2.fromScale(full, 0)
+		previewSeg.Size = UDim2.fromScale(share(math.abs(delta)), 1)
+		previewSeg.BackgroundColor3 = if delta < 0 then C.bad else C.good
+		if delta ~= 0 and not calm() then
+			local t = TweenService:Create(previewSeg, BLINK, { BackgroundTransparency = 0.6 })
+			t:Play()
+			table.insert(blinks, t)
 		end
-		cellList.Padding = UDim.new(0, P(2))
-		local p = P(2)
-		cellPad.PaddingLeft, cellPad.PaddingRight = UDim.new(0, p), UDim.new(0, p)
-		cellRow.Size = UDim2.fromOffset(cap * cw + (cap - 1) * P(2) + 2 * p, chh + 2 * p)
-		cellCorner.CornerRadius = UDim.new(0, P(6))
-		stamNum.Text = `{math.max(0, left + delta)}/{cap}`
+		stamNum.Text = `{math.max(0, left + delta)} / {cap}`
 		stamChip.Visible = delta ~= 0
 		stamChip.Text = if delta < 0 then `−{-delta}` else `+{delta}`
 		stamChip.BackgroundColor3 = if delta < 0 then C.bad else C.good
 		-- the title gives way to the bar when both do not fit (a phone)
 		local barW = P(22)
-			+ cellRow.Size.X.Offset
-			+ textW(stamNum.Text, stamNum.TextSize)
-			+ 3 * 5
+			+ gauge.Size.X.Offset
+			+ 2 * 5
 			+ (if stamChip.Visible then textW(stamChip.Text, stamChip.TextSize) + 20 else 0)
 		teamHead.Visible = G.pad + textW(teamHead.Text, teamHead.TextSize) + 8 + barW <= G.teamW - G.pad
+	end
+
+	-- what is laid from the content's height `h`: the hand on the left, the right column (the lifted card, the
+	-- small options)
+	local function layContent(h: number)
+		content.Size = UDim2.fromOffset(G.cw, h)
+		local rw = if small then 116 else 134
+		local oh = if small then 46 else 36
+		handFrame.Size = UDim2.fromOffset(G.cw - rw - P(10), h)
+		right.Position, right.Size = UDim2.fromOffset(G.cw - rw, 0), UDim2.fromOffset(rw, h)
+		info.Size = UDim2.fromOffset(rw, h - 2 * oh - 12)
+		infoLine.Size = UDim2.new(1, 0, 0, math.max(0, h - 2 * oh - 12 - FS(15) - 26))
+	end
+
+	-- How far the box grows upward for what it shows: the pick-a-target pop-up, and a phone's menus (its HOME box
+	-- is only the chain's bar and GO).
+	local function raise(what: string): number
+		if what == "foe" or what == "ally" then
+			return G.lift
+		elseif not small or what == "home" then
+			return 0
+		end
+		return if what == "cards" or what == "sell" then 104 else 44
 	end
 
 	-- Everything that follows the layout (not the view): the panels' places and sizes and their fixed parts.
 	local function lay()
 		local Fh = H / kScale
-		G.s = if small then 0.72 else 1
-		local e = if small then 8 else 14
+		G.s = if small then 0.85 else 1
+		local e = if small then 6 else 14
 		G.gap = if small then 6 else 12
-		G.ph = if small then 196 else 236
+		G.ph = if small then 120 else 236 -- (a phone's box is short, and grows only for what needs it: raise)
 		G.top = Fh - (if small then 6 else 16) - G.ph
 		G.pad = P(12)
-		G.lift = if small then 8 else 34
-		G.backW, G.backH = if small then 64 else 76, if small then 32 else 32
-		G.cy = if small then 40 else 46
-		G.teamX, G.teamW, G.sideW = e, P(440), if small then 124 else 172
+		G.lift = if small then 60 else 34
+		G.backW, G.backH = 76, if small then 44 else 32
+		G.cy = if small then 48 else 46
+		G.teamX, G.teamW, G.sideW = e, if small then 116 else P(440), if small then 199 else 172
 		local gR = room / kScale - G.gap
 		local function place()
-			G.sideX = G.teamX + G.teamW + G.gap
+			-- (a phone's team is a column up the left side, over the side panel; a desk's sits left of it)
+			G.sideX = if small then G.teamX else G.teamX + G.teamW + G.gap
 			G.boxX = G.sideX + G.sideW + G.gap
 			G.boxW = math.min(gR - G.boxX, P(600))
 		end
 		place()
 		local least = P(440)
-		if G.boxW < least then -- YOUR TEAM gives way first
+		if G.boxW < least and not small then -- YOUR TEAM gives way first
 			G.teamW = math.max(P(330), G.teamW - (least - G.boxW))
 			place()
 		end
@@ -856,10 +873,20 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		teamHead.Position = UDim2.fromOffset(pad, P(10))
 		stam.Position, stam.Size = UDim2.new(1, -pad, 0, P(8)), UDim2.fromOffset(0, P(26))
 		bolt.Size = UDim2.fromOffset(P(22), P(22))
-		stamNum.TextSize, stamNum.Size = FS(15), UDim2.fromOffset(0, FS(15) + 4)
+		stamNum.TextSize = FS(15)
 		stamChip.TextSize, stamChip.Size = FS(12), UDim2.fromOffset(0, FS(12) + 4)
 		teamCards.Position = UDim2.fromOffset(pad, P(44))
 		teamCards.Size = UDim2.fromOffset(G.teamW - 2 * pad, G.ph - P(44) - P(10))
+		RumbleArt.surface(team, not small)
+		teamHead.Visible = not small
+		stam.AnchorPoint = Vector2.new(if small then 0 else 1, 0)
+		stam.BackgroundTransparency = if small then 0 else 1
+		stamPad.PaddingLeft, stamPad.PaddingRight =
+			UDim.new(0, if small then 6 else 0), UDim.new(0, if small then 6 else 0)
+		if small then
+			team.Position, team.Size = UDim2.fromOffset(G.teamX, 4), UDim2.fromOffset(G.teamW, G.top - 8)
+			teamCards.Position, teamCards.Size = UDim2.new(), UDim2.fromOffset(G.teamW, G.top - 8 - 28)
+		end
 
 		sidePanel.Position, sidePanel.Size = UDim2.fromOffset(G.sideX, G.top), UDim2.fromOffset(G.sideW, G.ph)
 		local cb = if small then 24 else 30
@@ -869,16 +896,23 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		whoName.Position, whoName.Size =
 			UDim2.fromOffset(sp + cb + 2, P(8)), UDim2.fromOffset(G.sideW - 2 * (sp + cb + 2), cb)
 		fitName()
-		local top = P(8) + cb + (if small then 4 else 8)
+		-- (a phone has no room for ‹ name ›: a tap on a team chip picks the animal, and a pad's bumpers still do)
+		prevBtn.Visible, nextBtn.Visible, whoName.Visible = not small, not small, not small
+		local top = if small then 5 else P(8) + cb + 8
 		local n = math.max(1, #sideKeys) -- the side bar's buttons share its height (a locked battle has no ITEMS)
-		local bh = math.floor((G.ph - top - (if small then 8 else 12) - (n - 1) * (if small then 3 else 7)) / n)
+		local cols, sg = if small then 2 else 1, if small then 5 else 7
+		local rows = math.ceil(n / cols)
+		local bw = (G.sideW - 2 * sp - (cols - 1) * sg) // cols
+		local bh = math.floor((G.ph - top - (if small then 5 else 12) - (rows - 1) * sg) / rows)
 		for _, key in SIDE do
 			local t = tabs[key]
 			local i = table.find(sideKeys, key)
+			local at = (i or 1) - 1
+			local wide = cols == 2 and at == n - 1 and n % 2 == 1 -- (an odd last one takes its row)
 			t.b.Visible = i ~= nil
-			t.b.Size = UDim2.fromOffset(G.sideW - 2 * sp, bh)
-			t.b.Position = UDim2.fromOffset(sp, top + ((i or 1) - 1) * (bh + (if small then 3 else 7)))
-			local is = if small then 20 else 26
+			t.b.Size = UDim2.fromOffset(if wide then G.sideW - 2 * sp else bw, bh)
+			t.b.Position = UDim2.fromOffset(sp + (at % cols) * (bw + sg), top + (at // cols) * (bh + sg))
+			local is = if small then 22 else 26
 			t.icon.Size, t.icon.Position = UDim2.fromOffset(is, is), UDim2.new(0, if small then 5 else 7, 0.5, -2)
 			local x = (if small then 5 else 7) + is + (if small then 4 else 6)
 			t.word.TextSize = FS(15)
@@ -902,20 +936,16 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		homeBtn.Position = UDim2.fromOffset(G.boxW - pad - G.backW, P(6))
 		homeBtn.TextSize = if small then 14 else 16
 		popLine.TextSize = FS(12)
-		content.Position, content.Size = UDim2.fromOffset(pad, G.cy), UDim2.fromOffset(G.cw, G.ch)
+		content.Position = UDim2.fromOffset(pad, G.cy)
 
-		-- the hand on the left, the right column (what the lifted card is and does, the small options)
-		local rw = if small then 104 else 134
-		handFrame.Size = UDim2.fromOffset(G.cw - rw - P(10), G.ch)
-		right.Position, right.Size = UDim2.fromOffset(G.cw - rw, 0), UDim2.fromOffset(rw, G.ch)
-		info.Size = UDim2.fromOffset(rw, G.ch - 2 * (if small then 38 else 36) - 12)
 		infoName.TextSize, infoName.Size = FS(15), UDim2.new(1, 0, 0, FS(15) + 4)
 		infoLine.TextSize = FS(12)
-		infoLine.Size = UDim2.new(1, 0, 0, G.ch - 2 * (if small then 38 else 36) - 12 - FS(15) - 26)
+		layContent(G.ch)
 
 		-- YOUR CHAIN: the rows above the bar; GO on the bar's right
-		local barH = if small then 40 else 46
-		local goW = if small then 86 else 122
+		local barH = if small then 56 else 46
+		local goW = if small then 130 else 122
+		rowsFrame.Visible = not small -- (a phone's team chips say each plan already)
 		rowsFrame.Size = UDim2.fromOffset(G.cw, G.ch - barH - P(8))
 		bar.Position, bar.Size = UDim2.fromOffset(0, G.ch - barH), UDim2.fromOffset(G.cw - goW - P(10), barH)
 		barCorner.CornerRadius = UDim.new(0, P(13))
@@ -996,8 +1026,12 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		return t
 	end
 
+	local tileCols = 2 -- a phone's: how many tiles stand in its one row (drawTiles)
 	local function tileSize(): (number, number)
 		local gap = P(10)
+		if small then
+			return (G.cw - (tileCols - 1) * gap) // tileCols, content.Size.Y.Offset
+		end
 		return (G.cw - gap) // 2, (G.ch - gap) // 2
 	end
 
@@ -1014,6 +1048,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local aim = Style.frame(b, UDim2.fromOffset(0, P(22)), CREAM)
 		aim.AutomaticSize, aim.AnchorPoint, aim.ZIndex = Enum.AutomaticSize.X, Vector2.new(1, 0), 2
 		aim.Position = UDim2.new(1, -P(10), 0, P(7))
+		if small then -- (the bottom corner, so the name has the whole line: "Savage Rush" was cut off)
+			aim.AnchorPoint, aim.Position = Vector2.new(1, 1), UDim2.new(1, -P(6), 1, -P(8))
+		end
 		local aimCorner = Instance.new("UICorner")
 		aimCorner.CornerRadius, aimCorner.Parent = UDim.new(0.5, 0), aim
 		Style.stroke(aim, C.ink, 2)
@@ -1040,7 +1077,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			aimIcon(p.hits or "one")
 			aimText.Text = p.pill or ""
 			-- a narrow tile (a phone) keeps the name whole: the pill goes to its icon alone
-			local roomForPill = w - x - P(10) - textW(p.text, FS(17)) - 6
+			-- (a phone's badge is by itself at the foot: its words stay out, the icon says it)
+			local roomForPill = if small then 0 else w - x - P(10) - textW(p.text, FS(17)) - 6
 			if textW(aimText.Text, FS(11)) + P(16) + 14 > roomForPill then
 				aimText.Text = ""
 			end
@@ -1060,7 +1098,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			statIcon(if p.hits == "heal" then "heal" else "damage")
 			statText.Text = p.stat or ""
 			-- the name stops short of the aim pill (its measured words)
-			local pillW = (if aimText.Visible then textW(aimText.Text, FS(11)) else 0) + P(16) + 14
+			local pillW = if small
+				then -P(6)
+				else (if aimText.Visible then textW(aimText.Text, FS(11)) else 0) + P(16) + 14
 			name.Text = p.text
 			name.Size = UDim2.fromOffset(math.max(20, w - x - P(10) - pillW - 6), FS(17) + 4)
 			tickFor(tick, (view and view.name or "") .. p.id, gold)
@@ -1111,7 +1151,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 
 	-- "No item": the wide tile under the items; never gold.
 	local function noItemTile(o: Option): Tile
-		local w, h = G.cw, select(2, tileSize())
+		local tw, h = tileSize()
+		local w = if small then tw else G.cw
 		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(w, h))
 		b.Name = o.id
 		local name = line(b, FS(16), C.ink)
@@ -1126,9 +1167,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 
 	-- GUARD's tile: the whole box, the shield and what Guard does; gold while the animal guards.
 	local function guardTile(o: Option): Tile
-		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(G.cw, G.ch))
+		local tall = content.Size.Y.Offset
+		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(G.cw, tall))
 		b.Name = o.id
-		local is = math.min(P(100), G.ch - 16)
+		local is = math.min(P(100), tall - 16)
 		local shield = Style.icon(b, "shield", is)
 		shield.AnchorPoint, shield.Position, shield.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(14), 0.5, 0), 2
 		local x = P(14) + is + P(14)
@@ -1211,7 +1253,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local tick = tileTick(b, P(28))
 		local flash: Tween? = nil
 		b.Activated:Connect(function()
-			if o.id ~= picked then
+			-- (a touch picks at once: the box says all there is to know; QA sweep, card 44)
+			if o.id ~= picked and not Style.touch() then
 				Style.sound("hover")
 				on.point(o.id)
 				return
@@ -1264,7 +1307,12 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local b = RumbleArt.button(teamCards, "", click(o.id), "slot", UDim2.fromOffset(w, h))
 		b.Name = o.id
 		-- (every place on the button is set here, once: a press moves its children and a click's redraw must not)
-		local ps = math.min(P(58), w - P(26))
+		-- (a phone's is a chip: the portrait on the left, the words beside it)
+		local ps = if small then h - 8 else math.min(P(58), w - P(26))
+		local col, colW = 0, w
+		if small then
+			col, colW = ps + 4, w - ps - 6
+		end
 		local y = P(6)
 		if o.art then
 			local pic = Portrait.new(b, o.art, {
@@ -1273,16 +1321,16 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				zoom = 0.9,
 				rainbow = o.rainbow,
 			})
-			pic.Position, pic.ZIndex = UDim2.fromOffset((w - ps) // 2, y), 2
+			pic.Position, pic.ZIndex = UDim2.fromOffset(if small then 4 else (w - ps) // 2, if small then 4 else y), 2
 			Style.stroke(pic, C.ink, 2)
 		end
-		y += ps + P(4)
+		y = if small then 2 else y + ps + P(4)
 		local name = line(b, FS(15), C.ink)
 		name.TextXAlignment = Enum.TextXAlignment.Center
-		name.Position, name.Size = UDim2.fromOffset(3, y), UDim2.fromOffset(w - 6, FS(15) + 3)
+		name.Position, name.Size = UDim2.fromOffset(col + 3, y), UDim2.fromOffset(colW - 6, FS(15) + 3)
 		y += FS(15) + P(5)
-		local track = Style.frame(b, UDim2.fromOffset(w - 2 * P(7), P(10)), TRACK)
-		track.Position, track.ZIndex, track.ClipsDescendants = UDim2.fromOffset(P(7), y), 2, true
+		local track = Style.frame(b, UDim2.fromOffset(colW - 2 * P(7), P(10)), TRACK)
+		track.Position, track.ZIndex, track.ClipsDescendants = UDim2.fromOffset(col + P(7), y), 2, true
 		round(track, P(5))
 		Style.stroke(track, C.ink, 2)
 		local fill = Style.frame(track, UDim2.fromScale(1, 1), C.good)
@@ -1292,8 +1340,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		hp.TextXAlignment = Enum.TextXAlignment.Center
 		hp.Position, hp.Size, hp.Visible = UDim2.fromOffset(2, y), UDim2.fromOffset(w - 4, 14), not small
 		y += if small then 2 else 16
-		local planBox = Style.frame(b, UDim2.fromOffset(w - 2 * P(5), math.max(30, h - y - P(5))), CREAM)
-		planBox.Position, planBox.ZIndex = UDim2.fromOffset(P(5), y), 2
+		local planH = math.max(if small then 15 else 30, h - y - P(5))
+		local planBox = Style.frame(b, UDim2.fromOffset(colW - 2 * P(5), planH), CREAM)
+		planBox.Position, planBox.ZIndex = UDim2.fromOffset(col + P(5), y), 2
 		round(planBox, P(9))
 		Style.stroke(planBox, C.ink, 2)
 		local words = frame(planBox, "Words", 2)
@@ -1536,10 +1585,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		return { b = b, word = word, sub = sub, icon = iconSlot(b, 20, 0, 2) }
 	end
 	local function paintSmall(s: SmallOpt, o: Option, at: number)
-		local bh = if small then 38 else 36
+		local bh = if small then 46 else 36
 		local w = right.Size.X.Offset
 		s.b.Size = UDim2.fromOffset(w, bh)
-		s.b.Position = UDim2.fromOffset(0, G.ch - (2 - at + 1) * (bh + 6) + 6)
+		s.b.Position = UDim2.fromOffset(0, right.Size.Y.Offset - (2 - at + 1) * (bh + 6) + 6)
 		RumbleArt.set(s.b, if o.chosen then "tabon" else "tab")
 		RumbleArt.off(s.b, o.off ~= nil, 0.55)
 		local img = s.icon(o.icon)
@@ -1739,6 +1788,22 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 
 	-- The tiles of the moves, items and Guard contents, by id, in their places.
 	local function drawTiles(v: MenuView, regs: { Reg })
+		local count, items = 0, 0
+		for _, o in v.options do
+			if o.kind == "move" then
+				count += 1
+			elseif o.kind == "item" then
+				items += 1
+			end
+		end
+		local cols = math.max(1, count)
+		if v.content == "items" then
+			cols = math.max(2, items) + 1 -- the items (or their empty slots) and "No item"
+		end
+		if small and cols ~= tileCols then
+			forgetTiles()
+		end
+		tileCols = cols
 		local tw, th = tileSize()
 		local gap = P(10)
 		local listed: { [string]: boolean } = {}
@@ -1766,12 +1831,17 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			if o.kind == "move" then
 				moveAt += 1
 				local col, row = (moveAt - 1) % 2, (moveAt - 1) // 2
+				if small then
+					col, row = moveAt - 1, 0
+				end
 				tile.gui.Position = UDim2.fromOffset(col * (tw + gap), row * (th + gap))
 			elseif o.kind == "item" then
 				itemAt += 1
 				tile.gui.Position = UDim2.fromOffset((itemAt - 1) * (tw + gap), 0)
 			elseif o.kind == "noitem" then
-				tile.gui.Position = UDim2.fromOffset(0, th + gap)
+				tile.gui.Position = if small
+					then UDim2.fromOffset((tileCols - 1) * (tw + gap), 0)
+					else UDim2.fromOffset(0, th + gap)
 			else
 				tile.gui.Position = UDim2.fromOffset(0, 0)
 			end
@@ -1929,6 +1999,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local fw, fh = teamCards.Size.X.Offset, teamCards.Size.Y.Offset
 		local w = math.floor((fw - (n - 1) * gap) / n)
 		local h = fh - P(6)
+		if small then
+			w, h, gap = fw, math.min(52, (fh - (n - 1) * 4) // n), 4
+			stam.Position = UDim2.fromOffset(0, n * (h + gap) + 2)
+		end
 		local listed: { [string]: boolean } = {}
 		for i, o in v.team do
 			local key = `{o.art}|{small}|{w}|{h}`
@@ -1944,8 +2018,11 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				members[o.id], m = made, made
 			end
 			local card = m :: Member
-			local at = UDim2.fromOffset((i - 1) * (w + gap), if o.chosen then 0 else P(6)) -- the selected one raised
-			if card.b.Position.X.Offset == at.X.Offset then
+			-- the selected one steps out of line: up on a desk, to the right on a phone
+			local at = if small
+				then UDim2.fromOffset(if o.chosen then 6 else 0, (i - 1) * (h + gap))
+				else UDim2.fromOffset((i - 1) * (w + gap), if o.chosen then 0 else P(6))
+			if if small then card.b.Position.Y.Offset == at.Y.Offset else card.b.Position.X.Offset == at.X.Offset then
 				if card.b.Position ~= at then
 					move(card.b, QUICK, { Position = at })
 				end
@@ -1973,9 +2050,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	local function drawBox(v: MenuView, regs: { Reg }, sideRegs: { Reg })
 		local home = v.content == "home"
 		local pop = v.content == "foe" or v.content == "ally"
-		local hgt = G.ph + (if pop then G.lift else 0)
+		local hgt = G.ph + raise(v.content)
+		layContent(G.ch + (if small then raise(v.content) else 0))
 		if holder.Size.Y.Offset ~= hgt then
-			if pop and not calm() then
+			if hgt > G.ph and not calm() then
 				holder.Size = UDim2.fromOffset(G.boxW, G.ph)
 				move(holder, RISE, { Size = UDim2.fromOffset(G.boxW, hgt) })
 			else
