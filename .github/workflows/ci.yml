@@ -71,7 +71,10 @@ jobs:
           node tools/check-place.mjs stations.project.json build/stations.rbxl --sha "$GITHUB_SHA"
 
       - name: Tool tests (place check, post-publish verify, build stamp)
-        run: node --test tools/place-check/place-check.test.mjs
+        # twice: publish.yml runs it on the game being published, and Stations maps only some of src/shared
+        run: |
+          node --test tools/place-check/place-check.test.mjs
+          CHECK_PLACE=build/stations.rbxl PROJECT=stations.project.json node --test tools/place-check/place-check.test.mjs
 
       - name: Upload evidence
         if: always()

@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { countScripts, expectations } from "./expectations.mjs";
+import { expectations } from "./expectations.mjs";
 import { TARGETS, target } from "../publish-target.mjs";
 import { buildScript, readTask } from "../verify-publish.mjs";
 import { stampText } from "../write-build-info.mjs";
@@ -87,7 +87,9 @@ test("the Luau execution script verifies a built place and loads its modules", {
   const run = (sha) => runScript(`local game = roblox.deserializePlace(require("@lune/fs").readFile(${JSON.stringify(place)}))`, expectations(project), sha);
   const plain = run(null);
   assert.equal(plain.ok, true, JSON.stringify(plain.problems));
-  assert.equal(plain.loaded, countScripts("src/shared") + countScripts("src/kit"));
+  // what the PROJECT maps under Shared and Kit: Animal Stations ships only its own rules, not all of src/shared
+  const rules = expectations(project).expect.filter((e) => e.path[0] === "ReplicatedStorage" && ["Shared", "Kit"].includes(e.path[1]));
+  assert.equal(plain.loaded, rules.reduce((n, e) => n + (e.scripts ?? 0), 0));
   const wrong = run("ffffffffffffffffffffffffffffffffffffffff");
   assert.equal(wrong.ok, false);
   assert.match(wrong.problems.join(" "), /build stamp/);

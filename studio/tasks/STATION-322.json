@@ -1,0 +1,26 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-322",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The publish gate accepts a game that ships only its own shared modules: the module load test counted every module in src/shared, so no Animal Stations publish could pass it.",
+  "inputs": [
+    "docs/decisions/0169-publish-pipeline-public-target.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "tools/place-check/place-check.test.mjs",
+    ".github/workflows/ci.yml",
+    "studio/tasks/STATION-322.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "The place check's module load test passes on the built Animal Stations place and on the garden place",
+    "CI runs that test on the Animal Stations place, so a publish does not meet it first"
+  ],
+  "verification": "The test run locally on both built places.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
