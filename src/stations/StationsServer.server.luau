@@ -224,6 +224,11 @@ local function denTitan(p: StationProgress.Profile): number?
 	return if (p.upgrades.den or 0) > 0 then p.titan else nil
 end
 local remotes: Remotes.Handle
+-- The save goes to its player at most once a frame, however many changes the frame made (QA sweep, SRV-14):
+-- onChanged marks it due and `sendProfile` sends it, at the frame's end or sooner: just before the next message to
+-- that player and before a request's answer, so the client never reads either against an older save than before.
+local profileDue: { [Player]: boolean } = {}
+local sendProfile: (player: Player) -> ()
 
 local function ids(list: { { id: string } }): { string }
 	local out = {}
@@ -2356,20 +2361,43 @@ local router = Router.new({
 })
 -- every request but clicks and presses names what changes the save next, and a refusal is counted (decision 0113)
 for name, action in router.options.actions do
-	if name == "strike" or name == "power" or name == "breach_tap" then
-		continue
-	end
 	local handler = action.handler
+	local counted = not (name == "strike" or name == "power" or name == "breach_tap")
 	action.handler = function(player, ...)
-		Analytics.because(player, name)
+		if counted then
+			Analytics.because(player, name)
+		end
 		local ok, code = handler(player, ...)
-		if not ok and code then
+		if counted and not ok and code then
 			Analytics.event(player, "Refused", 1, name, tostring(code))
 		end
+		sendProfile(player) -- the changed save, before the answer (SRV-14)
 		return ok, code
 	end
 end
 remotes = Remotes.create("StationsRemotes", router)
+do -- (SRV-14: see profileDue)
+	local fx, fxAll = remotes.fx, remotes.fxAll
+	sendProfile = function(player)
+		if profileDue[player] then
+			profileDue[player] = nil
+			local p = saves.get(player)
+			if p then
+				fx(player, "profile", StationProgress.public(p))
+			end
+		end
+	end
+	remotes.fx = function(player, kind, payload)
+		sendProfile(player)
+		fx(player, kind, payload)
+	end
+	remotes.fxAll = function(kind, payload)
+		for player in profileDue do
+			sendProfile(player)
+		end
+		fxAll(kind, payload)
+	end
+end
 
 -- The press channel of Rumble Turns (decision 0168, batch 3): a client fires it as each ring opens and each key goes
 -- down, (ring, "open" | "press" | a direction | "end", the time on Workspace:GetServerTimeNow()). An event, not a
@@ -2516,7 +2544,10 @@ saves = Saves.start({
 				Analytics.step(player, k)
 			end
 		end
-		remotes.fx(player, "profile", StationProgress.public(profile))
+		if not profileDue[player] then -- sent once this frame, as it then is (SRV-14)
+			profileDue[player] = true
+			task.defer(sendProfile, player)
+		end
 		if StationGoals.due(profile) or StationGoals.levelDue(profile) then
 			task.defer(payGoals, player)
 		end
