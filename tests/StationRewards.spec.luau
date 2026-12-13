@@ -1,5 +1,6 @@
 --!strict
 local T = require("./framework")
+local LevelRules = require("../src/shared/LevelRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationProgress = require("../src/shared/StationProgress")
 local StationRewards = require("../src/shared/StationRewards")
@@ -54,12 +55,36 @@ describe("StationRewards calendar", function()
 end)
 
 describe("StationRewards planners", function()
-	it("pays coins in wave pays, never under 40", function()
+	it("pays coins in wave pays: a tenth of a replay of the best region, never under 40 (QA sweep, ECO-4)", function()
+		local function replay(region: number): number -- what replaying its ten levels pays
+			local sum = 0
+			for n = region * 10 - 9, region * 10 do
+				sum += LevelRules.reward(n, n)
+			end
+			return sum
+		end
 		local p = fresh()
 		expect(StationRewards.wavePay(p)).toBe(40)
 		p.best = 20
-		expect(StationRewards.wavePay(p)).toBe(116)
-		expect(StationRewards.resolve(p, { pays = 5 }).coins).toBe(580)
+		expect(StationRewards.wavePay(p)).toBe(40) -- (a tenth of region 2's replay is 34; a pay was 116)
+		p.best = 50
+		expect(StationRewards.wavePay(p)).toBe(replay(5) // 10)
+		expect(StationRewards.resolve(p, { pays = 5 }).coins).toBe(5 * (replay(5) // 10))
+		p.best = 100
+		expect(StationRewards.wavePay(p)).toBe(replay(10) // 10) -- 2,549 (a pay was 8,458: a third of the replay)
+		p.best = 95 -- (a save from the waves, part of the way up a region: that region's)
+		expect(StationRewards.wavePay(p)).toBe(replay(10) // 10)
+	end)
+
+	it("puts the egg below the best in a star chest, never the best (QA sweep, ECO-4)", function()
+		local eggs = {}
+		for _, spec in StationRewards.CHESTS do
+			table.insert(eggs, spec.egg or "-")
+		end
+		expect(table.concat(eggs, " ")).toBe("- below - below golden")
+		local p = fresh()
+		p.best = 100
+		expect(table.concat(StationRewards.resolve(p, StationRewards.CHESTS[2]).eggs, " ")).toBe("ivory")
 	end)
 
 	it("gives the best egg unlocked and the one below it", function()

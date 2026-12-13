@@ -29,7 +29,7 @@ FishingRules.CATCHES = {
 	{ id = "train", name = "Training Charm", tier = 2, ppm = 100000, prize = { boost = "train", seconds = 600 } },
 	{ id = "hatch", name = "Hatching Charm", tier = 2, ppm = 100000, prize = { boost = "hatch", seconds = 600 } },
 	{ id = "chest", name = "Coin Chest", tier = 3, ppm = 60000, prize = { pays = 3 } },
-	{ id = "lost", name = "Lost Egg", tier = 4, ppm = 30000, prize = { egg = "best" } },
+	{ id = "lost", name = "Lost Egg", tier = 4, ppm = 30000, prize = { egg = "below" } }, -- (QA sweep, ECO-4: was the best egg)
 	{ id = "treasure", name = "Sunken Treasure", tier = 4, ppm = 9000, prize = { pays = 8, samples = 8 } },
 	{ id = "golden", name = "Golden Egg", tier = 5, ppm = 1000, prize = { egg = "golden" } },
 } :: { Catch }

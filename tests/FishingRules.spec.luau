@@ -3,6 +3,7 @@ local T = require("./framework")
 local FishingRules = require("../src/shared/FishingRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationProgress = require("../src/shared/StationProgress")
+local StationRewards = require("../src/shared/StationRewards")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
@@ -71,11 +72,15 @@ describe("FishingRules catches and the reel", function()
 			sum += c.ppm
 			expect(c.tier >= 1 and c.tier <= 5).toBeTruthy()
 			expect(c.prize.rainbow == nil and c.prize.jackpot == nil and c.prize.animal == nil).toBeTruthy()
-			if c.prize.egg and c.prize.egg ~= "best" then
+			expect(c.prize.egg ~= "best").toBeTruthy() -- the Lost Egg is the one below the best (QA sweep, ECO-4)
+			if c.prize.egg and c.prize.egg ~= "below" then
 				expect(StationConfig.egg(c.prize.egg)).toBeTruthy()
 			end
 		end
 		expect(sum).toBe(1000000)
+		local p = at(0)
+		p.best = 100
+		expect(table.concat(FishingRules.items(p, 7).eggs, " ")).toBe("ivory") -- the Lost Egg with the Legend Egg open
 	end)
 
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()
@@ -98,7 +103,9 @@ describe("FishingRules catches and the reel", function()
 		local p = at(0)
 		p.best = 7
 		local items = FishingRules.items(p, 1)
-		expect(items.coins).toBe(math.floor(0.5 * math.max(40, require("../src/shared/LevelRules").reward(8, 7))))
+		expect(items.coins).toBe(math.floor(0.5 * StationRewards.wavePay(p)))
+		p.best = 100
+		expect(FishingRules.items(p, 1).coins).toBe(1274) -- half of 2,549 (it was 4,229)
 		expect(#FishingRules.items(p, 2).eggs).toBe(1)
 	end)
 

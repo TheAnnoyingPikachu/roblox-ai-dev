@@ -36,28 +36,18 @@ local function training(p: Profile): number
 	return 0
 end
 
-StationGoals.BOSS_EGG_EVERY = 5 -- every fifth stage's boss pays the best egg the player has unlocked
+StationGoals.BOSS_EGG_EVERY = 5 -- every fifth region's boss pays the egg below the best the player has unlocked
 -- The boss goals end with the campaign's regions (QA sweep, ECO-6: after region 10 the strip asked for "the wave
--- 110 boss" for ever, twenty goals nobody could reach). What the goals of stages 11 to 30 paid is folded into the
--- ten: region r's boss pays its own and those of stages r + 10 and r + 20 (`bossPay`).
+-- 110 boss" for ever, twenty goals nobody could reach). A region's boss pays what its own stage always paid. What
+-- the goals of stages 11 to 30 paid is cut (QA sweep, ECO-4; decision 0168, batch 6: folded into the ten, a boss
+-- goal paid 2.4 times its region's first clear), and an egg here is the one below the best, not the best.
 StationGoals.REGIONS = #RumbleRules.STAGES
--- What stage `stage`'s boss paid when each of the 30 stages had its goal.
-local function stagePay(stage: number): StationRewards.Spec
-	return if stage == 1
-		then { egg = "safari" } -- the first boss: a taste of the egg after the next
-		elseif stage == 2 then { animal = "elephant" } -- the first Titan, guaranteed (decision 0121)
-		elseif stage % StationGoals.BOSS_EGG_EVERY == 0 then { egg = "best" }
-		else { pays = 6, samples = 2 * stage }
-end
 local function bossPay(region: number): StationRewards.Spec
-	local out = stagePay(region)
-	for stage = region + StationGoals.REGIONS, LevelRules.LAST // LevelRules.BOSS_EVERY, StationGoals.REGIONS do
-		local more = stagePay(stage)
-		out.pays = if more.pays then (out.pays or 0) + more.pays else out.pays
-		out.samples = if more.samples then (out.samples or 0) + more.samples else out.samples
-		out.eggs = if more.egg then (out.eggs or 1) + 1 else out.eggs -- (a fifth stage's: the best egg, as the region's)
-	end
-	return out
+	return if region == 1
+		then { egg = "safari" } -- the first boss: a taste of the egg it has just opened
+		elseif region == 2 then { animal = "elephant" } -- the first Titan, guaranteed (decision 0121)
+		elseif region % StationGoals.BOSS_EGG_EVERY == 0 then { egg = "below" }
+		else { pays = 6, samples = 2 * region }
 end
 
 -- Teaching goals (decision 0123, build 4 A): woven in after a stage's boss, each shows one thing the game has
@@ -126,7 +116,7 @@ local TEACH: { [number]: { Goal } } = {
 				end
 				return 0
 			end,
-			reward = { egg = "best" },
+			reward = { egg = "below" },
 		},
 	},
 }
@@ -223,7 +213,8 @@ end
 StationGoals.LIST = list
 
 -- A reward every LEVEL_EVERY player levels up to LEVEL_TOP (decision 0123, build 4 A): wave pays and samples,
--- the best egg on every tenth. Kept in the save's goals list as "lvl5", "lvl10"..., paid as soon as reached.
+-- the egg below the best on every tenth (QA sweep, ECO-4: it was the best). Kept in the save's goals list as "lvl5",
+-- "lvl10"..., paid as soon as reached.
 StationGoals.LEVEL_EVERY, StationGoals.LEVEL_TOP = 5, 100
 local levels: { Goal } = {}
 for level = StationGoals.LEVEL_EVERY, StationGoals.LEVEL_TOP, StationGoals.LEVEL_EVERY do
@@ -234,7 +225,7 @@ for level = StationGoals.LEVEL_EVERY, StationGoals.LEVEL_TOP, StationGoals.LEVEL
 		count = function(p)
 			return StationProgress.playerLevel(p)
 		end,
-		reward = if level % 10 == 0 then { egg = "best" } else { pays = 4, samples = level // 5 * 2 },
+		reward = if level % 10 == 0 then { egg = "below" } else { pays = 4, samples = level // 5 * 2 },
 	})
 end
 StationGoals.LEVELS = levels
