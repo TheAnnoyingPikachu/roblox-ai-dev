@@ -487,6 +487,28 @@ function RumbleRules.sized(n: number): (number, number)
 	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
 end
 
+-- How a campaign region looks for `team` (the fighters, the Titan among them), for the War Map: "easy", "even" or
+-- "hard" (QA sweep, ECO-8: the map compared the wave fights' powers, which Rumble Turns does not use, and said
+-- "you are stronger" over a region the team cleared 0 times in 20). The team's summed damage and health (Defence
+-- counted as the health it saves) against three of the animals the region's boss battle is sized from, its `ease`
+-- and `late` counted. ODDS is fitted to the bot of decision 0167 pressing and dodging Good with no cards, over four
+-- teams at eight stat levels in all ten regions: under `even` it cleared 1 run of 20 at most, from `easy` 17 at
+-- least, and anything between. A player who dodges Great or Perfect wins "hard" regions: it is a hint, not a gate.
+RumbleRules.ODDS = { even = 1.7, easy = 2.3 }
+function RumbleRules.odds(team: { Owned }, stage: number): string
+	local st = RumbleRules.STAGES[stage]
+	local by = (st.ease or 1) * (st.late or 1)
+	local hp, dmg = RumbleRules.sized(RumbleRules.number(stage, RumbleRules.LEVELS))
+	local ours, hits = 0, 0
+	for _, a in team do
+		local u = RumbleRules.unit(a)
+		ours += u.maxHp * (1 + u.def / BattleRules.DEF_HALF)
+		hits += u.dmg
+	end
+	local match = math.sqrt(hits / (3 * dmg * by) * ours / (3 * hp * by))
+	return if match >= RumbleRules.ODDS.easy then "easy" elseif match >= RumbleRules.ODDS.even then "even" else "hard"
+end
+
 -- The plan as the client sends it: a short string the server parses strictly (the router
 -- checks only its length). "!" lets RUMBLE! go, "$7" sells card 7, then one token an animal in play order: an
 -- act is its animal's slot, "m" or "g" (move, Guard), then w<move> t<foe> s<item slot> a<ally> c<card>:

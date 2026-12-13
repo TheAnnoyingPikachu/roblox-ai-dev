@@ -126,6 +126,17 @@ function Hud.bestTwo(a: any): string
 	)}`
 end
 
+-- The team's power, the one number every menu shows (QA sweep, PLAY-35: Animals read 1,647 and the War Map 1,961
+-- for the same three): each fighter's own power, its War Camp and Den counted, with no pack or solitary bonus,
+-- which only the wave fights have.
+function Hud.teamPower(): number
+	local sum = 0
+	for _, a in StationProgress.fighters(S.profile) do
+		sum += BattleRules.powerOf(a)
+	end
+	return sum
+end
+
 local function badge(card: Instance, text: string, colour: Color3)
 	local b = Style.chip(card, text, colour, if colour == C.gold then C.ink else Color3.new(1, 1, 1))
 	b.Position, b.ZIndex, b.TextSize, b.Size = UDim2.fromOffset(8, 8), 3, 12, UDim2.fromOffset(0, 22)
@@ -417,12 +428,10 @@ redraw.animals = function()
 	Style.clear(animals.tabs)
 	table.clear(tickers)
 	local all, team, training, coats = {}, {}, {}, {}
-	local teamPower = 0
 	for _, a in S.profile.animals do
 		table.insert(all, a)
 		if table.find(S.profile.team, a.id) or S.profile.titan == a.id then
 			table.insert(team, a)
-			teamPower += BattleRules.powerOf(live(a))
 		end
 		if a.at then
 			table.insert(training, a)
@@ -459,7 +468,7 @@ redraw.animals = function()
 		end
 	end
 	Style.chip(animals.chips, `Barn {#S.profile.animals} / {StationProgress.value(S.profile, "barn")}`)
-	Style.chip(animals.chips, `Team power {Format.commas(teamPower)}`, C.gold)
+	Style.chip(animals.chips, `Team power {Format.commas(Hud.teamPower())}`, C.gold)
 	local sorter = Style.button(animals.chips, `Sort: {sortBy}`, function()
 		sortBy = SORTS[(table.find(SORTS, sortBy) or 0) % #SORTS + 1]
 		redraw.animals()

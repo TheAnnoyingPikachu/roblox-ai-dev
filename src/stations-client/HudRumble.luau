@@ -240,7 +240,13 @@ local function leave()
 	local between = b ~= nil and b.campaign and b.phase == "pick"
 	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not between and not R.sure then
 		R.sure, leaveBtn.Text = true, "SURE?"
-		Style.toast(screen, "You keep what you have won. The run goes back to level 1.", 6, "info")
+		-- (QA sweep, PLAY-42: "you keep what you have won", and the stars just won were gone from the map)
+		Style.toast(
+			screen,
+			"You keep the coins and XP. Stars count when the boss falls. The run goes back to level 1.",
+			6,
+			"info"
+		)
 		return
 	end
 	if asked("rumble_leave") then
@@ -2869,7 +2875,8 @@ local function drawPanel()
 			more = if note
 				then {
 					stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else ""),
-					missed("For"), -- (the last entry: nil leaves the list one line long)
+					"Stars count when the boss falls.", -- (QA sweep, PLAY-42)
+					missed("For"), -- (the last entry: nil leaves the list a line shorter)
 				}
 				else nil,
 			options = list,

@@ -22,6 +22,9 @@
   ],
   "files": [
     "src/stations-client/HudAnimals.luau",
+    "src/shared/RumbleRules.luau",
+    "src/stations-client/HudRumble.luau",
+    "tests/RumbleRules.spec.luau",
     "src/stations-client/Style.luau",
     "src/stations-client/HudEggs.luau",
     "src/stations-client/HudWaveMenu.luau",
@@ -30,12 +33,17 @@
     "studio/tasks/STATION-291.json"
   ],
   "tests": [
+    "RumbleRules.spec.luau",
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
     "Card 47 (HUD-18, PLAY-25): an animal's page describes Rumble Turns' press of its class (tap, stop, combo, mash) with 'tap' on a touch screen and 'press' elsewhere, for whoever plays Rumble Turns; everyone else's page keeps the wave fights' line, in touch words on a touch screen",
     "Card 48 (HUD-13, PLAY-41): the first tap on Fuse 4 only turns the button to 'Sure?' and writes under it that four become one in a better coat, the power of each of the four taken, and that each stat level becomes the average; the second tap sends; a fuse that went through shows the new animal on the hatch reveal's card with a notice naming it, and the page stays on it",
-    "Card 49 (HUD-10): a column of the Animals, Eggs and Wave Portal windows comes back where it was scrolled after its menu is drawn again (a tap on a card, a purchase, a save from the server), each tab, each view and each phone page keeping its own place; the columns hide the pictures scrolled out of sight (Portrait.keepCulled)"
+    "Card 49 (HUD-10): a column of the Animals, Eggs and Wave Portal windows comes back where it was scrolled after its menu is drawn again (a tap on a card, a purchase, a save from the server), each tab, each view and each phone page keeping its own place; the columns hide the pictures scrolled out of sight (Portrait.keepCulled)",
+    "Card 50 (ECO-8): RumbleRules.odds(team, stage) gives 'easy', 'even' or 'hard' from the team's summed damage and health against the region's boss battle's sizing, its `ease` and `late` and the fighters' War Camp counted; over a grid of teams and regions the Good bot clears at least 8 of 10 where it says easy and at most 1 of 10 where it says hard, and the sweep's case (commons with the Elephant at level 10 in region 5) is hard (RumbleRules.spec)",
+    "Card 50 (HUD-3): for a player of Rumble Turns the War Map's ten nodes are the run's levels 1 to 10 and are not buttons, the level a kept run goes on from is gold and flies the banner with the run's stars under the levels before it, the bar shows the boss, the region's odds, the pay of all ten levels and what of it comes when the boss falls, and its button reads 'Start Region n' or 'Resume level k'; everyone else's War Map is as it was",
+    "Card 50 (PLAY-35): Animals' chip, the portal's 'You' card and the launch panel all show Hud.teamPower: each fighter's own power, the War Camp and the Den counted, no pack or solitary bonus",
+    "Card 50 (PLAY-42): the leave notice says 'You keep the coins and XP. Stars count when the boss falls. The run goes back to level 1.', the level-won panel has 'Stars count when the boss falls.' under its stars, and the world view's button reads 'Start Region n' unless a run is kept for that region"
   ],
   "verification": "In progress.",
   "output_artifacts": [],
