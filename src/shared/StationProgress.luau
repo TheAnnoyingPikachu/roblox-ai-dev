@@ -100,6 +100,7 @@ export type Profile = {
 	-- campaign levels won, all time (decision 0168, batch 4: the goal "Win 3 battles" counts them; `best` moves only
 	-- when a region's boss falls). A save from before it has 0.
 	won: number,
+	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -209,6 +210,7 @@ function StationProgress.defaults(now: number): Profile
 		cards = table.clone(NO_CARDS),
 		banked = { day = 0, list = {} },
 		won = 0,
+		bounty = 0,
 	}
 end
 
@@ -492,6 +494,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	end
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
+	p.bounty = int(record.bounty, 0, 1e7, 0)
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)

@@ -80,8 +80,13 @@ function RumbleCampaign.gate(wave: number): number
 	return math.ceil(wave / RumbleRules.LEVELS)
 end
 
+-- The highest region `p` may start.
+local function highest(p: Profile): number
+	return math.min(p.best // RumbleRules.LEVELS + 1, #RumbleRules.STAGES)
+end
+
 function RumbleCampaign.here(p: Profile, size: number, now: number): (number, number)
-	local stage = math.min(p.best // RumbleRules.LEVELS + 1, #RumbleRules.STAGES)
+	local stage = highest(p)
 	local run = RumbleCampaign.kept(p, stage, size, now)
 	return stage, if run then run.level else 1
 end
@@ -105,6 +110,24 @@ function RumbleCampaign.options(p: Profile, stage: number, size: number, now: nu
 		locked = not RumbleCampaign.unlocks(p.best).sell,
 		resume = RumbleCampaign.kept(p, stage, size, now),
 	}
+end
+
+-- The daily bounty (decision 0174): each UTC day, one level (4 to 8, never the boss's) of the highest region `p` may
+-- start, under one of the three twists, the player's own deck, no kept run. What RumbleRules.new takes for day `day`.
+RumbleCampaign.TWISTS = { "iron", "fury", "drought" }
+function RumbleCampaign.bounty(p: Profile, day: number): RumbleRules.Options
+	return {
+		stage = highest(p),
+		campaign = true,
+		deck = RumbleCampaign.deck(p),
+		locked = not RumbleCampaign.unlocks(p.best).sell,
+		bounty = { day = day, level = 4 + day % 5, twist = RumbleCampaign.TWISTS[day % #RumbleCampaign.TWISTS + 1] },
+	}
+end
+
+-- Whether day `day`'s bounty is claimed. (`>=`: a server a moment behind at midnight cannot pay a day twice.)
+function RumbleCampaign.claimed(p: Profile, day: number): boolean
+	return p.bounty >= day
 end
 
 -- Keep the run for an hour from `now`: `snap` is RumbleRules.snapshot's, the level being played as it began.
@@ -183,6 +206,18 @@ end
 -- save holds now does not matter (QA sweep, ECO-15). Every win, banked or not, adds one to the save's `won`.
 -- A banked win also moves every training animal TRAIN_CUT seconds further on (`train` says it did).
 RumbleCampaign.TRAIN_CUT = 180
+local function hurry(p: Profile): number?
+	local train: number? = nil
+	for i, a in p.animals do
+		if a.at and a.since then
+			local copy = table.clone(a)
+			copy.since = math.max(0, a.since - RumbleCampaign.TRAIN_CUT)
+			p.animals[i], train = copy, RumbleCampaign.TRAIN_CUT
+		end
+	end
+	return train
+end
+
 function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -199,15 +234,7 @@ function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: numb
 	table.insert(p.banked.list, n)
 	local coins, xp, samples = pay(p, n, false)
 	give(p, coins, xp, samples)
-	local train: number? = nil
-	for i, a in p.animals do
-		if a.at and a.since then
-			local copy = table.clone(a)
-			copy.since = math.max(0, a.since - RumbleCampaign.TRAIN_CUT)
-			p.animals[i], train = copy, RumbleCampaign.TRAIN_CUT
-		end
-	end
-	return p, true, nil, { coins = coins, xp = xp, samples = samples, train = train }
+	return p, true, nil, { coins = coins, xp = xp, samples = samples, train = hurry(p) }
 end
 
 -- How likely a chest of `stage`'s boss is to hold each kind of card: its weight, 0 for a kind it does not hold.
@@ -222,9 +249,12 @@ function RumbleCampaign.holds(stage: number): { [string]: number }
 	return out
 end
 
--- The `n` cards in a chest of `stage`'s boss, rolled with `rng` (the server's).
-function RumbleCampaign.chest(stage: number, n: number, rng: Rng.State): ({ string }, Rng.State)
+-- The `n` cards in a chest of `stage`'s boss, rolled with `rng` (the server's). `power`: no move card among them.
+function RumbleCampaign.chest(stage: number, n: number, rng: Rng.State, power: boolean?): ({ string }, Rng.State)
 	local weights, total = RumbleCampaign.holds(stage), 0
+	for _, move in if power then RumbleRules.MOVE_DECK else {} do
+		weights[move] = 0
+	end
 	for _, kind in RumbleRules.CARD_KINDS do
 		total += weights[kind]
 	end
@@ -241,6 +271,40 @@ function RumbleCampaign.chest(stage: number, n: number, rng: Rng.State): ({ stri
 		end
 	end
 	return out, rng
+end
+
+-- What the bounty on battle `n` pays `p` beside its card: BOUNTY_COINS times the level's first-clear coins, and its
+-- first-clear XP.
+RumbleCampaign.BOUNTY_COINS = 3
+function RumbleCampaign.prize(p: Profile, n: number): (number, number)
+	local coins, xp = pay(p, n, true)
+	return coins * RumbleCampaign.BOUNTY_COINS, xp
+end
+
+export type Prize = { coins: number, xp: number, samples: number, train: number?, card: string }
+
+-- The bounty's level of region `stage` is won: its prize, once a day, the card a power card from the region's chest
+-- table rolled with `rng` (the server's, as in `settle`). Campaign progress, stars, the kept run, the daily banks and
+-- the count of levels won are left alone.
+function RumbleCampaign.claim(
+	p: Profile,
+	stage: number,
+	bounty: RumbleRules.Bounty,
+	rng: Rng.State
+): (Profile, boolean, string?, Prize?, Rng.State)
+	local ok, why = RumbleCampaign.canStart(p, stage)
+	if not ok and why ~= "no_team" then
+		return p, false, why, nil, rng
+	elseif RumbleCampaign.claimed(p, bounty.day) then
+		return p, false, "claimed", nil, rng
+	end
+	p.bounty = bounty.day
+	local coins, xp = RumbleCampaign.prize(p, RumbleRules.number(stage, bounty.level))
+	give(p, coins, xp, 0)
+	local cards
+	cards, rng = RumbleCampaign.chest(stage, 1, rng, true)
+	StationProgress.addCards(p, { [cards[1]] = 1 })
+	return p, true, nil, { coins = coins, xp = xp, samples = 0, train = hurry(p), card = cards[1] }, rng
 end
 
 -- The boss of `stage` has fallen (decision 0167 G: nothing counts until now). `stars` are the run's, one for each of

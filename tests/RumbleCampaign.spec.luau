@@ -609,3 +609,121 @@ describe("RumbleCampaign: prices fit the campaign's 100 battles (decision 0168, 
 		end
 	)
 end)
+
+describe("RumbleCampaign: the daily bounty (decision 0174)", function()
+	-- 20797 % 5 = 2 and 20797 % 3 = 1: level 6, Fury
+	it("sets the day's level and twist at the highest region the player can start", function()
+		local o = RumbleCampaign.bounty(player(25), DAY)
+		local b = o.bounty :: RumbleRules.Bounty
+		expect(`{o.stage} {b.level} {b.twist} {b.day} {o.resume}`).toBe(`3 6 fury {DAY} nil`)
+		expect(RumbleCampaign.bounty(player(300), DAY).stage).toBe(10)
+		local levels, twists = {}, {}
+		for day = DAY, DAY + 14 do
+			local d = RumbleCampaign.bounty(player(), day).bounty :: RumbleRules.Bounty
+			expect(d.level >= 4 and d.level < RumbleRules.LEVELS).toBe(true) -- never the boss's
+			levels[d.level], twists[d.twist] = true, RumbleRules.TWISTS[d.twist] ~= nil
+		end
+		expect(levels[4] and levels[8] and twists.iron and twists.fury and twists.drought).toBe(true)
+	end)
+
+	it("is one level under its twist, cleared when its last wave falls", function()
+		local team = StationProgress.fighters(player(25))
+		local function open(day: number): RumbleRules.Battle
+			return RumbleRules.new(team, nil, {}, 7, RumbleCampaign.bounty(player(25), day)) :: RumbleRules.Battle
+		end
+		local function plain(day: number): RumbleRules.Battle
+			local o = RumbleCampaign.bounty(player(25), day)
+			o.bounty = { day = day, level = (o.bounty :: RumbleRules.Bounty).level, twist = "none" }
+			return RumbleRules.new(team, nil, {}, 7, o) :: RumbleRules.Battle
+		end
+		-- DAY + 2 is Iron Legion's (health), DAY Fury's (hits), DAY + 1 Drought's (stamina)
+		local iron, was = open(DAY + 2), plain(DAY + 2)
+		expect(math.abs(iron.foes[1].maxHp - was.foes[1].maxHp * 1.5) <= 1).toBe(true)
+		expect(iron.foes[1].dmg).toBe(was.foes[1].dmg)
+		local fury, calm = open(DAY), plain(DAY)
+		expect(math.abs(fury.foes[1].dmg - calm.foes[1].dmg * 1.4) <= 1).toBe(true)
+		expect(`{open(DAY + 1).gain} {plain(DAY + 1).gain >= 2}`).toBe("1 true")
+
+		local b = open(DAY)
+		expect(`{b.level} {b.phase}`).toBe("6 plan")
+		for _ = 1, 10 do -- a turn a wave: one foe left standing, and the team's Swipes fell it
+			if b.phase ~= "plan" then
+				break
+			end
+			for i, f in b.foes do
+				f.hp = if i == 1 then 1 else 0
+			end
+			local acts = {}
+			for i in b.team do
+				table.insert(acts, { unit = i, kind = "move", move = 1, target = 1 })
+			end
+			local plan: RumbleRules.Plan = { acts = acts }
+			local grades = {}
+			for _, seg in RumbleRules.presses(b, plan) do
+				for _ = 1, #seg.presses do
+					table.insert(grades, "perfect")
+				end
+			end
+			expect(RumbleRules.resolve(b, plan, { p = grades }) ~= nil).toBe(true)
+		end
+		expect(`{b.level} {b.phase} {#b.offer}`).toBe("6 cleared 0") -- no card pick, no next level
+	end)
+
+	it("pays once a day and leaves the campaign alone", function()
+		local p = player(25)
+		p.animals[1].at, p.animals[1].since = "treadmill", 10_000
+		p.run = { stage = 3, level = 7, hp = { 1, 1, 1 }, at = 50 } :: any
+		local bounty = RumbleCampaign.bounty(p, DAY).bounty :: RumbleRules.Bounty
+		local first = pays(26) -- region 3's level 6
+		local before = {
+			coins = p.coins,
+			xp = p.xp,
+			cards = 0,
+		}
+		for _, n in p.cards do
+			before.cards += n
+		end
+		local _, ok, _, prize = RumbleCampaign.claim(p, 3, bounty, Rng.seed(1, 2, 3))
+		expect(ok).toBe(true)
+		local got = prize :: RumbleCampaign.Prize
+		expect(`{got.coins} {got.xp} {got.train}`).toBe(`{3 * first[1]} {first[2]} {RumbleCampaign.TRAIN_CUT}`)
+		expect(RumbleRules.ofKind(got.card) ~= nil and RumbleRules.MOVE_CARDS[got.card] == nil).toBe(true)
+		local cards = 0
+		for _, n in p.cards do
+			cards += n
+		end
+		expect(`{p.coins - before.coins} {p.xp - before.xp} {cards - before.cards}`).toBe(`{got.coins} {got.xp} 1`)
+		expect(p.animals[1].since).toBe(10_000 - RumbleCampaign.TRAIN_CUT)
+		expect(`{p.best} {p.won} {p.stars} {#p.banked.list} {(p.run :: any).level}`).toBe("25 0  0 7")
+
+		expect(RumbleCampaign.claimed(p, DAY)).toBe(true)
+		expect(select(3, RumbleCampaign.claim(p, 3, bounty, Rng.seed(1, 2, 3)))).toBe("claimed")
+		expect(p.coins - before.coins).toBe(got.coins)
+		expect(RumbleCampaign.claimed(p, DAY + 1)).toBe(false)
+		local tomorrow = RumbleCampaign.bounty(p, DAY + 1).bounty :: RumbleRules.Bounty
+		expect(select(2, RumbleCampaign.claim(p, 3, tomorrow, Rng.seed(1, 2, 3)))).toBe(true)
+		expect(select(3, RumbleCampaign.claim(p, 5, tomorrow, Rng.seed(1, 2, 3)))).toBe("closed")
+	end)
+
+	it("never rolls a move card, though the region's chest holds them", function()
+		local rng = Rng.seed(1, 2, 3)
+		local cards
+		cards, rng = RumbleCampaign.chest(10, 200, rng, true)
+		for _, kind in cards do
+			expect(RumbleRules.MOVE_CARDS[kind]).toBeNil()
+		end
+	end)
+
+	it("keeps the claimed day through a write and a read", function()
+		local p = player()
+		expect(StationProgress.sanitize(p, 0).bounty).toBe(0)
+		p.bounty = DAY
+		expect(StationProgress.sanitize(p, 0).bounty).toBe(DAY)
+		expect(StationProgress.public(p).bounty).toBe(DAY) -- (the War Map reads it)
+		for _, junk in { -1, 1.5e12, "today" :: any, 0 / 0 } do
+			p.bounty = junk
+			local back = StationProgress.sanitize(p, 0).bounty
+			expect(back >= 0 and back <= 1e7).toBe(true)
+		end
+	end)
+end)
