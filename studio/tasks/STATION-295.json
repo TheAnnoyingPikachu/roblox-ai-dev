@@ -15,6 +15,7 @@
   ],
   "files": [
     "src/shared/RumbleCampaign.luau",
+    "src/shared/StationAssets.luau",
     "src/stations-client/Creatures.client.luau",
     "src/stations-client/HatchSpin.luau",
     "src/stations-client/Hud.client.luau",
@@ -31,12 +32,19 @@
     "src/stations/StationsServer.server.luau",
     "src/stations/Valley.luau",
     "src/stations/World.luau",
+    "stations.project.json",
     "studio/tasks/STATION-295.json",
-    "tests/RumbleCampaign.spec.luau"
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationAssets.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json"
   ],
   "tests": [
+    "Compile.spec.luau",
     "RumbleCampaign.spec.luau",
-    "Compile.spec.luau"
+    "StationAssets.spec.luau",
+    "StationRelease.spec.luau"
   ],
   "acceptance_criteria": [
     "Card 54"
