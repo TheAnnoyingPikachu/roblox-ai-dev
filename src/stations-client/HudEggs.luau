@@ -409,7 +409,7 @@ redraw.eggs = function()
 	Style.amount(eggs.chips, "coins", Format.commas(S.profile.coins))
 	local nextAt: number? = nil
 	for _, d in StationConfig.EGGS do
-		if d.wave and d.wave > best and (nextAt == nil or d.wave < nextAt) then
+		if d.wave and d.wave > best and (nextAt == nil or d.wave < nextAt) and #d.odds + #d.rare > 0 then
 			nextAt = d.wave
 		end
 	end
@@ -445,22 +445,35 @@ redraw.eggs = function()
 	local shelf = if list
 		then Style.section(list, 2, 10, true)
 		else Style.column(page, UDim.new(0, 312), UDim.new(1, -652), 2, 10, true)
-	local open = 0
+	-- an egg with nothing inside yet (the Crown Egg, decision 0137) is kept off the shelf (QA sweep, HUD-16)
+	local open, shown = 0, 0
 	for k, d in StationConfig.EGGS do
-		open += if d.wave == nil or best >= d.wave then 1 else 0
-		shelfCard(shelf, k, d, best)
+		if #d.odds + #d.rare > 0 then
+			open += if d.wave == nil or best >= d.wave then 1 else 0
+			shown += 1
+			shelfCard(shelf, k, d, best)
+		end
 	end
-	local note = Style.text(
-		shelf,
-		`The vendor's shelf · {open} of {#StationConfig.EGGS} open`,
-		20,
-		C.text,
-		UDim2.new(1, -12, 0, 26)
-	)
+	local note = Style.text(shelf, `The vendor's shelf · {open} of {shown} open`, 20, C.text, UDim2.new(1, -12, 0, 26))
 	note.LayoutOrder = 0
-	local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
-	special.LayoutOrder = 100
-	if StationConfig.BETA_GIFT then -- the Beta Shop (decision 0155), above the other Eternals
+	-- only what is on sale, each under its heading (QA sweep, REL-10: four "Coming soon" cards that sold nothing)
+	local eternals, betas = 0, 0
+	for k, item in StationConfig.PRODUCTS do
+		if item.product == nil then
+			continue
+		elseif not item.beta then
+			eternals += 1
+			productCard(shelf, 100 + k, item)
+		elseif StationConfig.BETA_GIFT then
+			betas += 1
+			productCard(shelf, 50 + k, item)
+		end
+	end
+	if eternals > 0 then
+		local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
+		special.LayoutOrder = 100
+	end
+	if betas > 0 then -- the Beta Shop (decision 0155), above the other Eternals
 		local beta = Style.text(
 			shelf,
 			"Beta Shop · gone when the beta ends",
@@ -469,13 +482,6 @@ redraw.eggs = function()
 			UDim2.new(1, -12, 0, 26)
 		)
 		beta.LayoutOrder = 50
-	end
-	for k, item in StationConfig.PRODUCTS do
-		if not item.beta then
-			productCard(shelf, 100 + k, item)
-		elseif StationConfig.BETA_GIFT then
-			productCard(shelf, 50 + k, item)
-		end
 	end
 	if list == nil then
 		local right = Style.column(page, UDim.new(1, -330), UDim.new(0, 330), 3, 6)

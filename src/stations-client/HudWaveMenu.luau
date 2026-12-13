@@ -1023,7 +1023,7 @@ redraw.waves = function()
 		{
 			{ "campaign", "Campaign", "ui_tab_campaign" },
 			{ "rift", "Rift Dive", "ui_tab_rift" },
-			{ "modes", "Modes", "ui_tab_modes" },
+			-- (no Modes tab until a mode opens: all seven were padlocks. QA sweep, PLAY-36 and REL-10. `modes` draws it)
 			{ "events", "Events", "ui_tab_events" },
 		}
 	do

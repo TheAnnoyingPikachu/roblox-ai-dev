@@ -22,6 +22,9 @@
   ],
   "files": [
     "src/stations-client/HudAnimals.luau",
+    "src/shared/StationNotices.luau",
+    "src/stations-client/HudTrade.luau",
+    "tests/StationNotices.spec.luau",
     "src/stations-client/Hud.client.luau",
     "src/stations/StationsServer.server.luau",
     "src/stations/World.luau",
@@ -37,6 +40,7 @@
   ],
   "tests": [
     "RumbleRules.spec.luau",
+    "StationNotices.spec.luau",
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
@@ -50,7 +54,11 @@
     "Card 51 (ECO-12): a battle brings in one more stamina a turn for every 600 of the team's summed Stamina, two more at most (RumbleRules.STAMINA_GAIN, GAIN_MAX; the battle's `gain`), from the second turn on and never past the room; a scripted battle keeps two a turn (RumbleRules.spec); the specs that hold regions 8 to 10 at stat levels 40, 50 and 60 still pass",
     "Card 51 (PLAY-26): the page of an animal on the team says 'Train takes it off your team. Stop puts it back.' over its six stats, and with every training place taken each Train button is greyed and still says why when pressed",
     "Card 51 (HUD-20, PLAY-38): the row of the stat in training shows the level and the value as they are now, each second; the Training pill's row reads '+1' for a second and a half with the claim sound when a level lands (no sound in a battle or the intro)",
-    "Card 51 (PLAY-38): the `home` request takes an optional training ground (1 to 6, checked by Payload) and sets the player down on that ground's path, 8 studs outside its round (World.areaSpot); the Visit and Teleport lists hold the player's six grounds"
+    "Card 51 (PLAY-38): the `home` request takes an optional training ground (1 to 6, checked by Payload) and sets the player down on that ground's path, 8 studs outside its round (World.areaSpot); the Visit and Teleport lists hold the player's six grounds",
+    "Card 52 (REL-10): no page of a notice says 'the group', and none names the Beta Shop while no beta product is on sale (StationNotices.spec)",
+    "Card 52 (HUD-22): while StationTrade.ON is false the Trade window's body is one card, 'Trading opens later in the beta.', with no player list, level line, trades-left chip or Requests switch",
+    "Card 52 (PLAY-36, REL-10): the Wave Portal has no Modes tab; the Eggs shelf shows a product's card and its heading only when the product is on sale (none is today)",
+    "Card 52 (HUD-16): an egg with no odds and no rare (the Crown Egg) is not on the shelf, is not counted in 'n of m open' and is not named as the next egg to open; the `locked` refusal reads 'That egg is not open yet'"
   ],
   "verification": "In progress.",
   "output_artifacts": [],
