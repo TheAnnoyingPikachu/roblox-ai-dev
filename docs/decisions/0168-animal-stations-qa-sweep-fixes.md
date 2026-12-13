@@ -1300,3 +1300,104 @@ Left for another task:
 - The game design document's line on eggs was out of date before this batch (it says they unlock by player
   level) and was not touched.
 - Nothing was seen in Studio. To check there: the list in `studio/tasks/STATION-292.json`.
+
+## Batch 9 (STATION-295): the world, the waste and the records
+
+Six cards, each answered "Fix it as suggested": 54 (wave words in the campaign), 63 (two ways out of bounds), 64
+(eight kinds of waste), 65 (downloads nothing uses), 72 (a written playtest) and 74 (the records and the pipeline).
+`RUMBLE_OPEN` is still false, so the public plays the wave fights and only the admin plays Rumble Turns: nothing the
+wave fights use was removed, and no line a wave player reads stopped saying "wave". Nothing in this batch was run in
+Roblox Studio or on a Roblox server.
+
+### Built
+
+- Card 54, the words (PLAY-22, PLAY-24, HUD-26). For whoever plays Rumble Turns: the portal window is the "War Map"
+  and hides "Best: wave" outside the Rift Dive tab; To battle reads "Region r · Level k"; the travel list says
+  "Battle arena"; a locked egg, its toast and its unlock card name the region's boss; the arena's prompt reads "Open
+  the War Map"; the Windmill, trading and coat lines say "battle"; the loading tip about parties is left out.
+  `RumbleCampaign.gate(wave)` and `here(profile, size, now)` hold the arithmetic, under spec.
+- Card 63, the wall (WLD-8). A ranch's unseen wall starts at the land's depth (`Valley.DEPTH`, 44). The lowest
+  ground under its circle is 28 studs down (measured with Lune on `ValleyMap`).
+- Card 63, the sails (WLD-6). The server keeps network ownership of the Windmill's hub (`SetNetworkOwner(nil)`,
+  once the ranch is parented).
+- Card 64, what a device animates (WLD-14, WLD-15). A creature whose root has not streamed in is skipped, and its
+  spells and powers stopped. A health bar is hooked when its box arrives, once.
+- Card 64, the Hall of Fame (WLD-9). Rebuilt only when its four animals or their owners change.
+- Card 64, the land (WLD-10). One ranch's land is written at a time.
+- Card 64, the pictures (WLD-5). The server publishes the intro's four models first and the rest once nothing else
+  is loading, or after 30 seconds.
+- Card 64, the pets and the leavers (WLD-12, SRV-13). A pet's ground ray skips characters and things nobody
+  collides with; a player who has left is given no new pet and no board entry.
+- Card 65, the models (REL-6). The 26 jointed models nothing uses are gone from the Blender manifest and uploaded
+  list and from `StationAssets` (252 assets). A spec holds that no animal model is unused.
+- Card 65, the modules (REL-20). `stations.project.json` lists the 27 shared modules this game requires, one by one.
+  A spec reads the requires and fails on a missing or an extra one. A local `rojo build` passed `check-place`.
+- Card 72 (REL-15). `release/stations-staging-playtest.md`: thirteen checks, with the build stamp.
+- Card 74, the runbooks (REL-2). Both give the rule for a store's name (set and suffix) and no bare names; erasure
+  also covers partners' ledgers.
+- Card 74, the decisions (REL-14). `docs/checkpoints/STATION-DECISIONS.md`: ten lines, each with a recommendation.
+- Card 74, the notes (REL-16). The head of `src/stations/CLAUDE.md`, the design doc's pitch and "Not built yet", the
+  polish plan (marked superseded) and the handoff's line about the test place. The other lines the finding named
+  were already right.
+- Card 74, the end of the beta (REL-18). `StationNotices.welcome(beta)` writes the welcome without the beta once
+  `BETA_GIFT` is nil, and the two specs that read the gift skip then. Tried: with `BETA_GIFT = nil` the one failing
+  test is the release switch's own line. The switch was not changed.
+
+### Remote contract
+
+No request, message or attribute was added, removed or given another argument.
+
+### Changes to the numbers
+
+No price, pay or odds changed.
+
+| What | Before | After |
+|---|---|---|
+| Stations assets | 278 | 252 |
+| Shared modules in the place | 54 | 27 |
+| A ranch wall's foot below its ranch | 0 studs | 44 studs |
+
+### Readings of a suggestion
+
+- Card 54: "Wave 1/2" inside a battle and "Wave 2 comes on!" stay: a real second group of enemies. The Rift Dive tab
+  keeps wave words, because it is the wave fights.
+- Card 64: an animal that has not streamed in is skipped. Nothing asks whether an animal that has is on the screen.
+- Card 65: "send only this game's rules files" is done in the project file, not by moving files, so no `require`
+  changes.
+
+### Reasoned, not tested
+
+- Every HUD, client and server change of cards 54, 63 and 64 compiles (`Compile.spec`) and was read against the code
+  round it. None can run under Lune, and no label's width was seen.
+- Card 63: `SetNetworkOwner` and the wall were never run. In Studio: the hub's `GetNetworkOwner()` is nil, and
+  nobody can swim under the wall.
+- Card 64: nothing was measured on a live server. Nine players who join together may wait up to about 18 seconds
+  for their land (the loading cover holds 20). On a new server the menus' pictures arrive later, up to 30 seconds.
+- Card 65: the built place was checked for its tree and script counts, not played.
+
+### Not done
+
+- Until Rumble Turns is open, what every player shares keeps its wave words: the hub's "Wave Portal" sign and name,
+  the Breach's lines and the welcome notice that name it, the hub board's "WAVES" line and "No best waves yet", and
+  the player list's "Best wave".
+- A sleeping Titan's open eyes (WLD-15): none of today's skinned models has eye parts listed in `StationAssets`, so
+  there is nothing to close. Only its "z Z z" and health bar are mended.
+- The clips' memory (WLD-16): the card says it can wait.
+- REL-7, the image ids: the upload key lacks `legacy-asset:manage`.
+- REL-3, marking tasks accepted: after the playtest, by someone who did not write them (row 3 of the checkpoint).
+- The playtest itself: it needs real people and real phones.
+
+Steps for the owner:
+
+1. Add `legacy-asset:manage` to the `assets` environment's key, then re-run "write the assets module"; the image ids
+   can then be filled in (REL-7).
+2. The removed models' uploads stay on the account. The upload workflow's `archive` input takes their decal ids
+   (rows in `docs/assets/register.md`); Roblox archives no models or images.
+3. Save a dated copy of ForgeGUI's terms and of your plan's page into `docs/assets/`, for the register to point to
+   (REL-24).
+4. In `.github/workflows/publish.yml`'s head comment, "Max Players 3" should read 9 (REL-16). REL-22's other gaps
+   were closed by decision 0169; `stations-staging` still publishes any branch.
+5. Run the playtest, and save that run's manifest under `release/manifests/`.
+
+Found on the way, for a later task: `BestBoard` and `TradeLedger` call `Saves.suffix()` with no production id, so
+they would stay in `_staging` if the profiles were moved (SRV-7).

@@ -1315,8 +1315,11 @@ describe("StationProgress Robux and the beta (decision 0117)", function()
 	)
 
 	it("gives the beta reward once per save while it is on", function()
+		local gift = StationConfig.BETA_GIFT
+		if gift == nil then
+			return -- the beta is over: StationRelease.spec holds that nothing is given then
+		end
 		local q, ok, _, a = StationProgress.betaGift(fresh(), nil)
-		local gift = StationConfig.BETA_GIFT :: { s: string, v: string }
 		expect(ok).toBe(true)
 		expect((a :: StationProgress.Animal).v).toBe(gift.v)
 		expect(q.beta).toBe(true)

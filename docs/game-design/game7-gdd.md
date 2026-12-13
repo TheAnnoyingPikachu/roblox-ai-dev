@@ -1,13 +1,17 @@
 # Animal Stations (game 7): design framework
 
-Status: framework. The settled facts are in decisions 0019 to 0032; a later decision replaces an
-earlier one, and 0029 to 0032 are the current summary. Every number is a draft.
+Status: being readied for a public beta (13 December 2026). The pitch and "Not built yet" describe the game as it is;
+"The pieces" and "Built" below are the record of the framework stage, and where they differ, the later decisions are
+right (0111 onward). Every number is a draft.
 
 ## Pitch
 
-Hatch animals from eggs, train them at your ranch, and send a team through 300 waves of
-harder and harder enemies. Your ranch is your base and a long tycoon. The hub is where you meet
-vendors.
+Hatch animals from eggs, train their six stats at your ranch, and send a team of three plus a Titan against the
+Hexbound. There are 9 species in 43 versions on skinned models; eggs open as you go further (by your best wave; in the
+campaign, by beating a region's boss). Your ranch is your base and a long tycoon; the hub is a shared plaza. Two battle games
+are in the build: everyone plays the real-time wave fights (alone or with friends), and admins also play Rumble
+Turns, the turn-based campaign of ten regions of ten battles (decisions 0161 to 0167), which replaces the waves when
+`StationConfig.RUMBLE_OPEN` is set. Saves and sounds are built. A server holds 9 players, a ranch each.
 
 ## The pieces
 
@@ -66,7 +70,7 @@ vendors.
   in the north mountains, the War Camp on a mesa by the way in, and one valley kept for later, mountains all round.
   A teleporter beyond the homestead's gate (and the one in the hub) lets a player choose the hub, their own ranch or
   anyone else's in the server. The road north out of the hub leads to the Legion's battlefield, where the waves are
-  fought (decision 0108). A server holds 12 players, a ranch each.
+  fought (decision 0108).
 
 ## Words
 
@@ -137,15 +141,9 @@ vendors.
 
 ## Not built yet
 
-- Archers and mages firing a visible arrow or spell (the rules have no range yet).
-- Hexbound hit and death effects beyond the fall, a roar, and a prediction of how a fight will go.
-- Animals standing at the training court they train at.
-- A training clip of its own for each species (animals of one size train alike, at kit of their
-  size: decision 0069); most of an area's kit is walked through. No sound.
-- Anything to do on the hub's plaza: its stalls, stage and notice board are scenery.
-- More ranch upgrades and expanding the plot. More hub vendors. Gear.
-- Login tracks (daily, weekly, monthly). Saving to Roblox is deferred ("we'll do saving later").
-- Magical attacks, microgames, teams of 3 players.
-- Fights between players. They will work differently from wave fights and stats will not affect
-  them. Nothing is built with them in mind.
-- The standard features: start menu, quests, cosmetics, leaderboard, music.
+- Gear (not designed, no vendor until it exists), and more to do on the hub's plaza.
+- Ranch and hub music, and the game's own fight tracks and hit sounds (decision 0121 answers 22 to 24).
+- Translation (decision 0121 answer 43).
+- Trading is built and switched off; no Robux product is on sale.
+- Rumble Turns for everyone: waiting on its check in Studio and on a phone.
+- Fights between players.
