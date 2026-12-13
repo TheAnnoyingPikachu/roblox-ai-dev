@@ -72,6 +72,7 @@ local QUICK = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Ou
 local RISE = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local PULSE = TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local BLINK = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local DRAIN = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- health going, to be seen
 -- How long a press of each kind takes in a turn, and a fired card's film on top (the QTE chain's "about n s")
 local SECONDS = { tap = 1.2, dir = 1.2, stop = 1.4, combo = 1.9, mash = 2.3 } :: { [string]: number }
 local FILM = 0.8
@@ -1415,7 +1416,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		m.name.Text, m.name.TextTransparency = o.text, if fallen then 0.4 else 0
 		local hp = o.hp or { 0, 1 }
 		local f = math.clamp(hp[1] / math.max(1, hp[2]), 0, 1)
-		m.fill.Size, m.fill.BackgroundColor3 = UDim2.fromScale(f, 1), if f > 0.5 then C.good else C.gold
+		m.fill.BackgroundColor3 = if f > 0.5 then C.good else C.gold
+		move(m.fill, DRAIN, { Size = UDim2.fromScale(f, 1) })
 		m.hp.Text = `{hp[1]} / {hp[2]}`
 		local planned = o.plan ~= nil
 		m.box.Visible = not fallen
@@ -2115,6 +2117,11 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		if table.concat(keys, " ") ~= table.concat(sideKeys, " ") then -- the side bar's buttons changed: lay them again
 			sideKeys = keys
 			lay()
+		end
+		if not holder.Visible and not calm() then -- the panels spring in as a turn's planning opens
+			RumbleFx.slam(team, 0.9, 0.3)
+			RumbleFx.slam(sidePanel, 0.86, 0.34)
+			RumbleFx.slam(holder, 0.92, 0.3)
 		end
 		holder.Visible, team.Visible, sidePanel.Visible = true, true, true
 		table.clear(current)

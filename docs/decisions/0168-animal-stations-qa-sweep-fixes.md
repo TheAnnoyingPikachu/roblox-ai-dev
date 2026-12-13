@@ -1426,3 +1426,19 @@ and one for bosses, and sounds for a boss arriving, an egg cracking, a training 
 - The win and lose stings stay the licensed APM ones; none were generated.
 - Volumes are set from the files' loudness, not by ear. Nothing here has been heard in Studio.
 
+
+## The battle screen (STATION-298, sweep cards 38, 39, 41, 44 and the campaign's camera and lands cards)
+
+The owner asked for a battle screen that is less still and that works on phones and gamepads, and for a stamina bar
+that stays small however large the pool.
+
+- **Phones:** the team is a column of chips up the left side, the bottom box is short and grows only for a menu, the
+  moves stand in one row, and buttons are thumb-sized. A tap on a foe picks it.
+- **Gamepads:** Select leaves, Y is x2, X is SKIP, each shown on its button; the hints name A.
+- **Every screen:** after a move and its target (or Guard) the menu moves to the next animal, then to GO. The camera
+  sways while nothing else moves it (off with reduced motion), looks from the other side when a tall animal would
+  hide the foes, panels spring in, health bars drain, embers drift.
+- **Regions:** a campaign battle is tinted with its land's War Map colour and names it in the top bar.
+- **Stamina:** one gauge of a fixed width with the numbers on it.
+
+The Legion's animations are unchanged, at the owner's word.

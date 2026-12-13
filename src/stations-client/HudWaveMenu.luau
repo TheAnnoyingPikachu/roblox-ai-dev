@@ -453,6 +453,7 @@ local LANDS = { -- each region's land, and its colour while its picture loads (F
 	{ "Golem Canyon", Color3.fromRGB(200, 160, 110) },
 	{ "Burning Fields", Color3.fromRGB(150, 70, 90) },
 }
+S.lands = LANDS -- (a battle wears its region's name and colour: HudRumble)
 -- Where things stand on a 16:9 map, as fractions of its width and height.
 local ROAD = { -- a region's ten battles, bottom left to the boss's fort at top right
 	{ 0.08, 0.84 },

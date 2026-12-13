@@ -289,6 +289,8 @@ do -- LEAVE, x2 and SKIP wear their pad button's picture while a pad is in hand 
 		g.Name, g.BackgroundTransparency, g.ZIndex = "Pad", 1, 8
 		g.Size, g.AnchorPoint, g.Position = UDim2.fromOffset(28, 28), Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5)
 		g.Image = input:GetImageForKeyCode(key)
+		g.BackgroundColor3, g.BackgroundTransparency = C.ink, 0 -- (the picture is white: unseen on cream)
+		Style.round(g, 14)
 		local function show()
 			g.Visible = input.PreferredInput == Enum.PreferredInput.Gamepad
 		end
@@ -519,6 +521,41 @@ game:GetService("RunService").RenderStepped:Connect(function()
 		* CFrame.new(-pivot)
 		* base
 end)
+
+-- The place itself: embers drifting over the arena, and in a campaign battle the light tinted to the region's
+-- land (`colour`; qa_cmp_lands, the owner's "tint"). Both are this client's alone. `nil, false` takes them down.
+do
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "RumbleLand"
+	local air = Instance.new("Part")
+	air.Name, air.Anchored, air.Transparency, air.Size = "RumbleAir", true, 1, Vector3.new(80, 10, 80)
+	air.CanCollide, air.CanQuery, air.CanTouch = false, false, false
+	local embers = Instance.new("ParticleEmitter")
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Rate, embers.LightEmission = 14, 0.9
+	embers.Lifetime, embers.Speed = NumberRange.new(4, 7), NumberRange.new(0.5, 2)
+	embers.SpreadAngle, embers.Acceleration = Vector2.new(35, 35), Vector3.new(0, 0.5, 0)
+	embers.Size = NumberSequence.new(0.7, 0.1)
+	embers.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	embers.Parent = air
+	App.dress = function(colour: Color3?, on: boolean)
+		local cam, c = Workspace.CurrentCamera, R.centre
+		if not on or cam == nil or c == nil then
+			tint.Parent, air.Parent = nil, nil
+			return
+		end
+		tint.TintColor = if colour then Color3.new(1, 1, 1):Lerp(colour, 0.35) else Color3.new(1, 1, 1)
+		tint.Parent = if colour then cam else nil
+		embers.Color = ColorSequence.new(colour or Color3.fromRGB(255, 190, 90))
+		embers.Enabled = not GuiService.ReducedMotionEnabled
+		air.Position = c.Position + Vector3.new(0, 4, 0)
+		air.Parent = cam
+	end
+end
 
 -- The character stands still for a battle's length, whatever the input (QA sweep, HUD-27: only the touch stick was
 -- hidden, so a keyboard or gamepad player walked it off its spot), and is let go when the battle closes. The
@@ -2174,7 +2211,10 @@ App.rumbleDraw = function()
 	end
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
+	local land = if b.campaign and S.lands then S.lands[b.stage] else nil
+	App.dress(if land then land[2] else nil, true)
 	board.stage({
+		land = if land then land[1] else nil,
 		level = b.level,
 		levels = RumbleRules.LEVELS,
 		wave = b.wave,
@@ -3249,6 +3289,7 @@ local function close()
 	freeBooks()
 	light(nil)
 	R.shot, R.base, R.aimed, blur.Size = nil, nil, "", 0
+	App.dress(nil, false)
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)
