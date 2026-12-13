@@ -261,8 +261,7 @@ end
 describe("StationIntro the Rumble Turns intro (decision 0167)", function()
 	it("is three scripted battles for the Professor's four, each with its own lessons in order", function()
 		expect(#StationIntro.RUMBLE).toBe(3)
-		expect(#StationIntro.FIGHTS).toBe(3) -- today's intro stays for everyone the switch keeps out
-		expect(StationConfig.RUMBLE_OPEN).toBe(false)
+		expect(#StationIntro.FIGHTS).toBe(3) -- the old intro stays for whoever turns the switch off
 		local taught = {}
 		for k, fight in StationIntro.RUMBLE do
 			expect(#fight.lessons >= 5).toBe(true)

@@ -1202,12 +1202,10 @@ end
 -- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
--- Who may play Rumble Turns' campaign and its intro (decision 0167 A): while this is false only admins start a
--- campaign stage or see the new intro, and everyone else keeps the real-time waves and today's intro.
--- The server judges every press itself now (decision 0168, batch 3, STATION-287), which was the reason it is false.
--- shortcut: still false because nobody has played the judged presses in Studio or on a phone yet, turn it on (and
--- StationIntro.spec's line that expects false) once that check is done.
-StationConfig.RUMBLE_OPEN = false
+-- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 14 December 2026;
+-- decision 0168, "Opened to everyone"). false gives everyone but the admin the old real-time waves again.
+-- shortcut: the judged presses and the battle's screens have not been seen at phone size, do that before publishing.
+StationConfig.RUMBLE_OPEN = true
 
 -- The product sold as Roblox developer product `productId`, or nil.
 function StationConfig.product(productId: number): Product?

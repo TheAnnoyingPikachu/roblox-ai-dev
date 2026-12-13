@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-296",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Open the turn-based campaign and its intro to every player.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "dependencies": [
+    "STATION-295"
+  ],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "src/shared/StationNotices.luau",
+    "src/stations/World.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudBreach.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "tests": [
+    "StationRelease.spec.luau",
+    "StationIntro.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A player who is not the admin gets the War Map, the turn-based campaign and its intro.",
+    "No sign, note or player-list column a player reads in the hub says wave."
+  ],
+  "verification": "Checks: stylua, selene, lune tests, validate-tasks, check-scope. Not run in Roblox Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Before publishing: a Play check as a new player at phone size; sweep cards 38 and 41 now reach everyone."
+}

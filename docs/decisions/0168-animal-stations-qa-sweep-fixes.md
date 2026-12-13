@@ -1401,3 +1401,16 @@ Steps for the owner:
 
 Found on the way, for a later task: `BestBoard` and `TradeLedger` call `Saves.suffix()` with no production id, so
 they would stay in `_staging` if the profiles were moved (SRV-7).
+
+## Opened to everyone (STATION-296)
+
+On 14 December 2026 the owner said to begin the new turn-based battles for everyone. `StationConfig.RUMBLE_OPEN`
+is true. The signs, the welcome note, the Breach lines and the player list now say battle and War Portal.
+
+Still to do before the game is published with this:
+
+- A Studio Play check as a new player, at phone size too and with added network delay (batch 3's list).
+- The battle's cards and planning box do not fit a phone (sweep card 38), and a gamepad cannot finish a battle's
+  menus (card 41). Both now reach every player.
+- The real-time waves are no longer offered in the campaign; retiring their code is sweep card 57.
+

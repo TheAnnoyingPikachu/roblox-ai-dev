@@ -157,7 +157,7 @@ local function join(player: Player): boolean
 	-- the best wave and the player level in Roblox's player list (decisions 0128, 0132); set from the save in onChanged
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Best wave", "Level" } do
+	for _, name in { "Best battle", "Level" } do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -2578,7 +2578,7 @@ saves = Saves.start({
 		local level = StationProgress.playerLevel(profile)
 		player:SetAttribute("Level", level) -- on others' cards under the cursor
 		local board = player:FindFirstChild("leaderstats")
-		for name, value in { ["Best wave"] = profile.best, Level = level } do
+		for name, value in { ["Best battle"] = profile.best, Level = level } do
 			local stat = if board then board:FindFirstChild(name) else nil
 			if stat and stat:IsA("IntValue") then
 				stat.Value = value

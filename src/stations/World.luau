@@ -634,7 +634,7 @@ local function standStatue()
 			"DAILY WHEEL: one free spin a day.",
 			"1 in 400 wins a Rainbow mythic.",
 			"",
-			"WAVES: every 10th wave is a boss.",
+			"BATTLES: every 10th is a boss.",
 		}, "\n")
 	end
 end
@@ -976,7 +976,7 @@ function World.setBest(rows: { string })
 		for i = (k - 1) * 25 + 1, math.min(k * 25, #rows) do
 			table.insert(chunk, rows[i])
 		end
-		t.Text = if k == 1 and #rows == 0 then "No best waves yet" else table.concat(chunk, "\n")
+		t.Text = if k == 1 and #rows == 0 then "No best battles yet" else table.concat(chunk, "\n")
 	end
 end
 
@@ -1162,9 +1162,9 @@ local function mountains(root: Instance, rng: Random)
 		end
 	end
 	local sign = World.PORTAL + Vector3.new(-World.PORTAL_RADIUS * 0.8, 0, World.PORTAL_RADIUS + 16)
-	signboard(arena, CFrame.new(sign.X, 0, sign.Z), 22, "Wave Portal", Color3.fromRGB(96, 50, 176), 8)
+	signboard(arena, CFrame.new(sign.X, 0, sign.Z), 22, "War Portal", Color3.fromRGB(96, 50, 176), 8)
 	local gate = Instance.new("ProximityPrompt")
-	gate.ActionText, gate.ObjectText = "Choose a wave", "Wave portal"
+	gate.ActionText, gate.ObjectText = "Choose a battle", "War portal"
 	gate.HoldDuration, gate.MaxActivationDistance, gate.RequiresLineOfSight = 0.3, World.PORTAL_RADIUS + 6, false
 	gate.Style = Enum.ProximityPromptStyle.Custom -- the client draws a paper pill (STATION-162)
 	gate.Parent = ring

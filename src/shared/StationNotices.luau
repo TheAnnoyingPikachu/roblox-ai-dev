@@ -21,7 +21,7 @@ function StationNotices.welcome(beta: boolean): Notice
 	local pages: { Page } = {
 		{
 			title = "Welcome to Jungle Rumble!",
-			text = "Hatch animals, train them at your ranch and take them through the Wave Portal to battle the Shadow Legion, alone or with friends.",
+			text = "Hatch animals, train them at your ranch and take them through the War Portal to battle the Shadow Legion, alone or with friends.",
 			art = "letter",
 		},
 	}

@@ -42,8 +42,8 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		end
 	end)
 
-	it("keeps Rumble Turns' campaign and its intro for admins", function()
-		expect(StationConfig.RUMBLE_OPEN).toBe(false)
+	it("has Rumble Turns' campaign and its intro open to everyone", function()
+		expect(StationConfig.RUMBLE_OPEN).toBe(true)
 	end)
 
 	it("keeps the beta's reward, and gives none once BETA_GIFT is nil", function()

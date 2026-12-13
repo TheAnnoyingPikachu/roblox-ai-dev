@@ -58,7 +58,7 @@ task.spawn(function()
 			setRing(hp / math.max(1, full))
 		elseif left > 0 and left <= BreachRules.WARN then
 			title.Text = `The Breach opens in {Format.clock(left)}`
-			sub.Text = "At the Wave Portal, in the hub"
+			sub.Text = "At the War Portal, in the hub"
 			setRing(left / BreachRules.WARN)
 		end
 		local counting = boss == nil and left > 0 and left <= BreachRules.WARN
@@ -93,8 +93,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Style.toast(
 			screen,
 			if joined
-				then `The {payload.name} has come through the Wave Portal! Your Titan fights it: tap STRIKE!`
-				else `The {payload.name} has come through the Wave Portal!`,
+				then `The {payload.name} has come through the War Portal! Your Titan fights it: tap STRIKE!`
+				else `The {payload.name} has come through the War Portal!`,
 			6,
 			"bad"
 		)
