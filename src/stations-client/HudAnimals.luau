@@ -100,8 +100,10 @@ end
 local function cardLine(a: any): (string, Color3?)
 	if a.at then
 		local st = StationConfig.station(a.at)
-		local left = string.match(Hud.statText(live(a), if st then st.stat else "speed", true), "  (.+)$")
-		return `Training {if st then FULL_NAME[st.stat] else ""}{if left then `: {left}` else ""}`, C.info
+		local left = string.match(Hud.statText(live(a), if st then st.stat else "speed", true), "   (.+)$")
+		local stat = if st then FULL_NAME[st.stat] else ""
+		-- short, so a two-unit countdown is not cut off on a 156-wide card (QA sweep, HUD-6)
+		return if left then `+1 {stat} in {left}` else `Training {stat}`, C.info
 	end
 	local worn = StationRules.coatOf(a)
 	if worn then
@@ -307,7 +309,7 @@ function Hud.animalDetail(col: Instance, a: any)
 			table.insert(tickers, function() -- the level and the value as they are now (QA sweep, HUD-20)
 				local at = live(a)
 				local reached = StationRules.level(at, st.stat :: any)
-				local left = string.match(Hud.statText(at, st.stat, true), "  (.+)$")
+				local left = string.match(Hud.statText(at, st.stat, true), "   (.+)$")
 				lv.Text = if left then `Level {reached}, next in {left}` else `Level {reached}`
 				v.Text = tostring(StationRules.stat(at, st.stat :: any))
 			end)

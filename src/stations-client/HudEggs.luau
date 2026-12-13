@@ -143,7 +143,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			set(1 - remaining / need)
 			local ready = remaining <= 0
 			bar.Visible, b.Visible = not ready, ready
-			line.Text = if ready then "Ready to open!" else `Opens in {Format.ago(remaining)}`
+			line.Text = if ready then "Ready to open!" else `Opens in {Format.left(remaining)}`
 			line.TextColor3 = if ready then C.good else C.muted
 		end
 		tick()
@@ -161,8 +161,8 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			nil,
 			"An empty nest",
 			if several
-				then "Choose an egg from the cellar below"
-				elseif #stored > 0 then "Start one from the cellar"
+				then "Choose an egg below"
+				elseif #stored > 0 then "Start one from Egg Storage"
 				else "Buy an egg to fill it"
 		)
 		if #stored > 0 and not several then
@@ -171,7 +171,8 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			end)
 		end
 	end
-	local sub = Style.text(col, `In the cellar · {#stored} of {cellar}`, 18, C.text, UDim2.new(1, -8, 0, 24))
+	-- every egg against all the room there is, as the server counts it (QA sweep, PLAY-40: "11 of 8")
+	local sub = Style.text(col, `Eggs · {#S.profile.eggs} of {nests + cellar}`, 18, C.text, UDim2.new(1, -8, 0, 24))
 	sub.LayoutOrder = 100
 	local counts, order = {}, {}
 	for _, k in stored do
@@ -185,7 +186,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 	for i, id in order do
 		local def = StationConfig.egg(id) :: StationConfig.Egg
 		local n = #counts[id]
-		local card = nestRow(col, 100 + i, id, if n > 1 then `{n} {def.name}s` else def.name, "waiting in the cellar")
+		local card = nestRow(col, 100 + i, id, if n > 1 then `{n} {def.name}s` else def.name, "waiting in Egg Storage")
 		local full = #hatching >= nests
 		rowButton(card, if full then "Nests full" else "Hatch one", if full then "off" else "primary", function()
 			send("hatch", counts[id][1])
@@ -193,7 +194,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 	end
 	if #order == 0 then
 		local none =
-			Style.small(col, "Nothing in the cellar. Eggs you buy wait here.", 13, C.muted, UDim2.new(1, -8, 0, 20))
+			Style.small(col, "Nothing in Egg Storage. Eggs you buy wait here.", 13, C.muted, UDim2.new(1, -8, 0, 20))
 		none.LayoutOrder = 101
 	end
 end
@@ -227,7 +228,7 @@ local function shelfCard(col: Instance, k: number, def: StationConfig.Egg, best:
 	Style.amount(price, "coins", Format.commas(def.price))
 	local wait = Style.small(
 		card,
-		`Hatches in {Format.ago(StationProgress.hatchSeconds(S.profile, def))}`,
+		`Hatches in {Format.left(StationProgress.hatchSeconds(S.profile, def))}`,
 		12,
 		C.muted,
 		UDim2.new(1, -12, 0, 18)
@@ -248,7 +249,7 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	Style.amount(line, "coins", Format.commas(def.price))
 	Style.small(
 		line,
-		`Hatches in {Format.ago(StationProgress.hatchSeconds(S.profile, def))}`,
+		`Hatches in {Format.left(StationProgress.hatchSeconds(S.profile, def))}`,
 		13,
 		C.muted,
 		UDim2.fromOffset(150, 20)
@@ -320,12 +321,18 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 			return
 		end
 		buying = true
+		local got = 0
 		for _ = 1, n do -- one request each: the server prices and checks every one
 			if not send("buy", def.id) then
 				break
 			end
+			got += 1
 		end
 		buying = false
+		if got > 0 then -- one notice a purchase, not one an egg (QA sweep, PLAY-28)
+			local what = if got == 1 then `{def.name} bought. It is` else `{got} {def.name}s bought. They are`
+			Style.toast(screen, `{what} in your Egg Storage.`, 3)
+		end
 	end
 	local can = not locked and S.profile.coins >= def.price
 	Style.button(buy, "Buy 1", function()

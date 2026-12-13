@@ -2814,7 +2814,7 @@ local function drawPanel()
 	-- what the level just won banked: a level banks once a day (decision 0168), and one banked before says so
 	local function banked(p: any): string
 		return if p.already
-			then `Already banked today: it pays again in {Format.ago(86400 - Workspace:GetServerTimeNow() % 86400)}`
+			then `Already banked today: it pays again in {Format.left(86400 - Workspace:GetServerTimeNow() % 86400)}`
 			else `Banked: {paid(p)}`
 	end
 	if b.phase == "pick" then

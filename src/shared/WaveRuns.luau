@@ -98,7 +98,7 @@ WaveRuns.BOONS = {
 		"ultra",
 		"jackpot",
 		"Jackpot Egg",
-		"Banking the run adds your best unlocked egg to your cellar",
+		"Banking the run adds your best unlocked egg to your Egg Storage",
 		2,
 		{ cap = 1 }
 	),

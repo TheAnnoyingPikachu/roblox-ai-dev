@@ -62,3 +62,5 @@ Status: Proposed for SHANNON (CLAUDE.md rule 8); SHANNON approved the six pipeli
 - A change to a kit module affects every game that uses it: backwards-compatible API, tests first,
   note here.
 - Place files now carry two small extra scripts and the kit modules (a few KB).
+- Additions since: `Format.left` (a countdown in its two largest units) and `Format.a` ("a" or "an" by the first
+  letter), for Animal Stations (STATION-291). Nothing else changed, so the other games read as before.

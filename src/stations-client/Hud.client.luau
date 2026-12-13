@@ -136,7 +136,7 @@ local REFUSED: { [string]: string } = {
 	samples = "Not enough samples",
 	admin = "Admins only",
 	breach_on = "The Breach is on already",
-	eggs_full = "Your egg storage is full: upgrade the Egg Storage",
+	eggs_full = "Your Egg Storage is full: upgrade it at your ranch",
 	no_bait = "No bait left: one comes back every 10 minutes",
 	fish_far = "Stand at the end of the jetty to fish",
 	fish_none = "That one got away",
@@ -244,7 +244,7 @@ function Hud.statText(a: any, stat: string, training: boolean): string
 			* StationRules.levelSeconds(level + 1)
 			* 100
 			/ StationProgress.value(S.profile, "grounds")
-		return `{head}\n{value}   {Format.ago(left)}`
+		return `{head}\n{value}   {Format.left(left)}`
 	end
 	return `{head}\n{value}`
 end
@@ -605,7 +605,9 @@ local _, moreButton = dockButton("More", "cog", Enum.KeyCode.Seven, function()
 end)
 hotkeys[Enum.KeyCode.Seven] = nil
 nav:GetPropertyChangedSignal("Visible"):Connect(function()
-	travel.Visible = false
+	if not nav.Visible then -- not when a menu closes: key 5 closes one and opens this list (QA sweep, PLAY-27)
+		travel.Visible = false
+	end
 end)
 -- A desk: one column on the left edge. A phone: Animals, Eggs, Gifts and More in a square above jump,
 -- where the right thumb rests; Ranch and Travel fold into More.
@@ -672,8 +674,11 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	elseif hot.sheet and S.openName == hot.sheet then
 		Style.sound("close")
 		show(nil)
-	elseif S.openName == nil or hot.sheet then
+	else
 		Style.sound("tab")
+		if hot.sheet == nil and S.openName then
+			show(nil) -- Travel has no sheet: the open menu makes way first (QA sweep, PLAY-27)
+		end
 		hot.run()
 	end
 end)
@@ -774,7 +779,7 @@ do
 			if r then
 				w.art.Image = Style.image(r.icon)
 				w.name.Text = r.name
-				w.left.Text = if r.up then "+1" elseif r.left <= 0 then "Ready!" else Format.ago(r.left)
+				w.left.Text = if r.up then "+1" elseif r.left <= 0 then "Ready!" else Format.left(r.left)
 				w.fill.Size, w.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(r.f, 0, 1), 1), r.colour
 			end
 		end
@@ -1409,8 +1414,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		elseif payload.coins > 0 or payload.samples > 0 then
 			Style.toast(
 				screen,
-				`Run banked: +{Format.commas(payload.coins)} coins{if payload.samples > 0
-					then ` and {payload.samples} samples`
+				`Run banked: +{Format.plural(payload.coins, "coin")}{if payload.samples > 0
+					then ` and {Format.plural(payload.samples, "sample")}`
 					else ""}`,
 				5,
 				"good"
@@ -1418,7 +1423,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		local egg = payload.egg and StationConfig.egg(payload.egg)
 		if egg then -- Jackpot Egg (decision 0120)
-			Style.toast(screen, `Jackpot Egg: a {egg.name} for your cellar!`, 6, "good")
+			Style.toast(screen, `Jackpot Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
 		end
 	elseif kind == "waveshow" then
 		local took = string.format("%.0f", payload.seconds)
@@ -1497,22 +1502,19 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	elseif kind == "collected" then
 		Style.toast(
 			screen,
-			`Collected {Format.commas(payload)} {if payload == 1 then "coin" else "coins"} from your windmill`,
+			`Collected {Format.plural(payload, "coin")} from your ranch`, -- the Windmill's or the animals' (PLAY-39)
 			4
 		)
 	elseif kind == "bought" then
-		Style.sound("buy")
-		local egg = StationConfig.egg(payload)
-		if egg then
-			Style.toast(screen, `{egg.name} bought. It is in your egg storage.`, 3)
-		end
+		Style.sound("buy") -- the Eggs window says what was bought, once a purchase (QA sweep, PLAY-28)
 	elseif kind == "upgraded" then
 		Style.sound("buy")
 		local u = StationConfig.upgrade(payload)
 		if u and S.profile then
 			local v = StationProgress.value(S.profile, u.id)
 			v = if u.id == "drums" then RumbleRules.headStart(v) else v -- (QA sweep, ECO-11)
-			Style.toast(screen, `{u.name} upgraded: {v} {u.gives}`, 4)
+			local gap = if string.sub(u.gives, 1, 1) == "%" then "" else " " -- "115% training speed" (HUD-25)
+			Style.toast(screen, `{u.name} upgraded: {v}{gap}{u.gives}`, 4)
 		end
 	elseif kind == "refused" then
 		Style.toast(screen, REFUSED[payload] or `Can't do that ({payload})`, nil, "bad")
