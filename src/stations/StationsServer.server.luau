@@ -28,6 +28,7 @@ Creatures.publishPortraits()
 
 -- What stands on each ranch follows its owner's upgrades (a free ranch shows a new one).
 local shown: { [number]: string } = {}
+local held: { [number]: string } = {} -- what stands in each ranch's nests and trays (`showEggs`)
 local function show(i: number, upgrades: { [string]: number })
 	local ids = {}
 	for id in upgrades do
@@ -41,13 +42,15 @@ local function show(i: number, upgrades: { [string]: number })
 	if shown[i] ~= key then
 		shown[i] = key
 		Ranch.render(i, upgrades)
+		-- a new build has its nests and trays in new places: the eggs are stood again, or a ready egg stays at the
+		-- old spot, under or inside the new Hatchery
+		held[i] = nil
 	end
 end
 for i = 1, World.RANCHES do
 	show(i, {})
 end
 -- and the eggs waiting in its hatchery
-local held: { [number]: string } = {}
 local syncHerd: (i: number, animals: { any }, grounds: number, titan: number?, team: { number }) -> ()
 -- `eggs`: the profile's list, each hatching one with `due`, when it can be opened (the Brooder shortens it)
 -- Which nest each hatching egg sits in, in the order of the hatching eggs: an egg keeps its nest until it is
