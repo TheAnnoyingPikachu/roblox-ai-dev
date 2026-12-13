@@ -1279,6 +1279,14 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(RumbleRules.best(b, plan)).toBe(0) -- refused: 0
 	end)
 
+	it("forecasts less from Good presses than from Perfect ones", function()
+		local b = battle()
+		tough(b)
+		local plan = light(b)
+		local good, perfect = RumbleRules.forecast(b, plan, "good"), RumbleRules.forecast(b, plan)
+		expect(good.damage > 0 and good.damage < perfect.damage).toBe(true)
+	end)
+
 	it("best never changes the battle", function()
 		local b = battle()
 		b.stamina, b.rumble = 10, RumbleRules.FULL

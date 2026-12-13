@@ -51,6 +51,7 @@ local RumbleMeter = require(script.Parent:WaitForChild("RumbleMeter"))
 local RumbleQte = require(script.Parent:WaitForChild("RumbleQte"))
 local RumblePlan = require(script.Parent:WaitForChild("RumblePlan"))
 local RumbleMenu = require(script.Parent:WaitForChild("RumbleMenu"))
+local FoeTags = require(script.Parent:WaitForChild("FoeTags"))
 local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
@@ -338,35 +339,27 @@ local blur = Instance.new("BlurEffect") -- a whip's blur, on this client's camer
 blur.Name, blur.Size = "RumbleWhip", 0
 
 -- The camera's home (SHANNON, 2026-12-07: "adjust the base camera position as it doesnt frame the fight very
--- well"; straight behind the team before): over the team's shoulder from the battle's +Z side, HOME_YAW off the line
--- to the Legion and HOME_PITCH down, as close as it can stand with every Hit of both sides inside HOME_RECT, the
--- screen the HUD leaves free (under the stage pill, over the hint bar and the panels, left of the meter's column), so
--- a tall team, a long Legion or another screen shape fits by itself: tune those, not the fit. FOV 48 (SHANNON,
+-- well"; 2026-12-13: "much of the battle if framed very far to the left"): from the side of the line to the Legion,
+-- HOME_YAW round and HOME_PITCH down, so the Legion stands on the left and the team on the right with nobody behind
+-- anybody (from the -Z side the slanted team steps back in a row, its Titan last; from +Z it stacked up). As close as
+-- it can stand with every Hit of both sides inside HOME_RECT, the screen the HUD leaves free (under the stage pill,
+-- over the hint bar and the panels, left of the meter's column), and in the screen's middle as far as that allows.
+-- A tall team, a long Legion or another screen shape fits by itself: tune these, not the fit. FOV 48 (SHANNON,
 -- 2026-12-06: "zoom out from the animals slightly"). Rumble.luau stands the player's character out of it.
-local HOME_YAW, HOME_PITCH = math.rad(24), math.rad(24)
-local HOME_RECT = { 0.04, 0.8, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
--- (measured at 1736x753 and 1920x1080; a phone's has the team's chips up its left side and a short box below)
-local PHONE_RECT = { 0.17, 0.79, 0.27, 0.69 }
+local HOME_YAW, HOME_PITCH = -math.rad(64), math.rad(26)
+local HOME_RECT = { 0.04, 0.84, 0.17, 0.65 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
+-- (measured at 1736x764; a phone's has the team's chips up its left side and a short box below)
+local PHONE_RECT = { 0.17, 0.82, 0.27, 0.69 }
 local function view(): CFrame?
 	local c, cam = R.centre, Workspace.CurrentCamera
 	if c == nil or cam == nil then
 		return nil
 	end
 	local pts = { c.Position }
-	-- each side's tallest, and where the team's tallest stands across the line (the camera's side is +Z)
-	local tall, tallAt, mid, n = { 0, 0 }, 0, 0, 0
 	local f = Workspace:FindFirstChild(R.folder)
 	for _, m in if f then f:GetChildren() else {} do
 		local hit, side = m:FindFirstChild("Hit") :: BasePart?, m:GetAttribute("Side")
 		if hit and (side == 1 or side == 2) then
-			local z = c:PointToObjectSpace(hit.Position).Z
-			if side == 1 then
-				mid, n = mid + z, n + 1
-				if hit.Size.Y > tall[1] then
-					tallAt = z
-				end
-			end
-			tall[side] = math.max(tall[side], hit.Size.Y)
 			for i = 0, 7 do
 				local corner = Vector3.new(i % 2 * 2 - 1, i // 2 % 2 * 2 - 1, i // 4 * 2 - 1)
 				table.insert(pts, hit.CFrame * (corner * hit.Size / 2))
@@ -374,11 +367,6 @@ local function view(): CFrame?
 		end
 	end
 	local yaw, pitch = HOME_YAW, HOME_PITCH
-	-- a tall animal on the camera's side hides the foes (the Elephant Titan, a Giraffe): look from the other side,
-	-- wider and a little higher, so it stands at the back of its own line (qa_cmp_views)
-	if tall[1] > 1.4 * tall[2] and tallAt > mid / math.max(1, n) then
-		yaw, pitch = -math.rad(42), math.rad(27)
-	end
 	local rect = if R.phone then PHONE_RECT else HOME_RECT
 	local look = c:VectorToWorldSpace(
 		Vector3.new(math.cos(yaw) * math.cos(pitch), -math.sin(pitch), -math.sin(yaw) * math.cos(pitch))
@@ -390,10 +378,12 @@ local function view(): CFrame?
 	local x0, x1 = (2 * rect[1] - 1) * tanH, (2 * rect[2] - 1) * tanH
 	local y0, y1 = (1 - 2 * rect[4]) * tanV, (1 - 2 * rect[3]) * tanV
 	-- standing w back, each point allows the eye's right and up shifts an interval: the least w where they all meet
-	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye in what is left's middle
+	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye as near as that lets it
+	-- to where the fight is in the screen's middle (`slo`, `shi`: the same interval for the whole width)
 	local function fit(w: number): Vector3?
 		local ulo, uhi, vlo, vhi = -math.huge, math.huge, -math.huge, math.huge
-		for _, p in pts do
+		local slo, shi = -math.huge, math.huge
+		for k, p in pts do
 			local q = p - pts[1]
 			local x, y, z = q:Dot(right), q:Dot(up), q:Dot(look) + w
 			if z < 1 then
@@ -401,11 +391,14 @@ local function view(): CFrame?
 			end
 			ulo, uhi = math.max(ulo, x - x1 * z), math.min(uhi, x - x0 * z)
 			vlo, vhi = math.max(vlo, y - y1 * z), math.min(vhi, y - y0 * z)
+			if k > 1 then -- (the first is the battle's centre, not a body)
+				slo, shi = math.max(slo, x - tanH * z), math.min(shi, x + tanH * z)
+			end
 		end
 		if ulo > uhi or vlo > vhi then
 			return nil
 		end
-		return pts[1] + right * (ulo + uhi) / 2 + up * (vlo + vhi) / 2 - look * w
+		return pts[1] + right * math.clamp((slo + shi) / 2, ulo, uhi) + up * (vlo + vhi) / 2 - look * w
 	end
 	local near, far = 0, 4000
 	for _ = 1, 30 do
@@ -469,6 +462,7 @@ end
 local function camHome(seconds: number?, to: CFrame?)
 	local cam = Workspace.CurrentCamera
 	R.shot = to
+	FoeTags.away(to ~= nil) -- (the foes' row stands in for their tags while the camera is on an animal)
 	if to == nil then
 		R.aimed = ""
 		light(nil)
@@ -1560,6 +1554,47 @@ local function options(): string?
 	}
 	meter.forecast(fc.gain)
 
+	-- over each foe: what the plan takes off it, whether that fells it, and what it is about to do
+	local sure = RumbleRules.forecast(b, prov, "good")
+	local cover: number? = nil -- (a Defence animal on Guard draws every hit)
+	for _, x in prov.acts do
+		if x.kind == "guard" and b.team[x.unit].role == "defense" then
+			cover = x.unit
+		end
+	end
+	local function taken(from: RumbleRules.Forecast, j: number): (number, boolean)
+		local n, ko = 0, false
+		for _, x in from.rows do
+			for _, h in x.hits do
+				if h.foe == j then
+					n, ko = n + h.dmg, ko or h.ko == true
+				end
+			end
+		end
+		return n, ko
+	end
+	local tags: { FoeTags.Tag } = {}
+	for j, f in b.foes do
+		local model = if f.hp > 0 then modelOf(2, j) else nil
+		if model then
+			local damage, ko = taken(fc, j)
+			local _, koGood = taken(sure, j)
+			local who = b.team[cover or f.target]
+			table.insert(tags, {
+				name = f.name,
+				model = model,
+				hp = f.hp,
+				maxHp = f.maxHp,
+				damage = damage,
+				ko = if koGood then "sure" elseif ko then "perfect" else nil,
+				next = if R.phone or who == nil
+					then nil
+					else `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {who.name}`,
+			})
+		end
+	end
+	FoeTags.show(tags, R.phone, layer, pickMove ~= nil)
+
 	-- the cards: what can be sold, and when the cards tab is off
 	local free = {} -- cards on no act and not sold: the ones that can be sold
 	for _, c in b.hand do
@@ -2211,6 +2246,9 @@ App.rumbleDraw = function()
 	end
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
+	if s ~= "plan" then
+		FoeTags.hide()
+	end
 	local land = if b.campaign and S.lands then S.lands[b.stage] else nil
 	App.dress(if land then land[2] else nil, true)
 	board.stage({
@@ -3290,6 +3328,7 @@ local function close()
 	light(nil)
 	R.shot, R.base, R.aimed, blur.Size = nil, nil, "", 0
 	App.dress(nil, false)
+	FoeTags.hide()
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)
@@ -3395,6 +3434,10 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if cover.Enabled then
 			task.wait(0.1) -- (a frame or two for the cut to be drawn)
 			uncover()
+		end
+		task.wait(0.2) -- (the health bars come just after their models)
+		if R.b == b and R.step == "plan" then
+			App.rumbleDraw() -- (the foes' tags stand on models and bars that may not have been here at the first draw)
 		end
 	end)
 	local phase = R.b.phase

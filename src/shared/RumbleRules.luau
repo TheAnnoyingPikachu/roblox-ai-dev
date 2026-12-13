@@ -1672,15 +1672,16 @@ export type Forecast = { gain: number, damage: number, heal: number, rows: { Row
 -- The turn `plan` would play if every press were Perfect and RUMBLE!'s mash maxed (SHANNON 2026-12-07: "the
 -- predicted score and damage youll get"): resolved on a copy, so KOs, combos and fired cards all count, and `b`
 -- is never touched. Each scoring event is a row with the points it adds to the set; `gain` is their sum, the set's
--- predicted points. A part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing.
-function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
+-- predicted points (`grade`: every press that grade instead). A part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing.
+function RumbleRules.forecast(b: Battle, plan: Plan, grade: Grade?): Forecast
 	local out: Forecast = { gain = 0, damage = 0, heal = 0, rows = {} }
 	local cost = RumbleRules.check(b, plan, true)
 	if cost == nil then
 		return out
 	end
-	local p = table.create(RumbleRules.reach(b, plan).presses, "perfect")
-	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost) or {}
+	local p = table.create(RumbleRules.reach(b, plan).presses, grade or "perfect")
+	local mash = if grade then RumbleRules.MASH[grade] or 0 else RumbleRules.RUMBLE_MASH
+	local events = play(clone(b), plan, { p = p, mash = mash }, cost) or {}
 	local before = 0 -- (a set starts from nothing)
 	local hp = {} -- the team's health through the turn: an item's event says its ally's health after, not the amount
 	for i, u in b.team do

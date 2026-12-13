@@ -1440,5 +1440,11 @@ that stays small however large the pool.
   hide the foes, panels spring in, health bars drain, embers drift.
 - **Regions:** a campaign battle is tinted with its land's War Map colour and names it in the top bar.
 - **Stamina:** one gauge of a fixed width with the numbers on it.
+- **Framing** (the owner: "much of the battle if framed very far to the left"): one home angle for every team, from
+  the side of the line, the Legion on the left and the team on the right, in the screen's middle. It replaces the
+  earlier special case for tall animals.
+- **Projected damage** (the owner: "so players know when the enemies will be knocked out"): over each foe, and in a
+  row under the top bar while the camera is on an animal. "KO!" when Good presses fell it, "KO if perfect" when only
+  Perfect ones do. On a desk each foe also says what it will do and to whom.
 
 The Legion's animations are unchanged, at the owner's word.
