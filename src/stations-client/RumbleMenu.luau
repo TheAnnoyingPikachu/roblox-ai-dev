@@ -1239,17 +1239,18 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		sub.Position, sub.ZIndex, sub.TextYAlignment, sub.LineHeight =
 			UDim2.fromOffset(x, P(7) + FS(16) + 4), 2, Enum.TextYAlignment.Top, 0.9
 		sub.TextTruncate = Enum.TextTruncate.AtEnd
-		local ty = h - P(10) - P(22) - P(6) - 14 - P(4) - P(12)
-		local track = Style.frame(b, UDim2.fromOffset(w - 2 * x, P(12)), TRACK)
+		-- health after the plan: what is left in its colour, what the plan changes in gold, what is gone dark
+		local ty = h - P(10) - P(22) - P(6) - 14 - P(4) - P(14)
+		local track = Style.frame(b, UDim2.fromOffset(w - 2 * x, P(14)), C.ink)
 		track.Position, track.ZIndex, track.ClipsDescendants = UDim2.fromOffset(x, ty), 2, true
 		round(track, P(6))
 		Style.stroke(track, C.ink, 2)
 		local fill = Style.frame(track, UDim2.fromScale(0, 1), C.bad)
 		fill.ZIndex = 3
-		local loss = Style.frame(track, UDim2.fromScale(0, 1), WHITE)
+		local loss = Style.frame(track, UDim2.fromScale(0, 1), Style.N.gold)
 		loss.ZIndex = 3
-		local nums = line(b, 12, C.muted, true)
-		nums.Position, nums.Size = UDim2.fromOffset(x, ty + P(12) + 2), UDim2.fromOffset(w - 2 * x, 14)
+		local nums = line(b, 12, C.ink, true)
+		nums.Position, nums.Size = UDim2.fromOffset(x, ty + P(14) + 2), UDim2.fromOffset(w - 2 * x, 14)
 		local hit = strip(b, 4, P(22), 2)
 		hit.Position = UDim2.fromOffset(x, h - P(10) - P(22))
 		local hitChip = Style.frame(hit, UDim2.fromOffset(0, P(22)), CHOOSING)
@@ -1265,7 +1266,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		hitN.LayoutOrder, hitN.ZIndex = 2, 3
 		local ko = chip(hit, 12, C.good, WHITE)
 		ko.LayoutOrder = 2
-		local leaves = label(hit, "", 12, C.muted, true)
+		local leaves = label(hit, "", 13, C.ink, true)
 		leaves.LayoutOrder = 3
 		local tick = tileTick(b, P(28))
 		local flash: Tween? = nil
@@ -1300,9 +1301,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			fill.Size = UDim2.fromScale(if heal then now else after, 1)
 			loss.Position = UDim2.fromScale(math.min(now, after), 0)
 			loss.Size = UDim2.fromScale(math.abs(now - after), 1)
-			loss.BackgroundColor3 = if heal then PLANNED else WHITE
 			if flash == nil and not calm() then
-				flash = TweenService:Create(loss, BLINK, { BackgroundTransparency = 0.7 });
+				flash = TweenService:Create(loss, BLINK, { BackgroundTransparency = 0.35 });
 				(flash :: Tween):Play()
 			end
 			nums.Text = `{hp[1]} / {hp[2]}`
