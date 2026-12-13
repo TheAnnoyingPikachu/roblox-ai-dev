@@ -383,6 +383,32 @@ describe("RumbleRules: the Legion's turn", function()
 		expect(b.stamina).toBe(4 + RumbleRules.STAMINA_TURN)
 	end)
 
+	it("lets a quarter of a hit through a Great dodge, half through a Good one (QA sweep, ECO-2)", function()
+		expect(`{RumbleRules.LET.perfect} {RumbleRules.LET.great} {RumbleRules.LET.good} {RumbleRules.LET.miss}`).toBe(
+			"0 0.25 0.5 1"
+		)
+		local function taken(grade: string): number
+			local b = battle()
+			tough(b)
+			for _, f in b.foes do -- (worth a dodge: over SLIGHT of its animal's health)
+				f.dmg = 1000
+			end
+			for _, u in b.team do -- no Defence, and health to spare: the hit's own share is what is read
+				u.def, u.hp, u.maxHp = 0, 10000, 10000
+			end
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			local d = b.dodges[1]
+			local hit = (RumbleRules.dodge(b, table.create(#b.dodges, grade)) :: { any })[1]
+			expect(hit.dmg).toBe(math.floor(d.dmg * RumbleRules.LET[grade]))
+			return hit.dmg / d.dmg
+		end
+		expect(taken("miss")).toBe(1)
+		expect(taken("good")).toBe(0.5)
+		expect(taken("great")).toBe(0.25)
+		expect(taken("perfect")).toBe(0)
+	end)
+
 	it("sends every hit to a Defence animal on Guard, which takes half", function()
 		local b = battle()
 		for _, f in b.foes do
@@ -725,7 +751,8 @@ describe("RumbleRules: the score gauge", function()
 		expect(near(hits[2].charge, hits[1].charge * (1 - RumbleRules.LOSE.hit / 2), 1e-9)).toBe(true)
 		expect(#hits).toBe(3)
 		expect(hits[3].grade).toBe("great")
-		expect(near(hits[3].charge, hits[2].charge, 1e-9)).toBe(true) -- a Great lets nothing through: no loss
+		expect(hits[3].dmg > 0).toBe(true) -- a Great lets a quarter through (QA sweep, ECO-2)...
+		expect(near(hits[3].charge, hits[2].charge, 1e-9)).toBe(true) -- ...and costs the charge nothing
 		for _, e in hits do -- the set and the points are the attacks': a hit takes neither
 			expect(e.meter).toBe(0)
 			expect(e.points).toBe(0)
@@ -1566,6 +1593,71 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 						expect(near(f.dmg, plain.foes[i].dmg * ease, 1)).toBe(true)
 					end
 				end
+			end
+		end
+	)
+
+	it("sizes regions 8 to 10 down in a campaign battle only, by their `late` (QA sweep, ECO-2)", function()
+		local lates = {}
+		for _, st in RumbleRules.STAGES do
+			table.insert(lates, tostring(st.late or 1))
+		end
+		expect(table.concat(lates, " ")).toBe("1 1 1 1 1 1 1 0.7 0.53 0.45")
+		for stage = 8, 10 do
+			local late = RumbleRules.STAGES[stage].late :: number
+			for _, campaign in { true, false } do
+				local sized = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+				RumbleRules.STAGES[stage].late = nil
+				local plain = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+				RumbleRules.STAGES[stage].late = late
+				for i, f in sized.foes do -- (the admin test sizes foes from the team: it is as it was)
+					local by = if campaign then late else 1
+					expect(near(f.maxHp, plain.foes[i].maxHp * by, 1)).toBe(true)
+					expect(near(f.dmg, plain.foes[i].dmg * by, 1)).toBe(true)
+				end
+			end
+		end
+	end)
+
+	-- The wall of the last three regions (QA sweep, ECO-2; SHANNON, 2026-12-09: "regions 8 to 10 need stat levels
+	-- about 40, 50, 60"). The weakest trio a starter roll gives and the goals' free Elephant, every stat at one
+	-- level, the bot of decision 0167. Measured before: Good needed 85, 120 and 140, Great 0.
+	local function clears(stage: number, level: number, grade: string): number
+		local team = {}
+		for _, s in { "jackal", "tortoise", "meerkat", "elephant" } do
+			local a = animal(s)
+			local trained = {} :: any
+			for _, stat in StationConfig.STATS do
+				trained[stat] = level
+			end
+			a.trained = trained
+			table.insert(team, a)
+		end
+		local wins = 0
+		for seed = 1, 20 do
+			local b = RumbleRules.new(team, 4, {}, seed * 7717, { stage = stage, campaign = true }) :: Battle
+			wins += if botClears(b, grade, grade) then 1 else 0
+		end
+		return wins
+	end
+
+	it(
+		"lets common animals at stat levels 40, 50 and 60 clear regions 8, 9 and 10 with Good presses and dodges",
+		function()
+			for stage, level in { [8] = 40, [9] = 50, [10] = 60 } do
+				expect(`{stage} {clears(stage, level, "good") >= 16}`).toBe(`{stage} true`)
+				-- and it is still a wall: 15 levels under, a run in four at most
+				expect(`{stage} {clears(stage, level - 15, "good") <= 5}`).toBe(`{stage} true`)
+			end
+		end
+	)
+
+	it(
+		"asks a player who dodges Great for trained animals too, but for fewer levels than one who dodges Good",
+		function()
+			for stage, level in { [8] = 40, [9] = 50, [10] = 60 } do
+				expect(`{stage} {clears(stage, 0, "great") <= 2}`).toBe(`{stage} true`) -- (20 of 20 before)
+				expect(`{stage} {clears(stage, level - 15, "great") >= 16}`).toBe(`{stage} true`)
 			end
 		end
 	)
