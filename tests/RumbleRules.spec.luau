@@ -2651,3 +2651,33 @@ describe("RumbleRules: enemy types (decision 0177)", function()
 		end
 	end)
 end)
+
+describe("RumbleRules: the weekly tower (decision 0179)", function()
+	local function climb(stage: number): RumbleRules.Battle
+		local b = RumbleRules.new(trio(), nil, {}, 4242, { stage = stage, campaign = true, tower = true }) :: Battle
+		b.level = RumbleRules.LEVELS
+		return b
+	end
+	local function win(b: RumbleRules.Battle)
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+	end
+
+	it("goes on into the next region after a boss, as hurt as the team is", function()
+		local b = climb(2)
+		local hurt = b.team[1].maxHp - 1 -- (above the health every level starts an animal with: FLOOR)
+		b.team[1].hp = hurt
+		win(b)
+		expect(b.phase).toBe("pick")
+		RumbleRules.pick(b, { b.offer[1].id })
+		expect(`{b.stage} {b.level}`).toBe("3 1")
+		expect(b.team[1].hp).toBe(hurt)
+	end)
+
+	it("ends when the last region's boss falls", function()
+		local b = climb(#RumbleRules.STAGES)
+		win(b)
+		expect(b.phase).toBe("cleared")
+	end)
+end)

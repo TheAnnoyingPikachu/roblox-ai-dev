@@ -140,6 +140,7 @@ export type Options = {
 	resume: Snapshot?, -- begin at this level's start instead of the stage's; its stage is the battle's
 	scripted: Script?,
 	bounty: Bounty?,
+	tower: boolean?, -- the weekly tower (decision 0179): from this stage on, one stage after another, to the last boss
 }
 export type Battle = {
 	seed: number, -- the server's alone (`public` leaves it out): who each foe attacks, the deals, the offers, the waves
@@ -149,6 +150,7 @@ export type Battle = {
 	locked: boolean?, -- no sale, no item, no combo: the HUD hides them (decision 0167 E)
 	scripted: Script?, -- a scripted battle (decision 0167 J)
 	bounty: Bounty?, -- the daily bounty's battle (decision 0174)
+	tower: boolean?, -- the weekly tower's (decision 0179)
 	base: { hp: number, dmg: number }, -- the team's average health and damage: what its foes are sized from
 	fell: boolean, -- an animal was knocked out in the level being played (decision 0167 G)
 	stars: { number }, -- the stars of each level won this run, by level
@@ -1104,6 +1106,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		locked = o.locked or nil,
 		scripted = sc,
 		bounty = o.bounty,
+		tower = o.tower,
 		base = base,
 		fell = false,
 		stars = {},
@@ -1535,7 +1538,8 @@ local function onward(b: Battle, events: { Event })
 	local stars = 1 + (if b.fell then 0 else 1) + (if tier >= RumbleRules.starTier(b.stage) then 1 else 0)
 	b.stars[b.level] = stars
 	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won, stars = stars })
-	if b.level >= RumbleRules.LEVELS or b.scripted or b.bounty then
+	local climbs = b.tower and b.stage < #RumbleRules.STAGES -- (the tower goes on past a boss)
+	if (b.level >= RumbleRules.LEVELS and not climbs) or b.scripted or b.bounty then
 		events[#events].stage = all
 		b.phase, b.rumble = "cleared", 0
 		return
@@ -2200,7 +2204,12 @@ function RumbleRules.pick(b: Battle, ids: { number }, boon: string?): (boolean, 
 		end
 	end
 	b.rested = if boon == "stamina" then true else nil
-	level(b, b.level + 1)
+	if b.level >= RumbleRules.LEVELS then -- only the tower picks after a boss: on to the next region, as hurt as it is
+		b.stage += 1
+		level(b, 1)
+	else
+		level(b, b.level + 1)
+	end
 	return true, nil
 end
 

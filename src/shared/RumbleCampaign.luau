@@ -100,6 +100,21 @@ function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: numbe
 	return nil
 end
 
+-- The weekly tower's battle (decision 0179): every region in one run, from the one under the highest `p` may start (so
+-- nobody replays the easy floors), their own deck, no kept run. Open once region 1's boss has fallen.
+function RumbleCampaign.towerOpen(p: Profile): boolean
+	return p.best >= RumbleCampaign.OPEN_AT
+end
+
+function RumbleCampaign.tower(p: Profile): RumbleRules.Options
+	return {
+		stage = math.max(1, highest(p) - 1),
+		campaign = true,
+		deck = RumbleCampaign.deck(p),
+		tower = true,
+	}
+end
+
 -- The next reward ahead of `p` with a team of `size` (decision 0175): the boss's chest of the region they are in.
 -- The wins still to go, from the level their next battle starts at, and the cards the chest will hold.
 function RumbleCampaign.ahead(p: Profile, size: number, now: number): (number, number)
