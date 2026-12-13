@@ -348,8 +348,9 @@ def main():
     for k, (poly, colour) in enumerate(zip(mesh.polygons, kit.colours)):
         cx, cy = k % columns, k // columns
         image[cy * CELL:(cy + 1) * CELL, cx * CELL:(cx + 1) * CELL] = colour
-        for loop in poly.loop_indices:
-            uv.data[loop].uv = ((cx + 0.5) * CELL / SIZE, (cy + 0.5) * CELL / SIZE)
+        for i, loop in enumerate(poly.loop_indices):  # a patch, not one dot: coats.py paints a face by its patch
+            turn = i / poly.loop_total * math.tau
+            uv.data[loop].uv = ((cx + 0.5 + 0.45 * math.cos(turn)) * CELL / SIZE, (cy + 0.5 + 0.45 * math.sin(turn)) * CELL / SIZE)
     pieces = bpy.data.objects.new("pieces", mesh)
     bpy.context.collection.objects.link(pieces)
     for name in {n for w in kit.weights for n in w}:

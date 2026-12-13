@@ -82,3 +82,10 @@ set (`clipsets/<name>.py`) starts from the base animal's and adds what shows off
 filled as voxels and skinned again, faceted, and weighted like the skin it replaces. Small painted detail is lost on
 the way (eyes, nails): a recipe builds those as pieces. Look at the renders for pieces that float or leave the body
 in a clip, and give armour on the trunk a trunk bone, or it swings with whichever leg is nearest.
+
+To close the holes of an animal already in the game without changing how it looks, `backing.py` puts a closed skin just
+inside it: its texture, coats and clips stay good, and only its FBX is exported and uploaded again.
+
+```
+blender -b <creature>/rig/rig_full.blend -P backing.py -- <dir>          # <dir>/rig/rig_full.blend
+```

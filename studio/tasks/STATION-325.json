@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-325",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Ankylo Rhino in the game as the Dino Egg's second dinosaur.",
+  "inputs": [
+    "docs/decisions/0184-animal-stations-ankylo-rhino.md",
+    "docs/decisions/0182-animal-stations-dino-egg.md"
+  ],
+  "dependencies": [
+    "STATION-320",
+    "STATION-323"
+  ],
+  "files": [
+    "assets/stations/creature_rhino_dino_forge*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/variant.py",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/RumbleRules.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "src/stations-client/Clips/creature_rhino_dino_forge.luau",
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Rhino.luau",
+    "docs/decisions/0184-animal-stations-ankylo-rhino.md",
+    "docs/assets/register.md",
+    "tests/PowerFlipbooks.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "studio/tasks/STATION-325.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Dino Egg hatches it, and no other egg",
+    "It has its model, ten coats, clips, power attacks and spell",
+    "The Dino-Elephant is the egg's smallest share"
+  ],
+  "verification": "lune run tests/run; the animal and its Club Quake seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

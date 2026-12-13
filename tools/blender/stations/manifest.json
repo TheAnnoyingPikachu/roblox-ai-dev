@@ -1830,9 +1830,9 @@
       7.56,
       15.98
     ],
-    "tris": 8773,
+    "tris": 13773,
     "parts": {
-      "creature_rhino_forge_body": 8773
+      "creature_rhino_forge_body": 13773
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
@@ -14821,5 +14821,143 @@
       ]
     },
     "joints": {}
+  },
+  "creature_rhino_dino_forge": {
+    "fbx": "build/blender/stations/creature_rhino_dino_forge.fbx",
+    "png": "build/blender/stations/creature_rhino_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_rhino_dino_forge_rest.png",
+    "size_studs": [
+      9.71,
+      8.97,
+      23.9
+    ],
+    "tris": 10433,
+    "parts": {
+      "creature_rhino_dino_forge_body": 10433
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the rhino_ankylo set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_rhino_dino_forge_body": [
+        0.0,
+        4.485,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_rhino_dino_forge_root": [
+        0.015,
+        0.005,
+        3.979
+      ],
+      "creature_rhino_dino_forge_spine": [
+        0.015,
+        4.093,
+        1.694
+      ],
+      "creature_rhino_dino_forge_chest": [
+        0.015,
+        4.26,
+        3.996
+      ],
+      "creature_rhino_dino_forge_neck1": [
+        0.015,
+        4.426,
+        6.315
+      ],
+      "creature_rhino_dino_forge_head": [
+        0.015,
+        4.426,
+        8.117
+      ],
+      "creature_rhino_dino_forge_leg_fl": [
+        1.95,
+        3.592,
+        5.548
+      ],
+      "creature_rhino_dino_forge_lower_fl": [
+        2.167,
+        1.79,
+        5.331
+      ],
+      "creature_rhino_dino_forge_foot_fl": [
+        2.234,
+        0.439,
+        5.715
+      ],
+      "creature_rhino_dino_forge_leg_fr": [
+        -1.921,
+        3.592,
+        5.548
+      ],
+      "creature_rhino_dino_forge_lower_fr": [
+        -2.138,
+        1.79,
+        5.331
+      ],
+      "creature_rhino_dino_forge_foot_fr": [
+        -2.204,
+        0.439,
+        5.715
+      ],
+      "creature_rhino_dino_forge_tail": [
+        0.015,
+        4.793,
+        -1.276
+      ],
+      "creature_rhino_dino_forge_tail2": [
+        0.015,
+        4.727,
+        -3.529
+      ],
+      "creature_rhino_dino_forge_tail3": [
+        0.015,
+        4.56,
+        -5.531
+      ],
+      "creature_rhino_dino_forge_tail4": [
+        0.015,
+        4.426,
+        -7.366
+      ],
+      "creature_rhino_dino_forge_leg_bl": [
+        1.833,
+        3.592,
+        -0.125
+      ],
+      "creature_rhino_dino_forge_lower_bl": [
+        2.033,
+        1.79,
+        0.092
+      ],
+      "creature_rhino_dino_forge_foot_bl": [
+        2.15,
+        0.439,
+        -0.075
+      ],
+      "creature_rhino_dino_forge_leg_br": [
+        -1.804,
+        3.592,
+        -0.125
+      ],
+      "creature_rhino_dino_forge_lower_br": [
+        -2.004,
+        1.79,
+        0.092
+      ],
+      "creature_rhino_dino_forge_foot_br": [
+        -2.121,
+        0.439,
+        -0.075
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.015,
+      3.759,
+      -0.626
+    ]
   }
 }

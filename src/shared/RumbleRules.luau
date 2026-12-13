@@ -379,6 +379,7 @@ RumbleRules.TRAIT_OF = {
 	crystal_rhino = "hide",
 	earth_rhino = "wind",
 	sahara_rhino = "hunter",
+	dino_rhino = "ambusher",
 	flamingo = "wind",
 	phoenix_flamingo = "leech",
 	peacock_flamingo = "nimble",

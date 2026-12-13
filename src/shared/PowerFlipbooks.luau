@@ -425,6 +425,11 @@ BOOKS.creature_rhino_earth_forge = { -- Earth Rhino
 	staged(2, "Fault Line", "faultline"),
 	staged(3, "Earthsplitter", "earthsplitter"),
 }
+BOOKS.creature_rhino_dino_forge = { -- Ankylo Rhino (decision 0184): the rhino's charges, and its own club
+	staged(1, "Shoulder Charge", "shouldercharge"),
+	staged(2, "Club Quake", "clubquake"),
+	staged(3, "Stampede", "stampede"),
+}
 BOOKS.creature_tortoise_forge = { -- Tortoise
 	staged(1, "Spin Dash", "spindash"),
 	staged(2, "Shell Nova", "shellnova"),
@@ -966,6 +971,7 @@ PowerFlipbooks.STAGES = {
 	},
 	upheaval = { clip = "upheaval", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.4, 0.9 } } },
 	faultline = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.8 } } },
+	clubquake = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.9 } } },
 	earthsplitter = {
 		clip = "earthsplitter",
 		path = CRASH,

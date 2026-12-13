@@ -1,0 +1,34 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-324",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Close the holes in the grey Rhino's model without changing how it looks.",
+  "inputs": [
+    "docs/decisions/0184-animal-stations-ankylo-rhino.md",
+    "tools/blender/stations/rigs/README.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "tools/blender/stations/rigs/backing.py",
+    "tools/blender/stations/rigs/README.md",
+    "assets/stations/creature_rhino_forge.fbx",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-324.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "No sky shows through the Rhino",
+    "Its texture, coats, bones and clips are unchanged"
+  ],
+  "verification": "Renders before and after; export_game.py gives byte-identical clips; the uploaded model seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
