@@ -229,6 +229,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 		send("upgrade", u.id)
 	end, if can then "primary" else "off", UDim2.fromOffset(112, 40))
 	b.AnchorPoint, b.Position, b.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -10), 16
+	b:SetAttribute("Guide", `Upgrade:{u.id}`) -- (the tutorial rings the Hatchery's: HudTour)
 end
 
 redraw.ranch = function()

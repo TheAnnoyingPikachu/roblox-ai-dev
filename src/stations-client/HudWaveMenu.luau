@@ -1111,7 +1111,8 @@ end
 -- before is one ‹ away, to replay.
 App.warMap = function(n: number)
 	local first = S.profile ~= nil and S.profile.best == n * LevelRules.STAGE and n < CAMPAIGN
-	S.wave = n * LevelRules.STAGE + (if first then 1 else 0)
+	local at = (if S.profile then S.profile.best else 0) + 1 -- a region not yet cleared (HudTour): its next battle
+	S.wave = if at <= n * LevelRules.STAGE then at else n * LevelRules.STAGE + (if first then 1 else 0)
 	waveDetail, tab, view = false, "campaign", "region"
 	show("waves")
 end

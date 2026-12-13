@@ -98,10 +98,10 @@ Style.SOUNDS = {
 	hatch_high = "rbxassetid://94928268097251",
 	hatch_jackpot = "rbxassetid://77777221998231",
 	-- the takes the owner picked (STATION-297)
-	hatch_egg = "rbxassetid://119308253520326", -- the egg cracks as the hatch scene opens
-	train_done = "rbxassetid://127093208609371", -- a training point lands
-	power = "rbxassetid://109488062272789", -- a power card fires
-	heavy_hit = "rbxassetid://74568230751819", -- a blow lands in a turn-based battle
+	hatch_egg = "rbxassetid://@EGG@", -- the egg cracks as the hatch scene opens
+	train_done = "rbxassetid://@TRAIN@", -- a training point lands
+	power = "rbxassetid://@POWER@", -- a power card fires
+	heavy_hit = "rbxassetid://@HIT@", -- a blow lands in a turn-based battle
 }
 local VOLUME = {
 	buy = 0.55,

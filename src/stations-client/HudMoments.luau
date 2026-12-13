@@ -5,6 +5,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
@@ -190,6 +191,17 @@ function Hud.hatchChoice(a: any, row: Frame, close: () -> ())
 	end
 	if born and (table.find(S.profile.team, born.id) ~= nil or S.profile.titan == born.id) then
 		Style.chip(row, "Joined your team", C.good, Color3.new(1, 1, 1)).TextSize = 18
+		-- (decision 0170: the walk opens three of these; a tap, a click, a key or a gamepad's A goes on)
+		Style.button(row, "Continue", close, "primary", UDim2.fromOffset(170, 44)).TextSize = 17
+		local keys = UserInputService.InputBegan:Connect(function(input)
+			local key = input.KeyCode
+			if key == Enum.KeyCode.Space or key == Enum.KeyCode.Return or key == Enum.KeyCode.ButtonA then
+				close()
+			end
+		end)
+		row.Destroying:Connect(function()
+			keys:Disconnect()
+		end)
 	elseif born then
 		local id = born.id
 		local titan = StationProgress.isTitan(born)
