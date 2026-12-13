@@ -14,6 +14,7 @@
     "STATION-292"
   ],
   "files": [
+    "release/stations-staging-playtest.md",
     "src/shared/RumbleCampaign.luau",
     "src/shared/StationAssets.luau",
     "src/stations-client/Creatures.client.luau",
