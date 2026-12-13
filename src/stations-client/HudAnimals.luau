@@ -5,9 +5,11 @@
 -- one button each; "Seen" shows the animals met but not owned as dark outlines (decision 0118).
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleRules = require(Shared:WaitForChild("BattleRules"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
@@ -44,12 +46,27 @@ local function eggArt(parent: Instance, eggId: string, side: number): ViewportFr
 end
 
 local ROLE_COLOUR: { [string]: Color3 } = { attack = C.bad, defense = C.info, utility = C.good, titan = C.gold }
--- How each class's power attack is pressed in a fight (decision 0109), in the words of the chosen animal.
-local PRESS_WORDS: { [string]: string } = {
-	ring = "In a fight: hold its key until the ring fills.",
-	needle = "In a fight: press as the needle crosses the gold.",
-	chain = "In a fight: press the arrows in the order shown.",
-	mash = "In a fight: mash Space before the bar runs out.",
+-- How each class's attack is pressed (QA sweep, HUD-18 and PLAY-25): Rumble Turns' four presses for whoever plays
+-- it (%s: the device's word), else the wave fights' power attack (decision 0109), for keys or for a touch screen.
+local PRESS_WORDS: { [string]: { [string]: string } } = {
+	rumble = {
+		tap = "In a battle: %s when the ring hits the gold.",
+		stop = "In a battle: %s when the fire reaches the gold.",
+		combo = "In a battle: %s the three arrows in order.",
+		mash = "In a battle: %s as fast as you can.",
+	},
+	keys = {
+		ring = "In a fight: hold its key until the ring fills.",
+		needle = "In a fight: press as the needle crosses the gold.",
+		chain = "In a fight: press the arrows in the order shown.",
+		mash = "In a fight: mash Space before the bar runs out.",
+	},
+	touch = {
+		ring = "In a fight: hold its card until the ring fills.",
+		needle = "In a fight: tap as the needle crosses the gold.",
+		chain = "In a fight: tap the arrows in the order shown.",
+		mash = "In a fight: mash its card before the bar runs out.",
+	},
 }
 local FULL_NAME: { [string]: string } = {
 	speed = "Speed",
@@ -216,7 +233,11 @@ function Hud.animalDetail(col: Instance, a: any)
 	local power =
 		Style.text(head, `{Format.commas(BattleRules.powerOf(now))} power`, 18, C.text, UDim2.new(1, -152, 0, 22))
 	power.Position = UDim2.fromOffset(152, 122)
-	local press = Style.small(col, PRESS_WORDS[BattleRules.pressOf(a)] or "", 13, C.muted, UDim2.new(1, -8, 0, 18))
+	local touch = Style.touch()
+	local words = if StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
+		then string.format(PRESS_WORDS.rumble[RumbleRules.PRESS[role]] or "", if touch then "tap" else "press")
+		else PRESS_WORDS[if touch then "touch" else "keys"][BattleRules.pressOf(a)] or ""
+	local press = Style.small(col, words, 13, C.muted, UDim2.new(1, -8, 0, 18))
 	press.LayoutOrder = 2
 	local worn = StationRules.coatOf(a)
 	if worn then

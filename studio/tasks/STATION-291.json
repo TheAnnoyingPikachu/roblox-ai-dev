@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-291",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's seventh fixes before the public beta: menus and words (SHANNON, 2026-12-09: 'Fix it as suggested' on every card). Cards 47 (an animal's page explains its attack), 48 (Fuse 4), 49 (menus jump to the top), 50 (the War Map and Rumble Turns), 51 (training), 52 (things the game does not have) and 53 (eleven word and number slips) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288",
+    "STATION-289",
+    "STATION-290"
+  ],
+  "files": [
+    "src/stations-client/HudAnimals.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-291.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 47 (HUD-18, PLAY-25): an animal's page describes Rumble Turns' press of its class (tap, stop, combo, mash) with 'tap' on a touch screen and 'press' elsewhere, for whoever plays Rumble Turns; everyone else's page keeps the wave fights' line, in touch words on a touch screen"
+  ],
+  "verification": "In progress.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "In progress."
+}
