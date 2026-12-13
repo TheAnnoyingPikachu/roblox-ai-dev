@@ -228,6 +228,7 @@ local STEP = {
 	foe = "Pick a foe to hit.",
 	same = "Hit the same foe.",
 	next = "Now the next animal: pick its picture, or press ›.",
+	nextTap = "Now the next animal: pick its picture.", -- the phone layout has no ‹ ›
 	done = "Everyone is ready. Press DONE.",
 	go = "Press GO!",
 	cards = "Pick CARDS.",
@@ -278,7 +279,7 @@ local function everyone(v: any, R: any, same: boolean?): ({ string }, string)
 				table.insert(list, `team:{i}`)
 			end
 		end
-		return list, STEP.next
+		return list, if R.phone then STEP.nextTap else STEP.next
 	elseif v.content == "foe" then
 		local to: number? = nil
 		for _, x in if same then R.plan.acts else {} do
