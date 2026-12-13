@@ -145,6 +145,7 @@ export type ChainRow = {
 	presses: { string }, -- its move's press kinds
 	extra: number?, -- of `presses`, the last ones a move card adds (gold-edged)
 	card: string?, -- its power card: "fires" | "wasted" | "comes back"
+	combo: boolean?, -- its card fires with another of the same stars: the combo's icon in place of the card's (RUM-11)
 }
 -- A press of the QTE chain, in play order: its suit's colour, gold-edged for a card's or a move card's extra, faded
 -- for a card that will not fire.
@@ -1660,7 +1661,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 				pressBox(boxes, bs, kind, if b > #r.presses - extra then C.gold else C.ink, b)
 			end
 			if r.card then
-				local ic = RumbleArt.icon(boxes, "cards", bs + 2)
+				local ic = RumbleArt.icon(boxes, if r.combo then "combostars" else "cards", bs + 2)
 				ic.LayoutOrder, ic.ZIndex = 99, 3
 				if r.card ~= "fires" then
 					dim(ic, 0.5)

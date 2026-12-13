@@ -1377,6 +1377,14 @@ local function options(): string?
 		end
 		extras[seg.unit] = if power then extras[seg.unit] else seg.extra
 	end
+	-- the cards that fire, by stars: two or more of the same make a combo (RumbleRules.play; QA sweep, RUM-11)
+	local firing = { 0, 0, 0 }
+	for _, i in if b.locked then {} else stand do
+		local c, r = cardById(provOf[i] and provOf[i].card), rr.units[i]
+		if c and c.suit ~= "move" and r and not r.wasted and not kept[i] then
+			firing[c.stars] += 1
+		end
+	end
 	local rows: { RumbleMenu.ChainRow } = {}
 	if prov.rumble then
 		local _, power, joins = RumbleRules.charge(b.rumble)
@@ -1413,6 +1421,7 @@ local function options(): string?
 		local r = rr.units[i]
 		if c and c.suit ~= "move" and r then
 			line.card = if not r.wasted then "fires" elseif kept[i] then "comes back" else "wasted"
+			line.combo = line.card == "fires" and firing[c.stars] >= 2
 		end
 		local d, h = dealt[i] or 0, healed[i] or 0
 		line.amount, line.heal = if d > 0 then d else h, d <= 0 and h > 0
@@ -1553,6 +1562,7 @@ local function options(): string?
 	local side: { RumbleMenu.Option }? = nil
 	local title: string? = nil
 	local start: string? = nil
+	local hint: string? = nil
 	if content == "moves" then -- the block of four
 		local c = cardById(temp.card)
 		local cm = if c then c.move else nil
@@ -1686,6 +1696,20 @@ local function options(): string?
 			end,
 		})
 		start = "guard"
+		-- what the Legion aims at this animal next, said where Guard is decided (QA sweep, RUM-8; a desk's header)
+		local coming, every = {}, 0
+		for _, j in foes do
+			local f = b.foes[j]
+			every += f.next.hits
+			if f.target == R.unit then
+				table.insert(coming, f.next.name .. (if f.next.hits > 1 then ` ×{f.next.hits}` else ""))
+			end
+		end
+		hint = if role == "defense"
+			then `On Guard it draws all {every} hits` -- (short: the hint takes its width off the title)
+			elseif #coming == 0 then "Nothing aimed at it"
+			elseif #coming <= 2 then `Next on it: {table.concat(coming, ", ")}`
+			else `Next on it: {#coming} foes' hits`
 	elseif content == "foe" then
 		local k = pickMove :: number
 		title = string.upper(`{RumbleRules.MOVES[role][k].name} → pick a foe`)
@@ -1775,7 +1799,8 @@ local function options(): string?
 		end
 		-- card c's row in reach with c on the shown act (taken off any other); a shown act not complete in prov
 		-- stands in as Guard (keeping its item: a War Horn lowers the need)
-		local function reachWith(c: RumbleRules.Card): RumbleRules.ReachRow
+		-- And how many cards of c's stars then fire, c among them: two or more make a combo (QA sweep, RUM-11).
+		local function reachWith(c: RumbleRules.Card): (RumbleRules.ReachRow, number)
 			local acts: { Act } = {}
 			local mine: Act? = nil
 			for _, x in prov.acts do
@@ -1789,7 +1814,13 @@ local function options(): string?
 				sorted(acts, m)
 			end
 			m.card = c.id
-			return RumbleRules.reach(b, { acts = acts, sell = prov.sell, rumble = prov.rumble }).units[R.unit]
+			local units = RumbleRules.reach(b, { acts = acts, sell = prov.sell, rumble = prov.rumble }).units
+			local same = 0
+			for _, y in if b.locked then {} else acts do
+				local o, r = cardById(y.card), units[y.unit]
+				same += if o and o.suit ~= "move" and o.stars == c.stars and r and not r.wasted then 1 else 0
+			end
+			return units[R.unit], same
 		end
 		local first, firstOk, chosenId = nil :: string?, nil :: string?, nil :: string?
 		for _, c in b.hand do
@@ -1837,22 +1868,22 @@ local function options(): string?
 						then more .. "."
 						else `{more} on {u.name}'s move.` .. (if mc then ` {mc.about}.` else "")
 				else -- a power card: does the all-Perfect chain reach its need when it comes up?
-					local r = reachWith(c)
+					local r, same = reachWith(c)
 					local need, most = r.need or 0, r.most or 0
+					-- whom it hits, first (QA sweep, RUM-20; a desk's line: a phone's has room for the chain only)
+					local hits = ({ "Hits one foe.", "One foe, the rest at half.", "Hits every foe." })[c.stars]
 					if r.wasted and all then
 						warn = if R.phone then "WASTED" else `NEEDS {need}: WASTED`
-						line = if R.phone
-							then `Chain {most}/{need}: wasted.`
-							else `Fires at chain {need}. The chain makes only {most}: wasted.`
+						line = if R.phone then `Chain {most}/{need}: wasted.` else `{hits} Chain {most}/{need}: wasted.`
 					elseif r.wasted then
 						warn = if R.phone then `{most}/{need}` else `CHAIN {most}/{need}`
-						line = if R.phone
-							then `{most}/{need} so far.`
-							else `Fires at chain {need}. {most} so far: plan more moves.`
+						line = if R.phone then `{most}/{need} so far.` else `{hits} Chain {most}/{need} so far.`
+					elseif same >= 2 then -- a combo is lined up (RUM-11): with three, a standing Titan joins
+						local titan = same >= 3 and RumbleRules.titan(b) ~= nil and not R.phone
+						warn = `COMBO ×{same}` .. (if titan then " + TITAN" else "")
+						line = if R.phone then `Fires at {need}: it fires.` else `{hits} COMBO: plus a hit on all foes.`
 					else
-						line = if R.phone
-							then `Fires at {need}: it fires.`
-							else `Fires at chain {need}. The chain makes {most}: it fires.`
+						line = if R.phone then `Fires at {need}: it fires.` else `{hits} Chain {most}/{need}: it fires.`
 					end
 				end
 				local chosen = a ~= nil and a.card == c.id
@@ -2007,6 +2038,7 @@ local function options(): string?
 	local v: RumbleMenu.MenuView = {
 		name = u.name,
 		head = string.upper(u.name) .. (if word then ` · {word}` else ""),
+		hint = hint,
 		content = content,
 		tabs = tabs,
 		team = team,
@@ -2756,6 +2788,19 @@ local function drawPanel()
 	local function stars(n: number?): string
 		return string.rep("★", n or 0) .. string.rep("☆", 3 - (n or 0))
 	end
+	-- What the level just won would have needed for three stars, by the rules' own tests (RumbleRules.onward), or nil
+	-- with all three (QA sweep, RUM-12, PLAY-34).
+	local function missed(lead: string): string?
+		local tier = RumbleRules.starTier(b.stage)
+		local out = {}
+		if b.fell then
+			table.insert(out, "nobody knocked out")
+		end
+		if select(2, RumbleRules.rank(level.points / math.max(1, level.sets))) < tier then
+			table.insert(out, `rank {RumbleRules.RANKS[tier].name} or better`)
+		end
+		return if #out > 0 then `{lead} ★★★: {table.concat(out, " and ")}` else nil
+	end
 	local function paid(p: any): string
 		return `{Format.commas(p.coins)} coins · {Format.commas(p.xp)} XP`
 			.. (if p.samples > 0 then ` · {Format.plural(p.samples, "sample")}` else "")
@@ -2770,6 +2815,10 @@ local function drawPanel()
 		local free = #b.offer == 0 -- the hand holds the whole deck: nothing to pick, Next goes on (decision 0163)
 		for _, c in b.offer do
 			local asset, title = art(c)
+			local fits = false -- a card no animal of the team can play is greyed, and says why (QA sweep, PLAY-34)
+			for i, u in b.team do
+				fits = fits or RumbleRules.fits(u, { unit = i, kind = "move" }, c) == nil
+			end
 			table.insert(list, {
 				id = `offer:{c.id}`,
 				kind = "offer",
@@ -2777,6 +2826,10 @@ local function drawPanel()
 				card = c,
 				art = asset,
 				title = title,
+				off = if fits
+					then nil
+					elseif c.suit == "move" then "NO ANIMAL FOR IT"
+					else `NO {SUIT[c.suit].name} ANIMAL`,
 				chosen = table.find(R.picks, c.id) ~= nil,
 				fn = function()
 					local k = table.find(R.picks, c.id)
@@ -2814,7 +2867,10 @@ local function drawPanel()
 				then `Your hand holds every card: on to level {b.level + 1}`
 				else `Pick one or two cards for your hand (it carries to level {b.level + 1})`,
 			more = if note
-				then { stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else "") }
+				then {
+					stars(b.stars[b.level]) .. (if note.banked then `  ·  {banked(note.banked)}` else ""),
+					missed("For"), -- (the last entry: nil leaves the list one line long)
+				}
 				else nil,
 			options = list,
 		}
@@ -2857,6 +2913,7 @@ local function drawPanel()
 					else "A replay: each level banks its pay as you win it, once a day.",
 				table.concat(each, " "),
 				`The boss's chest: {if #cards > 0 then table.concat(cards, ", ") else "nothing"}`,
+				missed(`Level {b.level}, for`),
 			},
 			options = list,
 		}
