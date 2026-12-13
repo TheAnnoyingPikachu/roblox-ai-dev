@@ -2,7 +2,9 @@
 -- Live tuning on the server (decision 0131): reads LiveTuning's keys from ConfigService (the Creator Hub's Configs
 -- page), applies them inside their approved ranges, and hands them to every client as ReplicatedStorage attributes
 -- ("Live_<key>"), which the HUD applies too. A key that is missing, or a ConfigService that cannot be reached, means
--- the key's default. New values are applied as soon as Roblox makes them available (up to 5 minutes after publish).
+-- the key's default. The values are read once, when the server starts, and held until it closes: a change on the
+-- Configs page reaches new servers only (QA sweep, SRV-17: a save's change runs again at write time with the shared
+-- tables as they then are, so a price raised in between took back an egg just bought).
 
 local ConfigService = game:GetService("ConfigService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -38,10 +40,6 @@ function LiveConfig.start()
 			return
 		end
 		publish(snapshot)
-		snapshot.UpdateAvailable:Connect(function()
-			pcall(snapshot.Refresh, snapshot)
-			publish(snapshot)
-		end)
 	end)
 end
 

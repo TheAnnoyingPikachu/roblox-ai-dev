@@ -416,9 +416,7 @@ local function partyColumn(col: Instance, team: { any })
 	local go = Style.button(col, `Fight wave {S.wave}`, function()
 		fight(S.wave)
 	end, if #team > 0 then "danger" else "off", UDim2.new(1, -8, 0, 62))
-	go.LayoutOrder, go.TextSize = 11, 22
-	local key = Style.key(go, "B")
-	key.AnchorPoint, key.Position = Vector2.new(1, 0.5), UDim2.new(1, -12, 0.5, 0)
+	go.LayoutOrder, go.TextSize = 11, 22 -- (no key on it: B closes the window, QA sweep, HUD-9)
 	-- stars (decision 0097): the total, and a chest every StationProgress.CHEST_STARS
 	local due = StationProgress.chestsDue(S.profile)
 	local chest = Style.button(col, if due > 0 then "Open a star chest!" else "Star chests", function()

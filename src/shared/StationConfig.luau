@@ -562,8 +562,11 @@ StationConfig.FOES = {
 -- likelier (decision 0110). The contents are generated: do not hand-tune a row, change the Workboard pick.
 -- Prices are for the campaign's 100 battles (QA sweep, ECO-3; decision 0168, batch 6): the egg a region's boss opens
 -- costs 5 to 10 replays of that region (a cheaper egg of the same region less, the Golden Egg 10), where the old
--- prices, set for 300 waves, were 30 to 300. The spec holds the rule. The four eggs past battle 100 cannot be met
--- yet and keep their old prices.
+-- prices, set for 300 waves, were 30 to 300. The spec holds the rule.
+-- Eggs open by region (QA sweep, ECO-7, SRV-18; decision 0168, batch 8): the campaign's best battle stops at 100, so
+-- the eggs that opened at waves 140 to 230 could never be met. The Wild Egg is open from the start, then a region's
+-- boss opens Safari (1), Dusk (2), Oasis (3), Ivory (4), Legend (5), Mythic (6), Divine (8) and Celestial (10), each
+-- priced again for its region. The Crown Egg stays out of reach: it holds nothing yet.
 local function w(species: string, variant: string, ppm: number): Rare -- a variant's hatches in a million
 	return { s = species, v = variant, ppm = ppm }
 end
@@ -590,8 +593,7 @@ StationConfig.EGGS = {
 		name = "Wild Egg",
 		price = 500, -- (was 1,500)
 		xp = 40,
-		hatch = 600,
-		wave = 5, -- decision 0134: was open from the start
+		hatch = 600, -- (no `wave`: open from the start again, so it is the first egg to want; ECO-7)
 		odds = {
 			{ id = "flamingo", bp = 2222 },
 			{ id = "jackal", bp = 2222 },
@@ -704,10 +706,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "oasis",
 		name = "Oasis Egg",
-		price = 10_000, -- (was 150,000)
+		price = 5_000, -- (was 10,000 for region 4; 150,000 before)
 		xp = 1200,
 		hatch = 8 * 3600,
-		wave = 40,
+		wave = 30, -- (was 40)
 		odds = {
 			{ id = "giraffe", bp = 2829 },
 			{ id = "lion", bp = 2828 },
@@ -736,10 +738,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "ivory",
 		name = "Ivory Egg",
-		price = 80_000, -- (was 750,000)
+		price = 9_000, -- (was 80,000 for region 8; 750,000 before)
 		xp = 2000,
 		hatch = 12 * 3600,
-		wave = 80,
+		wave = 40, -- (was 80)
 		odds = {
 			{ id = "elephant", bp = 10000 },
 		},
@@ -765,10 +767,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "legend",
 		name = "Legend Egg",
-		price = 250_000, -- (was 2,750,000)
+		price = 15_000, -- (was 250,000 for region 10; 2,750,000 before)
 		xp = 3000,
 		hatch = 16 * 3600,
-		wave = 100,
+		wave = 50, -- (was 100)
 		only = true,
 		odds = {},
 		rare = {
@@ -794,10 +796,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "mythic",
 		name = "Mythic Egg",
-		price = 25_000_000,
+		price = 25_000, -- (was 25,000,000 at wave 140, which the campaign never reaches)
 		xp = 5000,
 		hatch = 24 * 3600,
-		wave = 140,
+		wave = 60,
 		only = true,
 		odds = {},
 		rare = {
@@ -819,10 +821,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "divine",
 		name = "Divine Egg",
-		price = 200_000_000,
+		price = 75_000, -- (was 200,000,000 at wave 180)
 		xp = 8000,
 		hatch = 36 * 3600,
-		wave = 180,
+		wave = 80,
 		only = true,
 		odds = {},
 		rare = {
@@ -838,10 +840,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "celestial",
 		name = "Celestial Egg",
-		price = 3_000_000_000,
+		price = 220_000, -- (was 3,000,000,000 at wave 230)
 		xp = 12000,
 		hatch = 48 * 3600,
-		wave = 230,
+		wave = 100,
 		only = true,
 		odds = {},
 		rare = {

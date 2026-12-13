@@ -1026,3 +1026,277 @@ more than 2).
 - For SHANNON: the group's name, if the notice should ask for bug reports again.
 - For SHANNON: a team without a Titan gets little or nothing from card 51's Stamina rule.
 - Nothing was seen in Studio. Batches 1 to 7 are one Studio check away from their pull requests.
+
+## Batch 8 (STATION-292): the server, the saves and the release checks
+
+Seven cards, each answered "Fix it as suggested": 55 (the B key), 56 (the best eggs past battle 100), 66 (a
+session that cannot save), 67 (three small save and server slips), 68 (Roblox's rules for a public game), 70 (the
+funnel) and 73 (tests for the release switches and the server's requests). Nothing in this batch was run in
+Roblox Studio or on a Roblox server. What a spec holds is said; the rest is listed under "Reasoned, not tested".
+
+### Built
+
+- Card 55, the B key (HUD-9). B on the open portal window closes it, as every other dock key does. The branch
+  that sent the old `wave` request from any tab is gone (`Hud.client.luau`), and the Rift Dive tab's "Fight wave
+  N" button no longer shows a B (`HudWaveMenu.luau`). The button itself still fights.
+- Card 56, the eggs (ECO-7, SRV-18). Eggs open by region, as the card lists: the Wild Egg from the start, then a
+  region's boss opens Safari (1), Dusk (2), Oasis (3), Ivory (4), Legend (5), Mythic (6), Divine (8) and Celestial
+  (10). Each egg whose opening moved is priced again by batch 6's rule (table below). The Crown Egg holds nothing
+  yet and stays out of reach. `RumbleCampaign.spec` holds that every egg with an animal in it opens inside the
+  campaign's 100 battles and that the openings are these.
+- Card 66, a session that cannot save (SRV-11). The save kit counts failed flushes in a row for each session
+  (`SaveStore.TROUBLE`, 3). At the third it calls `onTrouble(key, true)`, once; the next flush that is stored
+  calls `onTrouble(key, false)`. Kit Saves hands that on as the status "unsaved", then "online". The server logs
+  `SaveTrouble` with "unsaved" and sets the player's `Unsaved` attribute; `LoadCover.client.luau` shows a strip
+  at the top of the screen, "Saving is having trouble. What you do now may not be kept.", for as long as it is
+  set. Nobody is kicked and the session keeps trying.
+- Card 67, a busy save (SRV-15). In `SaveStore.load` a locked record and a record from a newer build are answers,
+  not errors: one call, no retries. They were thrown inside the retry loop, so each look cost three calls and six
+  seconds, and the two minutes of `waitBusy` took over four.
+- Card 67, a name on the board (SRV-16). `BestBoard` no longer keeps a failed name lookup: "?" is asked again at
+  the next refresh.
+- Card 67, live values (SRV-17). `LiveConfig` reads the Configs page once, when the server starts, and no longer
+  listens for updates. A change reaches new servers only.
+- Card 68, Roblox's rules (REL-8). The server asks `PolicyService:GetPolicyInfoForPlayerAsync` once as a player
+  loads (three tries, five seconds apart, each in a `pcall`) and keeps the answer for the session. No answer is
+  "not allowed". Two things read it. A trade invite is refused unless both players have `IsPaidItemTradingAllowed`
+  true. The shop's shelf prompts a Robux animal, whose coat is rolled, only for a player whose
+  `ArePaidRandomItemsRestricted` is false (the server sets the player's `PaidRandomOk` attribute; anyone else
+  gets a message). Trading and every product are still off, so no player meets either today.
+- Card 70, the funnel (REL-11). The onboarding funnel has 26 steps in the order a new player meets them (table
+  below). Two new custom events come from the campaign: `RumbleLost` and `RegionCleared`. The wheel's `spin` and
+  the planners' `claim_week` and `claim_month` are typed "TimedReward" (the table held "claim", which no request
+  is called).
+- Card 73, the tests (REL-19). `tests/StationRelease.spec.luau` pins the release switches and reads the server's
+  request table as text (below).
+
+### Card 56: openings and prices, before and after
+
+A replay is a region's ten levels, each banked once a UTC day (batch 6's table: 200, 346, 594, 1,021, 1,748,
+2,990, 5,113, 8,734, 14,924, 25,496 for regions 1 to 10). Days are at the most a save can bank in a day when it
+has just opened the egg.
+
+| Egg | Opened by | Price | Replays of the region that opens it | Days |
+|---|---|---|---|---|
+| Meadow | the start | 100 | | |
+| Wild | battle 5 → the start | 500 | | |
+| Safari | the Region 1 boss | 1,500 | 7.5 | 7.5 |
+| Golden (the gamble) | battle 5: in the campaign, the Region 1 boss | 2,000 | 10 | 10 |
+| Dusk | the Region 2 boss | 3,000 | 8.7 | 5.5 |
+| Oasis | region 4 → region 3 | 10,000 → 5,000 | 9.8 → 8.4 | 4.6 → 4.4 |
+| Ivory | region 8 → region 4 | 80,000 → 9,000 | 9.2 → 8.8 | 3.9 → 4.2 |
+| Legend | region 10 → region 5 | 250,000 → 15,000 | 9.8 → 8.6 | 4.1 → 3.8 |
+| Mythic | wave 140 (never) → region 6 | 25,000,000 → 25,000 | 8.4 | 3.6 |
+| Divine | wave 180 (never) → region 8 | 200,000,000 → 75,000 | 8.6 | 3.6 |
+| Celestial | wave 230 (never) → region 10 | 3,000,000,000 → 220,000 | 8.6 | 3.6 |
+| Crown (empty) | wave 260 (never) | 125,000,000,000 | | |
+
+What follows from the openings, with no rule changed:
+
+- "The best egg" and "the egg below the best" are better eggs at the same battle. At best battle 50 the best is
+  the Legend Egg (it was the Oasis Egg) and the one below is the Ivory Egg (it was the Dusk Egg). At best battle
+  100 the best is the Celestial Egg (it was the Legend Egg) and the one below is the Divine Egg (it was the
+  Ivory Egg).
+- So at best battle 100 the Lost Egg, the Breach's eggs and the star chests' eggs are Divine Eggs (75,000 at the
+  shop; the Ivory Egg they gave was 80,000). The shop value is about what batch 6 measured. What hatches is not:
+  a Divine Egg holds divine animals and, one hatch in five, the celestial one.
+- The daily gifts and the wheel still give the best egg: at best battle 100 that is a Celestial Egg.
+- The boss goals of regions 5 and 10 give an Ivory Egg and a Divine Egg (they gave a Dusk Egg and an Ivory Egg).
+- A new save's best egg is the Wild Egg, not the Meadow Egg.
+
+### Card 70: the funnel
+
+| Step | Name | Logged when |
+|---|---|---|
+| 1 | Joined | the player joins |
+| 2 | Intro battle 1 started | the `intro` request starts battle 1 for a save that has not done the intro |
+| 3, 4 | Intro battle 1 won, Intro battle 2 won | that battle is cleared, on a first go |
+| 5 | Intro done | battle 3 is cleared, or the save shows the intro done (finished or skipped) |
+| 6 | First animal | the save holds an animal (a starter egg was opened) |
+| 7 | Started a battle | a campaign battle or a wave fight starts |
+| 8 to 16 | Won battle 1 to Won battle 9 | region 1's level is won (`campaignStep`), or the save's best is that battle (the waves) |
+| 17 to 26 | Beat the region 1 boss to Beat the region 10 boss | the save's best battle is 10, 20 ... 100 |
+
+- Roblox counts a step once however often it is logged, and counts every step before a logged one as done. So
+  the list is in the order a player meets it, each step means the ones before it, and of the steps a save shows
+  only the furthest is logged (one event, not ten, when an old save loads).
+- A battle's number is the same in the campaign and in the real-time waves, so both kinds of player are in one
+  funnel while `RUMBLE_OPEN` is false.
+- `RumbleLost` carries "region r" and "level n"; `RegionCleared` carries "region r" and "s stars" (the run's
+  stars added up). `IntroSkipped` and `WaveLost` are as they were.
+- The steps of the old list that are gone: Bought an egg (the intro's starter eggs fired it), Started a hatch,
+  Has a team, Player level 5.
+
+### Card 73: what the spec holds
+
+- The switches, at what they are today: `SAVE_SET` is 2 and the save's store is "StationsProfile2"; the server
+  starts its saves with no production universe id (the staging stores); `StationTrade.ON` is false; none of the
+  four `PRODUCTS` has an id; `RUMBLE_OPEN` is false; `BETA_GIFT` is the Sahara Lion, and with it set to nil
+  `StationProgress.betaGift` gives nothing. Opening a switch now means changing its line in the spec too.
+- The request table, read from `StationsServer.server.luau` as text (the script cannot load under Lune): every
+  request has a handler and an `args` list, and the list holds kit `Payload` validators and nothing else. The
+  kit's router refuses any argument past that list (`Kit.spec`), so a handler is only ever handed checked values.
+- The listeners: in `src/stations` and the kit's Roblox side, only the kit's Request (`OnServerInvoke`) and
+  Rumble Turns' Press (`OnServerEvent`) hear a client. A new one fails the spec until it is added there.
+- Tried by hand: with a request given a hand-written validator and with `StationTrade.ON` set to true, the spec
+  failed on each; both were put back.
+
+### The Roblox pages each API use was checked against
+
+All on create.roblox.com/docs, as served on 13 December 2026.
+
+- `PolicyService:GetPolicyInfoForPlayerAsync(player)`: `reference/engine/classes/PolicyService`. It yields and
+  returns a dictionary; the page's samples call it in a `pcall` and read `ArePaidRandomItemsRestricted`. The page
+  has no table of fields and does not say whether a server may ask for any player (its samples pass the local
+  player).
+- The two fields' meaning: `production/monetization/paid-random-items`. `ArePaidRandomItemsRestricted` true: "the
+  user cannot interact with paid random item generators". `IsPaidItemTradingAllowed` true: "the user can trade
+  virtual items that they purchased with game currency or Robux"; false: no access to trading. Odds must be shown
+  as percentages that add up to 100% before a paid random purchase.
+- `AnalyticsService:LogOnboardingFunnelStepEvent(player, step, stepName)` and `LogCustomEvent(player, eventName,
+  value, customFields)`: `reference/engine/classes/AnalyticsService`. Neither is marked deprecated.
+- How a funnel counts: `production/analytics/funnel-events`. A repeated step counts once; a later step logged
+  without the earlier ones marks them complete; events are only sent from a server of a published game; after a
+  change to the steps the dashboard's date range should start after the change.
+- The limits: `production/analytics/event-types`. 120 + 20 a player events a minute, 100 custom event names (the
+  game uses 8), 3 custom fields, 10 funnels of up to 100 steps (the game uses 1 of 26).
+- No new DataStore call was written (the save kit's one `UpdateAsync` is as it was) and no text filtering: the
+  game still has no box a player can type in.
+
+### Remote contract
+
+- `trade_ask` has one more refusal, `trade_policy` ("Trading isn't open to your account"). When it is the other
+  player whom Roblox's rules stop, the answer is the existing `trade_off`, so nothing about them is told.
+- Two new attributes on the player, set by the server: `Unsaved` (true while saving is in trouble) and
+  `PaidRandomOk` (true once Roblox has said paid random items are not restricted for them).
+- Kit Saves' `onStatus` may now be called after the load, with "unsaved" and later "online". Animal Stations is
+  the only game that passes `onStatus`.
+- No request was added, removed or given another argument.
+
+### Changes to the numbers
+
+All drafts, each under spec.
+
+| What | Before | After |
+|---|---|---|
+| The Wild Egg opens | at battle 5 (decision 0134) | from the start |
+| The Oasis, Ivory and Legend Eggs open | with the bosses of regions 4, 8, 10 | 3, 4, 5 |
+| The Mythic, Divine and Celestial Eggs open | at waves 140, 180, 230 (never) | with the bosses of regions 6, 8, 10 |
+| Oasis, Ivory, Legend Egg | 10,000, 80,000, 250,000 | 5,000, 9,000, 15,000 |
+| Mythic, Divine, Celestial Egg | 25,000,000, 200,000,000, 3,000,000,000 | 25,000, 75,000, 220,000 |
+| Looks at a save another server holds, in the two minutes before the kick | 24 looks of three calls, over four minutes | 24 looks of one call, two minutes |
+| Failed flushes in a row before the player is told | never told | 3 (nine failed calls, 20 seconds or more) |
+| Funnel steps | 10 | 26 |
+
+The save's shape is unchanged: `StationProgress.sanitize`, `defaults` and `VERSION` are untouched. No egg, animal
+or coat was added, so an older server strips nothing. A lower price gives nothing back to a save that bought at
+the old one.
+
+### Readings of a suggestion
+
+- Card 56, which eggs move. The task's brief spoke of the four best eggs and of changing no other price. The
+  card itself lists Oasis 3, Ivory 4 and Legend 5 as well, and the brief's reading cannot be built: with the
+  Legend Egg left at region 10 for 250,000, an egg above it would have to cost between 250,000 and 254,960 (ten
+  replays of region 10), so three eggs would share a band of 2%. The card's list was built, and the three eggs it
+  moves were priced again, as the house rule says ("an egg whose `wave` moves must be priced again"). No other
+  price changed: the Wild, Safari, Golden and Dusk Eggs, every building and everything else are as batch 6 left
+  them. If the smaller reading was meant, this card is one commit to take back.
+- Card 56, the prices. Each is a round number at about 8.5 replays of its region, inside batch 6's 5 to 10.
+- Card 56, the Crown Egg. The card's title says four eggs and its list places three. The Crown Egg is empty on
+  purpose (decision 0137) and "cannot be bought", so it was left at wave 260.
+- Card 56, the Wild Egg. Opening it from the start takes back decision 0134 (SHANNON, 2026-11-29: "lock the wild
+  egg behind wave 5"). The card asks for it, because the campaign's best battle first moves at 10, when the
+  Safari Egg opens too.
+- Card 56, the Golden Egg. Not in the card's list. It is still `wave = 5`, which in the campaign means the
+  Region 1 boss.
+- Card 55. "Make B only close the window": the branch was deleted, and so was the B on the Fight button, which
+  would have been a lie. Nothing else about that button changed.
+- Card 66, "three failed saves in a row". A save is a flush, and a flush is already three tries, two and four
+  seconds apart. So one bad write that a retry mends is not even one failure, and one failed flush that the next
+  one mends says nothing. Three in a row are nine failed calls over 20 seconds or more.
+- Card 66, where the words are. A plain strip of its own in `LoadCover.client.luau`, which already says what the
+  save is doing at a join, and not a toast: it stays for as long as the trouble does. Another agent is working in
+  the `Hud*` files.
+- Card 66, "log it". The existing `SaveTrouble` event, with the status "unsaved". It is logged once for each
+  spell of trouble, not for each failed write.
+- Card 67, "apply live price changes only when a server starts". All four live values, not prices alone: the
+  replay share, the coin boost and the hatch time are read by the same twice-run changes. The first reading still
+  comes a moment after the server starts (the defaults are in place until ConfigService answers).
+- Card 68, when to ask. Once as the player loads, kept for the session, never inside a request: a request that
+  waited on Roblox between its checks could act on a trade that had changed meanwhile.
+- Card 68, "any shop shelf". The shelf's prompt is on the client, so the server publishes its answer as an
+  attribute and the shelf reads it. A receipt that Roblox sends is still granted whatever the attribute says: the
+  player has paid.
+- Card 68, links. The finding lists none and the game shows none, so nothing asks about external links.
+- Card 70, "each campaign level and region". The nine battles before the first boss are a step each, and then
+  each region's boss: where new players are expected to stop is seen battle by battle, and later only region by
+  region. The finding's "First upgrade" and "First training" are not steps: a player may do them at any time, and
+  a step logged out of order marks every step before it as done.
+- Card 70, the finding's `RumbleLeft`. Not built. A battle can be left five ways (LEAVE, another start, travel,
+  idle, leaving the game), and the funnel's last step already shows where a player stopped.
+- Card 73, "walk the server's request table". The table cannot be loaded under Lune, so it is read as text. A
+  first draft also counted each handler's arguments against its validators; it was dropped, because the `wave`
+  handler rightly takes one more (`continuing`, which only the server passes) and the router already refuses any
+  argument a client adds.
+
+### Reasoned, not tested
+
+- Everything in `StationsServer.server.luau`, `Analytics.luau`, `LiveConfig.luau`, `BestBoard.luau`, kit
+  `Saves.luau` and the client files: they compile (`Compile.spec`) and were read against the code round them.
+  None can run under Lune.
+- Card 55: read. `hot.sheet and S.openName == hot.sheet` is the branch every dock key closes its menu by.
+- Card 66: the kit's count and its two calls are under spec. That the strip shows, where it sits on a phone, and
+  that it clears, are not: no DataStore can be made to fail in Studio by hand without a test hook.
+- Card 67: the one-call load is under spec. `waitBusy` taking two minutes follows from it (24 rounds of 5
+  seconds) and was not timed. The name lookup and the single reading of the Configs page were read.
+- Card 68: never called. Whether a server may ask for any player is not on the page; if it may not, every ask
+  fails and everyone reads as "not allowed", which keeps trading and the shelf shut and is seen at once in a
+  test. In Studio `PolicyService` may answer differently from a live server.
+- Card 70: no event was sent (Roblox takes them only from a published game's server). The step numbers were
+  checked by reading. On the old path the intro's "won" steps are logged from `soloShow`'s report, which is also
+  called when a show is cleared early, so a battle abandoned there can count as won.
+- Card 56: the walls of batch 6 (stat levels 40, 50, 60 for regions 8 to 10) were measured with commons and
+  rares. A player who buys Legend Eggs after region 5 and Mythic Eggs after region 6 meets softer walls. Not
+  measured again.
+
+### Not done
+
+Steps for SHANNON on Roblox's website (REL-8), none of which code can do:
+
+1. Game Settings of the public place: Max Players 9. The Studio place is at 12.
+2. Create the public experience under the same account that uploaded the models, not under a group, or every
+   animal, building and enemy is missing.
+3. The creator account: age check, ID verification and 2-step verification.
+4. The content ratings questionnaire, after the name, description and genre are set. Fantasy violence against
+   human-like knights with no blood, mild fear, the gambling question as card 69 is decided, "users can talk to
+   each other" yes, digital purchases yes once a product is on sale.
+5. Reaching under-16s (Kids and Select): the fee or two months of Plus or Premium, then the 100 plays and the
+   safety review. Progress is under Publish Settings, Manage Audience.
+6. The store page: "Courtesy of APM Music" and "Courtesy of Pro Sound Effects" in the listing.
+7. Search the store name on Roblox and in a trade mark register before paying for advertising.
+8. After the first publish of this build: in the Analytics dashboard set the funnel's date range to start after
+   it, because the steps changed. The first days will show old saves entering at a boss step.
+9. An event's coin boost or a price change on the Configs page now reaches new servers only: restart the servers
+   to start it everywhere.
+
+Left for another task:
+
+- `.github/workflows/publish.yml` still says Max Players 3 in a comment. This batch may not edit workflows.
+- Before a Robux animal goes on sale (REL-8): its coat's chances shown as percentages that add up to 100%, or
+  the coat fixed. The check built here only keeps the shelf from players Roblox restricts.
+- Before `StationTrade.ON` is set: see `trade_policy` and `trade_off` refuse in a test place with a restricted
+  test account.
+- REL-19's larger tests: a golden save kept in `tests/fakes` and loaded by every later build, a test that drives
+  each handler (it needs a fake `game` or a test place), the wave wait as a pure rule, the engine smoke check of
+  REL-17. `RUMBLE_OPEN = true` cannot be "run through the specs": no pure rule reads the switch.
+- REL-18's two specs that read `BETA_GIFT` as set, and the welcome notice, are card 74's.
+- For SHANNON: with the eggs open by region, the egg below the best at battle 100 is the Divine Egg, from fishing
+  (3% to 8.4% of casts), every Breach and two star chests; and the wheel's and the daily gifts' best egg is the
+  Celestial Egg. Batch 6 cut these sources by shop price; by what hatches they are now far richer. One way: give
+  "two below the best" there, or a named egg.
+- For SHANNON: the Golden Egg still opens with the Region 1 boss, beside the Safari Egg.
+- The HUD's words for a locked egg still say "wave" ("Beat wave 30 to unlock"). The numbers are right; the words
+  are the other batch's.
+- The game design document's line on eggs was out of date before this batch (it says they unlock by player
+  level) and was not touched.
+- Nothing was seen in Studio. To check there: the list in `studio/tasks/STATION-292.json`.

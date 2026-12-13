@@ -526,12 +526,30 @@ describe("RumbleCampaign: prices fit the campaign's 100 battles (decision 0168, 
 					end
 				end
 			end
-			expect(met).toBe(6) -- Wild, Safari, Dusk, Oasis, Ivory, Legend
+			expect(met).toBe(8) -- Safari, Dusk, Oasis, Ivory, Legend, Mythic, Divine, Celestial (the Wild Egg has no boss)
 			for region, replays in dearest do
 				expect(`{region} {replays >= 5}`).toBe(`{region} true`)
 			end
 		end
 	)
+
+	-- QA sweep, ECO-7 and SRV-18: the Mythic, Divine and Celestial Eggs opened at waves 140 to 230, past the campaign's
+	-- last battle, and the Wild, Golden and Safari Eggs all opened with the Region 1 boss.
+	it("opens every egg that holds an animal inside the campaign, the Wild Egg from the start", function()
+		local last = RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS)
+		local opens = {}
+		for _, e in StationConfig.EGGS do
+			if #e.odds + #e.rare > 0 then
+				expect(`{e.id} {e.wave == nil or e.wave <= last}`).toBe(`{e.id} true`)
+			end
+			if not e.gamble then
+				table.insert(opens, `{e.id} {if e.wave then e.wave // RumbleRules.LEVELS else 0}`)
+			end
+		end
+		expect(table.concat(opens, ", ")).toBe(
+			"meadow 0, wild 0, safari 1, dusk 2, oasis 3, ivory 4, legend 5, mythic 6, divine 8, celestial 10, crown 26"
+		)
+	end)
 
 	it(
 		"prices a building's level k against a replay of region 2k - 1: the Brooder's 5 to 10, none over three Brooders",

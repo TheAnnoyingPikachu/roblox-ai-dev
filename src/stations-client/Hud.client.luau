@@ -125,6 +125,7 @@ local REFUSED: { [string]: string } = {
 	trade_ask_wait = "Give them a few seconds before asking again",
 	trade_saving = "Trading needs saving on for both of you",
 	trade_store = "Trading couldn't save just now: try again",
+	trade_policy = "Trading isn't open to your account",
 	locked = "That egg is not open yet", -- (eggs open by the best battle, never by level: QA sweep, HUD-16)
 	in_team = "Take it off your team first",
 	animal_locked = "Unlock it first",
@@ -664,13 +665,12 @@ do
 	end
 end
 
--- A key from the dock opens its menu, closes it again, or goes straight from one menu to another.
+-- A key from the dock opens its menu, closes it again, or goes straight from one menu to another. B too: on the
+-- open portal window it only closes it (QA sweep, HUD-9: it started a wave fight from any tab).
 UserInputService.InputBegan:Connect(function(input, typing)
 	local hot = hotkeys[input.KeyCode]
 	if typing or hot == nil or S.fighting or S.intro then
 		return
-	elseif hot.sheet == "waves" and S.openName == "waves" then -- B on the open Waves fights, as its button shows
-		App.fight(S.wave)
 	elseif hot.sheet and S.openName == hot.sheet then
 		Style.sound("close")
 		show(nil)

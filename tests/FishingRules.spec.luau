@@ -80,7 +80,7 @@ describe("FishingRules catches and the reel", function()
 		expect(sum).toBe(1000000)
 		local p = at(0)
 		p.best = 100
-		expect(table.concat(FishingRules.items(p, 7).eggs, " ")).toBe("ivory") -- the Lost Egg with the Legend Egg open
+		expect(table.concat(FishingRules.items(p, 7).eggs, " ")).toBe("divine") -- the Lost Egg with the Celestial Egg open
 	end)
 
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()
