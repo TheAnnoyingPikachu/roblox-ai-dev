@@ -140,13 +140,14 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	end
 end
 
--- `key`: the lines that explain what is on screen, down the left under the foes' row.
+-- `key`: the lines that explain what is on screen, on the left under the foes' row.
 function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean, key: { Line })
 	FoeTags.hide()
 	if #key > 0 then
 		local k = Instance.new("Frame")
 		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.XY
-		k.Position = UDim2.fromOffset(if small then 8 else 16, if small then 90 else 120)
+		-- (a phone's team is a column up the left side, 116 wide: the key stands beside it)
+		k.Position = UDim2.fromOffset(if small then 128 else 16, if small then 90 else 120)
 		Style.list(k, 4).SortOrder = Enum.SortOrder.LayoutOrder
 		for i, line in key do
 			pill(k, line.text, if small then 11 else 13, line.colour, C.ink).LayoutOrder = i

@@ -1639,7 +1639,8 @@ local function options(): string?
 		table.insert(lines, { text = `{u.name} · {trait.name}: {trait.about}`, colour = C.sand })
 	end
 	local told: { [string]: boolean } = {}
-	for _, j in foes do
+	-- (on a phone an open move list reaches up to the key: the types wait, their names are on the targets)
+	for _, j in if R.phone and R.tab ~= "home" then {} else foes do
 		local id = b.foes[j].tactic
 		local m = tacticMark(id)
 		if id and m and not told[id] then
