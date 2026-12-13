@@ -98,7 +98,7 @@ local RAINBOW = ColorSequence.new({ -- the chip of an animal in a rainbow coat (
 local REFUSED: { [string]: string } = {
 	claimed = "You've already claimed that one",
 	not_yet = "Log in on more days to claim that",
-	spun = "You've had today's spin: come back tomorrow",
+	spun = "You've had today's gift: come back tomorrow",
 	reward = "That reward does not exist",
 	coins = "Not enough coins",
 	trade_unknown = "That animal is not yours any more",
@@ -1206,7 +1206,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	elseif CollectionService:HasTag(prompt, "HubGifts") then -- the hub's Gift Stand
 		request:InvokeServer("rewards")
 		show("gifts")
-	elseif CollectionService:HasTag(prompt, "HubSpin") then -- the hub's Daily Wheel
+	elseif CollectionService:HasTag(prompt, "HubSpin") then -- the hub's Gift Wheel
 		Hud.spinHub()
 	elseif CollectionService:HasTag(prompt, "WaveGate") then
 		S.openWaves()
@@ -1488,7 +1488,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		local egg = payload.egg and StationConfig.egg(payload.egg)
 		if egg then -- Jackpot Egg (decision 0120)
-			Style.toast(screen, `Jackpot Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
+			Style.toast(screen, `Prize Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
 		end
 	elseif kind == "waveshow" then
 		local took = string.format("%.0f", payload.seconds)

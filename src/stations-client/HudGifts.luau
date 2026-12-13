@@ -324,10 +324,10 @@ function Hud.wheelView()
 	side.Position, side.Size = UDim2.fromOffset(SIZE + 44, 16), UDim2.new(1, -SIZE - 60, 1, -28)
 	Style.list(side, 8)
 	side.Parent = card
-	Style.text(side, "The daily wheel", 20, C.text, UDim2.new(1, 0, 0, 26)).LayoutOrder = 1
+	Style.text(side, "The gift wheel", 20, C.text, UDim2.new(1, 0, 0, 26)).LayoutOrder = 1
 	local about = Style.small(
 		side,
-		"One free spin a day. Coins, samples, an egg, double hatching or training for a while, or the rainbow jackpot.",
+		"One free gift a day. Coins, samples, an egg, double hatching or training for a while, or a rainbow animal.",
 		13,
 		C.muted,
 		UDim2.new(1, 0, 0, 36)
@@ -342,7 +342,7 @@ function Hud.wheelView()
 	local now = Workspace:GetServerTimeNow()
 	local can = StationRewards.canSpin(S.profile, now)
 	local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-	local b = Style.button(side, if can then "Spin it" else `Next spin in {Format.left(nextIn)}`, function()
+	local b = Style.button(side, if can then "Open my gift" else `Next gift in {Format.left(nextIn)}`, function()
 		if spinning then
 			return
 		end
@@ -352,7 +352,7 @@ function Hud.wheelView()
 			spinning = false
 			Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		end
-	end, if can then "good" else "off", UDim2.fromOffset(if can then 150 else 240, 48))
+	end, if can then "good" else "off", UDim2.fromOffset(if can then 190 else 240, 48))
 	b.LayoutOrder, b.TextSize = 4, 20
 	local odds = {}
 	for _, slice in StationRewards.WHEEL do
@@ -360,7 +360,7 @@ function Hud.wheelView()
 	end
 	local line = Style.small(
 		side,
-		`{table.concat(odds, " · ")}. After {StationRewards.PITY} spins without it, the jackpot's chance doubles.`,
+		`{table.concat(odds, " · ")}. After {StationRewards.PITY} gifts without the rainbow mythic, its chance doubles.`,
 		11,
 		C.muted,
 		UDim2.new(1, 0, 0, 30)
@@ -411,7 +411,7 @@ function Hud.landWheel(payload: any)
 		local words = rewardWords(payload.items)
 		if payload.items.jackpot and payload.mythic then
 			local va = StationConfig.variant(payload.mythic.s, payload.mythic.v)
-			words = `JACKPOT! A Rainbow {if va then va.name else "mythic"}!`
+			words = `AMAZING! A Rainbow {if va then va.name else "mythic"}!`
 		end
 		Style.sound("claim")
 		Style.toast(screen, `You won: {words}`, 5, "good", (iconsOf(payload.items)))
@@ -441,7 +441,7 @@ function Hud.landHubWheel(target: number)
 	local from = hubTurn
 	landing = { from = from, to = from + math.pi * 10 + ((target - from) % (math.pi * 2)), at = os.clock() }
 end
--- Its Spin prompt: the same daily spin as the Gifts window's button.
+-- Its prompt: the same daily gift as the Gifts window's button.
 function Hud.spinHub()
 	if spinning then
 		return
@@ -449,7 +449,7 @@ function Hud.spinHub()
 	local now = Workspace:GetServerTimeNow()
 	if not StationRewards.canSpin(S.profile, now) then
 		local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-		Style.toast(screen, `Your next spin is in {Format.left(nextIn)}`)
+		Style.toast(screen, `Your next gift is in {Format.left(nextIn)}`)
 		return
 	end
 	spinning = true
