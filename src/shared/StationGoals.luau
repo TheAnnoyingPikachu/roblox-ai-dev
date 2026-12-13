@@ -22,6 +22,7 @@ export type Goal = {
 	count: (p: Profile) -> number,
 	reward: StationRewards.Spec,
 	skip: ((p: Profile) -> boolean)?, -- a save this is true for never gets the goal (it was past it when it came)
+	early: boolean?, -- paid as soon as it is reached, whatever goal the save is on (`due`)
 }
 
 -- an animal at a training ground (training is only written to the save when it changes, so a level gained
@@ -212,6 +213,8 @@ for stage = 1, StationGoals.REGIONS do
 			return p.best - from
 		end,
 		reward = bossPay(stage),
+		-- the first Titan must not wait behind the goals before it (QA sweep, ECO-18: region 3 needs a Titan)
+		early = if stage == 2 then true else nil,
 	})
 	for _, goal in TEACH[stage] or {} do
 		table.insert(list, goal)
@@ -272,10 +275,19 @@ function StationGoals.label(p: Profile, goal: Goal): string
 	return if goal.from then `battle {goal.from + done} of {goal.from + of}` else `{done} of {of}`
 end
 
--- The goal `p` is on, if it has reached it: the server pays it now.
+-- The goal `p` is on, if it has reached it: the server pays it now. Failing that, an `early` goal it has reached
+-- (QA sweep, ECO-18): the strip stays on the goal the save is on, and passes the early one when it comes to it.
 function StationGoals.due(p: Profile): Goal?
 	local goal = StationGoals.next(p)
-	return if goal and goal.count(p) >= goal.of then goal else nil
+	if goal and goal.count(p) >= goal.of then
+		return goal
+	end
+	for _, g in list do
+		if g.early and not StationGoals.done(p, g) and g.count(p) >= g.of then
+			return g
+		end
+	end
+	return nil
 end
 
 -- What `goal` pays `p` right now.

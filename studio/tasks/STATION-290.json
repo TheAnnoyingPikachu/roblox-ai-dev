@@ -1,0 +1,63 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-290",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's sixth fixes before the public beta: the numbers (SHANNON, 2026-12-09: 'Fix it as suggested' on cards 58 and 61, 'Great dodges take a share; regions 8 to 10 need levels 40, 50, 60' on card 59, 'Lower prices to fit 100 battles' on card 60). Cards 58 (the first Titan), 59 (the wall of regions 8 to 10), 60 (prices) and 61 (fishing, the Breach, goals and star chests against fighting) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288",
+    "STATION-289"
+  ],
+  "files": [
+    "src/shared/StationGoals.luau",
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRewards.luau",
+    "src/shared/FishingRules.luau",
+    "src/shared/BreachRules.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "tests/StationGoals.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationRewards.spec.luau",
+    "tests/FishingRules.spec.luau",
+    "tests/BreachRules.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-290.json"
+  ],
+  "tests": [
+    "StationGoals.spec.luau",
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationRewards.spec.luau",
+    "FishingRules.spec.luau",
+    "BreachRules.spec.luau",
+    "StationProgress.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 58 (ECO-18): the Region 2 boss's goal, which gives the Elephant, is paid as soon as that boss has fallen, whatever goal the save is on, once, and the strip stays on the goal the save was on (StationGoals.spec); the War Map's region 3 says that the first Titan comes with the Region 2 boss and that the region needs one",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs and node tools/check-scope.mjs origin/main pass"
+  ],
+  "verification": "In progress: see the last commit of the task for the final numbers.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [
+    "In progress"
+  ],
+  "notes": "Decision 0168, 'Batch 6 (STATION-290)'. Built on STATION-284, 286, 287, 288 and 289, which are not merged yet: this branch holds all six until each has its own pull request against main."
+}

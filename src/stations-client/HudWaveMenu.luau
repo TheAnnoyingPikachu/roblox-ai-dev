@@ -797,6 +797,20 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		UDim2.new(1, 0, 0, 34)
 	)
 	pays.LayoutOrder, pays.TextWrapped = 5, true
+	if n == 3 then -- (QA sweep, ECO-18: region 3 is sized for a team with a Titan; the Region 2 boss's goal gives one)
+		local has, paid = S.profile.titan ~= nil, table.find(S.profile.goals, "boss20") ~= nil
+		local titan = Style.small(
+			inner,
+			if has
+				then "Your Titan fights beside your team here: this region is sized for a team of four."
+				elseif paid then "No Titan in its slot: open Animals and put yours in. This region needs one."
+				else "Your first Titan comes when the Region 2 boss falls. This region needs one.",
+			13,
+			if has then C.muted elseif paid then C.bad else C.text,
+			UDim2.new(1, 0, 0, 34)
+		)
+		titan.LayoutOrder, titan.TextWrapped = 6, true
+	end
 
 	Style.text(right, "Your team", 20, C.text, UDim2.new(1, -8, 0, 26)).LayoutOrder = 0
 	Style.small(

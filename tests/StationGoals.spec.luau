@@ -274,13 +274,39 @@ describe("StationGoals", function()
 		p.best = 27
 		p.rewards.spinDay = 20000
 		p = StationProgress.train(p, p.animals[4].id, "track", 0)
-		expect(settle(p)).toBe(2) -- team, egg (four animals); then a building waits for an upgrade
+		-- team, egg (four animals), and the Region 2 boss's Titan out of turn; then a building waits for an upgrade
+		expect(settle(p)).toBe(3)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build")
 		expect(settle(p)).toBe(0)
 		p.upgrades.barn, p.upgrades.windmill = 1, 1
-		-- build, wave3, train, gift, boss10, barn, mill, boss20 (its Titan in the empty slot), titan
-		expect(settle(p)).toBe(9)
+		-- build, wave3, train, gift, boss10, barn, mill, then titan (the Region 2 boss's goal is passed: it is paid)
+		expect(settle(p)).toBe(8)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("boss30")
+	end)
+
+	it("gives the first Titan when the Region 2 boss falls, whatever goal the save is on (QA sweep, ECO-18)", function()
+		local p = fresh()
+		for _ = 1, 3 do
+			StationProgress.give(p, "jackal", nil, 1)
+		end
+		p.goals = { "egg" }
+		expect(settle(p)).toBe(1) -- team; the save now waits on "Upgrade a ranch building"
+		p.best = 10
+		expect(StationGoals.due(p)).toBe(nil) -- the Region 1 boss's goal still waits its turn
+		p.best = 20
+		local goal = StationGoals.due(p) :: StationGoals.Goal
+		expect(goal.id).toBe("boss20")
+		expect(StationGoals.items(p, goal).animal).toBe("elephant")
+		expect(settle(p)).toBe(1)
+		expect(`{p.animals[4].s} {p.titan == p.animals[4].id}`).toBe("elephant true") -- in its slot, for region 3
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("build") -- the strip has not moved
+		expect(StationGoals.due(p)).toBe(nil) -- and it is paid once
+		-- the goals before it, done later, pass it without paying it again
+		p.goals = { "team", "egg", "build", "wave3", "train", "gift", "boss10", "barn", "mill", "boss20" }
+		p.titan = nil
+		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("titan")
+		expect(StationGoals.due(p)).toBe(nil)
+		expect(#p.animals).toBe(4)
 	end)
 
 	it("has ids a save can keep, and ends when every goal is done", function()
