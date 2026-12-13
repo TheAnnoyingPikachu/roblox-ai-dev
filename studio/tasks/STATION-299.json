@@ -46,7 +46,7 @@
     "A first-time player cannot skip; a save that had finished the old intro is not put through it",
     "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
   ],
-  "verification": "Checks only. NOT run in Roblox Studio: nobody has seen or played any of it.",
+  "verification": "Checks, and on a desktop screen in Studio: the loading cover, the Professor's two cards, the battle's first turn and the welcome card after it. The steps after welcome have not been checked by the builder.",
   "output_artifacts": [],
   "risk_level": "high",
   "status": "in_review",
