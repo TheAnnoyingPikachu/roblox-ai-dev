@@ -1222,6 +1222,12 @@ function World.areaFrame(i: number, k: number): CFrame
 	return CFrame.lookAt(centre, centre + cf:VectorToWorldSpace(Vector3.new(g.x - g.fx, 0, g.z - g.fz)).Unit)
 end
 
+-- Where a player set down at ground `k` of ranch `i` stands (QA sweep, PLAY-38): on its path, 8 studs outside its
+-- levelled round (the path is level at the ground's height for its last 46 studs), looking at the ground.
+function World.areaSpot(i: number, k: number): CFrame
+	return World.areaFrame(i, k) * CFrame.new(0, 3.5, ValleyMap.PAD + 8)
+end
+
 -- In the homestead's own frame, for each ground: where its path leaves the ring road round the homestead (its name
 -- board stands there), and the ground's middle.
 World.AREA_GATE, World.AREA_AT = {} :: { Vector3 }, {} :: { Vector3 }

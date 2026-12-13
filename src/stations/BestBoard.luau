@@ -72,9 +72,11 @@ local function nameOf(userId: number): string
 		return known
 	end
 	local ok, got = pcall(Players.GetNameFromUserIdAsync, Players, userId)
-	local name = if ok and type(got) == "string" then got else "?"
-	names[userId] = name
-	return name
+	if ok and type(got) == "string" then
+		names[userId] = got
+		return got
+	end
+	return "?" -- not kept, so the next refresh asks again (QA sweep, SRV-16: one failed lookup stayed "?" for good)
 end
 
 -- Read the top TOP and write them on the board.

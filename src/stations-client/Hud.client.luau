@@ -125,7 +125,8 @@ local REFUSED: { [string]: string } = {
 	trade_ask_wait = "Give them a few seconds before asking again",
 	trade_saving = "Trading needs saving on for both of you",
 	trade_store = "Trading couldn't save just now: try again",
-	locked = "Reach a higher level to unlock that egg",
+	trade_policy = "Trading isn't open to your account",
+	locked = "That egg is not open yet", -- (eggs open by the best battle, never by level: QA sweep, HUD-16)
 	in_team = "Take it off your team first",
 	animal_locked = "Unlock it first",
 	last_animal = "You can't release your last animal",
@@ -136,7 +137,7 @@ local REFUSED: { [string]: string } = {
 	samples = "Not enough samples",
 	admin = "Admins only",
 	breach_on = "The Breach is on already",
-	eggs_full = "Your egg storage is full: upgrade the Egg Storage",
+	eggs_full = "Your Egg Storage is full: upgrade it at your ranch",
 	no_bait = "No bait left: one comes back every 10 minutes",
 	fish_far = "Stand at the end of the jetty to fish",
 	fish_none = "That one got away",
@@ -244,7 +245,7 @@ function Hud.statText(a: any, stat: string, training: boolean): string
 			* StationRules.levelSeconds(level + 1)
 			* 100
 			/ StationProgress.value(S.profile, "grounds")
-		return `{head}\n{value}   {Format.ago(left)}`
+		return `{head}\n{value}   {Format.left(left)}`
 	end
 	return `{head}\n{value}`
 end
@@ -518,7 +519,7 @@ do
 	list.Parent = panel
 	local function fill(all: boolean)
 		Style.clear(list)
-		Style.text(list, if all then "Teleport to…" else "Visit a ranch", 20, C.text, UDim2.new(1, -10, 0, 26))
+		Style.text(list, if all then "Teleport to…" else "Visit…", 20, C.text, UDim2.new(1, -10, 0, 26))
 		local n, others = 0, 0
 		local function row(text: string, kind: string, action: string, ...: any)
 			local args = table.pack(...)
@@ -542,10 +543,14 @@ do
 		if others == 0 then
 			local none =
 				Style.small(list, "No one else is here yet. Invite a friend!", 14, C.muted, UDim2.new(1, -10, 0, 40))
-			none.LayoutOrder = n + 1
+			n += 1
+			none.LayoutOrder = n
 		end
-		local rows = n + (if others == 0 then 1 else 0)
-		panel.Size = UDim2.fromOffset(232, 56 + math.min(rows, 7) * 54)
+		-- the player's own six training grounds (QA sweep, PLAY-38: each a 30 to 40 second walk from the gate)
+		for k, st in StationConfig.STATIONS do
+			row(st.name, "ghost", "home", k)
+		end
+		panel.Size = UDim2.fromOffset(232, 56 + math.min(n, 7) * 54)
 	end
 	function Hud.teleportMenu()
 		travel.Visible = false
@@ -601,7 +606,9 @@ local _, moreButton = dockButton("More", "cog", Enum.KeyCode.Seven, function()
 end)
 hotkeys[Enum.KeyCode.Seven] = nil
 nav:GetPropertyChangedSignal("Visible"):Connect(function()
-	travel.Visible = false
+	if not nav.Visible then -- not when a menu closes: key 5 closes one and opens this list (QA sweep, PLAY-27)
+		travel.Visible = false
+	end
 end)
 -- A desk: one column on the left edge. A phone: Animals, Eggs, Gifts and More in a square above jump,
 -- where the right thumb rests; Ranch and Travel fold into More.
@@ -658,18 +665,20 @@ do
 	end
 end
 
--- A key from the dock opens its menu, closes it again, or goes straight from one menu to another.
+-- A key from the dock opens its menu, closes it again, or goes straight from one menu to another. B too: on the
+-- open portal window it only closes it (QA sweep, HUD-9: it started a wave fight from any tab).
 UserInputService.InputBegan:Connect(function(input, typing)
 	local hot = hotkeys[input.KeyCode]
 	if typing or hot == nil or S.fighting or S.intro then
 		return
-	elseif hot.sheet == "waves" and S.openName == "waves" then -- B on the open Waves fights, as its button shows
-		App.fight(S.wave)
 	elseif hot.sheet and S.openName == hot.sheet then
 		Style.sound("close")
 		show(nil)
-	elseif S.openName == nil or hot.sheet then
+	else
 		Style.sound("tab")
+		if hot.sheet == nil and S.openName then
+			show(nil) -- Travel has no sheet: the open menu makes way first (QA sweep, PLAY-27)
+		end
 		hot.run()
 	end
 end)
@@ -756,7 +765,9 @@ do
 	end
 	local hatching, eggRows = tray("Hatching", 1)
 	local training, trainRows = tray("Training", 2)
-	type Item = { icon: string, name: string, left: number, f: number, colour: Color3 }
+	type Item = { icon: string, name: string, left: number, f: number, colour: Color3, up: boolean? }
+	-- each training animal's stat and level as last seen, and until when its row says "+1" (QA sweep, PLAY-38)
+	local trained: { [number]: { stat: string, level: number, pop: number } } = {}
 	-- fills a pill with the soonest of `items`; `most` rows at most; hidden when there are none
 	local function fill(pill: Frame, rows: { Row }, items: { Item }, most: number)
 		table.sort(items, function(x, y)
@@ -767,7 +778,8 @@ do
 			w.row.Visible = r ~= nil
 			if r then
 				w.art.Image = Style.image(r.icon)
-				w.name.Text, w.left.Text = r.name, if r.left <= 0 then "Ready!" else Format.ago(r.left)
+				w.name.Text = r.name
+				w.left.Text = if r.up then "+1" elseif r.left <= 0 then "Ready!" else Format.left(r.left)
 				w.fill.Size, w.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(r.f, 0, 1), 1), r.colour
 			end
 		end
@@ -797,6 +809,17 @@ do
 			local station = a.at and a.since and StationConfig.station(a.at)
 			local cur = if station then live(a) else a
 			local level = if station then StationRules.level(cur, station.stat) else StationConfig.MAX_LEVEL
+			local seen = trained[a.id]
+			if station == nil then
+				trained[a.id] = nil
+			elseif seen == nil or seen.stat ~= station.stat then
+				trained[a.id] = { stat = station.stat, level = level, pop = 0 }
+			elseif level > seen.level then -- a point has landed: a second and a half of "+1", and a chime
+				seen.level, seen.pop = level, os.clock() + 1.5
+				if not S.fighting and not S.intro then
+					Style.sound("claim")
+				end
+			end
 			if station and level < StationConfig.MAX_LEVEL then
 				local f = if cur.trained then cur.trained[station.stat] - level else 0
 				table.insert(trains, {
@@ -805,6 +828,7 @@ do
 					left = (1 - f) * StationRules.levelSeconds(level + 1) * 100 / StationProgress.value(p, "grounds"),
 					f = f,
 					colour = C.info,
+					up = trained[a.id].pop > os.clock(),
 				})
 			end
 		end
@@ -1390,8 +1414,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		elseif payload.coins > 0 or payload.samples > 0 then
 			Style.toast(
 				screen,
-				`Run banked: +{Format.commas(payload.coins)} coins{if payload.samples > 0
-					then ` and {payload.samples} samples`
+				`Run banked: +{Format.plural(payload.coins, "coin")}{if payload.samples > 0
+					then ` and {Format.plural(payload.samples, "sample")}`
 					else ""}`,
 				5,
 				"good"
@@ -1399,7 +1423,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		local egg = payload.egg and StationConfig.egg(payload.egg)
 		if egg then -- Jackpot Egg (decision 0120)
-			Style.toast(screen, `Jackpot Egg: a {egg.name} for your cellar!`, 6, "good")
+			Style.toast(screen, `Jackpot Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
 		end
 	elseif kind == "waveshow" then
 		local took = string.format("%.0f", payload.seconds)
@@ -1478,22 +1502,19 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	elseif kind == "collected" then
 		Style.toast(
 			screen,
-			`Collected {Format.commas(payload)} {if payload == 1 then "coin" else "coins"} from your windmill`,
+			`Collected {Format.plural(payload, "coin")} from your ranch`, -- the Windmill's or the animals' (PLAY-39)
 			4
 		)
 	elseif kind == "bought" then
-		Style.sound("buy")
-		local egg = StationConfig.egg(payload)
-		if egg then
-			Style.toast(screen, `{egg.name} bought. It is in your egg storage.`, 3)
-		end
+		Style.sound("buy") -- the Eggs window says what was bought, once a purchase (QA sweep, PLAY-28)
 	elseif kind == "upgraded" then
 		Style.sound("buy")
 		local u = StationConfig.upgrade(payload)
 		if u and S.profile then
 			local v = StationProgress.value(S.profile, u.id)
 			v = if u.id == "drums" then RumbleRules.headStart(v) else v -- (QA sweep, ECO-11)
-			Style.toast(screen, `{u.name} upgraded: {v} {u.gives}`, 4)
+			local gap = if string.sub(u.gives, 1, 1) == "%" then "" else " " -- "115% training speed" (HUD-25)
+			Style.toast(screen, `{u.name} upgraded: {v}{gap}{u.gives}`, 4)
 		end
 	elseif kind == "refused" then
 		Style.toast(screen, REFUSED[payload] or `Can't do that ({payload})`, nil, "bad")

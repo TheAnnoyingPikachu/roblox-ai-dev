@@ -352,11 +352,10 @@ describe("StationProgress.buy", function()
 		local _, ok, code = StationProgress.buy(p, "nope", hatched("jackal"))
 		expect(ok).toBe(false)
 		expect(code).toBe("egg")
+		_, ok, code = StationProgress.buy(p, "safari", hatched("rhino"))
+		expect(code).toBe("locked") -- (the Safari Egg opens with the Region 1 boss)
 		_, ok, code = StationProgress.buy(p, "wild", hatched("rhino"))
-		expect(code).toBe("locked") -- (the Wild Egg opens at wave 5: decision 0134)
-		p.best = 5
-		_, ok, code = StationProgress.buy(p, "wild", hatched("rhino"))
-		expect(code).toBe("coins")
+		expect(code).toBe("coins") -- (the Wild Egg is open from the start: QA sweep, ECO-7)
 		p.coins = 1e9
 		for _ = 1, 3 + 8 do -- a new ranch: three nests and room for eight in the storage
 			p = StationProgress.buy(p, "meadow", hatched("jackal"))
@@ -367,16 +366,13 @@ describe("StationProgress.buy", function()
 	end)
 
 	it(
-		"opens the Meadow Egg from the start and unlocks the others with the waves: Wild at 5, Safari at 10, Dusk at 20",
+		"opens the Meadow and Wild Eggs from the start and the others with the bosses: Safari at 10, Dusk at 20, Celestial at 100",
 		function()
 			local p = fresh()
 			p.coins = 1e9
 			p.xp = StationProgress.xpFor(100) -- the player level no longer opens an egg: the waves do (decision 0132)
 			expect((StationProgress.canBuy(p, "meadow"))).toBe(true)
-			p.best = 4
-			expect((StationProgress.canBuy(p, "wild"))).toBe(false) -- decision 0134
-			p.best = 5
-			expect((StationProgress.canBuy(p, "wild"))).toBe(true)
+			expect((StationProgress.canBuy(p, "wild"))).toBe(true) -- (QA sweep, ECO-7: it was locked to wave 5)
 			p.best = 9
 			local _, ok, code = StationProgress.buy(p, "safari", hatched("lion"))
 			expect(ok).toBe(false)
@@ -389,6 +385,11 @@ describe("StationProgress.buy", function()
 			p.best = 20
 			_, ok = StationProgress.buy(p, "dusk", hatched("lion"))
 			expect(ok).toBe(true)
+			-- the campaign's last battle opens the last egg that holds anything (QA sweep, ECO-7, SRV-18)
+			p.best = 99
+			expect((StationProgress.canBuy(p, "celestial"))).toBe(false)
+			p.best = 100
+			expect((StationProgress.canBuy(p, "celestial"))).toBe(true)
 		end
 	)
 

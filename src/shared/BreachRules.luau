@@ -62,7 +62,8 @@ BreachRules.DOWN = 6
 
 -- DRAFT, awaiting SHANNON: a helper did at least HELPER_PCT % of the boss's health. Every helper gets the
 -- chest (CHEST pays are counted in the player's own wave pays, StationRewards.wavePay, and EGG_PPM in a
--- million is the chance of their best unlocked egg); the top three by damage also get TOP, if it was beaten.
+-- million is the chance of an egg); the top three by damage also get TOP, if it was beaten. An egg here is the
+-- one below the player's best (QA sweep, ECO-4: first place was the best egg every hour, alone in a server too).
 BreachRules.HELPER_PCT = 0.2
 BreachRules.CHEST = { pays = 3, samples = 5 }
 BreachRules.EGG_PPM = 100000
@@ -305,7 +306,7 @@ function BreachRules.prize(rank: number?, beaten: boolean, roll: number): Statio
 	return {
 		pays = BreachRules.CHEST.pays + (if top then top.pays else 0),
 		samples = BreachRules.CHEST.samples + (if top then top.samples else 0),
-		egg = if eggs > 0 then "best" else nil,
+		egg = if eggs > 0 then "below" else nil,
 		eggs = if eggs > 0 then eggs else nil,
 	}
 end

@@ -1,0 +1,81 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-290",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's sixth fixes before the public beta: the numbers (SHANNON, 2026-12-09: 'Fix it as suggested' on cards 58 and 61, 'Great dodges take a share; regions 8 to 10 need levels 40, 50, 60' on card 59, 'Lower prices to fit 100 battles' on card 60). Cards 58 (the first Titan), 59 (the wall of regions 8 to 10), 60 (prices) and 61 (fishing, the Breach, goals and star chests against fighting) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288",
+    "STATION-289"
+  ],
+  "files": [
+    "src/shared/StationGoals.luau",
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRewards.luau",
+    "src/shared/FishingRules.luau",
+    "src/shared/BreachRules.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "tests/StationGoals.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationRewards.spec.luau",
+    "tests/FishingRules.spec.luau",
+    "tests/BreachRules.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-290.json"
+  ],
+  "tests": [
+    "StationGoals.spec.luau",
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationRewards.spec.luau",
+    "FishingRules.spec.luau",
+    "BreachRules.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 58 (ECO-18): the Region 2 boss's goal, which gives the Elephant, is paid as soon as that boss has fallen, whatever goal the save is on, once, and the strip stays on the goal the save was on (StationGoals.spec); the War Map's region 3 says that the first Titan comes with the Region 2 boss and that the region needs one",
+    "Card 59 (ECO-2): a Great dodge lets a quarter of the hit through, a Good one half, a Perfect one nothing; a Great costs RUMBLE!'s charge nothing; the intro's own blocks still let nothing through (RumbleRules.spec)",
+    "Card 59 (ECO-2): regions 8, 9 and 10 have a `late` that sizes their foes down in a campaign battle only, not in the admin test (RumbleRules.spec)",
+    "Card 59 (ECO-2): commons with the free Elephant at stat levels 40, 50 and 60 clear regions 8, 9 and 10 at least 16 times of 20 with Good presses and dodges, and at most 5 times of 20 fifteen levels lower; with Great presses and dodges they clear at most 2 of 20 untrained and at least 16 of 20 fifteen levels under the Good level (RumbleRules.spec)",
+    "Card 60 (ECO-3, ECO-21): no egg a player can reach costs more than 10 replays of the region whose boss opens it, the dearest egg each region opens costs at least 5, and prices rise up the ladder (RumbleCampaign.spec)",
+    "Card 60 (ECO-3): the Brooder's level k costs 5 to 10 replays of region 2k - 1, no building but the Windmill costs more than three Brooders at the same level, and every building's prices rise level to level (RumbleCampaign.spec)",
+    "Card 61 (ECO-4): one wave pay is a tenth of what replaying the region of the save's best battle pays, never under 40 (StationRewards.spec)",
+    "Card 61 (ECO-4): the Lost Egg, the Breach's eggs, the star chests' eggs, every tenth level's goal and the boss goals of regions 5 and 10 give the egg below the best, never the best (FishingRules.spec, BreachRules.spec, StationRewards.spec, StationGoals.spec)",
+    "Card 61 (ECO-4): a region's boss goal pays its own stage's reward only (36 pays, 74 samples, a Safari Egg, the Elephant and two eggs below the best over the ten), its coins are under one replay of its region, and it gives one egg at most (StationGoals.spec)",
+    "No save shape change: StationProgress.VERSION, sanitize and defaults are untouched",
+    "Decision 0168, 'Batch 6 (STATION-290)', holds the before-and-after tables for each card, the readings taken and what was not done",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "lune run tests/run: 1068 of 1068 pass (2026-12-13; 1059 before this batch). stylua --check src tests and selene src tests clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass. NOT run in Roblox Studio: nobody has seen or played any of this. Measured with Lune scripts on the rules, before and after (build/scratch, not committed): the stat level each region needs for four ways of playing, what each price costs in replays, and what each source pays (decision 0168, batch 6). With src/shared put back to the commit before this batch, 17 specs fail: every spec this batch added or changed, and no other. Reasoned, not run: the War Map's line on region 3 (HudWaveMenu compiles, cannot run under Lune) and the server's goal payer, which was read and calls StationGoals.due. Hours in the tables are the sweep's time model, not a clock. The bots press one grade for a whole run; no person has played the new walls or prices.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run, 2026-12-13: 1068/1068 passed, 0 failed, 0 load errors",
+    "Card 58, 300 rolled starter teams in region 3, Good presses and dodges, one run each: 11 of 300 clear without a Titan, 300 of 300 with the goal's Elephant",
+    "Card 59, commons with the Elephant, Good presses and dodges, level needed to clear 36 of 40 in regions 8, 9, 10: 85, 120, 140 before; 45, 50, 60 after (region 8 at level 40: 35 of 40, 71 of 80). Great presses and dodges: 0, 0, 0 before; 20, 25, 25 after. Perfect: 0 before and after",
+    "Card 60, replays of the opening region an egg costs: Safari 30 to 7.5, Dusk 86.7 to 8.7, Oasis 146.9 to 9.8, Ivory 85.9 to 9.2, Legend 107.9 to 9.8; every level of every building 8,037,550 to 2,813,550 coins",
+    "Card 61, a save at best battle 100, coins an hour (a replay of region 10 pays 25,496): fishing at power 100 22,938 to 6,912; a Breach helper 25,374 to 7,647; the Breach's first place 109,954 to 33,137; all ten boss goals 201,648 coins and 8,706,000 in eggs to 20,016 and 84,500",
+    "Nobody has run this in Roblox Studio yet. To check in Play:",
+    "1 (the first Titan) On a new save, beat the Region 2 boss without building the Barn or the Windmill: the Elephant arrives with the reward card and stands in the Titan slot, and the goal strip stays on the goal it was on. The War Map's region 3 reads 'Your first Titan comes when the Region 2 boss falls. This region needs one.' before, and the Titan line after; the line fits the panel at a desk size and a phone size",
+    "2 (Great dodges) In any campaign battle, dodge Great: the play-by-play shows a quarter of the hit as damage, RUMBLE!'s gauge does not fall; a Perfect still shows no damage and hits back. The intro's first two battles: the team's own blocks still show no damage",
+    "3 (regions 8 to 10) With an admin save at stat levels near 40, 50 and 60, play regions 8, 9 and 10: each is hard but winnable with Good dodges",
+    "4 (prices) The egg shop and each building's card show the new prices, and nothing on screen still quotes an old one",
+    "5 (prizes) Catch a Lost Egg, open a star chest with an egg, win a Breach chest's egg: each is the egg below the best egg the shop offers the save; a fishing pouch at best battle 100 pays 1,274 coins"
+  ],
+  "notes": "Decision 0168, 'Batch 6 (STATION-290)', holds every before-and-after table, the readings taken and the questions left for SHANNON (a Perfect dodge still lets nothing through; the Breach's first place for a player alone; the Lost Egg's chance; the Golden Egg at 2,000; the Windmill; levels 1 and 2 of the buildings). All numbers are drafts. No save shape change. The daily gifts and the wheel are counted in wave pays, so they pay less too (35 pays a week: 296,030 coins to 89,215 at best battle 100); their best eggs were left. Card 56 (the eggs past battle 100) is another batch's: the price spec fails when an egg's opening moves without a new price. Built on STATION-284, 286, 287, 288 and 289, which are not merged yet: this branch holds all six until each has its own pull request against main."
+}

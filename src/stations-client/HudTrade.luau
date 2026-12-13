@@ -143,6 +143,13 @@ redraw.trade = function()
 	Style.clear(trade.chips)
 	Style.clear(trade.tabs)
 	tradeDot.Visible = false
+	-- trading is off for everyone: say only that, not "reach level 5" and a list of players (QA sweep, HUD-22)
+	if not StationTrade.ON then
+		local card = Style.card(trade.body, UDim2.new(1, -20, 0, 64), C.gold)
+		local t = Style.text(card, "Trading opens later in the beta.", 16, C.text, UDim2.new(1, -28, 0, 40))
+		t.Position = UDim2.fromOffset(14, 12)
+		return
+	end
 	local tip = Style.text(
 		trade.body,
 		"Only what's in this window moves, both sides at once. Nobody can give you anything outside it.",

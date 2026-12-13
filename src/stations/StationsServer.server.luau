@@ -7,6 +7,7 @@
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -97,6 +98,29 @@ local function isAdmin(player: Player): boolean
 	return ADMINS[player.UserId] == true
 end
 
+-- What Roblox's rules allow each player, by their country and age (QA sweep, REL-8): asked as they load and kept for
+-- the session. "Could not ask" is "not allowed": with no answer a player may not trade (`mayTrade`, both sides of an
+-- invite) and is not sold anything random for Robux (the `PaidRandomOk` attribute, which the shop's shelf reads).
+local policies: { [Player]: any } = {}
+local function askPolicy(player: Player)
+	for _ = 1, 3 do
+		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if player.Parent == nil then
+			return
+		elseif ok and type(info) == "table" then
+			policies[player] = info
+			player:SetAttribute("PaidRandomOk", info.ArePaidRandomItemsRestricted == false)
+			return
+		end
+		warn(`[Policy] could not ask: {info}`)
+		task.wait(5)
+	end
+end
+local function mayTrade(player: Player): boolean
+	local info = policies[player]
+	return info ~= nil and info.IsPaidItemTradingAllowed == true
+end
+
 local function ranchOf(player: Player): number?
 	for i, p in owners do
 		if p == player then
@@ -181,6 +205,7 @@ end
 
 local RS = game:GetService("ReplicatedStorage")
 local Shared, Kit, KitRoblox = RS:WaitForChild("Shared"), RS:WaitForChild("Kit"), RS:WaitForChild("KitRoblox")
+local Format = require(Kit:WaitForChild("Format"))
 local Payload = require(Kit:WaitForChild("Payload"))
 local Router = require(Kit:WaitForChild("Router"))
 local RateLimit = require(Kit:WaitForChild("RateLimit"))
@@ -823,6 +848,7 @@ end)
 -- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase == "lost" then
+		Analytics.event(player, "RumbleLost", 1, `region {b.stage}`, `level {b.level}`) -- (QA sweep, REL-11)
 		local snap, now, again = RumbleRules.snapshot(b), os.time(), false
 		saves.apply(player, function(q)
 			local r, kept = RumbleCampaign.lost(q, snap, now)
@@ -842,6 +868,9 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		return r
 	end)
 	if b.phase == "pick" then
+		if stage == 1 then -- the funnel's battles before the first boss (QA sweep, REL-11): `best` moves only at the boss
+			Analytics.step(player, Analytics.BATTLE + level)
+		end
 		return { banked = banked }
 	end
 	local stars, state, first = table.clone(b.stars), rng, true
@@ -853,6 +882,11 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		end
 		return r
 	end)
+	local sum = 0
+	for _, n in stars do
+		sum += n
+	end
+	Analytics.event(player, "RegionCleared", 1, `region {stage}`, `{sum} stars`) -- (QA sweep, REL-11)
 	return { banked = banked, settled = settled }
 end
 
@@ -907,15 +941,16 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
 	if started then
 		campaignKeep(player)
+		Analytics.step(player, Analytics.BATTLE)
 	end
 	return started, no
 end
 
 -- The new intro's battle `k` (decision 0167 J), for whoever plays Rumble Turns: a scripted battle with the
 -- Professor's four that cannot be lost (StationIntro.RUMBLE). Nothing is saved or paid in it and it has no card pick;
--- `won` is called when the last one's foes have fallen. The "intro" message goes out as in today's intro, once the
+-- `cleared` is called when its foes have fallen. The "intro" message goes out as in today's intro, once the
 -- battle's last turn has played out.
-local function introRumble(player: Player, k: number, won: () -> ()): (boolean, string?)
+local function introRumble(player: Player, k: number, cleared: () -> ()): (boolean, string?)
 	if partyOf[player] then
 		return false, "in_run"
 	end
@@ -942,8 +977,8 @@ local function introRumble(player: Player, k: number, won: () -> ()): (boolean, 
 		end,
 		StationIntro.options(k),
 		function(_, b)
-			if b.phase == "cleared" and k == #StationIntro.RUMBLE then
-				won()
+			if b.phase == "cleared" then
+				cleared()
 			end
 			return nil
 		end
@@ -1173,7 +1208,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		if continuing or m ~= player then -- whoever did not ask for this wave is told it is on
 			remotes.fx(m, "began", { wave = level, party = #members })
 		end
-		Analytics.step(m, 6)
+		Analytics.step(m, Analytics.BATTLE)
 		-- a fight the team wins untouched is paid as it starts, but only to who is still in it: one left during the
 		-- walk-in (the show is gone, or its player is out of the party) pays nothing (QA sweep, SRV-3)
 		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
@@ -1542,6 +1577,10 @@ local router = Router.new({
 					return false, "trade_closed"
 				elseif target == nil or target == player or mine == nil or theirs == nil then
 					return false, "trade_nobody"
+				elseif not mayTrade(player) then -- Roblox's rules for this player (QA sweep, REL-8)
+					return false, "trade_policy"
+				elseif not mayTrade(target) then -- (said as "not taking requests": their rules are their own)
+					return false, "trade_off"
 				end
 				local can, code = StationTrade.canTrade(mine, os.time())
 				if not can then
@@ -1855,7 +1894,7 @@ local router = Router.new({
 				-- an epic or rarer hatch, or any coat, is announced to the server (SHANNON, 2026-11-24)
 				local rank = table.find(StationConfig.RARITIES, StationRules.rarity(born :: any)) or 0
 				if rank >= (table.find(StationConfig.RARITIES, "epic") or 99) or born.coat then
-					local what = `a {StationRules.rarity(born :: any)} {StationTrade.nameOf(born :: any)}`
+					local what = Format.a(`{StationRules.rarity(born :: any)} {StationTrade.nameOf(born :: any)}`) -- (HUD-25)
 					for _, other in Players:GetPlayers() do
 						if other ~= player then
 							remotes.fx(other, "announce", { who = player.DisplayName, what = what })
@@ -2136,9 +2175,10 @@ local router = Router.new({
 			end,
 		},
 		-- teleport the player to their own ranch (leaving a fight, if they are in one)
+		-- `k`: to the player's own training ground `k` instead of the gate (QA sweep, PLAY-38: a 30 to 40 second walk)
 		home = {
-			args = {},
-			handler = function(player)
+			args = { Payload.optional(Payload.int({ min = 1, max = #StationConfig.STATIONS })) },
+			handler = function(player, k: number?)
 				local i = ranchOf(player)
 				if i == nil or player.Character == nil then
 					return false, "ranch"
@@ -2147,7 +2187,7 @@ local router = Router.new({
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
-				if not moveTo(player, World.ranchSpawn(i)) then
+				if not moveTo(player, if k then World.areaSpot(i, k) else World.ranchSpawn(i)) then
 					return false, "loading"
 				end
 				return true, nil
@@ -2238,16 +2278,31 @@ local router = Router.new({
 						Analytics.event(player, "IntroSkipped", 1)
 					end
 					return finish()
-				elseif rumbles then
-					return introRumble(player, k, won)
 				end
-				local battle = StationIntro.FIGHTS[k]
-				return soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
-					if k == #StationIntro.FIGHTS then
+				-- Battle `k` is won: a step of the funnel on a first go (QA sweep, REL-11: a player who left in
+				-- battle 1, 2 or 3 looked like one who never pressed anything), and the last one ends the intro.
+				local function cleared()
+					if not done then
+						Analytics.step(player, Analytics.INTRO + k)
+					end
+					if k == (if rumbles then #StationIntro.RUMBLE else #StationIntro.FIGHTS) then
 						won()
 					end
-					remotes.fx(player, "intro", { seconds = result.seconds, k = k })
-				end, battle.setup)
+				end
+				local ok, why
+				if rumbles then
+					ok, why = introRumble(player, k, cleared)
+				else
+					local battle = StationIntro.FIGHTS[k]
+					ok, why = soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
+						cleared()
+						remotes.fx(player, "intro", { seconds = result.seconds, k = k })
+					end, battle.setup)
+				end
+				if ok and k == 1 and not done then
+					Analytics.step(player, Analytics.INTRO)
+				end
+				return ok, why
 			end,
 		},
 		-- the Professor's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal
@@ -2484,12 +2539,15 @@ saves = Saves.start({
 		return type(record) == "table" and type(record.version) == "number" and record.version > StationProgress.VERSION
 	end,
 	onStatus = function(player, status)
+		-- "unsaved": three writes in a row failed (QA sweep, SRV-11). The player is told for as long as it lasts
+		-- (LoadCover reads `Unsaved`), it is logged, and nobody is kicked: the session keeps trying.
+		player:SetAttribute("Unsaved", status == "unsaved" or nil)
 		if status ~= "online" then
 			Analytics.event(player, "SaveTrouble", 1, status)
 		end
 		if status == "newer" then
 			player:Kick("A new update is out. Please rejoin to play it.")
-		elseif status ~= "online" and not RunService:IsStudio() then
+		elseif status ~= "online" and status ~= "unsaved" and not RunService:IsStudio() then
 			player:Kick(
 				if status == "lost"
 					then "Your ranch was opened on another server. Please rejoin."
@@ -2523,26 +2581,17 @@ saves = Saves.start({
 			end
 		end
 		Analytics.changed(player, profile)
-		-- the first session's funnel (decision 0113): each step logs once, whenever the save first shows it
-		local hatching = #profile.animals > 0
-		for _, e in profile.eggs do
-			hatching = hatching or e.since ~= nil
-		end
-		for k, reached in
-			{
-				[2] = #profile.eggs > 0 or #profile.animals > 0,
-				[3] = hatching,
-				[4] = #profile.animals > 0,
-				[5] = #profile.team > 0,
-				[7] = profile.best >= 1,
-				[8] = profile.best >= 3,
-				[9] = profile.best >= 10,
-				[10] = StationProgress.playerLevel(profile) >= 5,
-			}
-		do
-			if reached then
-				Analytics.step(player, k)
-			end
+		-- The funnel's steps a save shows (decision 0113; QA sweep, REL-11). Only the furthest is logged: Roblox
+		-- counts the steps before it as done. `best` is the battle number in the campaign and in the waves; the
+		-- campaign moves it only when a boss falls, so its battles before the first boss are logged by campaignStep.
+		local step = if profile.best >= RumbleRules.LEVELS
+			then Analytics.BOSS + math.min(profile.best // RumbleRules.LEVELS, #RumbleRules.STAGES)
+			elseif profile.best >= 1 then Analytics.BATTLE + profile.best
+			elseif #profile.animals > 0 then Analytics.ANIMAL
+			elseif profile.intro then Analytics.INTRO + #StationIntro.FIGHTS
+			else nil
+		if step then
+			Analytics.step(player, step)
 		end
 		if not profileDue[player] then -- sent once this frame, as it then is (SRV-14)
 			profileDue[player] = true
@@ -2604,6 +2653,7 @@ end
 
 local function load(player: Player)
 	Analytics.step(player, 1)
+	task.spawn(askPolicy, player)
 	saves.load(player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
@@ -2635,7 +2685,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	invites[player] = nil
 	asked[player], blocked[player] = nil, nil
-	loans[player] = nil
+	loans[player], policies[player] = nil, nil
 	looks(player):Destroy()
 	WaveShow.clear(player)
 	bankRun(player, false)

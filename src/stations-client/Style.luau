@@ -12,6 +12,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Ui = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Ui"))
+local Portrait = require(script.Parent:WaitForChild("Portrait"))
 
 local Style = {}
 
@@ -876,6 +877,10 @@ end
 
 -- A column of a page: across from `x`, `w` wide (each a UDim), the page's full height. It scrolls on its
 -- own and lays its children out in a list (`wrap`: in rows that wrap, for a grid of cards).
+-- A menu draws again by building its columns again, so a column comes back where the one before it was scrolled
+-- (QA sweep, HUD-10): by its `order` in what the page's `View` attribute says is shown. The place is put back as
+-- the rows arrive (the canvas grows with them) until the player scrolls. Pictures out of sight are not drawn.
+local scrolled: { [Frame]: { [string]: number } } = {}
 function Style.column(page: Frame, x: UDim, w: UDim, order: number, gap: number?, wrap: boolean?): ScrollingFrame
 	local col = Instance.new("ScrollingFrame")
 	col.BackgroundTransparency, col.BorderSizePixel = 1, 0
@@ -889,6 +894,22 @@ function Style.column(page: Frame, x: UDim, w: UDim, order: number, gap: number?
 		UDim.new(0, 4), UDim.new(0, 4), UDim.new(0, 10), UDim.new(0, 8)
 	pad.Parent = col
 	col.Parent = page
+	local kept = scrolled[page] or {}
+	scrolled[page] = kept
+	local key = `{page:GetAttribute("View")}/{order}`
+	local put = 0 -- what the last put-back came to; -1 once the player has scrolled
+	col:GetPropertyChangedSignal("AbsoluteCanvasSize"):Connect(function()
+		if put >= 0 and (kept[key] or 0) > 0 then
+			col.CanvasPosition = Vector2.new(0, kept[key])
+			put = col.CanvasPosition.Y
+		end
+	end)
+	col:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		if col.CanvasPosition.Y ~= put then
+			kept[key], put = col.CanvasPosition.Y, -1
+		end
+	end)
+	Portrait.keepCulled(col)
 	return col
 end
 

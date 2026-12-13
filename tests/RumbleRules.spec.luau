@@ -383,6 +383,32 @@ describe("RumbleRules: the Legion's turn", function()
 		expect(b.stamina).toBe(4 + RumbleRules.STAMINA_TURN)
 	end)
 
+	it("lets a quarter of a hit through a Great dodge, half through a Good one (QA sweep, ECO-2)", function()
+		expect(`{RumbleRules.LET.perfect} {RumbleRules.LET.great} {RumbleRules.LET.good} {RumbleRules.LET.miss}`).toBe(
+			"0 0.25 0.5 1"
+		)
+		local function taken(grade: string): number
+			local b = battle()
+			tough(b)
+			for _, f in b.foes do -- (worth a dodge: over SLIGHT of its animal's health)
+				f.dmg = 1000
+			end
+			for _, u in b.team do -- no Defence, and health to spare: the hit's own share is what is read
+				u.def, u.hp, u.maxHp = 0, 10000, 10000
+			end
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			local d = b.dodges[1]
+			local hit = (RumbleRules.dodge(b, table.create(#b.dodges, grade)) :: { any })[1]
+			expect(hit.dmg).toBe(math.floor(d.dmg * RumbleRules.LET[grade]))
+			return hit.dmg / d.dmg
+		end
+		expect(taken("miss")).toBe(1)
+		expect(taken("good")).toBe(0.5)
+		expect(taken("great")).toBe(0.25)
+		expect(taken("perfect")).toBe(0)
+	end)
+
 	it("sends every hit to a Defence animal on Guard, which takes half", function()
 		local b = battle()
 		for _, f in b.foes do
@@ -725,7 +751,8 @@ describe("RumbleRules: the score gauge", function()
 		expect(near(hits[2].charge, hits[1].charge * (1 - RumbleRules.LOSE.hit / 2), 1e-9)).toBe(true)
 		expect(#hits).toBe(3)
 		expect(hits[3].grade).toBe("great")
-		expect(near(hits[3].charge, hits[2].charge, 1e-9)).toBe(true) -- a Great lets nothing through: no loss
+		expect(hits[3].dmg > 0).toBe(true) -- a Great lets a quarter through (QA sweep, ECO-2)...
+		expect(near(hits[3].charge, hits[2].charge, 1e-9)).toBe(true) -- ...and costs the charge nothing
 		for _, e in hits do -- the set and the points are the attacks': a hit takes neither
 			expect(e.meter).toBe(0)
 			expect(e.points).toBe(0)
@@ -1570,6 +1597,112 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 		end
 	)
 
+	it("sizes regions 8 to 10 down in a campaign battle only, by their `late` (QA sweep, ECO-2)", function()
+		local lates = {}
+		for _, st in RumbleRules.STAGES do
+			table.insert(lates, tostring(st.late or 1))
+		end
+		expect(table.concat(lates, " ")).toBe("1 1 1 1 1 1 1 0.7 0.53 0.45")
+		for stage = 8, 10 do
+			local late = RumbleRules.STAGES[stage].late :: number
+			for _, campaign in { true, false } do
+				local sized = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+				RumbleRules.STAGES[stage].late = nil
+				local plain = RumbleRules.new(trio(), nil, {}, 9, { stage = stage, campaign = campaign }) :: Battle
+				RumbleRules.STAGES[stage].late = late
+				for i, f in sized.foes do -- (the admin test sizes foes from the team: it is as it was)
+					local by = if campaign then late else 1
+					expect(near(f.maxHp, plain.foes[i].maxHp * by, 1)).toBe(true)
+					expect(near(f.dmg, plain.foes[i].dmg * by, 1)).toBe(true)
+				end
+			end
+		end
+	end)
+
+	-- The wall of the last three regions (QA sweep, ECO-2; SHANNON, 2026-12-09: "regions 8 to 10 need stat levels
+	-- about 40, 50, 60"). The weakest trio a starter roll gives and the goals' free Elephant, every stat at one
+	-- level, the bot of decision 0167. Measured before: Good needed 85, 120 and 140, Great 0.
+	local function commons(level: number): { StationRules.Owned }
+		local team = {}
+		for _, s in { "jackal", "tortoise", "meerkat", "elephant" } do
+			local a = animal(s)
+			local trained = {} :: any
+			for _, stat in StationConfig.STATS do
+				trained[stat] = level
+			end
+			a.trained = trained
+			table.insert(team, a)
+		end
+		return team
+	end
+	local function clears(stage: number, level: number, grade: string): number
+		local team = commons(level)
+		local wins = 0
+		for seed = 1, 20 do
+			local b = RumbleRules.new(team, 4, {}, seed * 7717, { stage = stage, campaign = true }) :: Battle
+			wins += if botClears(b, grade, grade) then 1 else 0
+		end
+		return wins
+	end
+
+	it(
+		"lets common animals at stat levels 40, 50 and 60 clear regions 8, 9 and 10 with Good presses and dodges",
+		function()
+			for stage, level in { [8] = 40, [9] = 50, [10] = 60 } do
+				expect(`{stage} {clears(stage, level, "good") >= 16}`).toBe(`{stage} true`)
+				-- and it is still a wall: 15 levels under, a run in four at most
+				expect(`{stage} {clears(stage, level - 15, "good") <= 5}`).toBe(`{stage} true`)
+			end
+		end
+	)
+
+	it(
+		"asks a player who dodges Great for trained animals too, but for fewer levels than one who dodges Good",
+		function()
+			for stage, level in { [8] = 40, [9] = 50, [10] = 60 } do
+				expect(`{stage} {clears(stage, 0, "great") <= 2}`).toBe(`{stage} true`) -- (20 of 20 before)
+				expect(`{stage} {clears(stage, level - 15, "great") >= 16}`).toBe(`{stage} true`)
+			end
+		end
+	)
+
+	-- The War Map's word for a region (QA sweep, ECO-8): fitted to this bot, so it must agree with it.
+	it("calls a region easy where Good presses and dodges clear it and hard where they do not", function()
+		local seen = {}
+		for _, level in { 0, 30, 60 } do
+			for _, stage in { 2, 5, 8, 10 } do
+				local team = commons(level)
+				local odds = RumbleRules.odds(team, stage)
+				seen[odds] = true
+				local wins = 0
+				for seed = 1, 10 do
+					local b = RumbleRules.new(team, 4, {}, seed * 7717, { stage = stage, campaign = true }) :: Battle
+					wins += if botClears(b, "good", "good") then 1 else 0
+				end
+				local fits = if odds == "easy" then wins >= 8 elseif odds == "hard" then wins <= 1 else true
+				expect(`{stage} at {level}: {odds}, {fits}`).toBe(`{stage} at {level}: {odds}, true`)
+			end
+		end
+		expect(seen.easy and seen.even and seen.hard).toBe(true)
+		-- the sweep's case: the map said "you are stronger" on all ten battles of a region cleared 0 times in 20
+		expect(RumbleRules.odds(commons(10), 5)).toBe("hard")
+		expect(RumbleRules.odds({}, 1)).toBe("hard") -- (no team)
+	end)
+
+	it("counts a region's `ease` and `late` in its odds, and the War Camp the fighters carry", function()
+		local team = commons(30)
+		expect(RumbleRules.odds(team, 8)).toBe("even")
+		local late = RumbleRules.STAGES[8].late
+		RumbleRules.STAGES[8].late = nil
+		local plain = RumbleRules.odds(team, 8)
+		RumbleRules.STAGES[8].late = late
+		expect(plain).toBe("hard")
+		for _, a in team do
+			(a :: any).camp = { attack = 200, health = 200, charge = 100 }
+		end
+		expect(RumbleRules.odds(team, 8)).toBe("easy")
+	end)
+
 	it("lets a trio at an even match that presses Good and dodges Good finish region 1 in 18 runs of 20", function()
 		local wins = 0
 		for seed = 1, 20 do
@@ -2056,5 +2189,66 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
 		expect(`{b.level} {b.stamina}`).toBe(`2 {b.cap}`) -- every level, and never past the cap
+	end)
+end)
+
+describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
+	-- A Lion, a Rhino, a Flamingo and an Elephant with Stamina at `level` and nothing else trained.
+	local function swimmers(level: number): { StationRules.Owned }
+		local team = {}
+		for _, s in { "lion", "rhino", "flamingo", "elephant" } do
+			local a = animal(s)
+			a.trained = { speed = 0, strength = 0, stamina = level, mana = 0, health = 0, defence = 0 }
+			table.insert(team, a)
+		end
+		return team
+	end
+	local function summed(team: { StationRules.Owned }): number
+		local sum = 0
+		for _, a in team do
+			sum += StationRules.stat(a, "stamina")
+		end
+		return sum
+	end
+
+	it("brings one more stamina in a turn for every 600 of the team's Stamina, two at most (ECO-12)", function()
+		expect(`{RumbleRules.STAMINA_GAIN} {RumbleRules.GAIN_MAX}`).toBe("600 2")
+		-- the room is full at 400, which level 10 has: from there on the stat used to do nothing
+		expect(summed(swimmers(10)) >= RumbleRules.STAMINA_ROOM * RumbleRules.ROOM_MAX).toBe(true)
+		local gains = {}
+		for _, level in { 0, 10, 30, 70, 140 } do
+			local team = swimmers(level)
+			local b = RumbleRules.new(team, 4, {}, 7) :: Battle
+			expect(b.gain).toBe(
+				RumbleRules.STAMINA_TURN + math.min(RumbleRules.GAIN_MAX, summed(team) // RumbleRules.STAMINA_GAIN)
+			)
+			table.insert(gains, tostring(b.gain))
+		end
+		expect(table.concat(gains, " ")).toBe("2 2 3 3 4")
+	end)
+
+	it("pays that stamina in as each turn after the first begins, never past the room", function()
+		local b = RumbleRules.new(swimmers(30), 4, {}, 7) :: Battle
+		expect(`{b.gain} {b.stamina}`).toBe(`3 {RumbleRules.STAMINA_START}`)
+		tough(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+		end
+		expect(`{b.turn} {b.stamina}`).toBe(`2 {RumbleRules.STAMINA_START + 3}`)
+		b.stamina = b.cap - 1
+		plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+		end
+		expect(`{b.turn} {b.stamina}`).toBe(`3 {b.cap}`)
+	end)
+
+	it("leaves a scripted battle on two a turn, whatever its team's Stamina: the intro counts its stamina", function()
+		local opts = { scripted = { foes = { "shadow_knight" }, hand = {} }, locked = true }
+		local b = RumbleRules.new(swimmers(140), 4, {}, 7, opts) :: Battle
+		expect(b.gain).toBe(RumbleRules.STAMINA_TURN)
 	end)
 end)

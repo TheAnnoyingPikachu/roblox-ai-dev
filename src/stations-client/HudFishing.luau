@@ -121,7 +121,7 @@ local function baitText()
 	local now = Workspace:GetServerTimeNow()
 	local have, most = FishingRules.bait(S.profile, now), FishingRules.bucket(FishingRules.power(S.profile))
 	local next = FishingRules.nextBait(S.profile, now)
-	bait.Text = `Bait {have} / {most}` .. if next then `   (one more in {Format.ago(next)})` else "   (full)"
+	bait.Text = `Bait {have} / {most}` .. if next then `   (one more in {Format.left(next)})` else "   (full)"
 end
 
 -- The bobber and the line ------------------------------------------------------------------------------------------

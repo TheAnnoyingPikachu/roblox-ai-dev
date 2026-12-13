@@ -560,6 +560,13 @@ StationConfig.FOES = {
 -- gamble: every animal at a small chance, open at wave 5 and dear. The Crown Egg is empty for later creatures and
 -- cannot be bought. Every hatch from the Celestial and Crown Eggs has a coat, and the Crown Egg's Prismatic is far
 -- likelier (decision 0110). The contents are generated: do not hand-tune a row, change the Workboard pick.
+-- Prices are for the campaign's 100 battles (QA sweep, ECO-3; decision 0168, batch 6): the egg a region's boss opens
+-- costs 5 to 10 replays of that region (a cheaper egg of the same region less, the Golden Egg 10), where the old
+-- prices, set for 300 waves, were 30 to 300. The spec holds the rule.
+-- Eggs open by region (QA sweep, ECO-7, SRV-18; decision 0168, batch 8): the campaign's best battle stops at 100, so
+-- the eggs that opened at waves 140 to 230 could never be met. The Wild Egg is open from the start, then a region's
+-- boss opens Safari (1), Dusk (2), Oasis (3), Ivory (4), Legend (5), Mythic (6), Divine (8) and Celestial (10), each
+-- priced again for its region. The Crown Egg stays out of reach: it holds nothing yet.
 local function w(species: string, variant: string, ppm: number): Rare -- a variant's hatches in a million
 	return { s = species, v = variant, ppm = ppm }
 end
@@ -584,10 +591,9 @@ StationConfig.EGGS = {
 	egg({
 		id = "wild",
 		name = "Wild Egg",
-		price = 1_500,
+		price = 500, -- (was 1,500)
 		xp = 40,
-		hatch = 600,
-		wave = 5, -- decision 0134: was open from the start
+		hatch = 600, -- (no `wave`: open from the start again, so it is the first egg to want; ECO-7)
 		odds = {
 			{ id = "flamingo", bp = 2222 },
 			{ id = "jackal", bp = 2222 },
@@ -601,7 +607,7 @@ StationConfig.EGGS = {
 	egg({
 		id = "safari",
 		name = "Safari Egg",
-		price = 6_000, -- decision 0121: was 15,000, a 10x jump from the Wild Egg
+		price = 1_500, -- (was 6,000; decision 0121: was 15,000)
 		xp = 150,
 		hatch = 3600,
 		wave = 10,
@@ -627,7 +633,7 @@ StationConfig.EGGS = {
 		id = "golden",
 		name = "Golden Egg",
 		gamble = true,
-		price = 60_000,
+		price = 2_000, -- (was 60,000: ten Safari Eggs for a hatch worse than one. QA sweep, ECO-21)
 		xp = 500,
 		hatch = 14400,
 		wave = 5,
@@ -677,7 +683,7 @@ StationConfig.EGGS = {
 	egg({
 		id = "dusk",
 		name = "Dusk Egg",
-		price = 30_000,
+		price = 3_000, -- (was 30,000)
 		xp = 800,
 		hatch = 6 * 3600,
 		wave = 20,
@@ -700,10 +706,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "oasis",
 		name = "Oasis Egg",
-		price = 150_000,
+		price = 5_000, -- (was 10,000 for region 4; 150,000 before)
 		xp = 1200,
 		hatch = 8 * 3600,
-		wave = 40,
+		wave = 30, -- (was 40)
 		odds = {
 			{ id = "giraffe", bp = 2829 },
 			{ id = "lion", bp = 2828 },
@@ -732,10 +738,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "ivory",
 		name = "Ivory Egg",
-		price = 750_000,
+		price = 9_000, -- (was 80,000 for region 8; 750,000 before)
 		xp = 2000,
 		hatch = 12 * 3600,
-		wave = 80,
+		wave = 40, -- (was 80)
 		odds = {
 			{ id = "elephant", bp = 10000 },
 		},
@@ -761,10 +767,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "legend",
 		name = "Legend Egg",
-		price = 2_750_000,
+		price = 15_000, -- (was 250,000 for region 10; 2,750,000 before)
 		xp = 3000,
 		hatch = 16 * 3600,
-		wave = 100,
+		wave = 50, -- (was 100)
 		only = true,
 		odds = {},
 		rare = {
@@ -790,10 +796,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "mythic",
 		name = "Mythic Egg",
-		price = 25_000_000,
+		price = 25_000, -- (was 25,000,000 at wave 140, which the campaign never reaches)
 		xp = 5000,
 		hatch = 24 * 3600,
-		wave = 140,
+		wave = 60,
 		only = true,
 		odds = {},
 		rare = {
@@ -815,10 +821,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "divine",
 		name = "Divine Egg",
-		price = 200_000_000,
+		price = 75_000, -- (was 200,000,000 at wave 180)
 		xp = 8000,
 		hatch = 36 * 3600,
-		wave = 180,
+		wave = 80,
 		only = true,
 		odds = {},
 		rare = {
@@ -834,10 +840,10 @@ StationConfig.EGGS = {
 	egg({
 		id = "celestial",
 		name = "Celestial Egg",
-		price = 3_000_000_000,
+		price = 220_000, -- (was 3,000,000,000 at wave 230)
 		xp = 12000,
 		hatch = 48 * 3600,
-		wave = 230,
+		wave = 100,
 		only = true,
 		odds = {},
 		rare = {
@@ -934,6 +940,10 @@ StationConfig.STATIONS = {
 -- time with coins and, higher up, samples (dropped by harder waves; not earnable until waves are
 -- built). `base` is what a new ranch has, `value` what that level gives. Every level also changes
 -- how the ranch looks (src/stations/Ranch.luau). Draft numbers: meant to be slow to afford.
+-- Levels 3 to 5 are priced for the campaign's 100 battles (QA sweep, ECO-3; decision 0168, batch 6): level k is set
+-- against a replay of region 2k - 1 (the Brooder's line 5 to 10 replays, no building over three times the Brooder),
+-- about 0.6, a third and a quarter of the old prices. Levels 1 and 2 and the samples are as they were. The
+-- Windmill is left whole: its price buys coins an hour, and it pays itself back in 33 to 333 hours as it is.
 export type UpgradeLevel = { coins: number, samples: number, value: number }
 export type Upgrade = {
 	id: string,
@@ -952,8 +962,8 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1000, samples = 0, value = 3 },
 			{ coins = 8000, samples = 0, value = 4 },
-			{ coins = 60000, samples = 15, value = 5 },
-			{ coins = 400000, samples = 60, value = 6 },
+			{ coins = 36000, samples = 15, value = 5 },
+			{ coins = 100000, samples = 60, value = 6 },
 		},
 	},
 	{
@@ -964,9 +974,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 500, samples = 0, value = 20 },
 			{ coins = 3000, samples = 0, value = 30 },
-			{ coins = 15000, samples = 10, value = 45 },
-			{ coins = 75000, samples = 40, value = 60 },
-			{ coins = 400000, samples = 150, value = 80 },
+			{ coins = 9000, samples = 10, value = 45 },
+			{ coins = 25000, samples = 40, value = 60 },
+			{ coins = 100000, samples = 150, value = 80 },
 		},
 	},
 	{
@@ -977,9 +987,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 750, samples = 0, value = 115 },
 			{ coins = 4000, samples = 0, value = 130 },
-			{ coins = 20000, samples = 10, value = 150 },
-			{ coins = 100000, samples = 40, value = 175 },
-			{ coins = 500000, samples = 150, value = 200 },
+			{ coins = 12000, samples = 10, value = 150 },
+			{ coins = 35000, samples = 40, value = 175 },
+			{ coins = 125000, samples = 150, value = 200 },
 		},
 	},
 	-- the homestead's other buildings (decision 0072): draft numbers, none playtested
@@ -991,9 +1001,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 400, samples = 0, value = 4 },
 			{ coins = 2500, samples = 0, value = 5 },
-			{ coins = 12000, samples = 10, value = 6 },
-			{ coins = 60000, samples = 40, value = 8 },
-			{ coins = 300000, samples = 120, value = 10 },
+			{ coins = 7000, samples = 10, value = 6 },
+			{ coins = 20000, samples = 40, value = 8 },
+			{ coins = 75000, samples = 120, value = 10 },
 		},
 	},
 	{
@@ -1004,9 +1014,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 300, samples = 0, value = 12 },
 			{ coins = 1500, samples = 0, value = 18 },
-			{ coins = 8000, samples = 5, value = 24 },
-			{ coins = 40000, samples = 30, value = 36 },
-			{ coins = 200000, samples = 100, value = 48 },
+			{ coins = 5000, samples = 5, value = 24 },
+			{ coins = 14000, samples = 30, value = 36 },
+			{ coins = 50000, samples = 100, value = 48 },
 		},
 	},
 	{
@@ -1017,9 +1027,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1000, samples = 0, value = 115 },
 			{ coins = 5000, samples = 0, value = 130 },
-			{ coins = 25000, samples = 10, value = 150 },
-			{ coins = 120000, samples = 50, value = 175 },
-			{ coins = 500000, samples = 150, value = 200 },
+			{ coins = 15000, samples = 10, value = 150 },
+			{ coins = 40000, samples = 50, value = 175 },
+			{ coins = 125000, samples = 150, value = 200 },
 		},
 	},
 	{
@@ -1045,9 +1055,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1500, samples = 0, value = 110 },
 			{ coins = 8000, samples = 0, value = 120 },
-			{ coins = 40000, samples = 15, value = 130 },
-			{ coins = 180000, samples = 60, value = 140 },
-			{ coins = 600000, samples = 200, value = 150 },
+			{ coins = 24000, samples = 15, value = 130 },
+			{ coins = 60000, samples = 60, value = 140 },
+			{ coins = 150000, samples = 200, value = 150 },
 		},
 	},
 	{
@@ -1058,9 +1068,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 3000, samples = 0, value = 104 },
 			{ coins = 15000, samples = 5, value = 108 },
-			{ coins = 60000, samples = 25, value = 112 },
-			{ coins = 250000, samples = 80, value = 116 },
-			{ coins = 800000, samples = 250, value = 120 },
+			{ coins = 36000, samples = 25, value = 112 },
+			{ coins = 80000, samples = 80, value = 116 },
+			{ coins = 200000, samples = 250, value = 120 },
 		},
 	},
 	-- the War Camp (decision 0145): the player's own animals in every wave fight, at the Brooder's prices
@@ -1072,9 +1082,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1000, samples = 0, value = 105 },
 			{ coins = 5000, samples = 0, value = 110 },
-			{ coins = 25000, samples = 10, value = 116 },
-			{ coins = 120000, samples = 50, value = 123 },
-			{ coins = 500000, samples = 150, value = 130 },
+			{ coins = 15000, samples = 10, value = 116 },
+			{ coins = 40000, samples = 50, value = 123 },
+			{ coins = 125000, samples = 150, value = 130 },
 		},
 	},
 	{
@@ -1085,9 +1095,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1000, samples = 0, value = 105 },
 			{ coins = 5000, samples = 0, value = 110 },
-			{ coins = 25000, samples = 10, value = 116 },
-			{ coins = 120000, samples = 50, value = 123 },
-			{ coins = 500000, samples = 150, value = 130 },
+			{ coins = 15000, samples = 10, value = 116 },
+			{ coins = 40000, samples = 50, value = 123 },
+			{ coins = 125000, samples = 150, value = 130 },
 		},
 	},
 	{
@@ -1099,9 +1109,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 1000, samples = 0, value = 110 },
 			{ coins = 5000, samples = 0, value = 120 },
-			{ coins = 25000, samples = 10, value = 130 },
-			{ coins = 120000, samples = 50, value = 140 },
-			{ coins = 500000, samples = 150, value = 150 },
+			{ coins = 15000, samples = 10, value = 130 },
+			{ coins = 40000, samples = 50, value = 140 },
+			{ coins = 125000, samples = 150, value = 150 },
 		},
 	},
 	-- the Fishing Hole on the pond's bank (decision 0159, FishingRules): every 30 power is one more bait in the bucket
@@ -1113,9 +1123,9 @@ StationConfig.UPGRADES = {
 		levels = {
 			{ coins = 600, samples = 0, value = 130 },
 			{ coins = 3500, samples = 0, value = 160 },
-			{ coins = 18000, samples = 10, value = 190 },
-			{ coins = 90000, samples = 40, value = 220 },
-			{ coins = 450000, samples = 150, value = 250 },
+			{ coins = 11000, samples = 10, value = 190 },
+			{ coins = 30000, samples = 40, value = 220 },
+			{ coins = 110000, samples = 150, value = 250 },
 		},
 	},
 } :: { Upgrade }
