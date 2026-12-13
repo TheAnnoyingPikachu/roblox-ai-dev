@@ -310,7 +310,7 @@ RumbleRules.PRESS = { attack = "tap", defense = "stop", utility = "combo", titan
 -- A move's damage in its animal's damage, by its weight (1 to 4 presses), and what a card and the Titan joining
 -- are times. Moves cost stamina (decision 0168), so the free one is most of a team's damage and hits hard enough
 -- on its own; the dearer ones add to it.
-RumbleRules.MOVE_DAMAGE, RumbleRules.CARD_BASE = { 2.2, 2.8, 3.4, 4.6 }, 3.12
+RumbleRules.MOVE_DAMAGE, RumbleRules.CARD_BASE = { 1.8, 2.8, 3.5, 4.7 }, 3.12
 RumbleRules.ALL_SHARE, RumbleRules.HEAL_MULT = 0.5, 1.5 -- a move on every foe hits each this hard; Mend heals
 
 -- Move cards (decision 0163): they ride in an act's card slot in place of a power card, change what the move does
