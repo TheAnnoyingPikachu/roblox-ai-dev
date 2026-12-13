@@ -5,6 +5,7 @@
 -- would spend the place's rate limit (120 + 20 per player a minute).
 
 local AnalyticsService = game:GetService("AnalyticsService")
+local RumbleRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("RumbleRules"))
 
 local Analytics = {}
 
@@ -20,7 +21,9 @@ local KIND: { [string]: string } = {
 	release = "Shop",
 	collect = "TimedReward",
 	rewards = "TimedReward",
-	claim = "TimedReward",
+	claim_week = "TimedReward", -- (the requests' own names: "claim" matched none of them. QA sweep, REL-11)
+	claim_month = "TimedReward",
+	spin = "TimedReward",
 	wave_pay = "Gameplay",
 	run_pot = "Gameplay",
 	goal = "Gameplay",
@@ -65,19 +68,29 @@ function Analytics.changed(player: Player, profile: any)
 	end
 end
 
--- The first-session funnel, step by step; a step logged twice counts once.
+-- The first-session funnel, step by step; a step logged twice counts once, and Roblox counts every step before a
+-- logged one as done, so the list is in the order a new player meets it and each step means the ones before it.
+-- QA sweep, REL-11: the old ten steps logged nothing for the intro's battles and, with Rumble Turns, gave the nine
+-- battles before the first boss no step at all. A battle's number is the same in the campaign and the waves.
 Analytics.STEPS = {
 	"Joined",
-	"Bought an egg",
-	"Started a hatch",
-	"First animal",
-	"Has a team",
-	"Started a wave",
-	"Won a wave",
-	"Cleared wave 3",
-	"Beat the wave 10 boss",
-	"Player level 5",
+	"Intro battle 1 started",
+	"Intro battle 1 won",
+	"Intro battle 2 won",
+	"Intro done", -- its third battle won, or skipped
+	"First animal", -- a starter egg opened
+	"Started a battle",
 }
+Analytics.INTRO = 2 -- battle 1 started; step INTRO + k is the intro's battle k won
+Analytics.ANIMAL = 6
+Analytics.BATTLE = 7 -- step BATTLE + n is "Won battle n", for the battles before the first boss
+for n = 1, RumbleRules.LEVELS - 1 do
+	table.insert(Analytics.STEPS, `Won battle {n}`)
+end
+Analytics.BOSS = #Analytics.STEPS -- step BOSS + r is "Beat the region r boss"
+for r = 1, #RumbleRules.STAGES do
+	table.insert(Analytics.STEPS, `Beat the region {r} boss`)
+end
 local stepped: { [Player]: { [number]: boolean } } = {}
 function Analytics.step(player: Player, k: number)
 	local done = stepped[player] or {}

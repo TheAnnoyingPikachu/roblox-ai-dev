@@ -847,6 +847,7 @@ end)
 -- judged by the server, press by press on its own clock (Rumble.luau; decision 0168, batch 3).
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase == "lost" then
+		Analytics.event(player, "RumbleLost", 1, `region {b.stage}`, `level {b.level}`) -- (QA sweep, REL-11)
 		local snap, now, again = RumbleRules.snapshot(b), os.time(), false
 		saves.apply(player, function(q)
 			local r, kept = RumbleCampaign.lost(q, snap, now)
@@ -866,6 +867,9 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		return r
 	end)
 	if b.phase == "pick" then
+		if stage == 1 then -- the funnel's battles before the first boss (QA sweep, REL-11): `best` moves only at the boss
+			Analytics.step(player, Analytics.BATTLE + level)
+		end
 		return { banked = banked }
 	end
 	local stars, state, first = table.clone(b.stars), rng, true
@@ -877,6 +881,11 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 		end
 		return r
 	end)
+	local sum = 0
+	for _, n in stars do
+		sum += n
+	end
+	Analytics.event(player, "RegionCleared", 1, `region {stage}`, `{sum} stars`) -- (QA sweep, REL-11)
 	return { banked = banked, settled = settled }
 end
 
@@ -931,15 +940,16 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
 	if started then
 		campaignKeep(player)
+		Analytics.step(player, Analytics.BATTLE)
 	end
 	return started, no
 end
 
 -- The new intro's battle `k` (decision 0167 J), for whoever plays Rumble Turns: a scripted battle with the
 -- Professor's four that cannot be lost (StationIntro.RUMBLE). Nothing is saved or paid in it and it has no card pick;
--- `won` is called when the last one's foes have fallen. The "intro" message goes out as in today's intro, once the
+-- `cleared` is called when its foes have fallen. The "intro" message goes out as in today's intro, once the
 -- battle's last turn has played out.
-local function introRumble(player: Player, k: number, won: () -> ()): (boolean, string?)
+local function introRumble(player: Player, k: number, cleared: () -> ()): (boolean, string?)
 	if partyOf[player] then
 		return false, "in_run"
 	end
@@ -966,8 +976,8 @@ local function introRumble(player: Player, k: number, won: () -> ()): (boolean, 
 		end,
 		StationIntro.options(k),
 		function(_, b)
-			if b.phase == "cleared" and k == #StationIntro.RUMBLE then
-				won()
+			if b.phase == "cleared" then
+				cleared()
 			end
 			return nil
 		end
@@ -1197,7 +1207,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		if continuing or m ~= player then -- whoever did not ask for this wave is told it is on
 			remotes.fx(m, "began", { wave = level, party = #members })
 		end
-		Analytics.step(m, 6)
+		Analytics.step(m, Analytics.BATTLE)
 		-- a fight the team wins untouched is paid as it starts, but only to who is still in it: one left during the
 		-- walk-in (the show is gone, or its player is out of the party) pays nothing (QA sweep, SRV-3)
 		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
@@ -2266,16 +2276,31 @@ local router = Router.new({
 						Analytics.event(player, "IntroSkipped", 1)
 					end
 					return finish()
-				elseif rumbles then
-					return introRumble(player, k, won)
 				end
-				local battle = StationIntro.FIGHTS[k]
-				return soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
-					if k == #StationIntro.FIGHTS then
+				-- Battle `k` is won: a step of the funnel on a first go (QA sweep, REL-11: a player who left in
+				-- battle 1, 2 or 3 looked like one who never pressed anything), and the last one ends the intro.
+				local function cleared()
+					if not done then
+						Analytics.step(player, Analytics.INTRO + k)
+					end
+					if k == (if rumbles then #StationIntro.RUMBLE else #StationIntro.FIGHTS) then
 						won()
 					end
-					remotes.fx(player, "intro", { seconds = result.seconds, k = k })
-				end, battle.setup)
+				end
+				local ok, why
+				if rumbles then
+					ok, why = introRumble(player, k, cleared)
+				else
+					local battle = StationIntro.FIGHTS[k]
+					ok, why = soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
+						cleared()
+						remotes.fx(player, "intro", { seconds = result.seconds, k = k })
+					end, battle.setup)
+				end
+				if ok and k == 1 and not done then
+					Analytics.step(player, Analytics.INTRO)
+				end
+				return ok, why
 			end,
 		},
 		-- the Professor's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal
@@ -2554,26 +2579,17 @@ saves = Saves.start({
 			end
 		end
 		Analytics.changed(player, profile)
-		-- the first session's funnel (decision 0113): each step logs once, whenever the save first shows it
-		local hatching = #profile.animals > 0
-		for _, e in profile.eggs do
-			hatching = hatching or e.since ~= nil
-		end
-		for k, reached in
-			{
-				[2] = #profile.eggs > 0 or #profile.animals > 0,
-				[3] = hatching,
-				[4] = #profile.animals > 0,
-				[5] = #profile.team > 0,
-				[7] = profile.best >= 1,
-				[8] = profile.best >= 3,
-				[9] = profile.best >= 10,
-				[10] = StationProgress.playerLevel(profile) >= 5,
-			}
-		do
-			if reached then
-				Analytics.step(player, k)
-			end
+		-- The funnel's steps a save shows (decision 0113; QA sweep, REL-11). Only the furthest is logged: Roblox
+		-- counts the steps before it as done. `best` is the battle number in the campaign and in the waves; the
+		-- campaign moves it only when a boss falls, so its battles before the first boss are logged by campaignStep.
+		local step = if profile.best >= RumbleRules.LEVELS
+			then Analytics.BOSS + math.min(profile.best // RumbleRules.LEVELS, #RumbleRules.STAGES)
+			elseif profile.best >= 1 then Analytics.BATTLE + profile.best
+			elseif #profile.animals > 0 then Analytics.ANIMAL
+			elseif profile.intro then Analytics.INTRO + #StationIntro.FIGHTS
+			else nil
+		if step then
+			Analytics.step(player, step)
 		end
 		if not profileDue[player] then -- sent once this frame, as it then is (SRV-14)
 			profileDue[player] = true
