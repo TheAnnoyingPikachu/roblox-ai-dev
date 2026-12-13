@@ -64,7 +64,8 @@ task.spawn(function()
 		local counting = boss == nil and left > 0 and left <= BreachRules.WARN
 		pill.Visible, track.Visible, sub.Visible = boss ~= nil or counting, boss ~= nil, boss == nil
 		pill.Size = UDim2.fromOffset(if Style.compact(root.Size.Y.Offset) then 250 else 300, 62)
-		strike.Visible = boss ~= nil and joined
+		-- gone with the ranch's HUD: in a battle, in the intro, under an open menu (QA sweep, HUD-28)
+		strike.Visible = boss ~= nil and joined and App.nav.Visible
 		if taps > 0 and os.clock() - sent >= SEND then
 			sent = os.clock()
 			local n = math.min(taps, 20)
@@ -120,7 +121,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		head.Text = if payload.beaten then `{payload.name} beaten!` else `The {payload.name} got away`
 		body.Text = table.concat(lines, "\n")
-		card.Visible = true
+		card.Visible = not (App.S.fighting or App.S.intro) -- (not over a battle: the toast has told the chest, HUD-28)
 		shownAt += 1
 		local mine = shownAt
 		task.delay(12, function()

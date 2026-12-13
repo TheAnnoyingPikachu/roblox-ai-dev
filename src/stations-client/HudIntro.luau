@@ -785,7 +785,8 @@ local function layout()
 	local playerPills = root:FindFirstChild("Player") :: GuiObject?
 	if playerPills then
 		-- (a Rumble battle's press strip has the top left, and its lessons pay nothing: no purses)
-		playerPills.Visible = not S.intro or (S.lesson == true and teach == nil)
+		-- (nor in a campaign battle, where HudRumble hides them: QA sweep, PLAY-33)
+		playerPills.Visible = (not S.intro or (S.lesson == true and teach == nil)) and S.rumbleOver == nil
 	end
 	-- (in Rumble Turns Skip has LEAVE's corner, which a scripted battle leaves empty: a phone's dial is under the old spot)
 	skip.Position = if rumbles() then UDim2.new(1, -12, 0, 12) else UDim2.new(1, -16, 0, 78)

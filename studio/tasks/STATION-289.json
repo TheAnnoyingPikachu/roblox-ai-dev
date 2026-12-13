@@ -1,0 +1,80 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-289",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's fifth fixes before the public beta: in a battle (SHANNON, 2026-12-09: 'Fix it as suggested' on cards 26, 27, 29, 35 and 36, 'Give each a meaning in Rumble Turns' on card 32). Cards 26 (what the game never says), 27 (a turn's end), 29 (the ranch's HUD over a battle, what batch 3 left), 32 (War Drums, the Spectral coat and 'starts charged' in Rumble Turns), 35 (the battle deck) and 36 (the save sent once a frame) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationConfig.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudHover.luau",
+    "src/stations-client/HudBreach.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations-client/HatchSpin.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-289.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 26 (ECO-14, RUM-12, PLAY-34, RUM-20, RUM-11, RUM-8): RumbleRules.starTier asks rank A for the third star in regions 1 and 2 and S after (RumbleRules.spec); the won panel names what three stars needed; an offered card no team animal can play is greyed with why; a power card's line at a desk says whom it hits; a lined-up combo shows as a ribbon on its cards and the combo icon in YOUR CHAIN; the Guard menu's header says what is aimed at the animal. Not built: a foe's next move on HOME and on a phone (decision 0168, batch 5, 'Readings of a suggestion')",
+    "Card 27 (PLAY-11, PLAY-13, PLAY-14, PLAY-7, RUM-26): an attack that comes up with no foe left is 'idle': its presses add nothing to the set, cost nothing and are left out of the letter, a move card on it stays in the hand, and forecast marks the row; forecast's rows carry their strikes (RumbleRules.spec); a foe's box counts the acts planned before; the play-out box, the press header and the dodge bar are cleared when hidden; a long name shrinks in YOUR CHAIN; no ' (active)', and a combo prints its stars. Not built: PLAY-10, the cause was not found by reading",
+    "Card 29 (HUD-28, PLAY-33, RUM-9): the Breach's STRIKE! goes with the ranch's HUD and its result card does not open over a battle or the intro; the level and purse pills are hidden in a Rumble battle; the hover card in a Rumble battle has no 'hits for' and no power line, and a foe's says its next move while planning. Not built: PLAY-8, the notices' place could not be set without seeing it",
+    "Card 32 (ECO-11): War Drums start a region with RumbleRules.headStart(value) of RUMBLE!'s charge (5 to 25 of 100), never a resumed run or a scripted battle; a Spectral animal is left on 1 health at its first knockout of a level; each Galaxy animal adds 1 stamina as a level begins, never past the cap; no upgrade text says 'in waves' or 'from waves' (RumbleRules.spec)",
+    "Card 35 (ECO-10): RumbleCampaign.deck fields the best 12 power cards of each suit, most stars first, and at most 4 of each move card; the save keeps every card (RumbleCampaign.spec)",
+    "Card 36 (SRV-14): several save changes in one frame send the client one profile, at the frame's end or just before the next message or answer to that player",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs and node tools/check-scope.mjs origin/main pass"
+  ],
+  "verification": "lune run tests/run: 1059 of 1059 pass (2026-12-13; 1052 before this batch). stylua --check src tests and selene src tests clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass. NOT run in Roblox Studio: nobody has seen any of this in Play. The rules (RumbleRules, RumbleCampaign) have specs. The server's once-a-frame save and every HUD part (HudRumble, RumbleMenu, RumblePlan, RumbleQte, HudHover, HudBreach, HudIntro, HudRanch, HatchSpin, Hud.client) cannot run under Lune; they compile and were reasoned from the code (decision 0168, batch 5, 'Reasoned, not tested'). The evidence lists what a Studio check must look at.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run, 2026-12-13: 1059/1059 passed, 0 failed, 0 load errors",
+    "Nobody has run this in Roblox Studio yet. To check in Play, at a desk size and at a phone size (the player's UiSize attribute):",
+    "1 (the save) Buy an egg, upgrade a building, win a campaign level: each notice shows the new numbers at once (the upgrade notice's value above all), the purses move with the action, and nothing on the HUD lags a request's answer. This is the check for card 36: the profile message now leaves at the frame's end or just before the next message",
+    "2 (the deck) With more than 12 cards of one suit owned, a battle's hand and offers still deal; with the starter cards nothing changes",
+    "3 (War Drums) With War Drums built, start a region: RUMBLE!'s charge starts part full (5 a level of the upgrade); AGAIN after a loss gives it again; the War Map's resume of a kept run does not. The ranch card reads 'RUMBLE! charge at a region's start 5%. Next: 10%.' and the upgrade notice the same number",
+    "4 (the coats) A Spectral animal hit for more than its health stays on 1 once a level and the play-by-play says so; a Galaxy animal in the team: each level starts on 5 stamina, not 4. The hatch scene's coat lines read 'survives a knockout once a battle' and '+1 stamina in battles'",
+    "5 (idle attacks) Plan a turn whose first animals clear the wave: the later animals' presses are still asked, then no swing is played for them, the box says 'no foe left to hit, so nothing scored and nothing lost', no '-1' floats off the gauge, and the server's play-out and the client's box end together (no drift at x1 and x2)",
+    "6 (the foe picker) With an earlier animal's attack planned on a foe, open another animal's pick-a-foe: the box shows the foe's real health, the hit, and KNOCKS IT OUT when the two together fell it; the bar's blinking part runs to what both leave",
+    "7 (old words) A battle's first play-out box opens empty; a turn's first press never opens under the last turn's header or under THEIR TURN: DODGE!; the dodge bar still slides in for the next Legion's turn",
+    "8 (YOUR CHAIN) The Elephant's Earthshaker shows its whole name, smaller; two cards of the same stars that both fire show the combo icon in their rows; the lit tile in the press strip reads the animal's name only",
+    "9 (cards) At a desk a power card's line reads 'Hits one foe. Chain 4/3: it fires.' inside its three lines (the two-star line is the longest: 'One foe, the rest at half. COMBO: plus a hit on all foes.'); the gold ribbon 'COMBO ×2' sits on both cards and on a third of the same stars not yet chosen; in region 1 before its boss no ribbon shows",
+    "10 (Guard) Open GUARD at a desk: the header's right side says what is aimed at the animal and the title beside it is not cut ('TORTOISE · GUARD'); at a phone size nothing is added",
+    "11 (the won panel) Win a level with a knockout and a low rank: the second line reads 'For ★★★: nobody knocked out and rank A or better' and the cards are not pushed off the panel (phone size too); with three stars there is no second line; a region's last panel with a missed star has a fifth line that fits. In regions 1 and 2 rank A gives the third star",
+    "12 (the offer) With no Defence animal in the team, an offered Defence card is greyed with 'NO DEFENCE ANIMAL' and can still be picked",
+    "13 (the hover card) In a battle, rest the mouse on a foe while planning: name, health, 'Next: Doom Slam → Tortoise', also with one foe left; on a team animal: name and health only, no empty band under them; outside a battle the old card is unchanged. On a phone, press and hold a foe: does the docked card open with the same line",
+    "14 (the pills and the Breach) In a campaign battle the level and purse pills are gone and come back when it closes; after the intro's last battle they come back when the intro ends. With a Titan in the Breach, start a battle: no STRIKE! button and no result card over it; at the ranch with a menu open STRIKE! is hidden and comes back when the menu shuts",
+    "15 (not built, to watch) PLAY-10: do foes felled in a battle's last turn still stand on the won screen. PLAY-8: a notice over the score gauge"
+  ],
+  "notes": "Decision 0168, 'Batch 5 (STATION-289)', lists what was built card by card, the remote contract (no new request; 'idle' and 'spared' on events), the changes to the numbers (all drafts: War Drums 5 to 25 of RUMBLE!'s 100 once a region, Spectral once a level, 1 stamina a Galaxy animal a level, rank A for the third star in regions 1 and 2, a deck of the best 12 a suit) and what was not done (PLAY-10, PLAY-8, a foe's next move on HOME and on a phone). Built on STATION-284, 286, 287 and 288, which are not merged yet: this branch holds all five until each has its own pull request against main."
+}

@@ -406,7 +406,11 @@ end
 local function fightCard(holder: Instance, m: Model, what: any, own: boolean): (Frame, () -> ())
 	local foe = what.foe
 	local edge = if foe then N.bad else N.edge
-	local card = Style.glass(holder, UDim2.fromOffset(if foe then 236 else 206, if foe then 134 else 112), 16)
+	-- Rumble Turns has no power meter and no "hits for" (QA sweep, RUM-9): its card is the name and the health, and
+	-- under a foe's what it does next and to whom (HudRumble's S.rumbleNext)
+	local rumble = player:GetAttribute("Rumble") ~= nil
+	local tall = if rumble then (if foe then 120 else 80) else (if foe then 134 else 112)
+	local card = Style.glass(holder, UDim2.fromOffset(if foe then 236 else 206, tall), 16)
 	card.ZIndex = 2
 	local stroke = card:FindFirstChildOfClass("UIStroke") :: UIStroke
 	stroke.Color = edge
@@ -429,17 +433,26 @@ local function fightCard(holder: Instance, m: Model, what: any, own: boolean): (
 	if what.role == "attack" then
 		dmg = math.floor(dmg * BattleRules.ATTACK_BONUS)
 	end
-	right(small(card, `hits for ~{Format.commas(dmg)}`, N.muted, 12, 56, UDim.new(0.4, 0)))
+	if not rumble then
+		right(small(card, `hits for ~{Format.commas(dmg)}`, N.muted, 12, 56, UDim.new(0.4, 0)))
+	end
 	local powerSet: ((number) -> ())? = nil
 	local powerText: TextLabel
 	if foe then
-		local words = if foe.about -- its own line (STATION-166), or what its power does
-			then foe.about
+		local words = if rumble
+			then ""
+			elseif foe.about then foe.about -- its own line (STATION-166), or what its power does
 			elseif foe.ability == "revive" then "Power: raises its fallen allies. Kill it first."
 			elseif foe.ability == "sweep" then "Power: strikes your whole team at once."
 			else "Power: a heavy blow each time its meter fills."
 		powerText = Style.small(card, words, 12, N.lilac, UDim2.new(1, -24, 0, 48))
 		powerText.Position, powerText.TextWrapped, powerText.ZIndex = UDim2.fromOffset(12, 78), true, 3
+		if rumble then -- two lines at most, from the top: "Next: Doom Slam ×2 → Pharaoh Jackal"
+			powerText.Size, powerText.TextYAlignment = UDim2.new(1, -24, 0, 32), Enum.TextYAlignment.Top
+		end
+	elseif rumble then
+		powerText = small(card, "", N.gold, 12, 88, UDim.new(1, -24))
+		powerText.Visible = false
 	else
 		local back, set = Style.track(card, UDim2.new(1, -24, 0, 6), N.gold)
 		back.Position = UDim2.fromOffset(12, 78)
@@ -452,7 +465,11 @@ local function fightCard(holder: Instance, m: Model, what: any, own: boolean): (
 			local hp, max = num(m, "Hp") or 0, math.max(1, num(m, "MaxHp") or 1)
 			health(math.max(0, hp) / max)
 			hpText.Text = `{Format.commas(math.max(0, math.floor(hp)))} / {Format.commas(max)} health`
-			if powerSet then
+			if rumble then
+				local slot = num(m, "RumbleSlot")
+				local nextUp = if foe and slot and S.rumbleNext then S.rumbleNext(slot) else nil
+				powerText.Text = if hp <= 0 then "Knocked out" else nextUp or ""
+			elseif powerSet then
 				local share = math.clamp(num(m, "Power") or 0, 0, 1)
 				powerSet(share)
 				local ready = share >= 1 and hp > 0

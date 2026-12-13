@@ -118,6 +118,8 @@ StationConfig.JACKPOT_PPM = 100 -- 1 in 10,000 hatches
 -- `xp`: the player gains that percent more XP from a wave it fights in (up to COAT_XP_MAX of them count).
 -- `charged`: its power meter starts each fight CHARGED_START full. `spectral`: once a fight, a blow that
 -- would knock it out leaves it at 1 HP. Rarest first; the rainbow coat of decision 0058 is one of them.
+-- In Rumble Turns (QA sweep, ECO-11): `charged` is one more stamina as each level begins, `spectral` holds once a
+-- level (RumbleRules).
 StationConfig.COATS = {
 	{ id = "prismatic", name = "Prismatic", ppm = 100, all = 30 },
 	{ id = "spectral", name = "Spectral", ppm = 400, spectral = true },
@@ -1038,7 +1040,7 @@ StationConfig.UPGRADES = {
 	{
 		id = "lodge",
 		name = "Trophy Lodge",
-		gives = "% coins from waves",
+		gives = "% coins from battles",
 		base = 100,
 		levels = {
 			{ coins = 1500, samples = 0, value = 110 },
@@ -1051,7 +1053,7 @@ StationConfig.UPGRADES = {
 	{
 		id = "den",
 		name = "Titan's Den",
-		gives = "% of the Titan's stats in waves",
+		gives = "% of the Titan's stats in battles",
 		base = 100,
 		levels = {
 			{ coins = 3000, samples = 0, value = 104 },
@@ -1065,7 +1067,7 @@ StationConfig.UPGRADES = {
 	{
 		id = "armory",
 		name = "Armory",
-		gives = "% your team's attack in waves",
+		gives = "% your team's attack in battles",
 		base = 100,
 		levels = {
 			{ coins = 1000, samples = 0, value = 105 },
@@ -1078,7 +1080,7 @@ StationConfig.UPGRADES = {
 	{
 		id = "banners",
 		name = "War Banners",
-		gives = "% your team's health in waves",
+		gives = "% your team's health in battles",
 		base = 100,
 		levels = {
 			{ coins = 1000, samples = 0, value = 105 },
@@ -1091,7 +1093,8 @@ StationConfig.UPGRADES = {
 	{
 		id = "drums",
 		name = "War Drums",
-		gives = "% power attack charge speed in waves",
+		-- (the HUD prints RumbleRules.headStart of the value under these words: QA sweep, ECO-11)
+		gives = "% RUMBLE! charge at a region's start",
 		base = 100,
 		levels = {
 			{ coins = 1000, samples = 0, value = 110 },

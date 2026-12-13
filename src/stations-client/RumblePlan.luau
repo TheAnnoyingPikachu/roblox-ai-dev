@@ -158,7 +158,7 @@ function RumblePlan.new(layer: Frame): Board
 		r.pic.Position, r.pic.Size = UDim2.fromOffset(inset, inset), UDim2.new(1, -2 * inset, 1, -2 * inset)
 		r.order.Text = tostring(d.slot) -- numbered by team slot, the order the animals act in
 		r.tag.Visible = not small
-		r.tag.Text = (string.match(d.name, "(%S+)$") or d.name) .. (if d.active then " (active)" else "")
+		r.tag.Text = string.match(d.name, "(%S+)$") or d.name -- (the tile is lit: no " (active)", RUM-26)
 		r.edge.Visible = lit
 		r.ring.Color = if d.hitBy then C.bad else C.gold
 	end

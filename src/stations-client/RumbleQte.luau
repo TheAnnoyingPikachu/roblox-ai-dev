@@ -807,6 +807,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			if dodging > 0 then
 				dodging = 0
 				tween(dodgeBar, 0.2, { Position = DODGE_OUT }, Enum.EasingStyle.Quad)
+			else -- asked with the bar away (a turn's start): gone for sure, words and all (QA sweep, PLAY-14)
+				dodgeBar.Visible, dodgeBar.Position = false, DODGE_OUT
+				lineL.Text = ""
 			end
 			queueRow:ClearAllChildren()
 			queued = ""

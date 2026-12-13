@@ -20,6 +20,7 @@ local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationGoals = require(Shared:WaitForChild("StationGoals"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local UiLayout = require(Shared:WaitForChild("UiLayout"))
@@ -1490,7 +1491,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Style.sound("buy")
 		local u = StationConfig.upgrade(payload)
 		if u and S.profile then
-			Style.toast(screen, `{u.name} upgraded: {StationProgress.value(S.profile, u.id)} {u.gives}`, 4)
+			local v = StationProgress.value(S.profile, u.id)
+			v = if u.id == "drums" then RumbleRules.headStart(v) else v -- (QA sweep, ECO-11)
+			Style.toast(screen, `{u.name} upgraded: {v} {u.gives}`, 4)
 		end
 	elseif kind == "refused" then
 		Style.toast(screen, REFUSED[payload] or `Can't do that ({payload})`, nil, "bad")
