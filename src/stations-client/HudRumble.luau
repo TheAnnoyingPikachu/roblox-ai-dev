@@ -1064,10 +1064,14 @@ local function film(
 	return at + after
 end
 
--- What the plan holds so far: its cards' cost, what a sale gives back, the stamina left.
+-- What the plan holds so far: its moves' and cards' cost, what a sale gives back, the stamina left.
 local function costs(): (number, number, number)
 	local b, cost, sold = R.b, 0, 0
 	for _, a in R.plan.acts do
+		local u = b.team[a.unit]
+		if u and a.kind == "move" and a.move then
+			cost += RumbleRules.MOVES[u.role][a.move].cost
+		end
 		for _, c in b.hand do
 			if c.id == a.card then
 				cost += RumbleRules.cost(c)
@@ -1100,9 +1104,23 @@ local function cardById(id: number?): RumbleRules.Card?
 	return nil
 end
 
+-- Who draws the Legion's hits under `plan` (RumbleRules.ready): a Bulwark Slam, else a Defence animal on Guard.
+local function drawer(plan: any): number?
+	local guard: number?, slam: number? = nil, nil
+	for _, x in plan.acts do
+		local u = R.b.team[x.unit]
+		if u and x.kind == "guard" and u.role == "defense" then
+			guard = x.unit
+		elseif u and x.kind == "move" and x.move and RumbleRules.MOVES[u.role][x.move].taunt then
+			slam = x.unit
+		end
+	end
+	return slam or guard
+end
+
 -- What a foe does next: "Slash ×2 → Sun Lion".
 local function intent(f: RumbleRules.Foe): string
-	local t = R.b.team[f.target]
+	local t = R.b.team[drawer(R.plan) or f.target]
 	return `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {if t then t.name else "?"}`
 end
 
@@ -1556,12 +1574,7 @@ local function options(): string?
 
 	-- over each foe: what the plan takes off it, whether that fells it, and what it is about to do
 	local sure = RumbleRules.forecast(b, prov, "good")
-	local cover: number? = nil -- (a Defence animal on Guard draws every hit)
-	for _, x in prov.acts do
-		if x.kind == "guard" and b.team[x.unit].role == "defense" then
-			cover = x.unit
-		end
-	end
+	local drawn = drawer(prov)
 	local function taken(from: RumbleRules.Forecast, j: number): (number, boolean)
 		local n, ko = 0, false
 		for _, x in from.rows do
@@ -1579,7 +1592,7 @@ local function options(): string?
 		if model then
 			local damage, ko = taken(fc, j)
 			local _, koGood = taken(sure, j)
-			local who = b.team[cover or f.target]
+			local who = b.team[drawn or f.target]
 			table.insert(tags, {
 				name = f.name,
 				model = model,
@@ -1681,7 +1694,7 @@ local function options(): string?
 		local y = actOf(i)
 		local plan: string?, to: string? = nil, nil
 		if y and y.kind == "guard" then
-			plan, to = "Guard", `+{RumbleRules.GUARD_BACK} stamina`
+			plan, to = "Guard", `+{b.guardBack} stamina`
 		elseif y and complete(y) then
 			local m = RumbleRules.MOVES[x.role][y.move :: number]
 			local f = b.foes[y.target or 0]
@@ -1721,7 +1734,11 @@ local function options(): string?
 		local c = cardById(temp.card)
 		local cm = if c then c.move else nil
 		local mc = if cm then RumbleRules.MOVE_CARDS[cm] else nil
+		-- what this animal's move may cost: the stamina left, with what it holds now given back
+		local purse = select(3, costs())
+		local had = if a and a.kind == "move" and a.move then RumbleRules.MOVES[role][a.move].cost else 0
 		for k, m in RumbleRules.MOVES[role] do
+			local short = m.cost > purse + had
 			-- a move card rides on every tile it fits (choosing that tile keeps it), on none it does not
 			local fit = c ~= nil
 				and mc ~= nil
@@ -1749,7 +1766,22 @@ local function options(): string?
 					elseif hits == "all" then `{math.floor(raw * RumbleRules.ALL_SHARE)} each`
 					else `{math.floor(raw)} dmg`) .. (if fit and cm == "double" then " ×2" else ""),
 				chosen = chosen,
+				cost = m.cost,
+				note = if m.finish
+					then "+50% on hurt foes"
+					elseif m.exposed then "You take +50%"
+					elseif m.brace then "You take -25%"
+					elseif m.taunt then "Hits come to you"
+					elseif m.hex then "Foe takes +25%"
+					elseif m.refund then "No miss: +1 stamina"
+					else nil,
+				off = if short then "NOT ENOUGH STAMINA" else nil,
+				stam = if not chosen and not short and m.cost ~= had then had - m.cost else nil,
 				fn = function()
+					if short then
+						say(cap(WHY.stamina))
+						return
+					end
 					if m.all or m.heal or #foes <= 1 then
 						local x = act()
 						x.kind, x.move, x.target = "move", k, foes[1] -- (the rules want a standing foe even for all)
@@ -1834,10 +1866,10 @@ local function options(): string?
 			id = "guard",
 			kind = "guard",
 			text = `Takes {math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)}% less from every hit`,
-			tag = `+{RumbleRules.GUARD_BACK}`,
+			tag = `+{b.guardBack}`,
 			sub = "In place of its attack. Choose it again to attack instead.",
 			chosen = guarding,
-			stam = if guarding then nil else RumbleRules.GUARD_BACK,
+			stam = if guarding then nil else b.guardBack,
 			fn = function()
 				local x = act()
 				if x.kind == "guard" then
@@ -1855,7 +1887,7 @@ local function options(): string?
 		for _, j in foes do
 			local f = b.foes[j]
 			every += f.next.hits
-			if f.target == R.unit then
+			if (drawer(R.plan) or f.target) == R.unit then
 				table.insert(coming, f.next.name .. (if f.next.hits > 1 then ` ×{f.next.hits}` else ""))
 			end
 		end
@@ -2555,7 +2587,7 @@ end
 
 local function graded(g: string)
 	qte.grade(g)
-	task.wait(0.3)
+	task.wait(0.15)
 end
 
 -- The phase is over here: `rumble_done` with how many messages the press channel carried. The server answers
@@ -2609,6 +2641,12 @@ runTurn = function()
 	local J, n = R.J :: RumbleRules.Judging, 0
 	loadBooks(b, plan)
 	qte.chain(0)
+	local kinds = {} -- every ring's kind, for the strip of what comes next
+	for _, seg in segs do
+		for _, p in seg.presses do
+			table.insert(kinds, p.kind)
+		end
+	end
 	for i, seg in segs do
 		if R.b ~= b then -- closed or replaced mid-turn: the new battle is not this turn's
 			return
@@ -2648,11 +2686,11 @@ runTurn = function()
 					wasted = `{J.chain}/{seg.need}`,
 				})
 				n += #seg.presses
-				task.wait(1)
+				task.wait(0.6)
 				continue
 			end
 			qte.intro({ title = title, colour = SUIT[card.suit].colour, stars = card.stars })
-			task.wait(0.8)
+			task.wait(0.45)
 		end
 		for k, p in seg.presses do
 			if R.b ~= b then
@@ -2660,6 +2698,7 @@ runTurn = function()
 			end
 			n += 1
 			local ringN = n
+			qte.queue(kinds, n)
 			local g
 			if seg.kind == "rumble" then
 				local step, power, joins = RumbleRules.charge(b.rumble)
@@ -2690,6 +2729,7 @@ runTurn = function()
 	if R.b ~= b then
 		return
 	end
+	qte.queue({}, 0)
 	R.active = 0
 	camHome(0.4)
 	R.step = "watching"
@@ -2726,7 +2766,7 @@ runDodges = function()
 		if k == 1 then
 			qte.hint(nil)
 			qte.queue(kinds, 0) -- the whole volley first, and a beat to read it
-			task.wait(1.1)
+			task.wait(0.6)
 		end
 		qte.queue(kinds, k)
 		graded(taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", k, function()
@@ -2846,7 +2886,7 @@ local function narrate(events: { any })
 					.. (if drained > 0 then `, drains +{drained} to the team` else "")
 			)
 		elseif e.t == "guard" then
-			say(`{name} guards: half damage this turn, +1 stamina`)
+			say(`{name} guards: half damage this turn, +{R.b.guardBack} stamina`)
 		elseif e.t == "item" then
 			say(`{name} uses the {RumbleRules.ITEMS[e.item].name}`)
 		elseif e.t == "card" then

@@ -219,7 +219,7 @@ local SAYS: { [string]: { says: string?, press: string? } } = {
 	mash = { press = "MASH! Press as fast as you can." },
 	dodge = { press = "The Legion hits back! DODGE: press the arrow when the ring hits the gold." },
 	hand = { says = "New: power cards!" },
-	card = { says = "A ★ card costs 2 stamina." },
+	card = { says = "A ★ card costs 2 stamina. Big moves cost stamina too: the first is free." },
 	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at 3." },
 }
 local STEP = {

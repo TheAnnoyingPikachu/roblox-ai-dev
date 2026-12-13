@@ -448,7 +448,7 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		expect(`{kept} {q.run == nil}`).toBe("false true")
 	end)
 
-	-- ECO-9's child: every animal's heaviest move on the first standing foe, every second press missed and the
+	-- ECO-9's child: every animal's heaviest move it can pay for on the first standing foe, every second press missed and the
 	-- others Good, two dodges in three missed and the third Good; it takes the first card offered and never plays
 	-- one. The teams are what the starter eggs hold. 44 of 100 cleared region 1 before the boss could be tried again.
 	it("lets a badly pressing new player clear region 1 at least 8 times in 10 (QA sweep, PLAY-32, ECO-9)", function()
@@ -469,10 +469,15 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 						while b.foes[target].hp <= 0 do
 							target += 1
 						end
-						local acts = {}
+						local acts, left = {}, b.stamina
 						for i, u in b.team do
 							if u.hp > 0 then
-								table.insert(acts, { unit = i, kind = "move", move = 4, target = target })
+								local move, moves = 4, RumbleRules.MOVES[u.role]
+								while move > 1 and (moves[move].cost > left or moves[move].heal) do
+									move -= 1
+								end
+								left -= moves[move].cost
+								table.insert(acts, { unit = i, kind = "move", move = move, target = target })
 							end
 						end
 						local grades = {}

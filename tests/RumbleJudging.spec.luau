@@ -63,7 +63,7 @@ describe("RumbleRules: how far a press's timestamp is believed", function()
 	it("allows half the measured round trip plus the jitter, and never more than the cap", function()
 		expect(RumbleRules.allowance(0)).toBe(TIMING.jitter)
 		expect(near(RumbleRules.allowance(0.3), 0.15 + TIMING.jitter)).toBe(true)
-		expect(near(RumbleRules.allowance(0.5), 0.25 + TIMING.jitter)).toBe(true)
+		expect(near(RumbleRules.allowance(0.4), 0.2 + TIMING.jitter)).toBe(true)
 		expect(RumbleRules.allowance(0.7)).toBe(TIMING.lag)
 		expect(RumbleRules.allowance(60)).toBe(TIMING.lag)
 		expect(RumbleRules.allowance(-5)).toBe(TIMING.jitter)
@@ -125,7 +125,7 @@ local function wired(delay: (i: number) -> number, ping: number): (string, strin
 			RumbleRules.settle(C, t)
 			send(n, "end", t)
 		end
-		t += 0.3 -- (the grade shows)
+		t += 0.15 -- (the grade shows)
 	end
 	ring(1, { { "press", MARK.tap } })
 	ring(2, { { "up", 0.3 }, { "left", 0.6 }, { "up", 0.9 } })
@@ -278,21 +278,20 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 	it("opens a ring no sooner than the gap after the one before ended", function()
 		local J = RumbleRules.judging({ tap(), tap() }, 100)
 		expect(RumbleRules.open(J, 1, 99)).toBe(100) -- not before the phase opened
-		RumbleRules.input(J, 1, "press", 100.9)
-		expect(near(RumbleRules.open(J, 2, 100.9), 100.9 + GAP)).toBe(true)
+		RumbleRules.input(J, 1, "press", 100 + MARK.tap)
+		expect(near(RumbleRules.open(J, 2, 100 + MARK.tap), 100 + MARK.tap + GAP)).toBe(true)
 		-- so a press on the client's own mark reads early by the time the client jumped
-		expect(RumbleRules.input(J, 2, "press", 100.9 + MARK.tap)).toBe(RumbleRules.judge(-GAP * 1000, 1))
-		expect(J.grades[2] ~= "perfect").toBe(true)
+		expect(RumbleRules.input(J, 2, "press", 100 + 2 * MARK.tap)).toBe(RumbleRules.judge(-GAP * 1000, 1))
 	end)
 
 	it("refuses to finish while a ring runs, and takes its grades once it has run out", function()
 		local J = RumbleRules.judging({ tap() }, 0)
 		RumbleRules.open(J, 1, 0)
-		local out, why = RumbleRules.finish(J, 1)
+		local out, why = RumbleRules.finish(J, MARK.tap + 0.1)
 		expect(out).toBeNil()
 		expect(why).toBe("early")
 		expect(J.at).toBe(1)
-		expect(RumbleRules.input(J, 1, "press", 0.9)).toBe("perfect") -- (the refusal changed nothing)
+		expect(RumbleRules.input(J, 1, "press", MARK.tap)).toBe("perfect") -- (the refusal changed nothing)
 		out = RumbleRules.finish(J, 1)
 		expect(table.concat((out :: any).p, " ")).toBe("perfect")
 	end)
@@ -315,19 +314,19 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 
 	it("drops a key sent early: for a ring not open yet, or stamped before its ring opened", function()
 		local J = RumbleRules.judging({ tap(), tap() }, 0)
-		expect(RumbleRules.input(J, 1, "press", 0.9)).toBeNil() -- nothing is open
+		expect(RumbleRules.input(J, 1, "press", MARK.tap)).toBeNil() -- nothing is open
 		RumbleRules.open(J, 1, 1)
-		expect(RumbleRules.input(J, 2, "press", 1.9)).toBeNil() -- the next ring's
+		expect(RumbleRules.input(J, 2, "press", 1 + MARK.tap)).toBeNil() -- the next ring's
 		expect(RumbleRules.input(J, 1, "press", 0.5)).toBeNil() -- before it opened
-		expect(RumbleRules.input(J, 1, "press", 1.9)).toBe("perfect")
+		expect(RumbleRules.input(J, 1, "press", 1 + MARK.tap)).toBe("perfect")
 	end)
 
 	it("drops a key sent twice and an opening sent twice", function()
 		local J = RumbleRules.judging({ tap(), tap() }, 0)
 		expect(RumbleRules.open(J, 1, 0)).toBe(0)
 		expect(RumbleRules.open(J, 1, 0.5)).toBeNil() -- (it does not start again)
-		expect(RumbleRules.input(J, 1, "press", 1.1)).toBe("good")
-		expect(RumbleRules.input(J, 1, "press", 0.9)).toBeNil()
+		expect(RumbleRules.input(J, 1, "press", MARK.tap + 0.2)).toBe("good")
+		expect(RumbleRules.input(J, 1, "press", MARK.tap)).toBeNil()
 		expect(RumbleRules.open(J, 1, 1.5)).toBeNil() -- closed: no second go
 		expect(J.grades[1]).toBe("good")
 	end)
@@ -337,10 +336,10 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		expect(RumbleRules.open(J, 2, 0)).toBeNil()
 		expect(RumbleRules.open(J, 0, 0)).toBeNil()
 		expect(RumbleRules.open(J, 1.5, 0)).toBeNil()
-		expect(RumbleRules.input(J, 2, "press", 0.9)).toBeNil()
+		expect(RumbleRules.input(J, 2, "press", MARK.tap)).toBeNil()
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9)
-		expect(RumbleRules.input(J, 1, "press", 0.95)).toBeNil()
+		RumbleRules.input(J, 1, "press", MARK.tap)
+		expect(RumbleRules.input(J, 1, "press", MARK.tap + 0.05)).toBeNil()
 		expect(#(RumbleRules.finish(J, 1) :: any).p).toBe(1)
 	end)
 
@@ -425,7 +424,7 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 	it("does not take the client's word that a ring ran out for a key", function()
 		local J = RumbleRules.judging({ tap() }, 0, true)
 		RumbleRules.open(J, 1, 0)
-		expect(RumbleRules.input(J, 1, "end", 0.9)).toBeNil() -- (on the mark: no grade, and the ring stays open)
+		expect(RumbleRules.input(J, 1, "end", MARK.tap)).toBeNil() -- (on the mark: no grade, and the ring stays open)
 		expect(`{J.at} {J.touched}`).toBe("1 false")
 		RumbleRules.settle(J, 2)
 		expect(RumbleRules.open(J, 1, 2.5)).toBe(2.5) -- still untouched: the lesson's ring comes round again
@@ -434,9 +433,9 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 	it("drops a mash's or a combo's key stamped before its ring could open", function()
 		local J = RumbleRules.judging({ tap(), mash(), combo() }, 0)
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9) -- the next ring opens no sooner than the gap after
-		local second = 0.9 + GAP
-		expect(RumbleRules.open(J, 2, 0.9 + GAP / 2)).toBe(second)
+		RumbleRules.input(J, 1, "press", MARK.tap) -- the next ring opens no sooner than the gap after
+		local second = MARK.tap + GAP
+		expect(RumbleRules.open(J, 2, MARK.tap + GAP / 2)).toBe(second)
 		RumbleRules.input(J, 2, "press", second - 0.01)
 		RumbleRules.input(J, 2, "press", second + 0.1)
 		expect(J.count).toBe(1)
@@ -455,14 +454,14 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 		-- the card is the turn's last: the phase finishes as soon as the ring before it has closed
 		local J = RumbleRules.judging({ tap(), card, table.clone(card) }, 0)
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9)
-		local out = RumbleRules.finish(J, 0.95) :: any
+		RumbleRules.input(J, 1, "press", MARK.tap)
+		local out = RumbleRules.finish(J, MARK.tap + 0.05) :: any
 		expect(`{#out.p} {out.p[1]} {J.fires[2]}`).toBe("1 perfect false")
 		-- a move comes after the card: its ring opens the gap after the last one, not a card's length later
 		J = RumbleRules.judging({ tap(), card, table.clone(card), after }, 0)
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9)
-		expect(RumbleRules.open(J, 4, 0.92)).toBe(0.9 + GAP)
+		RumbleRules.input(J, 1, "press", MARK.tap)
+		expect(RumbleRules.open(J, 4, MARK.tap + 0.02)).toBe(MARK.tap + GAP)
 		expect(`{J.grades[2]} {J.grades[3]}`).toBe("nil nil")
 	end)
 
@@ -510,7 +509,7 @@ describe("RumbleRules: the clock on a press phase (QA sweep, SRV-2)", function()
 	it("lets the client's judging take the server's grade for a closed ring, its chain with it", function()
 		local J = RumbleRules.judging({ tap(), tap() }, 0)
 		RumbleRules.open(J, 1, 0)
-		RumbleRules.input(J, 1, "press", 0.9)
+		RumbleRules.input(J, 1, "press", MARK.tap)
 		RumbleRules.open(J, 2, 2)
 		RumbleRules.amend(J, 2, "miss") -- still open: nothing
 		RumbleRules.amend(J, 1, "nonsense")

@@ -35,7 +35,7 @@ StationIntro.SCRIPT = {
 	immortal = true,
 	health = 4,
 	floor = 0.6,
-	hp = 0.9, -- a knight's health is over what four light moves on turn 1 deal: the card on turn 2 has a foe
+	hp = 3.3, -- a knight's health is over what four free moves on turn 1 deal: the card on turn 2 has a foe
 } :: RumbleRules.Script
 
 -- What RumbleRules.new takes for the battle (the server's Rumble.start makes it from these with its own seed).

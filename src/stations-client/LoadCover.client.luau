@@ -35,6 +35,7 @@ local player = Players.LocalPlayer
 local screen = Instance.new("ScreenGui")
 screen.Name, screen.ResetOnSpawn, screen.IgnoreGuiInset, screen.DisplayOrder = "StationsLoading", false, true, 50
 screen.Enabled = false
+screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- (the card's face is under its words, not under the cover)
 local cover = Instance.new("TextButton") -- (no words: a click must not reach the HUD behind it)
 cover.Text, cover.AutoButtonColor = "", false
 cover.Size, cover.BackgroundColor3, cover.BorderSizePixel = UDim2.fromScale(1, 1), C.night, 0

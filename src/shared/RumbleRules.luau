@@ -180,15 +180,15 @@ RumbleRules.MASH_SECONDS, RumbleRules.MASH = 2, { perfect = 14, great = 10, good
 RumbleRules.COMBO_SECONDS = { perfect = 1.4, great = 1.9, good = 2.5 } -- three keys in order, a wrong one is a Miss
 RumbleRules.KEYS = { "up", "left", "down", "right" }
 -- When a timed press's mark comes, seconds after its ring opens: a Tap and a dodge's arrow, a Stop and BLOCK!.
-RumbleRules.MARK = { tap = 0.9, stop = 1.1 }
+RumbleRules.MARK = { tap = 0.65, stop = 0.8 }
 -- The server's judging of the presses (decision 0168, batch 3; every time in seconds):
--- `gap`: the least time from one ring's end to the next ring's start. The HUD shows a grade for 0.3 s, so an honest
--- client has 0.2 s to spare: a press the server took to be that much later than it was does not move the next ring.
+-- `gap`: the least time from one ring's end to the next ring's start. The HUD shows a grade for 0.15 s, so an honest
+-- client has 0.1 s to spare: a press the server took to be that much later than it was does not move the next ring.
 -- `early`: a timed ring drops a press in its first moment, so a hand still mashing the ring before does not score a
 -- Miss on it (QA sweep, RUM-6); never more than the time before its Good window opens.
 -- `jitter` and `lag`: how far back from its arrival a press's own timestamp is believed (`believed`): half the
 -- player's measured round trip plus `jitter`, and never more than `lag`.
-RumbleRules.TIMING = { gap = 0.1, early = 0.3, jitter = 0.15, lag = 0.45 }
+RumbleRules.TIMING = { gap = 0.05, early = 0.3, jitter = 0.15, lag = 0.36 }
 
 -- Cards (gp_numbers, gp_stam_costs, gp_sell_value, gp_power): the chain each needs, its stamina, what selling
 -- it gives back, and its damage as times the animal's own 4-press move.

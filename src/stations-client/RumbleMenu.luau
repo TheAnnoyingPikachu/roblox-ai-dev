@@ -98,6 +98,8 @@ export type Option = {
 	hits: string?, -- "one" | "all" | "heal"
 	pill: string?, -- a move's "ONE FOE" / "→ SHADOW ARCHER"; an item's "→ LION" (in place of `tag`)
 	stat: string?, -- "1350 dmg" / "312 each" / "+450 hp"
+	cost: number?, -- a move's stamina
+	note: string?, -- what else a move does: "You take +50%"
 	icon: string?, -- a RumbleArt.ICON key (item tiles, small options)
 	side: number?,
 	slot: number?,
@@ -1067,6 +1069,12 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		times.AnchorPoint, times.Position = Vector2.new(1, 0), UDim2.new(1, -P(10), 0, P(33))
 		local stat = strip(b, P(4), P(18), 2)
 		stat.Position = UDim2.fromOffset(x, h - P(10) - P(18))
+		-- the stamina it takes, before what it does
+		local costIcon = iconSlot(stat, P(16), -2, 2)
+		local costText = label(stat, "", FS(14), C.ink, true)
+		costText.LayoutOrder = -1
+		local note = label(b, "", FS(11), C.muted, true) -- (a phone's: its own line over the foot)
+		note.Position = UDim2.fromOffset(x, P(55))
 		local statIcon = iconSlot(stat, P(16), 1, 2)
 		local statText = label(stat, "", FS(13), C.ink, true)
 		statText.LayoutOrder = 2
@@ -1094,8 +1102,16 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 					pressBox(press, P(20), p.press or "tap", if i > n then C.gold else C.ink, i)
 				end
 			end
-			times.Text = `{string.upper(p.press or "tap")} ×{n + extra}`
+			-- beside the boxes on a desk: what else the move does, else its press
+			local beside = if not small then p.note else nil
+			times.Text = beside or `{string.upper(p.press or "tap")} ×{n + extra}`
 			times.Visible = not small and x + (n + extra) * (P(20) + P(3)) + textW(times.Text, 12) + 16 < w
+			note.Text, note.Visible = p.note or "", small or (beside ~= nil and not times.Visible)
+			costIcon(if (p.cost or 0) > 0 then "stamina" else nil)
+			costText.Text = if (p.cost or 0) > 0 then `{p.cost}  ` else "FREE  "
+			RumbleArt.off(b, p.off ~= nil, 0.55)
+			name.TextTransparency = if p.off then 0.45 else 0
+			costText.TextColor3 = if p.off then C.bad else C.ink
 			statIcon(if p.hits == "heal" then "heal" else "damage")
 			statText.Text = p.stat or ""
 			-- the name stops short of the aim pill (its measured words)

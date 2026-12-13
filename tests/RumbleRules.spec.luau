@@ -265,6 +265,7 @@ end)
 describe("RumbleRules: the chain and the cards", function()
 	it("fires a card once the team's chain has reached its number", function()
 		local b = battle()
+		tough(b) -- (a card with no foe left comes back to the hand)
 		fierce(b)
 		local plan = light(b) -- one press each: the Flamingo's card comes after all 4
 		local id = give(b, "utility", 1)
@@ -282,7 +283,7 @@ describe("RumbleRules: the chain and the cards", function()
 		end
 		expect(card.fired).toBe(true)
 		expect(card.chain >= 3).toBe(true)
-		expect(b.stamina).toBe(2)
+		expect(b.stamina).toBe(2 + 1) -- the card's 2 spent, Peck's 1 back
 		for _, c in b.hand do
 			expect(c.id ~= id).toBe(true) -- out of the hand
 		end
@@ -303,6 +304,8 @@ describe("RumbleRules: the chain and the cards", function()
 		expect(wasted).toBe(true)
 
 		local c = battle()
+		tough(c)
+		c.stamina = 99 -- (the chain is the point, not the stamina)
 		local p2 = light(c)
 		p2.acts[4].card = nil
 		p2.acts[1].move, p2.acts[2].move = 4, 4 -- 10 presses before the cards (4 + 4 + 1 + 1)
@@ -380,7 +383,7 @@ describe("RumbleRules: the Legion's turn", function()
 		expect(b.team[first.unit].hp <= hp).toBe(true)
 		expect(b.phase).toBe("plan")
 		expect(b.turn).toBe(2)
-		expect(b.stamina).toBe(4 + RumbleRules.STAMINA_TURN)
+		expect(b.stamina).toBe(4 + RumbleRules.STAMINA_TURN + 1) -- (1: Peck, no press missed)
 	end)
 
 	it("lets a quarter of a hit through a Great dodge, half through a Good one (QA sweep, ECO-2)", function()
@@ -422,7 +425,7 @@ describe("RumbleRules: the Legion's turn", function()
 		for _, d in b.dodges do
 			expect(d.unit).toBe(2)
 		end
-		expect(b.stamina).toBe(5) -- Guard gives 1 back
+		expect(b.stamina).toBe(4 + b.guardBack + 1) -- what Guard gives back, and Peck's 1
 	end)
 
 	it("lands hits too small to dodge by themselves, each as a Good dodge, in one event (QA sweep, PLAY-32)", function()
@@ -974,7 +977,7 @@ describe("RumbleRules: move cards", function()
 		end
 		expect(why({ unit = 1, kind = "guard", card = double })).toBe("needs_move")
 		expect(why({ unit = 2, kind = "guard", item = 2, ally = 1, card = drain })).toBe("needs_move")
-		expect(why({ unit = 3, kind = "move", move = 2, target = 1, card = double })).toBe("no_damage") -- Mend
+		expect(why({ unit = 3, kind = "move", move = 3, target = 1, card = double })).toBe("no_damage") -- Mend
 		expect(why({ unit = 2, kind = "move", move = 4, target = 1, card = sweep })).toBe("already_all") -- Quake
 		expect(why({ unit = 4, kind = "move", move = 1, target = 1, card = double })).toBe("suit")
 		expect(why({ unit = 1, kind = "move", move = 1, target = 1, card = sweep })).toBeNil()
@@ -1008,6 +1011,7 @@ describe("RumbleRules: move cards", function()
 
 	-- The Lion's move `move` with move card `kind` on foe 1, every press `g`: its move event.
 	local function lion(b: RumbleRules.Battle, kind: string?, move: number?, g: string?): any
+		b.stamina = b.cap
 		local plan = light(b)
 		plan.acts[1].move, plan.acts[1].target = move or 1, 1
 		if kind then
@@ -1078,7 +1082,7 @@ describe("RumbleRules: move cards", function()
 		plan.sell = giveMove(s, "drain")
 		expect(RumbleRules.check(s, plan)).toBe(0)
 		RumbleRules.resolve(s, plan, { p = pressAll(s, plan, "good") })
-		expect(s.stamina).toBe(RumbleRules.STAMINA_START + 1)
+		expect(s.stamina).toBe(RumbleRules.STAMINA_START + 2) -- the sale's 1 and Peck's
 		local text = "1mw1t1c13"
 		local back = RumbleRules.decode(text) :: RumbleRules.Plan
 		expect(back.acts[1].card).toBe(13)
@@ -1239,6 +1243,7 @@ describe("RumbleRules: the finishers and BEST", function()
 
 	it("keeps a card that comes up after the moves cleared the field: its stamina back, no card fill", function()
 		local b = battle()
+		b.stamina = 99 -- (the moves' cost is not the point)
 		for _, f in b.foes do
 			f.hp = 1
 		end
@@ -1287,6 +1292,37 @@ describe("RumbleRules: the finishers and BEST", function()
 		expect(good.damage > 0 and good.damage < perfect.damage).toBe(true)
 	end)
 
+	it("gives each dearer move its tradeoff", function()
+		local b = battle()
+		tough(b)
+		fierce(b)
+		for _, u in b.team do
+			u.def, u.hp, u.maxHp = 0, 10000, 10000 -- (hits worth a dodge, so the turn waits on them)
+		end
+		b.stamina = 99
+		local plan = light(b)
+		plan.acts[1].move = 4 -- Savage Rush: the Lion takes half as much again
+		plan.acts[2].move = 3 -- Bulwark Slam: every hit comes to the Rhino
+		plan.acts[3].move = 2 -- Hex Bolt: every hit on its foe does a quarter more, the Lion's before it too
+		local plain = RumbleRules.forecast(b, light(b)).rows[1].damage
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") })
+		expect(b.foes[1].hexed).toBe(true)
+		expect(plain > 0 and b.team[1].exposed == true and b.team[2].taunt == true).toBe(true)
+		for _, d in b.dodges do
+			expect(d.unit).toBe(2)
+		end
+	end)
+
+	it("charges a move its stamina and refuses one it cannot pay", function()
+		local b = battle()
+		b.stamina = 3
+		local plan = light(b)
+		plan.acts[1].move = 4
+		expect(select(2, RumbleRules.check(b, plan))).toBe("stamina")
+		plan.acts[1].move = 3
+		expect(RumbleRules.check(b, plan)).toBe(2)
+	end)
+
 	it("best never changes the battle", function()
 		local b = battle()
 		b.stamina, b.rumble = 10, RumbleRules.FULL
@@ -1317,6 +1353,7 @@ describe("RumbleRules: the finishers and BEST", function()
 				plan.acts[i].move = 4 -- 13 presses before the card: it fires
 			end
 			plan.acts[3].card = give(b, "utility", 3)
+			b.stamina = 99 -- (the moves' cost is not the point)
 			local best = RumbleRules.best(b, plan)
 			local gain, events = real(b, plan)
 			expect(firstOf(events, "card").fired).toBe(true)
@@ -1338,7 +1375,7 @@ describe("RumbleRules: the finishers and BEST", function()
 
 	it("best is the set's points whatever the charge", function()
 		local b = battle()
-		b.stamina = 10
+		b.stamina = 99
 		local plan = light(b)
 		for i = 1, 3 do
 			plan.acts[i].move = 4
@@ -2050,6 +2087,7 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 				for _, f in b.foes do
 					f.hp = 1
 				end
+				b.stamina = 6 -- Quake's 4 and the move card's 2
 				local plan = light(b)
 				plan.acts[2].move = 4 -- the Rhino's Quake fells every foe: the Flamingo and the Elephant hit nothing
 				plan.acts[3].card = giveMove(b, "double")
@@ -2078,7 +2116,7 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 			end
 			expect(move).toBe(true) -- the move card on an idle move stays in the hand
 			-- and its stamina came back (the next wave's turn has begun: one turn's stamina on top)
-			expect(b.stamina).toBe(RumbleRules.STAMINA_START + RumbleRules.STAMINA_TURN)
+			expect(b.stamina).toBe(RumbleRules.MOVES.defense[4].cost - 2 + RumbleRules.STAMINA_TURN)
 			expect((turn("perfect")).set).toBe(hit) -- Perfect or Miss, the presses that hit nothing score the same
 			-- Mend is no attack: it still heals and scores with the field clear
 			b = battle()
@@ -2086,8 +2124,9 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 				f.hp = 1
 			end
 			b.team[1].hp = 1
+			b.stamina = 99
 			local plan = light(b)
-			plan.acts[2].move, plan.acts[3].move = 4, 2
+			plan.acts[2].move, plan.acts[3].move = 4, 3 -- Quake, then Mend
 			events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
 			expect(events[3].heal ~= nil and events[3].idle == nil).toBe(true)
 		end
@@ -2234,8 +2273,8 @@ describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
 
 	it("brings one more stamina in a turn for every 600 of the team's Stamina, two at most (ECO-12)", function()
 		expect(`{RumbleRules.STAMINA_GAIN} {RumbleRules.GAIN_MAX}`).toBe("600 2")
-		-- the room is full at 400, which level 10 has: from there on the stat used to do nothing
-		expect(summed(swimmers(10)) >= RumbleRules.STAMINA_ROOM * RumbleRules.ROOM_MAX).toBe(true)
+		-- the room is full at 600: from there on the stat used to do nothing
+		expect(summed(swimmers(30)) >= RumbleRules.STAMINA_ROOM * RumbleRules.ROOM_MAX).toBe(true)
 		local gains = {}
 		for _, level in { 0, 10, 30, 70, 140 } do
 			local team = swimmers(level)
@@ -2257,7 +2296,7 @@ describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
 		if b.phase == "dodge" then
 			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
 		end
-		expect(`{b.turn} {b.stamina}`).toBe(`2 {RumbleRules.STAMINA_START + 3}`)
+		expect(`{b.turn} {b.stamina}`).toBe(`2 {RumbleRules.STAMINA_START + 3 + 1}`) -- (1: Peck, no press missed)
 		b.stamina = b.cap - 1
 		plan = light(b)
 		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
