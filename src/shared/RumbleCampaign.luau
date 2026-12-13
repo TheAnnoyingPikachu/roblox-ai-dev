@@ -315,6 +315,28 @@ function RumbleCampaign.prize(p: Profile, n: number, friend: boolean?): (number,
 	return StationProgress.friendly(coins * RumbleCampaign.BOUNTY_COINS, friend), StationProgress.friendly(xp, friend)
 end
 
+-- The tower's week, Monday to Sunday in UTC (`day` is StationRewards.day's: day 0 was a Thursday).
+function RumbleCampaign.week(day: number): number
+	return (day + 3) // 7
+end
+
+-- Floor `floor` of the tower (a battle's number) is cleared in week `week` (decision 0179): the week's best, and for
+-- each new reward floor (every TOWER_STEP) TOWER_COINS times that battle's first-clear coins, so once a week each.
+-- Returns the coins paid.
+RumbleCampaign.TOWER_STEP, RumbleCampaign.TOWER_COINS = 5, 2
+function RumbleCampaign.climbed(p: Profile, floor: number, week: number, friend: boolean?): number
+	local t = p.tower
+	local best = if t and t.week == week then t.best else 0
+	local step, coins = RumbleCampaign.TOWER_STEP, 0
+	for n = (best // step + 1) * step, floor, step do
+		local at = pay(p, n, true, friend)
+		coins += at * RumbleCampaign.TOWER_COINS
+	end
+	p.tower = { week = week, best = math.max(best, floor) }
+	give(p, coins, 0, 0)
+	return coins
+end
+
 export type Prize = { coins: number, xp: number, samples: number, train: number?, card: string }
 
 -- The bounty's level of region `stage` is won: its prize, once a day, the card a power card from the region's chest

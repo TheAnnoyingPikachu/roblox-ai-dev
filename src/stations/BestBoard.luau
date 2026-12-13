@@ -78,6 +78,7 @@ local function nameOf(userId: number): string
 	end
 	return "?" -- not kept, so the next refresh asks again (QA sweep, SRV-16: one failed lookup stayed "?" for good)
 end
+BestBoard.nameOf = nameOf -- (the weekly tower's board shows names too)
 
 -- Read the top TOP and write them on the board.
 function BestBoard.refresh()
