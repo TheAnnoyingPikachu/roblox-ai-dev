@@ -23,7 +23,7 @@ RumbleCampaign.STARS_FROM, RumbleCampaign.MOVES_FROM = { 1, 2, 5 }, 3
 RumbleCampaign.STARS_WEIGHT, RumbleCampaign.MOVE_WEIGHT = { 6, 3, 1 }, 2
 
 -- (`already`: the level's share was banked earlier today, so this win banked nothing: decision 0168)
-export type Pay = { coins: number, xp: number, samples: number, already: boolean? }
+export type Pay = { coins: number, xp: number, samples: number, already: boolean?, train: number? }
 export type Settled = { first: boolean, coins: number, xp: number, samples: number, cards: { string } }
 
 -- Whether `p` may start stage `stage` (a region, 1 to 10): the region before it is cleared and a team stands.
@@ -181,6 +181,8 @@ end
 -- `day`, the server's (decision 0168: backing out after level 1 and starting again was the best income in the
 -- game); a second win that day banks nothing and says so (`already`). The battle is fought already, so the team the
 -- save holds now does not matter (QA sweep, ECO-15). Every win, banked or not, adds one to the save's `won`.
+-- A banked win also moves every training animal TRAIN_CUT seconds further on (`train` says it did).
+RumbleCampaign.TRAIN_CUT = 180
 function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -197,7 +199,15 @@ function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: numb
 	table.insert(p.banked.list, n)
 	local coins, xp, samples = pay(p, n, false)
 	give(p, coins, xp, samples)
-	return p, true, nil, { coins = coins, xp = xp, samples = samples }
+	local train: number? = nil
+	for i, a in p.animals do
+		if a.at and a.since then
+			local copy = table.clone(a)
+			copy.since = math.max(0, a.since - RumbleCampaign.TRAIN_CUT)
+			p.animals[i], train = copy, RumbleCampaign.TRAIN_CUT
+		end
+	end
+	return p, true, nil, { coins = coins, xp = xp, samples = samples, train = train }
 end
 
 -- How likely a chest of `stage`'s boss is to hold each kind of card: its weight, 0 for a kind it does not hold.

@@ -2273,8 +2273,6 @@ describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
 
 	it("brings one more stamina in a turn for every 600 of the team's Stamina, two at most (ECO-12)", function()
 		expect(`{RumbleRules.STAMINA_GAIN} {RumbleRules.GAIN_MAX}`).toBe("600 2")
-		-- the room is full at 600: from there on the stat used to do nothing
-		expect(summed(swimmers(30)) >= RumbleRules.STAMINA_ROOM * RumbleRules.ROOM_MAX).toBe(true)
 		local gains = {}
 		for _, level in { 0, 10, 30, 70, 140 } do
 			local team = swimmers(level)
@@ -2287,16 +2285,29 @@ describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
 		expect(table.concat(gains, " ")).toBe("2 2 3 3 4")
 	end)
 
+	it("grows the room, the start and what Guard gives back with the team's Stamina, with no limit", function()
+		for _, level in { 0, 30, 140, 1000 } do
+			local team = swimmers(level)
+			local b = RumbleRules.new(team, 4, {}, 7) :: Battle
+			local cap = RumbleRules.CAP + summed(team) // RumbleRules.STAMINA_ROOM
+			expect(`{b.cap} {b.stamina} {b.guardBack}`).toBe(
+				`{cap} {math.max(RumbleRules.STAMINA_START, cap // 3)} {RumbleRules.GUARD_BACK + summed(team) // RumbleRules.GUARD_ROOM}`
+			)
+		end
+		expect((RumbleRules.new(swimmers(140), 4, {}, 7) :: Battle).cap > 14).toBe(true) -- (the old most)
+	end)
+
 	it("pays that stamina in as each turn after the first begins, never past the room", function()
 		local b = RumbleRules.new(swimmers(30), 4, {}, 7) :: Battle
-		expect(`{b.gain} {b.stamina}`).toBe(`3 {RumbleRules.STAMINA_START}`)
+		local start = math.max(RumbleRules.STAMINA_START, b.cap // 3)
+		expect(`{b.gain} {b.stamina}`).toBe(`3 {start}`)
 		tough(b)
 		local plan = light(b)
 		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 		if b.phase == "dodge" then
 			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
 		end
-		expect(`{b.turn} {b.stamina}`).toBe(`2 {RumbleRules.STAMINA_START + 3 + 1}`) -- (1: Peck, no press missed)
+		expect(`{b.turn} {b.stamina}`).toBe(`2 {start + 3 + 1}`) -- (1: Peck, no press missed)
 		b.stamina = b.cap - 1
 		plan = light(b)
 		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })

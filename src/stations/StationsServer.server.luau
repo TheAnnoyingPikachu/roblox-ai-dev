@@ -995,7 +995,7 @@ local function introRumble(player: Player, cleared: () -> ()): (boolean, string?
 		player,
 		team,
 		#team,
-		{},
+		StationIntro.ITEMS,
 		arena,
 		function(payload)
 			remotes.fx(player, "rumble", payload)

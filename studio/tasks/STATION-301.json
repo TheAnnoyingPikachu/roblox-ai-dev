@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-301",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A banked battle win moves training animals on, the team's Stamina stat sets the pool with no cap, and the tutorial teaches Guard, items, a costed move and RUMBLE!.",
+  "inputs": [
+    "docs/decisions/0171-animal-stations-move-stamina-and-faster-presses.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-293",
+    "STATION-300"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationIntro.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudTour.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationIntro.spec.luau",
+    "docs/decisions/0172-animal-stations-training-from-wins-and-a-full-tutorial.md",
+    "studio/tasks/STATION-301.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationIntro.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A banked win moves training animals on by TRAIN_CUT, a second win that day does not (RumbleCampaign.spec)",
+    "The stamina pool and Guard's return grow with the team's Stamina with no limit (RumbleRules.spec)",
+    "RUMBLE! is full on the tutorial's third turn and that turn's lesson plan is accepted (StationIntro.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. See the pull request for what was looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "3 minutes a win and a third of the pool at the start are guesses; decision 0172."
+}

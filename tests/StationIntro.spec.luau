@@ -131,10 +131,12 @@ local function played(seed: number, press: string, move: number): (number?, numb
 end
 
 describe("StationIntro the Professor's battle (decision 0170)", function()
-	it("teaches moves and presses, the dodge, then a card and its chain, to a team that cannot lose", function()
-		expect(table.concat(StationIntro.LESSONS, " ")).toBe("moves tap stop combo mash dodge hand card chain")
+	it("teaches moves, the dodge, a card, then Guard, an item, a strong move and RUMBLE!", function()
+		expect(table.concat(StationIntro.LESSONS, " ")).toBe(
+			"moves tap stop combo mash dodge hand card chain guard item heavy rumble"
+		)
 		local b = StationIntro.rumble(1)
-		expect(`{#b.team} {b.team[4].role} {#b.foes} {b.locked}`).toBe("4 titan 2 true")
+		expect(`{#b.team} {b.team[4].role} {#b.foes} {b.items[1].id}`).toBe("4 titan 2 pods")
 		for _, code in StationIntro.SCRIPT.foes do
 			expect(StationConfig.foe(code) ~= nil).toBe(true)
 		end
@@ -172,8 +174,37 @@ describe("StationIntro the Professor's battle (decision 0170)", function()
 				local turns, standing = played(seed, press, 1)
 				expect(`{press} {turns ~= nil}`).toBe(`{press} true`)
 				expect(standing).toBe(2)
-				expect((turns :: number) >= 2 and (turns :: number) <= 6).toBe(true)
+				expect((turns :: number) >= 3 and (turns :: number) <= 6).toBe(true)
 			end
+		end
+	end)
+
+	it("has RUMBLE! full on the third turn, with a knight left for every lesson of that turn", function()
+		for _, press in { "miss", "perfect" } do
+			local b = StationIntro.rumble(3)
+			while b.turn < 3 do
+				if b.phase == "dodge" then
+					RumbleRules.dodge(b, table.create(#b.dodges, press))
+					continue
+				end
+				local plan: RumbleRules.Plan = { acts = {} }
+				for i in b.team do
+					table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 1 })
+				end
+				RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press), mash = 0 })
+			end
+			expect(`{b.rumble >= RumbleRules.FULL} {b.foes[1].hp > 0} {b.foes[2].hp > 0}`).toBe("true true true")
+			local lessons: RumbleRules.Plan = {
+				rumble = true,
+				acts = {
+					{ unit = 1, kind = "move", move = 2, target = 1 },
+					{ unit = 2, kind = "guard", item = 1, ally = 1 },
+					{ unit = 3, kind = "move", move = 1, target = 1 },
+					{ unit = 4, kind = "move", move = 1, target = 1 },
+				},
+			}
+			local cost, why = RumbleRules.check(b, lessons)
+			expect(`{cost ~= nil} {why}`).toBe("true nil")
 		end
 	end)
 end)

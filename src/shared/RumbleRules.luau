@@ -203,12 +203,13 @@ RumbleRules.DECK = { 1, 1, 2, 3 } -- the stars of each suit's cards
 RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_hand
 
 -- Stamina (gp_stam_pool, gp_stam_flow; decision 0168, "Moves cost stamina"): one team pool that moves and cards
--- both spend, 4 to start each battle, +2 a turn, kept up to CAP and one more room for every STAMINA_ROOM of the
--- team's Stamina stat. Guard brings back GUARD_BACK, and one more for every GUARD_ROOM of it, GUARD_MAX at most. A
--- scripted battle starts full at the largest pool, so no lesson's choice is ever out of reach.
+-- both spend, +2 a turn, kept up to CAP and one more room for every STAMINA_ROOM of the team's Stamina stat, with
+-- no limit (SHANNON, 2026-12-13: the stat decides the pool). Each level starts with a third of the pool, STAMINA_START at
+-- least. Guard brings back GUARD_BACK, and one more for every GUARD_ROOM of the stat. A scripted battle starts
+-- full, with SCRIPT_ROOM of extra room, so no lesson's choice is ever out of reach.
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 8
-RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX = 100, 6
-RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM, RumbleRules.GUARD_MAX = 2, 250, 5
+RumbleRules.STAMINA_ROOM, RumbleRules.SCRIPT_ROOM = 100, 6
+RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM = 2, 250
 -- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
 -- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
@@ -849,7 +850,8 @@ local function level(b: Battle, L: number)
 	b.level, b.wave, b.turn = L, 1, 0
 	b.waves = wavesOf(b, L)
 	b.foes = foesOf(b, 1)
-	b.stamina, b.pays, b.offer = if b.scripted then b.cap else RumbleRules.STAMINA_START, {}, {}
+	b.stamina = if b.scripted then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
+	b.pays, b.offer = {}, {}
 	b.mark = { points = b.points, sets = b.sets }
 	for _, it in b.items do
 		it.left = 1
@@ -944,12 +946,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		deck = deck,
 		hand = {},
 		stamina = 0,
-		cap = RumbleRules.CAP + (if sc
-			then RumbleRules.ROOM_MAX
-			else math.min(RumbleRules.ROOM_MAX, roomFrom // RumbleRules.STAMINA_ROOM)),
-		guardBack = if sc
-			then RumbleRules.GUARD_BACK
-			else math.min(RumbleRules.GUARD_MAX, RumbleRules.GUARD_BACK + roomFrom // RumbleRules.GUARD_ROOM),
+		cap = RumbleRules.CAP + (if sc then RumbleRules.SCRIPT_ROOM else roomFrom // RumbleRules.STAMINA_ROOM),
+		guardBack = RumbleRules.GUARD_BACK + (if sc then 0 else roomFrom // RumbleRules.GUARD_ROOM),
 		gain = RumbleRules.STAMINA_TURN
 			+ (if sc then 0 else math.min(RumbleRules.GAIN_MAX, roomFrom // RumbleRules.STAMINA_GAIN)),
 		set = 0,

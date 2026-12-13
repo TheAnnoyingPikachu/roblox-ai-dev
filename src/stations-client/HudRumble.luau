@@ -3022,7 +3022,7 @@ local function drawPanel()
 	local function banked(p: any): string
 		return if p.already
 			then `Already banked today: it pays again in {Format.left(86400 - Workspace:GetServerTimeNow() % 86400)}`
-			else `Banked: {paid(p)}`
+			else `Banked: {paid(p)}` .. (if p.train then `  ·  training {p.train // 60} min sooner` else "")
 	end
 	if b.phase == "pick" then
 		local free = #b.offer == 0 -- the hand holds the whole deck: nothing to pick, Next goes on (decision 0163)

@@ -28,27 +28,29 @@ StationIntro.TEAM = {
 -- The one battle: moves and each class's press, the dodge when the Legion hits back, then a power card and its
 -- chain. `lessons` are taught in order (the HUD walks through them; each waits until it is done). It cannot be lost
 -- (`immortal`), and a Miss press still lands at `floor` of its damage, so it ends whatever is pressed.
-StationIntro.LESSONS = { "moves", "tap", "stop", "combo", "mash", "dodge", "hand", "card", "chain" }
+StationIntro.LESSONS =
+	{ "moves", "tap", "stop", "combo", "mash", "dodge", "hand", "card", "chain", "guard", "item", "heavy", "rumble" }
+StationIntro.ITEMS = { "pods" } -- the item lesson's
 StationIntro.SCRIPT = {
 	foes = { "shadow_knight", "shadow_knight" },
 	hand = { "a1", "d1", "u1" },
 	immortal = true,
 	health = 4,
 	floor = 0.6,
+	ready = 3, -- RUMBLE! is full on the third turn, and no knight falls before it
 	hp = 3.3, -- a knight's health is over what four free moves on turn 1 deal: the card on turn 2 has a foe
 } :: RumbleRules.Script
 
 -- What RumbleRules.new takes for the battle (the server's Rumble.start makes it from these with its own seed).
--- Locked: no sale, no items, no combos.
 function StationIntro.options(): RumbleRules.Options
-	return { scripted = StationIntro.SCRIPT, locked = true }
+	return { scripted = StationIntro.SCRIPT }
 end
 
 -- The battle for the Professor's team (the Titan last), from `seed` (it only draws who each foe attacks and the
 -- presses' keys).
 function StationIntro.rumble(seed: number): RumbleRules.Battle
 	local team = StationIntro.team()
-	return RumbleRules.new(team, #team, {}, seed, StationIntro.options())
+	return RumbleRules.new(team, #team, StationIntro.ITEMS, seed, StationIntro.options())
 end
 
 -- Where the camera stands and looks while the Professor talks about the castle: the first arena (World.FIELD,

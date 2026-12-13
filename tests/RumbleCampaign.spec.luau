@@ -157,6 +157,18 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		expect(`{now.coins} {rest.coins} {rest.xp} {rest.samples}`).toBe(`{LevelRules.reward(7, 7)} 0 0 0`)
 	end)
 
+	it("moves training animals on by TRAIN_CUT for a banked win, not for a second win that day", function()
+		local p = player(10)
+		p.animals[1].at, p.animals[1].since = "treadmill", 10_000
+		p.animals[2].at, p.animals[2].since = nil, nil
+		local _, _, _, first = RumbleCampaign.bank(p, 2, 1, DAY)
+		expect(`{p.animals[1].since} {p.animals[2].since} {(first :: any).train}`).toBe(
+			`{10_000 - RumbleCampaign.TRAIN_CUT} nil {RumbleCampaign.TRAIN_CUT}`
+		)
+		local _, _, _, again = RumbleCampaign.bank(p, 2, 1, DAY)
+		expect(`{p.animals[1].since} {(again :: any).train}`).toBe(`{10_000 - RumbleCampaign.TRAIN_CUT} nil`)
+	end)
+
 	it("banks a level once a day: a second win that day banks nothing and says so (QA sweep, ECO-5)", function()
 		local p = player(10)
 		local _, replay = pays(11)

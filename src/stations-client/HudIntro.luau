@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
@@ -221,6 +222,10 @@ local SAYS: { [string]: { says: string?, press: string? } } = {
 	hand = { says = "New: power cards!" },
 	card = { says = "A ★ card costs 2 stamina. Big moves cost stamina too: the first is free." },
 	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at 3." },
+	guard = { says = "Guard: take half the damage and win stamina back." },
+	item = { says = "Items are free. An animal uses one on top of its move or Guard." },
+	heavy = { says = "Strong moves cost stamina and give something up. Each tile says what." },
+	rumble = { says = "Great presses and cards fill the RUMBLE! meter. It is full: the whole team charges!" },
 }
 local STEP = {
 	attack = "Pick ATTACK.",
@@ -233,6 +238,14 @@ local STEP = {
 	go = "Press GO!",
 	cards = "Pick CARDS.",
 	star = "Pick the red Attack ★ card.",
+	team = "Pick the %s.",
+	guardTab = "Pick GUARD.",
+	guard = "Pick the shield.",
+	items = "Pick ITEMS.",
+	pods = "Pick the Acacia Pods.",
+	ally = "Pick who gets them.",
+	strong = "Pick a stronger move.",
+	rumble = "Press RUMBLE!",
 }
 local FREE = "Now you choose! Give every animal a move, then press GO." -- once every lesson is taught
 local LESSON_WAIT = 120 -- seconds one lesson may hold the battle: then every control comes back
@@ -298,6 +311,13 @@ local function everyone(v: any, R: any, same: boolean?): ({ string }, string)
 	end
 	return { "tab:moves" }, STEP.attack
 end
+-- The way to animal `i`'s menu from another's: its picture; nil when shown.
+local function switchTo(R: any, i: number): ({ string }?, string?)
+	if R.unit == i then
+		return nil
+	end
+	return { `team:{i}` }, string.format(STEP.team, R.b.team[i].name)
+end
 -- The shown animal's Attack ★ card: CARDS, then that card (no lesson when it cannot be played).
 local function cardRail(v: any, R: any): ({ string }?, string?)
 	local a = actOf(R, R.unit)
@@ -333,6 +353,58 @@ local RAILS: { [string]: (v: any, R: any) -> ({ string }?, string?) } = {
 	card = cardRail,
 	chain = function(v, R)
 		return everyone(v, R, true)
+	end,
+	-- the Tortoise guards, then takes the Pods; the Jackal uses a move that costs stamina; then RUMBLE!
+	guard = function(v, R)
+		local a = actOf(R, 2)
+		if a and a.kind == "guard" then
+			return nil
+		end
+		local list, step = switchTo(R, 2)
+		if list then
+			return list, step
+		elseif v.content == "guard" then
+			return { "guard" }, STEP.guard
+		end
+		return { "tab:guard" }, STEP.guardTab
+	end,
+	item = function(v, R)
+		for _, a in R.plan.acts do
+			if a.item then
+				return nil
+			end
+		end
+		if v.content == "ally" then
+			local list = {}
+			for _, o in v.options do
+				table.insert(list, o.id)
+			end
+			return list, STEP.ally
+		elseif v.content == "items" then
+			return { "item:1" }, STEP.pods
+		end
+		return { "tab:items" }, STEP.items
+	end,
+	heavy = function(v, R)
+		local a = actOf(R, 1)
+		if a and a.kind == "move" and (a.move or 0) > 1 and a.target then
+			return nil
+		end
+		local list, step = switchTo(R, 1)
+		if list then
+			return list, step
+		elseif v.content == "foe" then
+			return foeIds(v, nil), STEP.foe
+		elseif v.content == "moves" then
+			return { "move:2", "move:3" }, STEP.strong
+		end
+		return { "tab:moves" }, STEP.attack
+	end,
+	rumble = function(_, R)
+		if R.plan.rumble or R.b.rumble < RumbleRules.FULL then
+			return nil
+		end
+		return { "rumble" }, STEP.rumble
 	end,
 }
 local function deny()
