@@ -60,7 +60,28 @@ describe("RumbleCampaign: who may play what (decision 0167)", function()
 		end
 	end)
 
-	it("fields every card the save owns, and starts a run with the campaign's options", function()
+	it(
+		"fields the best 12 power cards of each suit, most stars first, and 4 of each move card (QA sweep, ECO-10)",
+		function()
+			local p = player()
+			StationProgress.addCards(p, { a1 = 20, a2 = 5, a3 = 2, d1 = 40, sweep = 9, drain = 2 })
+			local n: { [string]: number } = {}
+			for _, kind in RumbleCampaign.deck(p) do
+				n[kind] = (n[kind] or 0) + 1
+			end
+			expect(`{n.a3} {n.a2} {n.a1}`).toBe("2 5 5") -- 12 Attack cards: the ★★★ and ★★ first, ★ for the rest
+			expect(n.d1).toBe(RumbleCampaign.DECK_SUIT)
+			expect(n.u1).toBe(3) -- under 12: all of them
+			expect(`{n.sweep} {n.drain} {n.double}`).toBe("4 2 nil")
+			expect(p.cards.a1).toBe(23) -- the save keeps every card
+			-- so one more ★ card no longer thins the deck
+			local before = #RumbleCampaign.deck(p)
+			StationProgress.addCards(p, { a1 = 1 })
+			expect(#RumbleCampaign.deck(p)).toBe(before)
+		end
+	)
+
+	it("fields every card of a small save, and starts a run with the campaign's options", function()
 		local p = player()
 		expect(table.concat(RumbleCampaign.deck(p), " ")).toBe("a1 a1 a1 d1 d1 d1 u1 u1 u1")
 		StationProgress.addCards(p, { drain = 1, a3 = 2 })

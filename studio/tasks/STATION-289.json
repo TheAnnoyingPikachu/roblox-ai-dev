@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-289",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's fifth fixes before the public beta: in a battle (SHANNON, 2026-12-09: 'Fix it as suggested' on cards 26, 27, 29, 35 and 36, 'Give each a meaning in Rumble Turns' on card 32). Cards 26 (what the game never says), 27 (a turn's end), 29 (the ranch's HUD over a battle, what batch 3 left), 32 (War Drums, the Spectral coat and 'starts charged' in Rumble Turns), 35 (the battle deck) and 36 (the save sent once a frame) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0164-animal-stations-rumble-official.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationConfig.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations-client/HatchSpin.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "studio/tasks/STATION-289.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs and node tools/check-scope.mjs origin/main pass"
+  ],
+  "verification": "In progress.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_progress",
+  "evidence": [],
+  "notes": "Decision 0168, 'Batch 5 (STATION-289)'."
+}

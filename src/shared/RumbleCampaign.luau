@@ -46,11 +46,27 @@ function RumbleCampaign.unlocks(best: number): { sell: boolean, combos: boolean,
 	return { sell = open, combos = open, items = open }
 end
 
--- The deck `p` fields: every card it owns, as kinds.
+-- The deck `p` fields, as kinds: its best DECK_SUIT power cards of each suit, most stars first, and of each move
+-- card at most an equal share of DECK_SUIT. Not every card owned: each replay's chest adds a card, and a deck that
+-- only grows deals its strong cards less and less often (QA sweep, ECO-10). Until a collection screen lets the
+-- player choose.
+RumbleCampaign.DECK_SUIT = 12
 function RumbleCampaign.deck(p: Profile): { string }
+	local take: { [string]: number } = {}
+	for _, suit in RumbleRules.SUITS do
+		local room = RumbleCampaign.DECK_SUIT
+		for stars = #RumbleRules.CHAIN, 1, -1 do
+			local kind = string.sub(suit, 1, 1) .. stars
+			take[kind] = math.min(room, p.cards[kind] or 0)
+			room -= take[kind]
+		end
+	end
+	for _, move in RumbleRules.MOVE_DECK do
+		take[move] = math.min(RumbleCampaign.DECK_SUIT // #RumbleRules.MOVE_DECK, p.cards[move] or 0)
+	end
 	local out = {}
 	for _, kind in RumbleRules.CARD_KINDS do
-		for _ = 1, p.cards[kind] or 0 do
+		for _ = 1, take[kind] or 0 do
 			table.insert(out, kind)
 		end
 	end
