@@ -777,6 +777,9 @@ end
 for _, e in StationConfig.EGGS do
 	table.insert(ADMIN_EGGS, e.id)
 end
+for _, e in StationConfig.SECRET_EGGS do -- (the admin menu is SHANNON's alone)
+	table.insert(ADMIN_EGGS, e.id)
+end
 for _, sp in StationConfig.SPECIES do
 	table.insert(LOOKS, { s = sp.id, asset = Creatures.asset(sp.id) })
 	for _, va in sp.variants do
