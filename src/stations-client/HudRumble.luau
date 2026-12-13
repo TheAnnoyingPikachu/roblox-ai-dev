@@ -2698,7 +2698,7 @@ runTurn = function()
 			end
 			n += 1
 			local ringN = n
-			qte.queue(kinds, n)
+			qte.queue(kinds, n, true)
 			local g
 			if seg.kind == "rumble" then
 				local step, power, joins = RumbleRules.charge(b.rumble)

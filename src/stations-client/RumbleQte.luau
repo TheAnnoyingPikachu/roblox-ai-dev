@@ -839,8 +839,8 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	end
 
 	-- The presses still to come (a turn's by kind, or the volley's dodges), small, in a row right of the ring; the
-	-- one being pressed is the ring itself.
-	function qte.queue(kinds: { string }, at: number)
+	-- one being pressed is the ring itself. `far`: a turn's, smaller and further out, past the Stop's wide bar.
+	function qte.queue(kinds: { string }, at: number, far: boolean?)
 		local key = table.concat(kinds, ",")
 		local rebuilt = key ~= queued
 		if rebuilt then
@@ -849,6 +849,10 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			for i, kind in kinds do
 				local r = disc(queueRow, 70, N.glass, 1)
 				local press = RumbleArt.ICON[kind] ~= nil and kind ~= "block"
+				if press then
+					local shrink = Instance.new("UIScale")
+					shrink.Scale, shrink.Parent = 0.75, r
+				end
 				r.Name, r.BackgroundTransparency = `Dodge{i}`, 0.35
 				Style.stroke(r, if press then C.ink else C.bad, 5)
 				local face = disc(r, 50, C.sand, 2)
@@ -867,8 +871,8 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		for i = 1, #kinds do
 			local r = queueRow:FindFirstChild(`Dodge{i}`) :: Frame
 			local place = i - at - 1
-			r.Visible = place >= 0 and place < 4
-			local to = UDim2.new(0.5, 212 + place * 82, 0.5, 0)
+			r.Visible = place >= 0 and place < (if far then 3 else 4)
+			local to = UDim2.new(0.5, if far then 318 + place * 60 else 212 + place * 82, 0.5, 0)
 			if rebuilt then
 				r.Position = to
 			elseif r.Visible then

@@ -31,6 +31,18 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(string.find(source, "productionUniverseId", 1, true)).toBeNil()
 	end)
 
+	it("ships no asset id still waiting for its upload", function()
+		for _, folder in { "src/stations-client", "src/stations", "src/shared" } do
+			for _, name in fs.readDir(folder) do
+				local path = `{folder}/{name}`
+				if fs.isFile(path) then
+					local waiting = string.match(fs.readFile(path), "rbxassetid://@%w+@")
+					expect(`{path} {waiting}`).toBe(`{path} nil`)
+				end
+			end
+		end
+	end)
+
 	it("keeps trading off", function()
 		expect(StationTrade.ON).toBe(false)
 	end)
