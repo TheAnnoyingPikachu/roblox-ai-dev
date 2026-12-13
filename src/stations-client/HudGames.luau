@@ -81,6 +81,9 @@ function window.close()
 	end
 	field:ClearAllChildren()
 	Style.round(field, 12) -- (the corner went with the children)
+	if shade.Visible then
+		GuiService.TouchControlsEnabled = S.openName == nil and not S.fighting
+	end
 	shade.Visible = false
 	hold(false)
 end
@@ -94,6 +97,7 @@ function window.open(heading: string, backdrop: string, closing: (() -> ())?)
 	onClose = closing
 	shade.Visible = true
 	App.show(nil)
+	GuiService.TouchControlsEnabled = false -- (on a phone the stick and jump button lay over the game, decision 0183)
 	hold(true)
 end
 
