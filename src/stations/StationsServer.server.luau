@@ -7,6 +7,7 @@
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
@@ -95,6 +96,29 @@ local owners: { [number]: Player } = {}
 local ADMINS: { [number]: boolean } = { [96807256] = true }
 local function isAdmin(player: Player): boolean
 	return ADMINS[player.UserId] == true
+end
+
+-- What Roblox's rules allow each player, by their country and age (QA sweep, REL-8): asked as they load and kept for
+-- the session. "Could not ask" is "not allowed": with no answer a player may not trade (`mayTrade`, both sides of an
+-- invite) and is not sold anything random for Robux (the `PaidRandomOk` attribute, which the shop's shelf reads).
+local policies: { [Player]: any } = {}
+local function askPolicy(player: Player)
+	for _ = 1, 3 do
+		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		if player.Parent == nil then
+			return
+		elseif ok and type(info) == "table" then
+			policies[player] = info
+			player:SetAttribute("PaidRandomOk", info.ArePaidRandomItemsRestricted == false)
+			return
+		end
+		warn(`[Policy] could not ask: {info}`)
+		task.wait(5)
+	end
+end
+local function mayTrade(player: Player): boolean
+	local info = policies[player]
+	return info ~= nil and info.IsPaidItemTradingAllowed == true
 end
 
 local function ranchOf(player: Player): number?
@@ -1542,6 +1566,10 @@ local router = Router.new({
 					return false, "trade_closed"
 				elseif target == nil or target == player or mine == nil or theirs == nil then
 					return false, "trade_nobody"
+				elseif not mayTrade(player) then -- Roblox's rules for this player (QA sweep, REL-8)
+					return false, "trade_policy"
+				elseif not mayTrade(target) then -- (said as "not taking requests": their rules are their own)
+					return false, "trade_off"
 				end
 				local can, code = StationTrade.canTrade(mine, os.time())
 				if not can then
@@ -2607,6 +2635,7 @@ end
 
 local function load(player: Player)
 	Analytics.step(player, 1)
+	task.spawn(askPolicy, player)
 	saves.load(player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
@@ -2638,7 +2667,7 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	invites[player] = nil
 	asked[player], blocked[player] = nil, nil
-	loans[player] = nil
+	loans[player], policies[player] = nil, nil
 	looks(player):Destroy()
 	WaveShow.clear(player)
 	bankRun(player, false)

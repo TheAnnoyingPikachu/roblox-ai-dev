@@ -125,6 +125,7 @@ local REFUSED: { [string]: string } = {
 	trade_ask_wait = "Give them a few seconds before asking again",
 	trade_saving = "Trading needs saving on for both of you",
 	trade_store = "Trading couldn't save just now: try again",
+	trade_policy = "Trading isn't open to your account",
 	locked = "Reach a higher level to unlock that egg",
 	in_team = "Take it off your team first",
 	animal_locked = "Unlock it first",

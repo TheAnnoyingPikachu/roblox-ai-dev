@@ -355,8 +355,12 @@ local function productCard(col: Instance, order: number, item: StationConfig.Pro
 	local va = StationConfig.variant(item.s, item.v) :: StationConfig.Variant
 	local product = item.product
 	local card = Style.button(col, "", function()
-		if product then
+		-- its coat is rolled, so it is a paid random item: only for whom Roblox's rules allow (QA sweep, REL-8;
+		-- the server sets `PaidRandomOk`, and no answer is "not allowed")
+		if product and player:GetAttribute("PaidRandomOk") == true then
 			MarketplaceService:PromptProductPurchase(player, product)
+		elseif product then
+			Style.toast(screen, "This isn't on sale for your account", nil, "bad")
 		end
 	end, if product then "primary" else "ghost", UDim2.fromOffset(150, 190))
 	card.LayoutOrder = order
