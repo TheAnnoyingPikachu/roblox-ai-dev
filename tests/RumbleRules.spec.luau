@@ -2191,3 +2191,64 @@ describe("RumbleRules: in a battle (decision 0168, batch 5)", function()
 		expect(`{b.level} {b.stamina}`).toBe(`2 {b.cap}`) -- every level, and never past the cap
 	end)
 end)
+
+describe("RumbleRules: menus and words (decision 0168, batch 7)", function()
+	-- A Lion, a Rhino, a Flamingo and an Elephant with Stamina at `level` and nothing else trained.
+	local function swimmers(level: number): { StationRules.Owned }
+		local team = {}
+		for _, s in { "lion", "rhino", "flamingo", "elephant" } do
+			local a = animal(s)
+			a.trained = { speed = 0, strength = 0, stamina = level, mana = 0, health = 0, defence = 0 }
+			table.insert(team, a)
+		end
+		return team
+	end
+	local function summed(team: { StationRules.Owned }): number
+		local sum = 0
+		for _, a in team do
+			sum += StationRules.stat(a, "stamina")
+		end
+		return sum
+	end
+
+	it("brings one more stamina in a turn for every 600 of the team's Stamina, two at most (ECO-12)", function()
+		expect(`{RumbleRules.STAMINA_GAIN} {RumbleRules.GAIN_MAX}`).toBe("600 2")
+		-- the room is full at 400, which level 10 has: from there on the stat used to do nothing
+		expect(summed(swimmers(10)) >= RumbleRules.STAMINA_ROOM * RumbleRules.ROOM_MAX).toBe(true)
+		local gains = {}
+		for _, level in { 0, 10, 30, 70, 140 } do
+			local team = swimmers(level)
+			local b = RumbleRules.new(team, 4, {}, 7) :: Battle
+			expect(b.gain).toBe(
+				RumbleRules.STAMINA_TURN + math.min(RumbleRules.GAIN_MAX, summed(team) // RumbleRules.STAMINA_GAIN)
+			)
+			table.insert(gains, tostring(b.gain))
+		end
+		expect(table.concat(gains, " ")).toBe("2 2 3 3 4")
+	end)
+
+	it("pays that stamina in as each turn after the first begins, never past the room", function()
+		local b = RumbleRules.new(swimmers(30), 4, {}, 7) :: Battle
+		expect(`{b.gain} {b.stamina}`).toBe(`3 {RumbleRules.STAMINA_START}`)
+		tough(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+		end
+		expect(`{b.turn} {b.stamina}`).toBe(`2 {RumbleRules.STAMINA_START + 3}`)
+		b.stamina = b.cap - 1
+		plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+		end
+		expect(`{b.turn} {b.stamina}`).toBe(`3 {b.cap}`)
+	end)
+
+	it("leaves a scripted battle on two a turn, whatever its team's Stamina: the intro counts its stamina", function()
+		local opts = { scripted = { foes = { "shadow_knight" }, hand = {} }, locked = true }
+		local b = RumbleRules.new(swimmers(140), 4, {}, 7, opts) :: Battle
+		expect(b.gain).toBe(RumbleRules.STAMINA_TURN)
+	end)
+end)

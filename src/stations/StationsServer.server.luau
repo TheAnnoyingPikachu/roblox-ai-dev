@@ -2136,9 +2136,10 @@ local router = Router.new({
 			end,
 		},
 		-- teleport the player to their own ranch (leaving a fight, if they are in one)
+		-- `k`: to the player's own training ground `k` instead of the gate (QA sweep, PLAY-38: a 30 to 40 second walk)
 		home = {
-			args = {},
-			handler = function(player)
+			args = { Payload.optional(Payload.int({ min = 1, max = #StationConfig.STATIONS })) },
+			handler = function(player, k: number?)
 				local i = ranchOf(player)
 				if i == nil or player.Character == nil then
 					return false, "ranch"
@@ -2147,7 +2148,7 @@ local router = Router.new({
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
-				if not moveTo(player, World.ranchSpawn(i)) then
+				if not moveTo(player, if k then World.areaSpot(i, k) else World.ranchSpawn(i)) then
 					return false, "loading"
 				end
 				return true, nil

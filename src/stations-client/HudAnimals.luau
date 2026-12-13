@@ -261,6 +261,16 @@ function Hud.animalDetail(col: Instance, a: any)
 		end
 	end
 
+	-- what Train costs, before the first click (QA sweep, PLAY-26: one click took the best animal out of the team)
+	if inTeam then
+		Style.small(col, "Train takes it off your team. Stop puts it back.", 13, C.muted, UDim2.new(1, -8, 0, 18)).LayoutOrder =
+			10
+	end
+	local away = 0 -- animals training: with every place taken, each Train is greyed (it still says why)
+	for _, other in S.profile.animals do
+		away += if other.at then 1 else 0
+	end
+	local full = a.at == nil and away >= StationProgress.value(S.profile, "house")
 	for i, st in StationConfig.STATIONS do
 		local training = a.at == st.id
 		local taken = false -- a ground trains one animal (decision 0066): another's is greyed out
@@ -287,16 +297,19 @@ function Hud.animalDetail(col: Instance, a: any)
 					Style.toast(screen, `{nameOf(a)} left your team to train. Stop puts it back.`, nil, "info")
 				end
 			end
-		end, if training then "info" elseif taken then "off" else "primary", UDim2.fromOffset(96, 40))
+		end, if training then "info" elseif taken or full then "off" else "primary", UDim2.fromOffset(96, 40))
 		b.AnchorPoint, b.Position, b.TextSize = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, -2), 15
 		if level >= StationConfig.MAX_LEVEL and not training then
 			b.Visible = false
 			lv.Text = `Level 70 and all {StationConfig.MAX_LEVEL - StationConfig.STAR_FROM} stars: the top`
 		end
 		if training then
-			table.insert(tickers, function()
-				local left = string.match(Hud.statText(live(a), st.stat, true), "  (.+)$")
-				lv.Text = if left then `Level {level}, next in {left}` else `Level {level}`
+			table.insert(tickers, function() -- the level and the value as they are now (QA sweep, HUD-20)
+				local at = live(a)
+				local reached = StationRules.level(at, st.stat :: any)
+				local left = string.match(Hud.statText(at, st.stat, true), "  (.+)$")
+				lv.Text = if left then `Level {reached}, next in {left}` else `Level {reached}`
+				v.Text = tostring(StationRules.stat(at, st.stat :: any))
 			end)
 			tickers[#tickers]()
 		end

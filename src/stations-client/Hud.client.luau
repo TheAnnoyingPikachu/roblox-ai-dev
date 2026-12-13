@@ -518,7 +518,7 @@ do
 	list.Parent = panel
 	local function fill(all: boolean)
 		Style.clear(list)
-		Style.text(list, if all then "Teleport to…" else "Visit a ranch", 20, C.text, UDim2.new(1, -10, 0, 26))
+		Style.text(list, if all then "Teleport to…" else "Visit…", 20, C.text, UDim2.new(1, -10, 0, 26))
 		local n, others = 0, 0
 		local function row(text: string, kind: string, action: string, ...: any)
 			local args = table.pack(...)
@@ -542,10 +542,14 @@ do
 		if others == 0 then
 			local none =
 				Style.small(list, "No one else is here yet. Invite a friend!", 14, C.muted, UDim2.new(1, -10, 0, 40))
-			none.LayoutOrder = n + 1
+			n += 1
+			none.LayoutOrder = n
 		end
-		local rows = n + (if others == 0 then 1 else 0)
-		panel.Size = UDim2.fromOffset(232, 56 + math.min(rows, 7) * 54)
+		-- the player's own six training grounds (QA sweep, PLAY-38: each a 30 to 40 second walk from the gate)
+		for k, st in StationConfig.STATIONS do
+			row(st.name, "ghost", "home", k)
+		end
+		panel.Size = UDim2.fromOffset(232, 56 + math.min(n, 7) * 54)
 	end
 	function Hud.teleportMenu()
 		travel.Visible = false
@@ -756,7 +760,9 @@ do
 	end
 	local hatching, eggRows = tray("Hatching", 1)
 	local training, trainRows = tray("Training", 2)
-	type Item = { icon: string, name: string, left: number, f: number, colour: Color3 }
+	type Item = { icon: string, name: string, left: number, f: number, colour: Color3, up: boolean? }
+	-- each training animal's stat and level as last seen, and until when its row says "+1" (QA sweep, PLAY-38)
+	local trained: { [number]: { stat: string, level: number, pop: number } } = {}
 	-- fills a pill with the soonest of `items`; `most` rows at most; hidden when there are none
 	local function fill(pill: Frame, rows: { Row }, items: { Item }, most: number)
 		table.sort(items, function(x, y)
@@ -767,7 +773,8 @@ do
 			w.row.Visible = r ~= nil
 			if r then
 				w.art.Image = Style.image(r.icon)
-				w.name.Text, w.left.Text = r.name, if r.left <= 0 then "Ready!" else Format.ago(r.left)
+				w.name.Text = r.name
+				w.left.Text = if r.up then "+1" elseif r.left <= 0 then "Ready!" else Format.ago(r.left)
 				w.fill.Size, w.fill.BackgroundColor3 = UDim2.fromScale(math.clamp(r.f, 0, 1), 1), r.colour
 			end
 		end
@@ -797,6 +804,17 @@ do
 			local station = a.at and a.since and StationConfig.station(a.at)
 			local cur = if station then live(a) else a
 			local level = if station then StationRules.level(cur, station.stat) else StationConfig.MAX_LEVEL
+			local seen = trained[a.id]
+			if station == nil then
+				trained[a.id] = nil
+			elseif seen == nil or seen.stat ~= station.stat then
+				trained[a.id] = { stat = station.stat, level = level, pop = 0 }
+			elseif level > seen.level then -- a point has landed: a second and a half of "+1", and a chime
+				seen.level, seen.pop = level, os.clock() + 1.5
+				if not S.fighting and not S.intro then
+					Style.sound("claim")
+				end
+			end
 			if station and level < StationConfig.MAX_LEVEL then
 				local f = if cur.trained then cur.trained[station.stat] - level else 0
 				table.insert(trains, {
@@ -805,6 +823,7 @@ do
 					left = (1 - f) * StationRules.levelSeconds(level + 1) * 100 / StationProgress.value(p, "grounds"),
 					f = f,
 					colour = C.info,
+					up = trained[a.id].pop > os.clock(),
 				})
 			end
 		end

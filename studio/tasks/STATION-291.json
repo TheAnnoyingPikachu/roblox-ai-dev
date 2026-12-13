@@ -22,6 +22,9 @@
   ],
   "files": [
     "src/stations-client/HudAnimals.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/World.luau",
     "src/shared/RumbleRules.luau",
     "src/stations-client/HudRumble.luau",
     "tests/RumbleRules.spec.luau",
@@ -43,7 +46,11 @@
     "Card 50 (ECO-8): RumbleRules.odds(team, stage) gives 'easy', 'even' or 'hard' from the team's summed damage and health against the region's boss battle's sizing, its `ease` and `late` and the fighters' War Camp counted; over a grid of teams and regions the Good bot clears at least 8 of 10 where it says easy and at most 1 of 10 where it says hard, and the sweep's case (commons with the Elephant at level 10 in region 5) is hard (RumbleRules.spec)",
     "Card 50 (HUD-3): for a player of Rumble Turns the War Map's ten nodes are the run's levels 1 to 10 and are not buttons, the level a kept run goes on from is gold and flies the banner with the run's stars under the levels before it, the bar shows the boss, the region's odds, the pay of all ten levels and what of it comes when the boss falls, and its button reads 'Start Region n' or 'Resume level k'; everyone else's War Map is as it was",
     "Card 50 (PLAY-35): Animals' chip, the portal's 'You' card and the launch panel all show Hud.teamPower: each fighter's own power, the War Camp and the Den counted, no pack or solitary bonus",
-    "Card 50 (PLAY-42): the leave notice says 'You keep the coins and XP. Stars count when the boss falls. The run goes back to level 1.', the level-won panel has 'Stars count when the boss falls.' under its stars, and the world view's button reads 'Start Region n' unless a run is kept for that region"
+    "Card 50 (PLAY-42): the leave notice says 'You keep the coins and XP. Stars count when the boss falls. The run goes back to level 1.', the level-won panel has 'Stars count when the boss falls.' under its stars, and the world view's button reads 'Start Region n' unless a run is kept for that region",
+    "Card 51 (ECO-12): a battle brings in one more stamina a turn for every 600 of the team's summed Stamina, two more at most (RumbleRules.STAMINA_GAIN, GAIN_MAX; the battle's `gain`), from the second turn on and never past the room; a scripted battle keeps two a turn (RumbleRules.spec); the specs that hold regions 8 to 10 at stat levels 40, 50 and 60 still pass",
+    "Card 51 (PLAY-26): the page of an animal on the team says 'Train takes it off your team. Stop puts it back.' over its six stats, and with every training place taken each Train button is greyed and still says why when pressed",
+    "Card 51 (HUD-20, PLAY-38): the row of the stat in training shows the level and the value as they are now, each second; the Training pill's row reads '+1' for a second and a half with the claim sound when a level lands (no sound in a battle or the intro)",
+    "Card 51 (PLAY-38): the `home` request takes an optional training ground (1 to 6, checked by Payload) and sets the player down on that ground's path, 8 studs outside its round (World.areaSpot); the Visit and Teleport lists hold the player's six grounds"
   ],
   "verification": "In progress.",
   "output_artifacts": [],
