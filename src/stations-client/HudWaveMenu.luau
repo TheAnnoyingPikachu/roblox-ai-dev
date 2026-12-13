@@ -556,10 +556,48 @@ local function rumbles(): boolean
 	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
 end
 
+-- The daily bounty's card (decision 0174): its twist and prize, or when the next one comes (as drawn: it does not
+-- tick). Claimed, it still answers, with the server's refusal.
+local function bountyCard(at: UDim2)
+	local now = Workspace:GetServerTimeNow()
+	local day = StationRewards.day(now)
+	local o = RumbleCampaign.bounty(S.profile, day)
+	local bounty = o.bounty :: RumbleRules.Bounty
+	local twist = RumbleRules.TWISTS[bounty.twist]
+	local claimed = RumbleCampaign.claimed(S.profile, day)
+	local coins, xp = RumbleCampaign.prize(S.profile, RumbleRules.number(o.stage :: number, bounty.level))
+	local b = Style.button(page, "", function()
+		if send("rumble_bounty") then
+			show(nil)
+		end
+	end, if claimed then "off" else "primary", UDim2.fromOffset(220, 104))
+	b.Name, b.Position, b.ZIndex = "DailyBounty", at, 8
+	local function line(label: TextLabel, y: number)
+		label.Position, label.ZIndex, label.TextYAlignment = UDim2.fromOffset(10, y), 9, Enum.TextYAlignment.Top
+	end
+	line(Style.text(b, "DAILY BOUNTY", 17, C.text, UDim2.new(1, -20, 0, 20)), 8)
+	line(Style.small(b, `{twist.name}: {twist.about}`, 12, C.text, UDim2.new(1, -20, 0, 32)), 30)
+	local prize = if claimed
+		then `Claimed, next in {Format.left(86400 - now % 86400)}`
+		else `Win {Format.commas(coins)} coins, {Format.commas(xp)} XP and a power card`
+	line(Style.small(b, prize, 12, C.text, UDim2.new(1, -20, 0, 32)), 66)
+end
+
 -- The world view: the campaign's regions across one land, each with its stars, the locked ones shut.
 local function world()
-	local holder = Style.frame(page, UDim2.fromScale(1, 1))
+	-- the bounty card has a column of its own on a phone held wide, sits under the map on one held upright, and
+	-- in the map's empty top left on a desk
+	local size = App.root.Size
+	local phone = Style.compact(size.Y.Offset)
+	local aside = rumbles() and phone and size.X.Offset > size.Y.Offset
+	local holder = Style.frame(page, UDim2.new(1, if aside then -228 else 0, 1, 0))
+	holder.Position = UDim2.fromOffset(if aside then 228 else 0, 0)
 	holder.BackgroundTransparency = 1
+	if rumbles() then
+		bountyCard(
+			if aside then UDim2.fromOffset(2, 4) elseif phone then UDim2.new(0, 4, 1, -112) else UDim2.fromOffset(12, 56)
+		)
+	end
 	local m = map(holder, "ui_world", Color3.fromRGB(200, 180, 130))
 	local here = LevelRules.stage(math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)).n
 	roads(m, SPOTS, here)

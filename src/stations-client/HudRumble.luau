@@ -241,7 +241,16 @@ local leaveBtn: TextButton
 local function leave()
 	local b = R.b
 	local between = b ~= nil and b.campaign and b.phase == "pick"
-	if b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared" and not between and not R.sure then
+	-- (a bounty has no run to lose, so it is left at once)
+	if
+		b
+		and b.campaign
+		and not b.bounty
+		and b.phase ~= "lost"
+		and b.phase ~= "cleared"
+		and not between
+		and not R.sure
+	then
 		R.sure, leaveBtn.Text = true, "SURE?"
 		-- (QA sweep, PLAY-42: "you keep what you have won", and the stars just won were gone from the map)
 		Style.toast(
@@ -1684,7 +1693,8 @@ local function options(): string?
 			fn = opener("cards", cardsWhy),
 		},
 	}
-	if b.locked then -- (decision 0167 E: items open with region 1's boss; until then the side bar has no ITEMS)
+	-- (decision 0167 E: items open with region 1's boss; a battle with none, the daily bounty's, has no ITEMS either)
+	if b.locked or #b.items == 0 then
 		table.remove(tabs, 2)
 	end
 
@@ -2290,7 +2300,10 @@ App.rumbleDraw = function()
 		wave = b.wave,
 		waves = #b.waves,
 		turn = b.turn,
-		title = if b.scripted then (if S.teach then S.teach.title else "The Professor's team") else nil,
+		title = if b.scripted
+			then (if S.teach then S.teach.title else "The Professor's team")
+			elseif b.bounty then `{RumbleRules.TWISTS[b.bounty.twist].name} · Wave {b.wave}/{#b.waves}` -- (0174)
+			else nil,
 	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
 		-- a new set starts from nothing: the last one's points stay up only through its dodges and a won panel
@@ -3088,6 +3101,17 @@ local function drawPanel()
 				else nil,
 			options = list,
 		}
+	elseif b.bounty and b.phase == "cleared" then -- (decision 0174) the daily bounty's prize; LEAVE is the way out
+		local p = note and note.bounty
+		local c = p and RumbleRules.ofKind(p.card)
+		v = {
+			title = "BOUNTY WON!",
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
+			line = if p then banked(p) else "Today's bounty was claimed already.",
+			more = if c then { `A power card for your deck: {SUIT[c.suit].name} {STARS[c.stars]}` } else nil,
+			options = list,
+		}
 	elseif note and b.phase == "cleared" then -- the region's boss has fallen: the settlement, then the War Map
 		local got = note.settled
 		local each, cards = {}, {}
@@ -3147,17 +3171,18 @@ local function drawPanel()
 			chipColour = RumbleMeter.COLOUR[all.rank],
 			line = if won
 				then "All ten levels. The points start again for the next stage."
+				elseif b.bounty then "Nothing is lost: try today's bounty again."
 				elseif note and note.again then "Lost to the boss. You get one more go at it."
 				elseif note then `Lost at level {b.level}. The run starts again from level 1.`
 				else `At level {b.level}: back to level 1 of the stage, with a fresh hand.`,
 			more = if note and note.again
 				then { `AGAIN starts at level {b.level} with your team rested. It waits for an hour.` }
-				elseif note and not won then { "What your won levels banked is yours to keep." }
+				elseif note and not won and not b.bounty then { "What your won levels banked is yours to keep." }
 				else nil,
 			options = list,
 		}
 	end
-	if not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
+	if b.bounty or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
 		table.insert(list, {
 			id = "panel:leave",
 			kind = "leave",
@@ -3395,7 +3420,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if payload.why == "idle" then -- the server ended a battle left alone (ArenaRules.IDLE): say why
 			-- shortcut: a toast that stays ten minutes, not a card that waits for a tap, upgrade if players come
 			-- back later than that and ask where their battle went
-			local kept = b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared"
+			local kept = b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared"
 			Style.toast(
 				screen,
 				"No move for five minutes, so your battle ended."

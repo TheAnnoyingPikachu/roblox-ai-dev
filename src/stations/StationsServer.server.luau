@@ -835,7 +835,7 @@ end
 -- or the place closes (a card pick still open is made first: RumbleCampaign.left).
 local function campaignKeep(player: Player)
 	local b = Rumble.battle(player)
-	local snap, now = if b and b.campaign then RumbleCampaign.left(b) else nil, os.time()
+	local snap, now = if b and b.campaign and not b.bounty then RumbleCampaign.left(b) else nil, os.time()
 	if snap then
 		saves.apply(player, function(q)
 			return RumbleCampaign.keep(q, snap, now)
@@ -848,7 +848,7 @@ end
 -- more go (RumbleCampaign.lost), which AGAIN and the War Map then resume.
 local function rumbleOut(player: Player)
 	local b = Rumble.battle(player)
-	if b and b.campaign and b.phase ~= "lost" then
+	if b and b.campaign and not b.bounty and b.phase ~= "lost" then -- (a bounty's battle has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
 	Rumble.stop(player)
@@ -923,6 +923,24 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	return { banked = banked, settled = settled }
 end
 
+-- The daily bounty's battle (decision 0174): nothing of it is kept or banked; winning it claims the day's prize.
+local function bountyStep(player: Player, b: RumbleRules.Battle): any?
+	if b.phase ~= "cleared" then
+		return nil
+	end
+	local stage, bounty, state, first = b.stage, b.bounty :: RumbleRules.Bounty, rng, true
+	local prize: RumbleCampaign.Prize? = nil
+	Analytics.because(player, "rumble_pay")
+	saves.apply(player, function(q)
+		local r, _, _, out, after = RumbleCampaign.claim(q, stage, bounty, state)
+		if first then
+			first, prize, rng = false, out, after
+		end
+		return r
+	end)
+	return { bounty = prize }
+end
+
 -- The two items a request names for a battle's slots ("pods,horn").
 local function rumbleItems(text: string): { string }
 	local picked = {}
@@ -935,8 +953,9 @@ local function rumbleItems(text: string): { string }
 end
 
 -- Start region `stage` for `player` with their own team, or resume the run kept for it. `items` fill the slots once
--- the save's items are open (RumbleCampaign.unlocks).
-local function campaignStart(player: Player, stage: number, items: { string }): (boolean, string?)
+-- the save's items are open (RumbleCampaign.unlocks). `day`: the daily bounty of that day instead (decision 0174),
+-- at the region it is in whatever `stage` says.
+local function campaignStart(player: Player, stage: number, items: { string }, day: number?): (boolean, string?)
 	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
 		return false, "admin"
 	elseif partyOf[player] then
@@ -950,6 +969,15 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	local at = StationIntro.step(copy)
 	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
 		return false, "tutorial"
+	end
+	if day then
+		local b = Rumble.battle(player) -- a campaign level still on is finished or left first: its run is not touched
+		if RumbleCampaign.claimed(copy, day) then
+			return false, "claimed"
+		elseif b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared" then
+			return false, "in_battle"
+		end
+		stage = RumbleCampaign.bounty(copy, day).stage :: number
 	end
 	local ok, why = RumbleCampaign.canStart(copy, stage)
 	if not ok then
@@ -967,7 +995,7 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 			titan = i
 		end
 	end
-	local opts = RumbleCampaign.options(p, stage, #team, now)
+	local opts = if day then RumbleCampaign.bounty(p, day) else RumbleCampaign.options(p, stage, #team, now)
 	WaveShow.clear(player)
 	local arena = freeArena(nil)
 	if arena == nil then
@@ -976,7 +1004,7 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	makeWay(arena, { player })
 	local started, no = Rumble.start(player, team, titan, if opts.locked then {} else items, arena, function(payload)
 		remotes.fx(player, "rumble", payload)
-	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
+	end, opts, if day then bountyStep else campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
 	if started then
 		campaignKeep(player)
 		if at == "map" then
@@ -2150,6 +2178,13 @@ local router = Router.new({
 				return campaignStart(player, stage, rumbleItems(items or ""))
 			end,
 		},
+		-- The daily bounty (decision 0174): today's level with the player's own team and no items.
+		rumble_bounty = {
+			args = {},
+			handler = function(player)
+				return campaignStart(player, 0, {}, StationRewards.day(os.time()))
+			end,
+		},
 		-- The server judges the presses (decision 0168, batch 3; rule 4): `rumble_turn` brings only the plan and opens
 		-- the turn's press phase, the Press event below brings each ring's opening and each key with its time, and
 		-- `rumble_done` closes the phase open now (the turn's presses or the Legion's dodges) once the client has sent
@@ -2189,6 +2224,8 @@ local router = Router.new({
 					return Rumble.again(player)
 				elseif b.phase ~= "lost" and b.phase ~= "cleared" then
 					return false, "phase"
+				elseif b.bounty then -- (today's bounty, which a new day may have changed)
+					return campaignStart(player, 0, {}, StationRewards.day(os.time()))
 				end
 				-- a campaign run starts again through Start: the save's cards and locks as they are now
 				local items = {}

@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-303",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A daily bounty on the War Map: one level a UTC day under a twist, with a better prize, claimed once.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-301"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "docs/decisions/0174-animal-stations-daily-bounty.md",
+    "studio/tasks/STATION-303.json"
+  ],
+  "tests": [
+    "RumbleCampaign.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The day sets the level (4 to 8, highest region the player can start) and the twist (RumbleCampaign.spec)",
+    "The bounty's battle is one level under its twist and ends cleared, with no card pick (RumbleCampaign.spec)",
+    "The prize is claimed once a day and touches no campaign progress, stars, kept run or daily bank (RumbleCampaign.spec)",
+    "sanitize keeps the claimed day (RumbleCampaign.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks. Not looked at in Studio: the War Map card, the won panel and the battle's title.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "The twists' sizes and the prize are first guesses; decision 0174."
+}

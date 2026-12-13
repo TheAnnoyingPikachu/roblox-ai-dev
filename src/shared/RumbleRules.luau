@@ -125,6 +125,9 @@ export type Script = {
 	dmg: number?, -- the foes' hits times this
 	floor: number?, -- a Miss press of a move still pays this share of its damage (it adds nothing to the chain)
 }
+-- The daily bounty's battle (decision 0174): the one level `level` of the stage, then "cleared", under `twist` (one
+-- of TWISTS). `day` is the UTC day it is the bounty of.
+export type Bounty = { day: number, level: number, twist: string }
 -- What `new` may be given (decision 0167). Nothing: the admin test, stage 1.
 export type Options = {
 	stage: number?, -- which of STAGES (1 when not given, the last when past it)
@@ -133,6 +136,7 @@ export type Options = {
 	locked: boolean?, -- no sale, no item, no combo (`check` says "locked"), before the first boss has fallen
 	resume: Snapshot?, -- begin at this level's start instead of the stage's; its stage is the battle's
 	scripted: Script?,
+	bounty: Bounty?,
 }
 export type Battle = {
 	seed: number, -- the server's alone (`public` leaves it out): who each foe attacks, the deals, the offers, the waves
@@ -141,6 +145,7 @@ export type Battle = {
 	campaign: boolean?, -- foes sized by the battle's number (decision 0167 C)
 	locked: boolean?, -- no sale, no item, no combo: the HUD hides them (decision 0167 E)
 	scripted: Script?, -- a scripted battle (decision 0167 J)
+	bounty: Bounty?, -- the daily bounty's battle (decision 0174)
 	base: { hp: number, dmg: number }, -- the team's average health and damage: what its foes are sized from
 	fell: boolean, -- an animal was knocked out in the level being played (decision 0167 G)
 	stars: { number }, -- the stars of each level won this run, by level
@@ -311,6 +316,13 @@ RumbleRules.MOVES = {
 		{ name = "Earthshaker", weight = 4, cost = 4, all = true },
 	},
 } :: { [string]: { Move } }
+-- The daily bounty's twists (decision 0174): the foes' health (`hp`) or hits (`dmg`) times this, or the stamina that
+-- comes back a turn (`gain`).
+RumbleRules.TWISTS = {
+	iron = { name = "Iron Legion", about = "Enemies have half again as much health", hp = 1.5 },
+	fury = { name = "Fury", about = "Enemies hit 40% harder", dmg = 1.4 },
+	drought = { name = "Drought", about = "Only 1 stamina comes back a turn", gain = 1 },
+} :: { [string]: { name: string, about: string, hp: number?, dmg: number?, gain: number? } }
 RumbleRules.FINISH, RumbleRules.EXPOSED, RumbleRules.BRACE, RumbleRules.HEX = 1.5, 1.5, 0.75, 1.25
 RumbleRules.PRESS = { attack = "tap", defense = "stop", utility = "combo", titan = "mash" } :: { [string]: string }
 -- A move's damage in its animal's damage, by its weight (1 to 4 presses), and what a card and the Titan joining
@@ -738,6 +750,10 @@ local function foesOf(b: Battle, k: number): { Foe }
 	local st = RumbleRules.STAGES[b.stage]
 	local ease = (st.ease or 1) * (if b.campaign then st.late or 1 else 1)
 	local hpBy, dmgBy = if sc then sc.hp or 1 else ease, if sc then sc.dmg or 1 else ease
+	local twist = if b.bounty then RumbleRules.TWISTS[b.bounty.twist] else nil
+	if twist then
+		hpBy, dmgBy = hpBy * (twist.hp or 1), dmgBy * (twist.dmg or 1)
+	end
 	local out = {}
 	for _, code in b.waves[k] do
 		local boss, elite = string.sub(code, 1, 1) == "*", string.sub(code, 1, 1) == "!"
@@ -898,7 +914,7 @@ local function stage(b: Battle)
 	end
 	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else b.drums, 0, 0, 0, {}
 	b.rested = nil
-	level(b, 1)
+	level(b, if b.bounty then b.bounty.level else 1)
 end
 
 -- A new battle for `team` (the player's three and their Titan, whose index is `titan`), with the two items
@@ -948,6 +964,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		campaign = o.campaign or nil,
 		locked = o.locked or nil,
 		scripted = sc,
+		bounty = o.bounty,
 		base = base,
 		fell = false,
 		stars = {},
@@ -982,6 +999,10 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		pays = {},
 		start = start,
 	}
+	local twist = if o.bounty then RumbleRules.TWISTS[o.bounty.twist] else nil
+	if twist and twist.gain then -- (Drought: decision 0174)
+		b.gain = twist.gain
+	end
 	stage(b)
 	if from then -- the level it had reached, as that level began: health shares, the cards still owned, the score
 		for i, u in b.team do
@@ -1344,8 +1365,8 @@ local function sweep(b: Battle, raw: number): { Strike }
 	return out
 end
 
--- The next wave comes in, or the level is won (an offer of cards to pick), or the stage (a scripted battle: its
--- one level).
+-- The next wave comes in, or the level is won (an offer of cards to pick), or the stage (a scripted battle and the
+-- daily bounty: their one level).
 local function onward(b: Battle, events: { Event })
 	if #alive(b.foes) > 0 then
 		return
@@ -1363,7 +1384,7 @@ local function onward(b: Battle, events: { Event })
 	local stars = 1 + (if b.fell then 0 else 1) + (if tier >= RumbleRules.starTier(b.stage) then 1 else 0)
 	b.stars[b.level] = stars
 	log(events, b, { t = "won", level = b.level, grade = RumbleRules.letter(b.pays), overall = won, stars = stars })
-	if b.level >= RumbleRules.LEVELS or b.scripted then
+	if b.level >= RumbleRules.LEVELS or b.scripted or b.bounty then
 		events[#events].stage = all
 		b.phase, b.rumble = "cleared", 0
 		return
