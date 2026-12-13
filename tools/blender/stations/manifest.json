@@ -14783,5 +14783,43 @@
     },
     "joints": {},
     "lift": -16.0
+  },
+  "egg_dino": {
+    "fbx": "build/blender/stations/egg_dino.fbx",
+    "png": "build/blender/stations/egg_dino.png",
+    "preview": "build/blender/stations/previews/egg_dino.png",
+    "size_studs": [
+      2.62,
+      3.62,
+      3.13
+    ],
+    "tris": 5680,
+    "parts": {
+      "egg_dino_body": 5532,
+      "egg_dino_body_glow": 148
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/eggs.py",
+    "notes": "Dino Egg (secret): speckled sandstone, fossil ribs, rust back plates, a Neon eye and cracks, claws.",
+    "glow": {
+      "egg_dino_body_glow": [
+        150,
+        255,
+        60
+      ]
+    },
+    "centres": {
+      "egg_dino_body": [
+        0.0,
+        1.81,
+        -0.0
+      ],
+      "egg_dino_body_glow": [
+        -0.002,
+        1.389,
+        0.94
+      ]
+    },
+    "joints": {}
   }
 }
