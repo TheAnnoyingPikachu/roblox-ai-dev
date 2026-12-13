@@ -149,7 +149,6 @@ local REFUSED: { [string]: string } = {
 	not_training = "Send an animal to train here first",
 	play_none = "That run did not count",
 	play_bad = "That run did not count",
-	dig_done = "You have dug enough for today: come back tomorrow",
 	dig_open = "That square is already dug",
 	dig_short = "Not enough digs left for the hammer",
 	dig_over = "This dig is over",

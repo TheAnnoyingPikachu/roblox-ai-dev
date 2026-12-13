@@ -220,7 +220,11 @@ do
 		Style.toast(screen, if ok then "Every hatching egg is ready" else REFUSED[code] or `Can't do that ({code})`, 2)
 	end, "primary", UDim2.new(1, 0, 0, 48))
 	skip.LayoutOrder = 0
-	for k, def in StationConfig.EGGS do
+	local all = table.clone(StationConfig.EGGS)
+	for _, def in StationConfig.SECRET_EGGS do
+		table.insert(all, def)
+	end
+	for k, def in all do
 		local row = Style.card(eggs, UDim2.new(1, 0, 0, 56))
 		row.LayoutOrder = k
 		local name = Style.text(row, def.name, 18, C.text, UDim2.new(1, -260, 1, 0))

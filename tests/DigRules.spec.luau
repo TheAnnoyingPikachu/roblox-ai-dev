@@ -79,6 +79,30 @@ describe("DigRules (decision 0180)", function()
 		end
 	end)
 
+	it("gives the Dino Egg by a whole bone's chance, never twice a dig, and always for a whole skeleton", function()
+		local function never()
+			return 999999
+		end
+		local function always()
+			return 0
+		end
+		local d = DigRules.new(1, 18)
+		expect(DigRules.egg(d, {}, always)).toBe(false)
+		d.cracked[1] = true
+		expect(DigRules.egg(d, { 1 }, always)).toBe(false) -- a cracked bone hides none
+		expect(DigRules.egg(d, { 2 }, never)).toBe(false)
+		expect(DigRules.egg(d, { 2 }, always)).toBe(true)
+		expect(DigRules.egg(d, { 3 }, always)).toBe(false)
+		local due = DigRules.new(1, 2)
+		expect(DigRules.egg(due, {}, never, true)).toBe(false) -- not before the dig is over
+		due.digs = 0
+		expect(DigRules.egg(due, {}, never, false)).toBe(false)
+		expect(DigRules.egg(due, {}, never, true)).toBe(true) -- the day's first is sure by then
+		local whole = DigRules.new(1, 18)
+		whole.found = #DigRules.BONES
+		expect(DigRules.egg(whole, { 5 }, never)).toBe(true)
+	end)
+
 	it("places every square in the pit and finds it again from where it stands", function()
 		for cell = 1, CELLS do
 			local x, z = DigRules.place(cell)
@@ -96,14 +120,18 @@ describe("DigRules (decision 0180)", function()
 		expect(DigRules.digs(59)).toBe(20)
 		expect(DigRules.digs(999)).toBe(25)
 		local p = StationProgress.defaults(0)
-		for _ = 1, DigRules.PER_DAY do
-			local _, ok = StationProgress.startDig(p, 100, DigRules.PER_DAY)
+		for _ = 1, DigRules.PER_DAY + 2 do -- no limit on digging
+			local _, ok = StationProgress.startDig(p, 100)
 			expect(ok).toBe(true)
 		end
-		local _, ok, code = StationProgress.startDig(p, 100, DigRules.PER_DAY)
-		expect(ok).toBe(false)
-		expect(code).toBe("dig_done")
-		local _, tomorrow = StationProgress.startDig(p, 101, DigRules.PER_DAY)
-		expect(tomorrow).toBe(true)
+		expect(p.dug.n).toBe(DigRules.PER_DAY + 2)
+		StationProgress.dugEgg(p, 100)
+		StationProgress.dugEgg(p, 100)
+		StationProgress.startDig(p, 100)
+		expect(StationProgress.dugEggs(p, 100)).toBe(2)
+		expect(StationProgress.dugEggs(p, 101)).toBe(0)
+		StationProgress.startDig(p, 101)
+		expect(p.dug.n).toBe(1)
+		expect(p.dug.eggs).toBe(0)
 	end)
 end)

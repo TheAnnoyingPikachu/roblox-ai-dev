@@ -62,7 +62,11 @@ describe("StationAssets", function()
 	end)
 
 	it("has a still model for every egg: one painted piece, no joints", function()
-		for _, egg in StationConfig.EGGS do
+		local eggs = table.clone(StationConfig.EGGS)
+		for _, egg in StationConfig.SECRET_EGGS do
+			table.insert(eggs, egg)
+		end
+		for _, egg in eggs do
 			local name = `egg_{egg.id}`
 			local asset = StationAssets[name]
 			expect(asset == nil).toBe(false)

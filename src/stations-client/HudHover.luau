@@ -391,7 +391,13 @@ local function otherCard(holder: Instance, m: Model, what: any, owner: number?):
 		)
 	end
 	local eggName, odds = eggOf(what.s, what.v)
-	table.insert(words, if eggName then `From the {eggName}, {odds}.` else "Never from an egg.")
+	table.insert(
+		words,
+		if eggName
+			then `From the {eggName}, {odds}.`
+			elseif StationConfig.secret(what.s, what.v) then "From a secret egg."
+			else "Never from an egg."
+	)
 	local box = Style.frame(card, UDim2.new(1, -20, 0, 50), C.good:Lerp(Color3.new(1, 1, 1), 0.72))
 	box.Position, box.ZIndex = UDim2.fromOffset(10, 138), 3
 	Style.round(box, 10)

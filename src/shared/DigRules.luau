@@ -11,7 +11,8 @@ local DigRules = {}
 
 DigRules.W, DigRules.H = 6, 5
 DigRules.BONES = { "skull", "ribs", "leg", "leg", "ribs" }
-DigRules.PER_DAY = 3
+DigRules.PER_DAY = 3 -- the digs a day that pay coins; any number may be dug
+DigRules.EGGS_PER_DAY = 3
 DigRules.BASE_DIGS = 18
 DigRules.TOOLS = { brush = 1, pick = 1, hammer = 3 } :: { [string]: number } -- the digs each takes
 DigRules.SQUARE = 5 -- a square's side, studs
@@ -22,6 +23,8 @@ export type Dig = {
 	cracked: { [number]: boolean }, -- by bone
 	digs: number,
 	found: number,
+	egg: boolean?, -- this dig has given its Dino Egg
+	paid: boolean?, -- one of the day's paying digs
 }
 
 -- Where square `cell`'s middle is from the pit's (studs; x across, z back from the way in).
@@ -163,6 +166,27 @@ function DigRules.pay(d: Dig, bones: { number }): (number, number)
 		samples += 3
 	end
 	return pays, samples
+end
+
+-- The Dino Egg (decision 0182; SHANNON: eggs "must drop frequently enough to keep people playing", "2 or 3" a day
+-- for who is at it a while). The day's first is sure by the end of the day's PER_DAY'th dig. Each bone brought up
+-- whole has this chance in a million of coming with one, and a whole skeleton always does. One a dig,
+-- EGGS_PER_DAY a day: about 15 to 20 digs for three.
+DigRules.EGG_PPM = 60000
+
+-- Whether `bones`, just brought up, come with the egg. `roll()` gives 0 to 999999; `sure`: this dig may not end
+-- without one.
+function DigRules.egg(d: Dig, bones: { number }, roll: () -> number, sure: boolean?): boolean
+	if d.egg then
+		return false
+	end
+	local _, samples = DigRules.pay(d, bones) -- samples come only with a skeleton just finished whole
+	local won = samples > 0 or (sure == true and DigRules.over(d))
+	for _, bone in bones do
+		won = won or (not d.cracked[bone] and roll() < DigRules.EGG_PPM)
+	end
+	d.egg = won or nil
+	return won
 end
 
 return DigRules

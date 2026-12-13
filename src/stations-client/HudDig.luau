@@ -690,17 +690,28 @@ function Hud.digFx(payload: any)
 			"good"
 		)
 	end
+	if payload.egg then
+		Style.toast(
+			App.screen,
+			`You found a secret Dino Egg! ({payload.eggs} of {DigRules.EGGS_PER_DAY} today)`,
+			6,
+			"good"
+		)
+	end
 	if v.over and not (old and old.over) then
 		local whole = v.found >= #DigRules.BONES and v.whole == v.found
 		local said = if whole
 			then "The whole skeleton, not a crack on it!"
 			else `Dig over: {v.found} of {#DigRules.BONES} bones, {v.whole} of them whole.`
-		Style.toast(
-			App.screen,
-			`{said} {payload.left} more dig{if payload.left == 1 then "" else "s"} today.`,
-			6,
-			"good"
-		)
+		local after = `{payload.left} more paying dig{if payload.left == 1 then "" else "s"} today.`
+		if payload.eggs >= DigRules.EGGS_PER_DAY then
+			after = "That's all of today's Dino Eggs."
+		elseif payload.left == 0 then
+			after = "No more coins today: dig on for Dino Eggs."
+		elseif payload.eggs == 0 then
+			after ..= " A Dino Egg is sure by the last."
+		end
+		Style.toast(App.screen, `{said} {after}`, 6, "good")
 		if whole and pit then
 			wake(pit)
 		end

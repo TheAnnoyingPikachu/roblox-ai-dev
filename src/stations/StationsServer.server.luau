@@ -575,17 +575,21 @@ local function playEnd(player: Player, sent: string): (boolean, string?)
 end
 
 local function digsLeft(p: StationProgress.Profile, day: number): number
-	return DigRules.PER_DAY - (if p.dug.day == day then p.dug.n else 0)
+	return math.max(0, DigRules.PER_DAY - (if p.dug.day == day then p.dug.n else 0))
 end
 
-local function sendDig(player: Player, coins: number, samples: number)
+local function sendDig(player: Player, coins: number, samples: number, egg: boolean?)
 	local d, p = digging[player], saves.get(player)
 	if d == nil or p == nil then
 		return
 	end
+	local now = StationProgress.sanitize(p, os.time())
+	local day = StationRewards.day(os.time())
 	remotes.fx(player, "dig", {
 		view = DigRules.view(d),
-		left = digsLeft(StationProgress.sanitize(p, os.time()), StationRewards.day(os.time())),
+		left = digsLeft(now, day), -- digs that still pay coins today
+		eggs = StationProgress.dugEggs(now, day),
+		egg = egg,
 		coins = coins,
 		samples = samples,
 	})
@@ -613,7 +617,7 @@ local function digStart(player: Player): (boolean, string?)
 	end
 	local day = StationRewards.day(os.time())
 	local ok, code = apply(player, function(q)
-		return StationProgress.startDig(q, day, DigRules.PER_DAY)
+		return StationProgress.startDig(q, day)
 	end)
 	local p = saves.get(player)
 	if not ok or p == nil then
@@ -625,7 +629,9 @@ local function digStart(player: Player): (boolean, string?)
 	end
 	local seed
 	seed, rng = Rng.int(rng, 1, 2 ^ 31 - 1)
-	digging[player] = DigRules.new(seed, DigRules.digs(strength))
+	local fresh = DigRules.new(seed, DigRules.digs(strength))
+	fresh.paid = StationProgress.sanitize(p, os.time()).dug.n <= DigRules.PER_DAY
+	digging[player] = fresh
 	sendDig(player, 0, 0)
 	return true, nil
 end
@@ -641,19 +647,50 @@ local function digCell(player: Player, cell: number, tool: string): (boolean, st
 	if not ok then
 		return false, code
 	end
-	local coins, samples = 0, 0
+	local coins, samples, egg = 0, 0, false
 	local pays, jars = DigRules.pay(d, up)
-	if pays > 0 then
-		local now = os.time()
-		local items = StationRewards.resolve(StationProgress.sanitize(p, now), { pays = pays, samples = jars })
+	if not d.paid then -- past the day's paying digs only the egg is left to find (decision 0182)
+		pays, jars = 0, 0
+	end
+	local now = os.time()
+	local day = StationRewards.day(now)
+	local clean = StationProgress.sanitize(p, now)
+	local found = StationProgress.dugEggs(clean, day)
+	-- the day's first egg is sure by the end of the PER_DAY'th dig
+	local sure = found == 0 and clean.dug.day == day and clean.dug.n >= DigRules.PER_DAY
+	local function roll(): number
+		local n
+		n, rng = Rng.int(rng, 0, 999999)
+		return n
+	end
+	local won = found < DigRules.EGGS_PER_DAY and DigRules.egg(d, up, roll, sure)
+	if pays > 0 or won then
+		local items = StationRewards.resolve(
+			clean,
+			{ pays = pays, samples = jars, egg = if won then StationConfig.DINO_EGG else nil }
+		)
 		items.coins = math.floor(items.coins)
-		if apply(player, function(q)
-			return StationRewards.grant(q, items, {}, nil, now)
-		end) then
+		local animals = rollEggs(items)
+		local function give()
+			return apply(player, function(q)
+				local after, granted, why = StationRewards.grant(q, items, animals, nil, now)
+				if granted and #items.eggs > 0 then
+					StationProgress.dugEgg(after, day)
+				end
+				return after, granted, why
+			end)
+		end
+		local given = give()
+		egg = given and won
+		if not given and won then -- no room even to wait for the egg: the bone still pays
+			items.eggs = {}
+			given = give()
+		end
+		if given then
 			coins, samples = items.coins, items.samples
 		end
 	end
-	sendDig(player, coins, samples)
+	sendDig(player, coins, samples, egg)
 	return true, nil
 end
 

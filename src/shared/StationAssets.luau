@@ -5188,6 +5188,21 @@ local StationAssets: { [string]: Asset } = {
 		texture = nil,
 		lift = -16,
 	},
+	egg_dino = {
+		size = { 2.62, 3.62, 3.13 },
+		parts = { "egg_dino_body", "egg_dino_body_glow" },
+		glow = {
+			egg_dino_body_glow = { 150, 255, 60 },
+		},
+		centres = {
+			egg_dino_body = { 0, 1.81, 0 },
+			egg_dino_body_glow = { -0.002, 1.389, 0.94 },
+		},
+		joints = {},
+		model = 90209192319599,
+		decal = 125383432811069,
+		texture = nil,
+	},
 }
 
 return StationAssets

@@ -434,6 +434,7 @@ local function unseen(): { { asset: string, name: string, egg: string, rank: num
 				egg = if from
 					then `From the {from.name}{if from.level then `, level {from.level}` else ""}`
 					elseif va and va.exclusive then "From the Shop"
+					elseif va and StationConfig.secret(sp.id, va.id) then "From a secret egg"
 					else "Never from an egg",
 				rank = RANK[if va then va.tier else sp.rarity] or 0,
 			})
