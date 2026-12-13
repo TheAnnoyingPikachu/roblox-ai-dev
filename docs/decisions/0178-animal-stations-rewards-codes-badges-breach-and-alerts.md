@@ -90,8 +90,8 @@ Alerts (all of them, or it stays off):
 
 - `StationProgress.VERSION` is 10 (new fields `families` and `codes`): an older server sends such a save to a newer one.
   Saves without the fields get empty lists.
-- Not checked: nothing was run in Studio. The new screens, the badge awards, the config reads and the alert request
-  have not been seen working. The Luau tests cover the pure rules only.
+- Seen in Studio (offline): the codes box, redeeming a code, the family cards and a Breach with a young animal. Badge
+  awards, config reads and the alert request have not been seen working. The Luau tests cover the pure rules only.
 
 ## If rejected
 
