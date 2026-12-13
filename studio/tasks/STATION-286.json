@@ -1,0 +1,69 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-286",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's second fixes before the public beta: a battle of your own, and nothing leaks into or out of it (SHANNON, 2026-12-09, on the arenas' card: 'Nine arenas, and an idle battle gives its arena back'; on each other card: 'Fix it as suggested'). Five cards of docs/qa/stations-sweep-2026-12-09/RANKED.md, ten findings: SRV-4, ECO-1, RUM-1 and WLD-17 (four arenas for nine players, and a battle keeps its arena for ever), WLD-18 (the first arena is open to the hub), RUM-14, PLAY-30 and WLD-13 (a character reset in a battle or in a teleport), HUD-27 (prompts and walking during a battle), WLD-11 (players ten to twelve get no ranch); and what batch 1's fixer found: a wave show cleared during its walk-in still marks its arena and uses a Professor's loan.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0147-animal-stations-four-arenas.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284"
+  ],
+  "files": [
+    "src/shared/ArenaRules.luau",
+    "src/stations/World.luau",
+    "src/stations/Battlefield.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "tests": [
+    "ArenaRules.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "SRV-4, ECO-1, RUM-1, WLD-17: ArenaRules.COUNT is LobbyRules.PLAYERS (9) and World.ARENAS holds nine frames, each 2,300 studs or more from the next, built by the loops that built four (ArenaRules.spec: 'has an arena for each of a server's players', 'has one free for the last player when every other player holds one'; both fail with COUNT = 4; World.luau asserts a frame for every arena)",
+    "SRV-4, the idle rule: ArenaRules.idle(last, now) is true from ArenaRules.IDLE (300) seconds after the last accepted move (ArenaRules.spec: 'ends a battle five minutes after its last move, not before'); Rumble.luau stamps the battle's start and every accepted turn, dodge, pick and restart (Rumble.at); a loop in StationsServer ends an idle campaign or admin battle with campaignKeep then Rumble.stop(player, 'idle') and puts the player before the portal; the intro's scripted battles are left alone (decision 0168, batch 2, 'Readings of a suggestion')",
+    "SRV-4, told why: the 'rumble' message's closed carries why = 'idle' and HudRumble says 'No move for five minutes, so your battle ended.', with 'Your run is kept for an hour: start the region again to go on.' when a campaign level was in play",
+    "SRV-4, visit and travel: both call rumbleOut before they move the player, as home does; muster skips a player for whom Rumble.has is true, so no player holds two arenas",
+    "WLD-18: the first arena's unseen wall runs across its road too (World.luau, mountains: every arena gets the wall at `opens`); the portal and World.arenaGate are on the hub's side of it",
+    "RUM-14: a character that spawns while Rumble.spot(player) gives a place is moved there, not to the ranch",
+    "PLAY-30: HudRumble's close sets the camera's subject to the character's Humanoid",
+    "WLD-13: toRanch, toPortal, home, visit and travel move a character through moveTo, which moves it only if it is still the player's character after the stream request; home, visit and travel answer 'loading' otherwise",
+    "HUD-27: the prompt handler in Hud.client.luau returns while S.fighting or S.intro; HudRumble's hold sets WalkSpeed, JumpPower and JumpHeight to 0 each frame its layer is open and close gives back StarterPlayer's own",
+    "WLD-11: the server's note says Max Players 9; join kicks a player with no ranch free with 'This server is full. Please join again to play in another.' and returns false, and load is not called for them",
+    "Batch 1's finding: after WaveShow.run returns, waveFight checks WaveShow.active(arena) is the host; if not it marks no arena, uses no loan, sends no 'began', and banks whoever is still in the party and sends them back to the portal",
+    "lune run tests/run passes; stylua --check and selene are clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "lune run tests/run: 1008 of 1008 pass (2026-12-12; 1006 before: ArenaRules.spec's 'has four arenas' became the count against the player count, and two are new). The two count specs were run with ArenaRules.COUNT = 4 and fail there. stylua --check src tests and selene src tests clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass. The part count is from Battlefield.build run under Lune on its Roblox instances with a stand-in Random: 4,646 parts for the first battlefield, 3,988 for each other, 36,550 for all nine (19,940 more than before, and 19 more unseen wall parts). NOT run in Roblox Studio: nobody has seen any of this in Play yet (another thread had Studio). The server, world and client changes were reasoned from the code (decision 0168, batch 2, 'Reasoned, not tested'); the evidence below lists what a Studio check must look at.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run, 2026-12-12: 1008/1008 passed, 0 failed, 0 load errors",
+    "Battlefield.build under Lune (stand-in Random): arena 1 is 4,646 parts, 56 PointLights, 32 Fires; arena 2 (as 3 to 9) is 3,988 parts, 43 PointLights, 22 Fires; a battlefield's parts lie within x -1100 to 1100 and z -1160 to 836 of its stand",
+    "Nobody has run this in Roblox Studio yet. To check in Studio, in Play as an admin (a local server of two players for 2, 5 and 12):",
+    "1 (nine arenas, the start) The server starts with no 'Script timeout' and no new warning; Workspace.Hub holds Battlefield and Battlefield2 to Battlefield9, each with a Stand and a Gate whose Arena attribute is its number; count each one's parts (about 4,650 and about 3,990) and note how much longer the start takes than on main",
+    "2 (nine arenas, the places) Move a character to each of World.ARENAS 5 to 9 (0, 10, 69 from the frame): the ground, the castle and the field's light are there, an unseen wall stands all round, and on that client no part of another battlefield has streamed in; with two players each in a campaign battle, each has an arena of their own and sees only their own battle",
+    "3 (the first arena, WLD-18) Walk north from the hub through the Moon Gate: the portal's prompt and ring work, and an unseen wall stops the walk about 350 studs past the gate, before the field; a wave fight still places its players on the field and Leave brings them back before the portal",
+    "4 (idle) Start a campaign region, win level 1, pick, then leave level 2 alone for five minutes (or set ArenaRules.IDLE to 30 in a scratch copy): within ten seconds the battle closes, the message reads 'No move for five minutes, so your battle ended. Your run is kept for an hour: start the region again to go on.' and stays, the character stands before the portal, the camera is on it and it can walk; starting the region again says 'Your run goes on at level 2' with the team's health as level 2 began; left on the card pick, it comes back on the next level; left on the lost panel, the message has no second sentence",
+    "5 (idle, the intro) Leave an intro battle alone for more than five minutes: it is still there and its lesson goes on",
+    "6 (visit, travel) In a campaign battle send travel hub, and in another visit <a player's id>: the battle closes, the run is dropped as after LEAVE, and the next start gets an arena; with player A in a live battle and A's character moved into the portal's ring from the command bar, player B's wave starts without A",
+    "7 (reset in a battle) Reset Character while planning a turn: the character comes back on the battle's spot, not the ranch, cannot walk, the models are still drawn and the turn plays; after LEAVE the camera follows the character before the portal. Reset Character just after pressing My ranch in the Teleport menu: no error in the server log",
+    "8 (walking) In a Rumble battle and in an intro battle, WASD, the arrow keys, a gamepad's stick and jump do not move the character; after the battle closes it walks and jumps as before (WalkSpeed 16), on touch too",
+    "9 (prompts) E in a battle opens no menu; during the intro (the offer card, between battles) the ranch door, the teleporter and the wave gate do nothing; once the intro is done each opens its menu again, and so does the fishing jetty",
+    "10 (the tenth player) In a scratch copy make LobbyRules.place return nil for the second player: they are kicked with 'This server is full. Please join again to play in another.', no save is loaded for them, the first player is untouched and the log has no error from their leaving",
+    "11 (Max Players) The log has no 'Max Players ... is above the 9 ranches' once Game Settings says 9",
+    "12 (a wave left during the walk-in) Two players in the portal's ring, the host starts a wave and leaves the game inside the two seconds of the walk-in: the other is told the run is banked and stands before the portal, and can start a wave at once; alone with a Professor's loan taken: wave, then Leave during the walk-in: the loan is still offered for the next wave"
+  ],
+  "notes": "Decision 0168, 'Batch 2 (STATION-286)', has what was built, the readings of a suggestion, the part count and what was not done. Remote contract (rule 8): the 'rumble' message's closed may carry why = 'idle'; visit and travel end the player's Rumble battle and drop its campaign run as home does; home, visit and travel answer 'loading' when the character was reset while the place loaded; a player with no ranch free is kicked as they join. Changed signatures: Rumble.stop takes an optional reason; Rumble.spot and Rumble.at are new; join in StationsServer returns whether the player stays. Readings beyond the findings' text: the intro's scripted battles are not ended for idling (every player has an arena, and an ended lesson would leave a new player on an empty screen); ArenaRules.pick still chooses the arena, since wave parties still share one, and the promise of a free arena rests on nobody holding two (muster's new line); the idle clock also counts rumble_again; moveTo leaves a respawned character to its own spawn's move; in the walk-in case the players left behind have their wait cleared. For SHANNON at the checkpoint: set Max Players to 9 in Creator Hub. Left for later: an arena by ranch number when the waves retire; a warning or a card for the idle end; the other four findings of HUD-27's card."
+}

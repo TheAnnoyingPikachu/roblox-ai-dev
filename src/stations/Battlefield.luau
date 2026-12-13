@@ -1305,7 +1305,7 @@ function Battlefield.build(parent: Instance, frame: CFrame, arena: number)
 	forest(parent)
 	camp(parent)
 	camps(parent)
-	if arena == 1 then -- only the first is reached from the hub on foot (the rest through the portal)
+	if arena == 1 then -- only the first has the hub's road come up to it, as far as its wall (World.luau)
 		approach(parent)
 	end
 	-- what a player can bump into: anything big that is not a glow, the water or a flat patch

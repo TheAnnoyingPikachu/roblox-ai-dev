@@ -38,6 +38,7 @@ type Live = {
 	speed: number, -- 1, or 2 (gp_speed: x2)
 	skip: boolean, -- the rest of this turn lands at once
 	token: number,
+	at: number, -- os.clock() of the last accepted turn, dodge or pick (the start too): an idle battle ends
 	owned: { Owned },
 	titan: number?,
 	items: { string },
@@ -493,6 +494,7 @@ function Rumble.start(
 		speed = 1,
 		skip = false,
 		token = counter,
+		at = os.clock(),
 		owned = team,
 		titan = titan,
 		items = items,
@@ -505,8 +507,7 @@ function Rumble.start(
 	standFoes(L)
 	player:SetAttribute("Rumble", folder.Name)
 	task.spawn(function() -- the place streams: load the arena round the player, then stand them out of shot
-		-- off to the camera's side: out of the FOV-48 home shot on 16:9, 21:9 and a phone
-		local to = L.centre * CFrame.new(0, 4, 135)
+		local to = Rumble.spot(player) :: CFrame
 		pcall(player.RequestStreamAroundAsync, player, to.Position)
 		if player.Character and lives[player] == L then
 			player.Character:PivotTo(to)
@@ -520,6 +521,20 @@ end
 function Rumble.battle(player: Player): Battle?
 	local L = lives[player]
 	return if L then L.battle else nil
+end
+
+-- Where `player`'s character stands for their battle, if they are in one: off to the camera's side, out of the
+-- FOV-48 home shot on 16:9, 21:9 and a phone. A character reset in a battle is put back here (StationsServer).
+function Rumble.spot(player: Player): CFrame?
+	local L = lives[player]
+	return if L then L.centre * CFrame.new(0, 4, 135) else nil
+end
+
+-- os.clock() of the last move `player`'s battle accepted (a turn, a dodge, a pick, or its start), if they are in
+-- one: StationsServer ends a battle left idle (ArenaRules.idle).
+function Rumble.at(player: Player): number?
+	local L = lives[player]
+	return if L then L.at else nil
 end
 
 local function liveOf(player: Player): (Live?, string?)
@@ -556,6 +571,7 @@ function Rumble.turn(player: Player, plan: RumbleRules.Plan, grades: { string },
 	if events == nil then
 		return false, no
 	end
+	L.at = os.clock()
 	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
@@ -571,6 +587,7 @@ function Rumble.dodge(player: Player, grades: { string }): (boolean, string?)
 	if events == nil then
 		return false, no
 	end
+	L.at = os.clock()
 	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
@@ -586,6 +603,7 @@ function Rumble.pick(player: Player, ids: { number }): (boolean, string?)
 	if not ok then
 		return false, no
 	end
+	L.at = os.clock()
 	L.note = nil
 	standFoes(L)
 	message(L, nil)
@@ -602,6 +620,7 @@ function Rumble.again(player: Player): (boolean, string?)
 	if not ok then
 		return false, no
 	end
+	L.at = os.clock()
 	standTeam(L)
 	standFoes(L)
 	message(L, nil)
@@ -622,8 +641,9 @@ function Rumble.speed(player: Player, n: number): (boolean, string?)
 	return true, nil
 end
 
--- The player leaves their battle (or left the game): its models go.
-function Rumble.stop(player: Player)
+-- The player leaves their battle (or left the game): its models go. `why` tells the HUD when the battle was ended
+-- for them ("idle").
+function Rumble.stop(player: Player, why: string?)
 	local L = lives[player]
 	if L == nil then
 		return
@@ -633,7 +653,7 @@ function Rumble.stop(player: Player)
 	L.folder:Destroy()
 	if player.Parent then
 		player:SetAttribute("Rumble", nil)
-		L.send({ closed = true })
+		L.send({ closed = true, why = why })
 	end
 end
 

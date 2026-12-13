@@ -163,7 +163,7 @@ local REFUSED: { [string]: string } = {
 	in_battle = "Not during a battle: finish or leave it first",
 	busy = "The arena is busy: try again in a moment",
 	skip_party = "Your party watches this fight to its end",
-	field = "All four arenas are busy: one is free in about %s. Or wait in the wave portal to join a party's next wave",
+	field = "Every arena is busy: one is free in about %s. Or wait in the wave portal to join a party's next wave",
 	arena = "The arena is not ready",
 	ranch = "You have no ranch yet",
 	shield = "Nothing to shield from right now",
@@ -1086,7 +1086,8 @@ end
 -- The prompts in the world: the Ranch House door, the egg storage and a finished egg (the owner
 -- only), the wave gate and the vendors' stalls.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	if who ~= player then
+	-- (nothing in a battle or the intro: E is a battle key too, and a menu opened over the battle; QA sweep, HUD-27)
+	if who ~= player or S.fighting or S.intro then
 		return
 	end
 	local mine = prompt:GetAttribute("Ranch") == who:GetAttribute("Ranch")

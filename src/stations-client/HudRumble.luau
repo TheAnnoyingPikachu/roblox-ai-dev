@@ -428,11 +428,31 @@ local function camHome(seconds: number?, to: CFrame?)
 	TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want }):Play()
 end
 
--- Anything else that takes the camera (a respawn, another script) gives it back, on the shot it held.
+-- The character stands still for a battle's length, whatever the input (QA sweep, HUD-27: only the touch stick was
+-- hidden, so a keyboard or gamepad player walked it off its spot), and is let go when the battle closes. The
+-- speeds given back are the place's own: this screen never saw the character's, which may be a new one after a
+-- reset. Returns the character's Humanoid, if it is there.
+local function hold(still: boolean): Humanoid?
+	local character = game:GetService("Players").LocalPlayer.Character
+	local h = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local own = game:GetService("StarterPlayer")
+	if h and still and h.WalkSpeed ~= 0 then
+		h.WalkSpeed, h.JumpPower, h.JumpHeight = 0, 0, 0
+	elseif h and not still then
+		h.WalkSpeed, h.JumpPower, h.JumpHeight = own.CharacterWalkSpeed, own.CharacterJumpPower, own.CharacterJumpHeight
+	end
+	return h
+end
+
+-- Anything else that takes the camera (a respawn, another script) gives it back, on the shot it held; and a
+-- character that respawns in the battle is held still like the one before it.
 game:GetService("RunService").RenderStepped:Connect(function()
 	local cam = Workspace.CurrentCamera
 	if layer.Visible and cam and cam.CameraType ~= Enum.CameraType.Scriptable then
 		camHome(nil, R.shot)
+	end
+	if layer.Visible then
+		hold(true)
 	end
 end)
 
@@ -2890,10 +2910,14 @@ local function close()
 	screen:SetAttribute("Night", false)
 	GuiService.TouchControlsEnabled = true
 	Hud.navShown()
+	local h = hold(false)
 	local cam = Workspace.CurrentCamera
 	if cam then
 		cam.CameraType = Enum.CameraType.Custom
 		cam.FieldOfView = R.fov
+		if h then -- after a reset in the battle the subject was the dead character's: the picture stayed on the arena
+			cam.CameraSubject = h -- (QA sweep, PLAY-30)
+		end
 	end
 end
 
@@ -2902,7 +2926,20 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		return
 	end
 	if payload.closed then
+		local b = R.b
 		close()
+		if payload.why == "idle" then -- the server ended a battle left alone (ArenaRules.IDLE): say why
+			-- shortcut: a toast that stays ten minutes, not a card that waits for a tap, upgrade if players come
+			-- back later than that and ask where their battle went
+			local kept = b and b.campaign and b.phase ~= "lost" and b.phase ~= "cleared"
+			Style.toast(
+				screen,
+				"No move for five minutes, so your battle ended."
+					.. (if kept then " Your run is kept for an hour: start the region again to go on." else ""),
+				600,
+				"info"
+			)
+		end
 		return
 	end
 	local first = R.b == nil

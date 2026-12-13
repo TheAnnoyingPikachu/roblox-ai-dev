@@ -37,9 +37,21 @@ local NEARER = 330 - ARENA_NEAR -- how far the battlefield has come south since 
 -- The Legion's battlefield (decision 0108), where the wave fights happen: far to the north, past the canyon's
 -- mountains, reached only through the wave portal. Its teams look north, to the castle.
 World.FIELD = CFrame.new(0, 0, -(ARENA_NEAR + Battlefield.REACH))
--- The four arenas (decision 0147): the first is the field above; the rest stand far north, out of the groups' valleys
--- and more than the streaming radius (1024) from each other, so a fighter's client loads only their own.
-World.ARENAS = { World.FIELD, CFrame.new(-2300, 0, -2600), CFrame.new(2300, 0, -2600), CFrame.new(0, 0, -3400) }
+-- The arenas, one for each player (decisions 0147, 0168): the first is the field above; the rest stand far north,
+-- every ranch being south of the hub, each 2,300 studs or more from the next: over twice the streaming radius
+-- (1024), so a fighter's client loads only their own. A battlefield is 2,200 wide and reaches 1,160 north and 836
+-- south of its frame: none overlaps another. Each costs the server about 4,000 parts (Battlefield.build).
+World.ARENAS = {
+	World.FIELD,
+	CFrame.new(-2300, 0, -2600),
+	CFrame.new(2300, 0, -2600),
+	CFrame.new(0, 0, -3400),
+	CFrame.new(-2300, 0, -5000),
+	CFrame.new(2300, 0, -5000),
+	CFrame.new(0, 0, -5800),
+	CFrame.new(-2300, 0, -7400),
+	CFrame.new(2300, 0, -7400),
+}
 assert(#World.ARENAS == ArenaRules.COUNT, "a place for every arena")
 World.PORTAL = Vector3.new(0, 0, -(ARENA_NEAR + 40)) -- the wave portal's middle, on the road in the canyon's mouth
 World.PORTAL_SCALE = 6 -- the Moon Gate stood huge across the canyon's mouth, between the mountains (STATION-223)
@@ -1070,20 +1082,20 @@ local function mountains(root: Instance, rng: Random)
 			barrier(f, rim(from + (to - from) * step / steps), rim(from + (to - from) * (step + 1) / steps))
 		end
 	end
-	for a, frame in World.ARENAS do -- the first's road comes up from the hub; the others' is closed where it opens
+	-- Every arena is closed all round, the first too (QA sweep, WLD-18: its road was open for watching wave fights,
+	-- and a walker could stand in another player's Rumble battle): the hub's road north ends past the Moon Gate, at
+	-- the first arena's wall, and an arena is reached only through the portal or a battle's own teleport.
+	for a, frame in World.ARENAS do
 		local field = frame.Position
 		local opens, wide, ends = field.Z + 360, 300, field.Z - 190
 		for _, sx in { -1, 1 } do
-			if a == 1 then
+			if a == 1 then -- (the road's own walls, from the hub's rim up to the arena's)
 				barrier(f, rim(-90 + sx * mouth), Vector3.new(sx * half, 0, opens))
-				barrier(f, Vector3.new(sx * half, 0, opens), Vector3.new(sx * wide, 0, opens))
 			end
 			barrier(f, Vector3.new(field.X + sx * wide, 0, opens), Vector3.new(field.X + sx * wide, 0, ends))
 		end
 		barrier(f, Vector3.new(field.X - wide, 0, ends), Vector3.new(field.X + wide, 0, ends))
-		if a > 1 then
-			barrier(f, Vector3.new(field.X - wide, 0, opens), Vector3.new(field.X + wide, 0, opens))
-		end
+		barrier(f, Vector3.new(field.X - wide, 0, opens), Vector3.new(field.X + wide, 0, opens))
 	end
 
 	local arena = folder(root, "WaveArena")
@@ -1108,7 +1120,7 @@ local function mountains(root: Instance, rng: Random)
 	column(arena, cf, 0, 0, 13.4 * G, 1.4 * G) -- the floor inside it, as high as its paving: players stood sunk in it
 	local ring = solid(pillar(arena, cf.Position, 1.35 * G, World.PORTAL_RADIUS, WHITE))
 	ring.Name = "Portal"
-	-- nothing solid across its swirl: the road goes on through it to the battlefield, to watch
+	-- nothing solid across its swirl: the road goes on through it, as far as the first arena's wall
 	for _, sx in { -1, 1 } do
 		block(arena, cf, sx * 11 * G, 17.5 * G, 6 * G, 6 * G, 4 * G)
 		column(arena, cf, sx * 18.5 * G, 11 * G, 4.4 * G, 5.2 * G)
