@@ -649,6 +649,27 @@ describe("StationProgress team and training", function()
 		expect(code).toBe("animal")
 	end)
 
+	it("swaps an animal into a full team for one of its members, in that member's place (QA sweep, HUD-12)", function()
+		local p = three()
+		p.coins = 300
+		p = get(p, "meadow", hatched("jackal"))
+		p = get(p, "meadow", hatched("meerkat"))
+		local ok, code
+		p, ok = StationProgress.swapTeam(p, 4, 2)
+		expect(`{ok} {table.concat(p.team, " ")}`).toBe("true 1 4 3")
+		for _, try in { { 4, 1 }, { 5, 2 }, { 99, 1 }, { 5, 99 }, { 2, 2 } } do -- in the team, not in it, unknown
+			_, ok, code = StationProgress.swapTeam(p, try[1], try[2])
+			expect(`{ok} {code}`).toBe("false animal")
+		end
+		p = StationProgress.train(p, 5, "track", 1000)
+		_, ok, code = StationProgress.swapTeam(p, 5, 1)
+		expect(code).toBe("training")
+		StationProgress.give(p, "elephant", nil, 1) -- a Titan has its own slot
+		_, ok, code = StationProgress.swapTeam(p, 6, 1)
+		expect(`{StationProgress.isTitan(p.animals[6])} {code}`).toBe("true animal")
+		expect(table.concat(p.team, " ")).toBe("1 4 3")
+	end)
+
 	it("levels a stat over time, takes the animal out of the team, and keeps the levels when stopped", function()
 		local p = three()
 		local ok

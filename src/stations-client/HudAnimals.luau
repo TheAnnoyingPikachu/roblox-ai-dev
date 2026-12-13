@@ -123,6 +123,9 @@ function Hud.animalCard(grid: Instance, a: any, order: number)
 		redraw.animals()
 	end, if picked then "primary" else "ghost", UDim2.fromOffset(156, 196))
 	card.Name, card.LayoutOrder = nameOf(a), order
+	if order == 1 then
+		card:SetAttribute("Guide", "AnimalCard") -- (HudGuide: on a phone "Train" is a press on a card away)
+	end
 	local view = Portrait.new(
 		card,
 		StationRules.assetOf(a.s, a.v),
@@ -269,7 +272,8 @@ function Hud.animalDetail(col: Instance, a: any)
 
 	local buttons = Instance.new("Frame")
 	buttons.BackgroundTransparency = 1
-	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 30
+	-- above the six stats (QA sweep, PLAY-23: under them "Join team" was below the bottom of a 753-pixel window)
+	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 4
 	buttons.AutomaticSize = Enum.AutomaticSize.Y
 	Style.list(buttons, 6, true, true)
 	buttons.Parent = col

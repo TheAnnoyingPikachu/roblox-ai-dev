@@ -366,7 +366,10 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset = "StationsHatch", false, true
 	gui.DisplayOrder, gui.ZIndexBehavior = screen.DisplayOrder + 3, Enum.ZIndexBehavior.Sibling
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	local shade = Instance.new("Frame") -- the menus' backdrop (a UIGradient on it hid it in Studio)
+	-- the menus' backdrop (a UIGradient on it hid it in Studio). A button with no words: it takes the clicks, which
+	-- went through a Frame to the HUD behind (QA sweep, PLAY-12: a click on Continue opened the War Map)
+	local shade = Instance.new("TextButton")
+	shade.Text, shade.AutoButtonColor, shade.Active = "", false, true
 	shade.BackgroundColor3, shade.BorderSizePixel, shade.Size = Color3.fromRGB(40, 25, 10), 0, UDim2.fromScale(1, 1)
 	shade.BackgroundTransparency = 1
 	shade.Parent = gui
@@ -647,6 +650,15 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	local rowList = Style.list(row, 14, true)
 	rowList.HorizontalAlignment, rowList.VerticalAlignment =
 		Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+	-- the scene does not close by itself while the pointer is on its buttons (QA sweep, PLAY-12), or while the row
+	-- asks something (its `Hold` attribute: Hud.hatchChoice's "Who leaves?")
+	local over = false
+	row.MouseEnter:Connect(function()
+		over = true
+	end)
+	row.MouseLeave:Connect(function()
+		over = false
+	end)
 
 	-- the clock: Skip moves it on to the next moment (the jackpot, the coat landing; never past one), or to the end
 	local started = os.clock()
@@ -820,7 +832,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			row.Visible = true
 			task.spawn(choice, row, close)
 		end
-		if t >= doneAt + CLOSE_AFTER then
+		if t >= doneAt + CLOSE_AFTER and not over and not row:GetAttribute("Hold") then
 			close()
 		end
 		before = t

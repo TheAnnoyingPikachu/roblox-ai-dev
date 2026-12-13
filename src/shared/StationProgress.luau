@@ -96,6 +96,9 @@ export type Profile = {
 	-- the campaign battles whose replay share was banked on UTC `day` (decision 0168, RumbleCampaign.bank: a level
 	-- banks once a day): their numbers, each once; a new day starts the list again
 	banked: { day: number, list: { number } },
+	-- campaign levels won, all time (decision 0168, batch 4: the goal "Win 3 battles" counts them; `best` moves only
+	-- when a region's boss falls). A save from before it has 0.
+	won: number,
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -146,7 +149,7 @@ StationProgress.MAX_STAR_WAVES = 5000 -- waves a save keeps stars for
 StationProgress.TRADE_LOG = 40 -- finished trades a save remembers (the menu shows the newest 20)
 StationProgress.CHEST_STARS = 15
 StationProgress.QUICK_SECONDS = 5 -- how long a starter egg takes to hatch
-StationProgress.MAX_GOALS = 128 -- goal ids a save keeps (StationGoals has 39 and 20 level rewards)
+StationProgress.MAX_GOALS = 128 -- goal ids a save keeps (StationGoals has 21, 41 before the boss goals ended at region 10, and 20 level rewards)
 StationProgress.MAX_NOTICES = 100 -- read notices a save remembers, newest last
 StationProgress.MAX_RECEIPTS = 200 -- Robux purchases a save remembers (Roblox re-sends a receipt within days)
 -- Rumble Turns (decision 0167): the most cards of one kind a save holds, the nine starter cards that come with the
@@ -203,6 +206,7 @@ function StationProgress.defaults(now: number): Profile
 		herd = now or 0,
 		cards = table.clone(NO_CARDS),
 		banked = { day = 0, list = {} },
+		won = 0,
 	}
 end
 
@@ -485,6 +489,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		p.stars = string.sub(string.gsub(record.stars, "[^0-3]", "0"), 1, StationProgress.MAX_STAR_WAVES)
 	end
 	p.chests = int(record.chests, 0, 1e6, 0)
+	p.won = int(record.won, 0, 1e9, 0)
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	local seen: { [string]: boolean } = {}
@@ -1300,6 +1305,20 @@ function StationProgress.toggleTeam(p: Profile, id: number): (Profile, boolean, 
 		return p, false, "team_full"
 	end
 	table.insert(p.team, id)
+	return p, true, nil
+end
+
+-- Animal `id` takes team member `out`'s place, in one change (a hatch's "Swap into my team": QA sweep, HUD-12). Not a
+-- Titan (its slot is `toggleTeam`'s), not one that is training, not one already in the team.
+function StationProgress.swapTeam(p: Profile, id: number, out: number): (Profile, boolean, string?)
+	local _, a = StationProgress.find(p, id)
+	local at = table.find(p.team, out)
+	if a == nil or at == nil or StationProgress.isTitan(a) or table.find(p.team, id) then
+		return p, false, "animal"
+	elseif a.at then
+		return p, false, "training"
+	end
+	p.team[at] = id
 	return p, true, nil
 end
 

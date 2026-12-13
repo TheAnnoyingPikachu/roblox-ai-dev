@@ -1,11 +1,12 @@
 --!strict
 -- Animal Stations goals (decision 0115): one goal is always on screen with what it pays (the strip at the
 -- top of the HUD). The goals come in a fixed order and the first one a save has not finished is "the goal":
--- the early ones teach the game, then every stage's boss is one. Pure rules, no Roblox APIs: the server
+-- the early ones teach the game, then every region's boss is one. Pure rules, no Roblox APIs: the server
 -- pays a goal the moment the save shows it reached, through StationRewards (coins in wave pays, so a goal
 -- is worth the same at any point of the game), and the HUD draws the strip from the same functions.
 
 local LevelRules = require("./LevelRules")
+local RumbleRules = require("./RumbleRules")
 local StationProgress = require("./StationProgress")
 local StationRewards = require("./StationRewards")
 local StationRules = require("./StationRules")
@@ -17,7 +18,7 @@ export type Goal = {
 	id: string, -- kept in the save: 16 characters at most, never reused
 	text: string,
 	of: number, -- how many it takes
-	from: number?, -- a boss goal counts waves from here ("wave 27 of 30")
+	from: number?, -- a boss goal counts battles from here ("battle 27 of 30")
 	count: (p: Profile) -> number,
 	reward: StationRewards.Spec,
 	skip: ((p: Profile) -> boolean)?, -- a save this is true for never gets the goal (it was past it when it came)
@@ -35,6 +36,28 @@ local function training(p: Profile): number
 end
 
 StationGoals.BOSS_EGG_EVERY = 5 -- every fifth stage's boss pays the best egg the player has unlocked
+-- The boss goals end with the campaign's regions (QA sweep, ECO-6: after region 10 the strip asked for "the wave
+-- 110 boss" for ever, twenty goals nobody could reach). What the goals of stages 11 to 30 paid is folded into the
+-- ten: region r's boss pays its own and those of stages r + 10 and r + 20 (`bossPay`).
+StationGoals.REGIONS = #RumbleRules.STAGES
+-- What stage `stage`'s boss paid when each of the 30 stages had its goal.
+local function stagePay(stage: number): StationRewards.Spec
+	return if stage == 1
+		then { egg = "safari" } -- the first boss: a taste of the egg after the next
+		elseif stage == 2 then { animal = "elephant" } -- the first Titan, guaranteed (decision 0121)
+		elseif stage % StationGoals.BOSS_EGG_EVERY == 0 then { egg = "best" }
+		else { pays = 6, samples = 2 * stage }
+end
+local function bossPay(region: number): StationRewards.Spec
+	local out = stagePay(region)
+	for stage = region + StationGoals.REGIONS, LevelRules.LAST // LevelRules.BOSS_EVERY, StationGoals.REGIONS do
+		local more = stagePay(stage)
+		out.pays = if more.pays then (out.pays or 0) + more.pays else out.pays
+		out.samples = if more.samples then (out.samples or 0) + more.samples else out.samples
+		out.eggs = if more.egg then (out.eggs or 1) + 1 else out.eggs -- (a fifth stage's: the best egg, as the region's)
+	end
+	return out
+end
 
 -- Teaching goals (decision 0123, build 4 A): woven in after a stage's boss, each shows one thing the game has
 -- that the waves never ask for. By the stage they follow.
@@ -109,6 +132,9 @@ local TEACH: { [number]: { Goal } } = {
 -- The first steps (SHANNON, 2026-12-03: "making players familiar with the game, buying and hatching their first
 -- egg, training their first animal and buying their first ranch upgrade"): the HUD's guide rings what to press
 -- for each (HudGuide). Saves that had cleared wave 3 when they came in never get the new ones.
+-- "wave3" is three battles won (QA sweep, PLAY-31, ECO-6: "Clear wave 3" stood at 0 of 3 through all of region 1,
+-- where `best` moves only when the boss falls): campaign levels won (`won`), or battles cleared one by one (`best`),
+-- whichever is more. Its id stays, so a save that has it keeps it.
 local function pastStart(p: Profile): boolean
 	return table.find(p.goals, "wave3") ~= nil
 end
@@ -154,10 +180,10 @@ local list: { Goal } = {
 	},
 	{
 		id = "wave3",
-		text = "Clear wave 3",
+		text = "Win 3 battles",
 		of = 3,
 		count = function(p)
-			return p.best
+			return math.max(p.best, p.won)
 		end,
 		reward = { pays = 4 },
 	},
@@ -174,22 +200,18 @@ local list: { Goal } = {
 		reward = { samples = 3 },
 	},
 }
-for stage = 1, LevelRules.LAST // LevelRules.BOSS_EVERY do
+for stage = 1, StationGoals.REGIONS do
 	local wave = stage * LevelRules.BOSS_EVERY
 	local from = wave - LevelRules.BOSS_EVERY
 	table.insert(list, {
-		id = `boss{wave}`,
-		text = `Beat the wave {wave} boss`,
+		id = `boss{wave}`, -- (the ids of the wave goals they were: a save that has "boss10" keeps it)
+		text = `Beat the Region {stage} boss`,
 		of = LevelRules.BOSS_EVERY,
 		from = from,
 		count = function(p)
 			return p.best - from
 		end,
-		reward = if stage == 1
-			then { egg = "safari" } -- the first boss: a taste of the egg after the next
-			elseif stage == 2 then { animal = "elephant" } -- the first Titan, guaranteed (decision 0121)
-			elseif stage % StationGoals.BOSS_EGG_EVERY == 0 then { egg = "best" }
-			else { pays = 6, samples = 2 * stage },
+		reward = bossPay(stage),
 	})
 	for _, goal in TEACH[stage] or {} do
 		table.insert(list, goal)
@@ -244,10 +266,10 @@ function StationGoals.progress(p: Profile, goal: Goal): (number, number)
 	return math.clamp(goal.count(p), 0, goal.of), goal.of
 end
 
--- The strip's small print: "2 of 3", or "wave 27 of 30" for a boss.
+-- The strip's small print: "2 of 3", or "battle 27 of 30" for a boss.
 function StationGoals.label(p: Profile, goal: Goal): string
 	local done, of = StationGoals.progress(p, goal)
-	return if goal.from then `wave {goal.from + done} of {goal.from + of}` else `{done} of {of}`
+	return if goal.from then `battle {goal.from + done} of {goal.from + of}` else `{done} of {of}`
 end
 
 -- The goal `p` is on, if it has reached it: the server pays it now.

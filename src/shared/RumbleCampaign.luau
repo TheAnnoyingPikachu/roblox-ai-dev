@@ -151,7 +151,7 @@ end
 -- what a player who backs out keeps. Every level won banks it, the tenth too, but each level only once on UTC day
 -- `day`, the server's (decision 0168: backing out after level 1 and starting again was the best income in the
 -- game); a second win that day banks nothing and says so (`already`). The battle is fought already, so the team the
--- save holds now does not matter (QA sweep, ECO-15).
+-- save holds now does not matter (QA sweep, ECO-15). Every win, banked or not, adds one to the save's `won`.
 function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -160,6 +160,7 @@ function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: numb
 		return p, false, "level", nil
 	end
 	local n = RumbleRules.number(stage, level)
+	p.won = math.min(p.won + 1, 1e9) -- (a win counts for the goals whether or not it banks: StationGoals' "wave3")
 	if RumbleCampaign.banked(p, n, day) then
 		return p, true, nil, { coins = 0, xp = 0, samples = 0, already = true }
 	end

@@ -260,10 +260,10 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 			`{string.upper(if coat then coat.name else def.coat)} COAT {def.times or StationConfig.COAT_TIMES}x AS LIKELY`,
 			Style.COAT[def.coat] or C.cardHi
 		)
-		chip.LayoutOrder, chip.TextSize = 2, 13
+		chip.LayoutOrder, chip.TextSize = 4, 13
 	end
 	local title = Style.small(col, "WHAT IS INSIDE", 12, C.muted, UDim2.new(1, -8, 0, 18))
-	title.LayoutOrder = 3
+	title.LayoutOrder = 5
 	local rareShare = 0
 	for _, drop in def.rare do
 		rareShare += drop.ppm
@@ -306,7 +306,9 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	end
 	local buy = Instance.new("Frame")
 	buy.BackgroundTransparency = 1
-	buy.Size, buy.LayoutOrder = UDim2.new(1, -8, 0, 54), 99
+	-- straight under the price (QA sweep, HUD-11: under the contents "Buy 1" was below a phone's page, 37 rows down
+	-- for the Golden Egg)
+	buy.Size, buy.LayoutOrder = UDim2.new(1, -8, 0, 54), 2
 	Style.list(buy, 8, true).VerticalAlignment = Enum.VerticalAlignment.Center
 	buy.Parent = col
 	local function buyN(n: number)
@@ -342,7 +344,7 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 			C.bad,
 			UDim2.new(1, -8, 0, 18)
 		)
-		why.LayoutOrder = 100
+		why.LayoutOrder = 3
 	end
 end
 

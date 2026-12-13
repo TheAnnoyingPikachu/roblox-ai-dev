@@ -1764,6 +1764,18 @@ local router = Router.new({
 				end)
 			end,
 		},
+		-- animal `id` in for team member `out` (a hatch's "Swap into my team"): one change, refused as `team` is
+		swap = {
+			args = { Payload.int({ min = 1, max = 1e12 }), Payload.int({ min = 1, max = 1e12 }) },
+			handler = function(player, id: number, out: number)
+				if Rumble.has(player) then
+					return false, "in_battle"
+				end
+				return apply(player, function(p)
+					return StationProgress.swapTeam(p, id, out)
+				end)
+			end,
+		},
 		train = {
 			args = { Payload.int({ min = 1, max = 1e12 }), Payload.enum(ids(StationConfig.STATIONS)) },
 			handler = function(player, id: number, stationId: string)
