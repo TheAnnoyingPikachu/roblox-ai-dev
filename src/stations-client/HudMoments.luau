@@ -159,8 +159,10 @@ function Hud.welcomeBack(p: any, now: number)
 end
 
 -- The end of a hatch's scene (HatchSpin): every hatch goes to the barn (decision 0153), so the new animal can be
--- put in the team from here (Animals opens on it); an intro starter that joined the team says so. `row` is the
--- scene's button row, `close` closes the scene.
+-- put in the team from here; an intro starter that joined the team says so. `row` is the scene's button row,
+-- `close` closes the scene. The button does what it says (QA sweep, HUD-12, PLAY-23: it opened Animals, where "Join
+-- team" was out of sight and refused a full team): with room it sends the team change; with a full team it reads
+-- "Swap into my team" and asks who leaves, and the server makes the swap in one change (`swap`).
 function Hud.hatchChoice(a: any, row: Frame, close: () -> ())
 	local born: any = nil
 	if S.profile then
@@ -174,10 +176,35 @@ function Hud.hatchChoice(a: any, row: Frame, close: () -> ())
 		Style.chip(row, "Joined your team", C.good, Color3.new(1, 1, 1)).TextSize = 18
 	elseif born then
 		local id = born.id
-		Style.button(row, "Add to my team", function()
-			close()
-			Hud.chooseAnimal(id)
-		end, "primary", UDim2.fromOffset(190, 44)).TextSize =
+		local titan = StationProgress.isTitan(born)
+		local full = not titan and #S.profile.team >= StationProgress.TEAM_SIZE
+		local words = if full
+			then "Swap into my team"
+			elseif titan and S.profile.titan then "Swap in as my Titan"
+			else "Add to my team"
+		Style.button(row, words, function()
+			if not full then
+				if App.send("team", id) then
+					close()
+				end
+				return
+			end
+			row:SetAttribute("Hold", true) -- (HatchSpin: the scene does not close by itself under the question)
+			Style.clear(row)
+			Style.chip(row, "Who leaves?", C.accent, C.accentText).TextSize = 17
+			for _, out in S.profile.team do
+				local _, x = StationProgress.find(S.profile, out)
+				if x then
+					Style.button(row, App.nameOf(x), function()
+						if App.send("swap", id, out) then
+							close()
+						end
+					end, "primary", UDim2.fromOffset(170, 44)).TextSize =
+						16
+				end
+			end
+			Style.button(row, "Keep in the barn", close, "ghost", UDim2.fromOffset(160, 44)).TextSize = 16
+		end, "primary", UDim2.fromOffset(if full or titan then 210 else 190, 44)).TextSize =
 			17
 		Style.button(row, "Keep in the barn", close, "ghost", UDim2.fromOffset(190, 44)).TextSize = 17
 		return

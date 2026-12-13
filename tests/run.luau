@@ -32,6 +32,9 @@ local SPECS = {
 	["RumbleRules.spec.luau"] = function()
 		require("./RumbleRules.spec")
 	end,
+	["RumbleJudging.spec.luau"] = function()
+		require("./RumbleJudging.spec")
+	end,
 	["RumbleCampaign.spec.luau"] = function()
 		require("./RumbleCampaign.spec")
 	end,

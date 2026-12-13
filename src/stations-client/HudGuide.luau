@@ -6,7 +6,10 @@
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local StationGoals = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationGoals"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local StationConfig = require(Shared:WaitForChild("StationConfig"))
+local StationGoals = require(Shared:WaitForChild("StationGoals"))
+local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local player = game:GetService("Players").LocalPlayer
 local App: any = require(script.Parent:WaitForChild("HudApp"))
@@ -14,15 +17,38 @@ local S = App.S
 local N = Style.N
 local screen = App.screen
 
--- For each first step, what to ring: the first of these on screen, a button's text or its name. The deepest
--- comes first, so with its menu open the ring is on the button inside it, and with it shut on the way in
--- (on a phone the Ranch is under More).
+-- For each first step, what to ring: the first of these on screen, a button's text, its name or its `Guide`
+-- attribute. The deepest comes first, so with its menu open the ring is on the button inside it, and with it shut
+-- on the way in (on a phone the Ranch is under More, as "Ranch menu", and Train is on an animal's own page, a
+-- press on its card away: QA sweep, HUD-19).
 local WAY: { [string]: { string } } = {
 	egg = { "Hatch one", "Buy 1", "Eggs" },
-	train = { "Train", "Animals" },
-	build = { "Upgrade", "Ranch", "More" },
+	train = { "Train", "AnimalCard", "Animals" },
+	build = { "Upgrade", "Ranch menu", "Ranch", "More" },
 	wave3 = { "ToBattle" },
 }
+-- With an egg in the storage the next press is "Hatch one", never another "Buy 1" (QA sweep, HUD-11: the ring stayed
+-- on Buy, and three Meadow Eggs are a new save's 300 coins); on a phone that is behind the egg page's Back.
+local EGG_HELD = { "Hatch one", "‹  Back", "Eggs" }
+
+-- the path for goal `id` on save `p`
+local function wayFor(p: any, id: string): { string }?
+	if id == "egg" then
+		for _, e in p.eggs do
+			if not e.since then
+				return EGG_HELD
+			end
+		end
+	elseif id == "build" then
+		for _, u in StationConfig.UPGRADES do
+			if StationProgress.canUpgrade(p, u.id) then
+				return WAY.build
+			end
+		end
+		return WAY.wave3 -- nothing at the ranch can be paid for yet: the way on is a battle (HUD-19)
+	end
+	return WAY[id]
+end
 
 local over = Instance.new("ScreenGui")
 -- under the top bar like the HUD: AbsolutePosition is in that space for every ScreenGui (HudIntro)
@@ -51,14 +77,18 @@ end
 local function target(): GuiObject?
 	local p = S.profile
 	local goal = if p and not S.intro and not S.fighting then StationGoals.next(p) else nil
-	local way = if goal then WAY[goal.id] else nil
+	local way = if goal then wayFor(p, goal.id) else nil
 	if way == nil or goal == nil then
 		return nil
 	end
 	local all = screen:GetDescendants()
 	for _, want in way do
 		for _, d in all do
-			if d:IsA("GuiButton") and (d.Name == want or (d:IsA("TextButton") and d.Text == want)) and shown(d) then
+			if
+				d:IsA("GuiButton")
+				and (d.Name == want or d:GetAttribute("Guide") == want or (d:IsA("TextButton") and d.Text == want))
+				and shown(d)
+			then
 				return d
 			end
 		end

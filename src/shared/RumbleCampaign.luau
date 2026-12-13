@@ -86,10 +86,23 @@ function RumbleCampaign.keep(p: Profile, snap: RumbleRules.Snapshot, now: number
 	return p
 end
 
--- The run is over (lost, backed out of, or its boss fell): nothing to resume.
+-- The run is over (backed out of, or its boss fell): nothing to resume.
 function RumbleCampaign.drop(p: Profile): Profile
 	p.run = nil
 	return p
+end
+
+-- The run is lost on the level that began as `snap` (RumbleRules.snapshot's). Lost to the boss for the first time,
+-- it is kept as the boss's level began but with the team rested (full health: a badly pressing player reaches the
+-- boss hurt, and the same hurt team lost again 48 times in 49), marked `retry`, for an hour from `now`: one more go
+-- at the boss, not all ten levels again (QA sweep, PLAY-32, ECO-9). Any other loss drops it. Whether it was kept.
+function RumbleCampaign.lost(p: Profile, snap: RumbleRules.Snapshot, now: number): (Profile, boolean)
+	if snap.level < RumbleRules.LEVELS or snap.retry then
+		return RumbleCampaign.drop(p), false
+	end
+	local run = table.clone(snap)
+	run.hp, run.retry = table.create(#snap.hp, 1), true
+	return RumbleCampaign.keep(p, run, now), true
 end
 
 -- What to keep of battle `b` now: the level being played as it began, or nil when no run is left (lost, or its boss
@@ -138,7 +151,7 @@ end
 -- what a player who backs out keeps. Every level won banks it, the tenth too, but each level only once on UTC day
 -- `day`, the server's (decision 0168: backing out after level 1 and starting again was the best income in the
 -- game); a second win that day banks nothing and says so (`already`). The battle is fought already, so the team the
--- save holds now does not matter (QA sweep, ECO-15).
+-- save holds now does not matter (QA sweep, ECO-15). Every win, banked or not, adds one to the save's `won`.
 function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: number): (Profile, boolean, string?, Pay?)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -147,6 +160,7 @@ function RumbleCampaign.bank(p: Profile, stage: number, level: number, day: numb
 		return p, false, "level", nil
 	end
 	local n = RumbleRules.number(stage, level)
+	p.won = math.min(p.won + 1, 1e9) -- (a win counts for the goals whether or not it banks: StationGoals' "wave3")
 	if RumbleCampaign.banked(p, n, day) then
 		return p, true, nil, { coins = 0, xp = 0, samples = 0, already = true }
 	end

@@ -2,9 +2,10 @@
 -- The presses' look in Rumble Turns (STATION-259, the Forge concepts s_meter_qte and s_moments): the ring with its
 -- GOOD and PERFECT bands and the flame chain badge, the fire bar of Defence's Stop, the arrow combo, the RUMBLE!
 -- button, CHAIN xN, the grade pops, a card's power-attack intro, BLOCK!, THEIR TURN: DODGE! with its queue, and the
--- touch pad. It only draws: HudRumble keeps every timing and judging loop and calls a widget's draw with x = t/mark
+-- touch pad. It only draws: HudRumble keeps every timing loop and calls a widget's draw with x = t/mark
 -- (1 on the mark), so the bands are drawn from the very windows RumbleRules.judge grades by. It starts no loop of
--- its own; RumbleFx's effects end with their gui.
+-- its own; RumbleFx's effects end with their gui. A press counts as the finger or the mouse button goes down, on the
+-- pad, the mash button or anywhere on the stage (QA sweep, RUM-2 and RUM-17).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -45,7 +46,7 @@ export type Qte = {
 	stop: (o: StopO) -> (x: number) -> (),
 	combo: (keys: { string }) -> Combo,
 	mash: (o: MashO) -> Mash,
-	grade: (g: string) -> (),
+	grade: (g: string, fix: boolean?) -> (),
 	chain: (n: number, need: number?, stars: number?) -> (),
 	intro: (o: IntroO) -> (),
 	words: (text: string, colour: Color3, seconds: number?) -> (),
@@ -230,21 +231,47 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 	local extras = frame(stage, UDim2.fromScale(1, 1), MID, nil, 2) -- a widget's pieces wider than the stage (BLOCK!)
 	local fx = frame(root, UDim2.fromScale(1, 1), MID, nil, 30) -- shards and bursts over everything
 
+	-- Key `k` the moment a finger or the mouse button goes down on `g`, not when it lifts: the presses are timed, and
+	-- a tap rests on the glass 60 to 120 ms (QA sweep, RUM-2; PressPops does the same for the old fights). One press
+	-- is one key whatever it lands on: where two of these lie over each other the one that is not `under` wins.
+	local took: InputObject?, tookAt = nil, 0
+	local function down(g: GuiObject, k: string, under: boolean?)
+		g.InputBegan:Connect(function(input)
+			local kind = input.UserInputType
+			if kind ~= Enum.UserInputType.Touch and kind ~= Enum.UserInputType.MouseButton1 then
+				return
+			end
+			local function go()
+				if took == input and os.clock() - tookAt < 0.05 then
+					return
+				end
+				took, tookAt = input, os.clock()
+				push(k)
+			end
+			if under then
+				task.defer(go) -- (within the frame: after whatever lies over it has had the press)
+			else
+				go()
+			end
+		end)
+	end
+	-- a tap anywhere on the stage is a press: the ring says TAP (QA sweep, RUM-17)
+	down(stage, "press", true)
+
 	-- the touch pad: arrows bottom left, PRESS bottom right
 	local pad = frame(root, UDim2.fromScale(1, 1), MID, nil, 7)
 	local padKeys: { { b: TextButton, col: number, row: number } } = {}
+	local function nothing() end -- (a pad button acts as it goes down, not on Style.button's click)
 	for _, d in { { "left", 0, 1 }, { "up", 1, 0 }, { "down", 1, 2 }, { "right", 2, 1 } } do
 		local k = d[1] :: string
-		local b = Style.button(pad, "", function()
-			push(k)
-		end, "ghost", UDim2.fromOffset(76, 64))
+		local b = Style.button(pad, "", nothing, "ghost", UDim2.fromOffset(76, 64))
+		down(b, k)
 		b.BackgroundColor3, b.AnchorPoint = C.sand, Vector2.new(0, 1)
 		arrow(b, k, 34, C.ink)
 		table.insert(padKeys, { b = b, col = d[2] :: number, row = d[3] :: number })
 	end
-	local pressBtn = Style.button(pad, "PRESS", function()
-		push("press")
-	end, "primary", UDim2.fromOffset(180, 120))
+	local pressBtn = Style.button(pad, "PRESS", nothing, "primary", UDim2.fromOffset(180, 120))
+	down(pressBtn, "press")
 	pressBtn.TextSize, pressBtn.AnchorPoint = 28, Vector2.new(1, 1)
 	local small = false
 	local function layPad()
@@ -351,10 +378,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		Style.round(closing, 999)
 		gradient(Style.stroke(closing, WHITE, 5), { WHITE, N.lilac }, 90)
 		local k = cap(w, CAP, MID, 9)
-		if o.block then
-			local s = Style.icon(k, "shield", 48)
-			s.AnchorPoint, s.Position = CENTRE, MID
-		elseif o.key and TURN[o.key] then
+		-- (BLOCK!'s middle names its key as every tap's does: a shield there said nothing of what to press. QA sweep,
+		-- PLAY-17)
+		if o.key and TURN[o.key] then
 			arrow(k, o.key, 52, C.ink)
 		else
 			local t = if Style.touch() then "TAP" elseif gamepad() then "A" else "SPACE"
@@ -555,9 +581,7 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		oval.CornerRadius = UDim.new(0.5, 0)
 		oval.Parent = gloss
 		word(button, o.title, if #o.title > 8 then 30 else 40, WHITE, 4).ZIndex = 3
-		button.Activated:Connect(function()
-			push("press")
-		end)
+		down(button, "press") -- (it lies on the stage, whose own press is dropped for the same finger)
 		button.Parent = w
 		local countL = word(w, "0", 44, WHITE, 4, UDim2.new(0.5, 0, 0.5, 132))
 		local track, left = Style.track(w, UDim2.fromOffset(220, 8), o.colour)
@@ -600,8 +624,10 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		}
 	end
 
+	-- `fix`: the server judged the press otherwise (HudRumble): only the word and its sound, over whatever is on
+	-- the stage by now.
 	local popFade: { Tween } = {}
-	function qte.grade(g: string)
+	function qte.grade(g: string, fix: boolean?)
 		local look = GRADE[g]
 		if look == nil then
 			return
@@ -617,6 +643,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			tween(popEdge, 0.15, { Transparency = 1 }, nil, 0.45),
 		}
 		Style.sound(look.sound, look.pitch)
+		if fix then
+			return
+		end
 		if g == "perfect" then
 			RumbleFx.burst(stage, cur.hitAt, N.gold, 12)
 			-- a hit-stop: the fire holds for a beat

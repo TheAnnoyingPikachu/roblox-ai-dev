@@ -2,10 +2,17 @@
 -- The loading cover (beta blocker 5, SHANNON's pick A; its look from the Moments board): while the server waits
 -- for a save another server still holds (`ProfileLoading`, kit Saves' waitBusy), the screen says so, says plainly
 -- that nothing is lost, and gives a tip. Display only.
+-- At every join it also holds until the server has moved the player to their ranch (the `AtRanch` attribute) and the
+-- Professor's four pictures are here (QA sweep, PLAY-4: his card came up over the hub with four empty tiles, then
+-- the world jumped to the ranch under it).
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local StationIntro = require(Shared:WaitForChild("StationIntro"))
+local StationRules = require(Shared:WaitForChild("StationRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local C = Style.C
 
@@ -47,9 +54,32 @@ local tip = Style.text(card, TIPS[1], 15, C.muted, UDim2.new(1, -48, 0, 44))
 tip.Position = UDim2.fromOffset(24, 154)
 screen.Parent = player:WaitForChild("PlayerGui")
 
+-- Whether the player is still on the way in: not at the ranch yet, or a picture of the offer card not here.
+-- shortcut: HOLD seconds at most, so a model that never loads cannot lock the screen; a "Play anyway" button if
+-- players are ever seen waiting it out
+local HOLD = 20
+local joined = os.clock()
+local function arriving(): boolean
+	if os.clock() - joined > HOLD then
+		return false
+	elseif player:GetAttribute("AtRanch") ~= true then
+		return true
+	end
+	local folder = ReplicatedStorage:FindFirstChild("Portraits")
+	for _, a in StationIntro.TEAM do
+		if folder == nil or folder:FindFirstChild(StationRules.assetOf(a.s, a.v)) == nil then
+			return true
+		end
+	end
+	return false
+end
+
+local SAVE_WORDS = words.Text
 local sweep: RBXScriptConnection? = nil
 local function sync()
-	local on = player:GetAttribute("ProfileLoading") == true
+	local busy = player:GetAttribute("ProfileLoading") == true
+	local on = busy or arriving()
+	words.Text = if busy then SAVE_WORDS else "Getting your ranch ready. This takes a moment."
 	screen.Enabled = on
 	if on and sweep == nil then
 		tip.Text = TIPS[math.random(#TIPS)]
@@ -63,4 +93,8 @@ local function sync()
 	end
 end
 player:GetAttributeChangedSignal("ProfileLoading"):Connect(sync)
+sync()
+while arriving() do -- (a few seconds at a join; then only the attribute above moves the cover)
+	task.wait(0.2)
+end
 sync()

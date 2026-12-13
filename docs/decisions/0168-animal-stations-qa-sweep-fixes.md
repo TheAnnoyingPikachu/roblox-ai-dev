@@ -1,7 +1,7 @@
 # 0168: Animal Stations: the QA sweep before the public beta, and its fixes
 
 Date: 2026-12-12. Status: accepted (SHANNON's answers on the Workboard, 2026-12-09). Tasks: STATION-284 (batch 1),
-STATION-286 (batch 2); later batches add their own sections here.
+STATION-286 (batch 2), STATION-287 (batch 3); later batches add their own sections here.
 
 ## Why
 
@@ -239,3 +239,253 @@ and no two overlap (the nearest are 100 studs apart side by side and 404 end to 
 - A character reset in a wave fight (the old real-time fights) still goes to the ranch.
 - After 8, the players left behind read "Another party took the field: your run is banked", which is not why.
 - The other four findings of HUD-27's card (HUD-28, PLAY-33, PLAY-8, RUM-9).
+
+## Batch 3 (STATION-287): the server judges every press and times every turn
+
+One card and its neighbours, nine findings: SRV-6 (both halves), SRV-2 (the clock; its replay pay was capped by
+batch 1's daily bank), SRV-14 and RUM-25 (the battle's part), RUM-2, RUM-17, PLAY-1, RUM-6, RUM-22. This is the
+change `StationConfig.RUMBLE_OPEN` was waiting for; the switch itself is not flipped here. Nothing here was run in
+Roblox Studio (another thread had it): the judging is a pure rule with specs, the server and client around it were
+reasoned from the code, and the task file lists what a Studio check must look at.
+
+### The design
+
+A turn's presses are a list of rings (`RumbleRules.rings`: a Tap, a Stop, a combo or a mash each; the Legion's
+turn is `dodgeRings`). One pure walker judges a list: `judging`, `open`, `input`, `settle`, `finish`. The server
+runs it and its grades are the only ones the battle ever sees. The client runs the same walker on the same times,
+only to show a grade at once.
+
+Who stamps what:
+
+- The client stamps the moment it opens a ring and the moment each key or finger goes down, both with
+  `Workspace:GetServerTimeNow()` (the clock the two share), and sends each as it happens.
+- The server notes when each message arrives on its own clock, and asks its own measure of the player's delay
+  (`Player:GetNetworkPing()`, the round trip). It believes a stamp only between `arrival - allowance` and
+  `arrival` (`RumbleRules.believed`); a stamp outside is moved to the nearer end. So a grade is never worked out
+  from client numbers alone: both ends of every interval are held by the server's clock.
+- The allowance is `min(0.45, ping / 2 + 0.15)` seconds (`RumbleRules.allowance`, `TIMING.lag` and
+  `TIMING.jitter`): the one-way delay the server measured, plus 150 ms for jitter and for the two clocks'
+  disagreement, and never more than 450 ms. A phone on 150 to 250 ms each way is believed 300 to 400 ms back.
+- A ring opens no sooner than 0.1 s (`TIMING.gap`) after the one before ended, whatever its stamp says. A ring
+  nobody opens, or one skipped, is a Miss that takes its full length (a Tap 1.18 s, a Stop 1.38 s, a combo 2.5 s,
+  a mash 2 s). A power card's rings run only if the server's own chain reached the card's need.
+- `finish` is the clock on a turn (SRV-2): it refuses `early` while a ring is running, and while rings that were
+  never opened would still be running. A turn cannot be answered sooner than its presses take.
+
+What a turn takes at the least: a Tap cannot score before its Good window opens, 0.62 s after its ring (0.82 s for
+a Perfect); a Stop 0.82 s (1.02 s); a mash always runs its 2 s; then 0.1 s to the next ring. Four Perfect Taps are
+3.6 s, less the allowance a ring (see "What a cheat can still do"). A turn answered faster than that is a turn of
+Misses, which does nothing (batch 1, ECO-13). The Legion's dodges are a phase of their own with the same clock.
+
+How x2 and SKIP fit: they change only `hold`, which paces the play-out of a turn already resolved (`show` in
+`Rumble.luau`); nothing is judged there. The press phase and the dodge phase are never open during a play-out, and
+their rings run at their own length whatever the speed is. The dodge phase's clock starts when the play-out ends,
+so SKIP brings the dodges sooner and makes none of them shorter.
+
+What the player sees:
+
+- Their own grade at once, as before. If the server judged the press otherwise, the server's word pops over it a
+  moment later and the chain is corrected. Before a power card the client waits (a second at most) for the
+  server's grades of the rings so far, so the card fires or is wasted as the server has it.
+- **With bad jitter**: a press whose message reaches the server more than the allowance after the finger went
+  down is judged as later than it was. The screen shows PERFECT, then GREAT, GOOD or MISS over it. The server
+  also takes that ring to have ended later. The screen leaves 0.3 s between rings and the server asks for 0.1 s,
+  so the next ring is untouched unless the press was taken more than 0.2 s late; past that the next ring starts
+  later on the server than on the screen (0.08 s at most for a press made on its mark) and a press on it reads
+  that much early. A press is never judged earlier than it was made (but for the few milliseconds the two clocks
+  can differ), and a slow but steady line loses nothing: only spikes above 150 ms over the player's usual delay
+  cost a grade.
+
+### The wire, before and after
+
+| | Before | After |
+|---|---|---|
+| The plan | `rumble_turn(plan, grades, mash)`: resolved at once with the client's grades | `rumble_turn(plan)`: checked, opens the press phase; refuses `pressing` while one is open |
+| A press | not sent | the `Press` RemoteEvent in `StationsRemotes`: `(ring, what, time)`, `what` = `"open"`, `"press"`, `"up"`, `"down"`, `"left"`, `"right"` or `"end"` (the ring ran out on the client: no key, it only lets the server's clock close its own) |
+| The end of the presses | (the same request) | `rumble_done(sent)`: `sent` is how many `Press` messages the client fired this phase; refuses `early` until they have all come and `finish` agrees, `phase` when none is open |
+| The dodges | `rumble_dodge(grades)` | gone: the dodge phase opens on the server when the turn has played out, takes `Press` messages and ends with `rumble_done` |
+| The server's grades | none | the "rumble" message with only `judged = { { ring, grade }, ... }` |
+| The battle | whole, twice a turn: `seed`, `deck`, every wave of the level, `pays`, `start`, `began` | `RumbleRules.public`: `seed = 0`, `deck`, `pays` and `start` empty, `began` nil, `waves` emptied but its count; once a turn (the message with a turn's events carries no battle) |
+| The profile | `run.seed` | `run` without `seed` |
+
+`Press` is an event because a mash is faster than the router's four requests a second and because events keep
+their order. A request may overtake an event, which is why `rumble_done` carries the count. The server reads at
+most 60 `Press` messages a second from a player; past that a message is counted and not read. The pure functions
+`encodeGrades` and `decodeGrades` are deleted: nothing may send a grade.
+
+### What the client is no longer told (SRV-6, SRV-14, RUM-25)
+
+- The seed. `Rumble.start` draws it from `Random.new()` (it was the clock's second plus a counter), and gives the
+  battle a new one before every step that draws: a turn's resolve, the dodges', a card pick, a restart. The rules'
+  generator has 31 bits, so one seed for a whole battle could be searched out from the draws a client sees.
+- The press patterns need a seed on both sides (which arrows a combo asks for). They have their own,
+  `battle.keys`, which is sent and from which nothing else is drawn.
+- The deck (the cards not dealt yet) and the level's coming waves. The HUD reads only how many waves there are.
+- A kept run's seed (`StationProgress.public`). The save still stores one, so the save's shape is unchanged; a
+  resumed level gets a new seed and so new waves and targets (it replayed the same ones before).
+
+### On the phone and at the first mash
+
+- **A press counts when the finger lands** (RUM-2). The pad's arrows, PRESS and the mash button act on
+  `InputBegan`, as the old fights' press cards do.
+- **A tap anywhere on the press stage is a press** (RUM-17), a click too. One finger is one key: a tap on an arrow
+  that lies over the stage is that arrow only.
+- **A lesson's mash starts at its first press** (PLAY-1). In a paid battle a mash starts with its ring as before:
+  a late start costs the time lost and nothing more, since a mash is graded by its count.
+- **A hand still mashing does not miss the next ring** (RUM-6). A timed ring drops any press in its first 0.3 s
+  (`TIMING.early`; less on a dodge so wide that its Good window opens sooner). The screen also leaves 0.3 s
+  between rings.
+- **RUMBLE! fills at 14 presses** (RUM-22): `RUMBLE_MASH` is `MASH.perfect`. This is a balance change: 14 presses
+  now give the x2 the menu forecasts, where they gave x1.47 and the forecast assumed 30.
+
+### Remote contract
+
+The table above. Changed signatures: `Rumble.turn(player, plan)`; `Rumble.press` and `Rumble.done` are new;
+`Rumble.dodge` is gone; `RumbleRules.new` always seeds from its argument (a resumed run's kept seed is not used);
+`Battle.keys` is new. No change to the save's schema or to any pay.
+
+### What a cheat can still do
+
+- **A script that sends each press at the right moment scores Perfect.** The server cannot tell a script from a
+  steady hand. What it can no longer do is skip the time: each Perfect takes as long as it takes a person, and
+  batch 1's daily bank caps what a level's replay pays.
+- A changed client can date a press up to the allowance earlier than it was made (0.15 s plus half its measured
+  delay, 0.45 s at most), and open each ring that much earlier than its message. It gains a late press judged as
+  on time, and about that much off each ring.
+- A combo has no least time: three right arrows the moment the ring opens are a Perfect, and the arrows are
+  known from `keys`. A mash's 14 presses can be sent at once; the ring still takes its 2 s.
+- It still knows what the screen shows: its hand, the foes standing, the Legion's queued hits, this turn's press
+  patterns.
+- It can answer a turn fast with wrong arrows (a Miss each after 0.3 s). That turn does nothing and the Legion
+  hits in full.
+
+### Reasoned, not tested
+
+- The client and the server give the walker the same calls in the same order: `open` with the stamp sent, each
+  key with its stamp, and `settle` with the time of `"end"`. The spec "gives a slow phone with jitter the grades
+  its own screen showed" plays a turn through both with 150 to 250 ms of delay.
+- `rumble_done` cannot close a phase before its last press is in: the server counts every `Press` message of an
+  open phase, also one over the rate cap or with a wrong type, and waits for `sent` of them.
+- The dodge phase is set before `busy` is cleared and before the closing message is sent, in one step with no
+  yield, so the client's first dodge message always finds it.
+- A message for a phase that is not open, or during a play-out, is dropped and not counted; the client sends
+  none there.
+- The intro's scripted battles: a lesson's ring that ran out untouched opens again on the server as on the client
+  (`again`, only when the battle is scripted); they pay nothing. The old wave fights do not use any of this.
+
+### Not done
+
+- `RUMBLE_OPEN` is still false. What still stands before the flip: a Studio check of this batch (the task file's
+  list), on a phone or with the network simulator too; then `StationConfig.RUMBLE_OPEN = true` and
+  `tests/StationIntro.spec.luau`'s line that expects false. The switch has four readers (`campaignStart` and
+  `intro` in `StationsServer`, `HudIntro`, `HudWaveMenu`) and none needs a change.
+- SRV-14's other half, the profile message once a frame: other code, left for its own task.
+- No rate cap on a mash and no least time on a combo (see above).
+- No server timeout on a press phase: a client that opens one and goes quiet holds its battle until the idle rule
+  ends it (five minutes). If a client loses track of an open phase (a script error mid-turn), `rumble_turn`
+  answers `pressing` and only LEAVE or AGAIN gets out.
+- A gamepad still reads "Press (Space)" (RUM-18).
+
+## Batch 4 (STATION-288): a new player's first ten minutes
+
+The twelve cards of the sweep's second set (13 to 24) and two findings of the campaign play-through that a new
+player meets in the same minutes (CMP-1, CMP-9). Card 17's three findings (PLAY-1, RUM-6, RUM-22) were built in
+batch 3 with the judging; nothing more was needed for it here. Nothing in this batch was run in Roblox Studio: the
+rules have specs, the server and the HUD around them were reasoned from the code, and the task file lists what a
+Studio check must look at.
+
+### Built
+
+- Card 13, region 1 (PLAY-32, ECO-9). A Legion's turn whose every hit would take no more than
+  `RumbleRules.SLIGHT` (0.05) of its animal's health is not dodged: the hits land by themselves, each as a Good
+  dodge lets it, in one event (`glance`), outside the level's letter and costing RUMBLE!'s charge nothing. Never in
+  a scripted battle. A run lost to the boss for the first time is kept at the boss's level for an hour with the
+  team rested and marked `retry` (`RumbleCampaign.lost`); the next loss ends it. LEAVE between two levels (the card
+  pick) keeps the run for the hour, as leaving the game there does. The spec plays a badly pressing new player
+  through region 1 and asks for at least 8 clears in 10.
+- Card 14, the goal (PLAY-31, ECO-6). The save counts campaign levels won (`won`, added by `RumbleCampaign.bank`
+  whether or not the win banks that day); "wave3" reads "Win 3 battles" and counts `max(best, won)`, its id kept.
+  The boss goals end at the ten regions (`StationGoals.REGIONS`), worded "Beat the Region N boss", ids `boss10` to
+  `boss100` as before, the strip's small print "battle 7 of 10". What the goals of stages 11 to 30 paid is folded
+  into the ten: region r's boss pays its own and those of stages r + 10 and r + 20 (`bossPay`). A save that holds
+  the later ids still loads.
+- Card 15, tapping through (PLAY-2). A press is dropped for a moment after a lesson card's words change, longer for
+  a card that only tells, and the goodbye and the card between two battles wait for the last presses of the battle
+  before.
+- Card 16, Skip (RUM-7). "Skip intro" asks once (the button reads SURE? for a few seconds, as LEAVE does). The
+  Sound panel has "Replay the intro" for every player: the `intro` request takes a save that has done it, and gives
+  nothing a second time (`StationIntro.finish` refuses a done save, under spec).
+- Card 18, the first look (PLAY-3, PLAY-4). A cover is over a battle's first moments until everyone standing is on
+  the client and the home shot is taken (six seconds at most). The loading cover at a join holds until the server
+  has moved the player to their ranch (the `AtRanch` attribute) and the Professor's four pictures are here, for
+  `HOLD` seconds at most.
+- Card 19, the first card (REL-4). The intro lends the Pharaoh Jackal and the Island Tortoise, which have all three
+  card attacks baked.
+- Card 20, Guard (PLAY-18, RUM-19). In the third intro battle RUMBLE! is ready one turn later and no foe falls
+  before that turn (a hit leaves its last point of health), so the big hit lands on the guarded animal and is seen
+  to be halved.
+- Card 21, the lessons' slips (PLAY-5, 6, 9, 15, 16, 17, 19, 20, 21, RUM-21). The next animal's picture counts as
+  the arrow. The strip reads "PRESSES" and the intro's battles leave SET and PTS off the gauge. A lesson's missed
+  ring comes round twice more (`RumbleRules.LESSON_TRIES`, 3), and one left alone waits for its player; the server
+  opens the same rounds (`again`). The gold ring sits inside the veil's gap, off the words. The healer takes an
+  attack in the wasted-card lesson. BLOCK!'s middle names its key. A card has one name ("Attack ★★") and one line
+  says what Defence and Utility cards do. A model standing in front of the one a lesson shows is hidden, not
+  faded. The eggs have one name. The lines that said something the rules do not were reworded.
+- Card 22, "Add to my team" (HUD-12, PLAY-23). The hatch scene's button sends the team change itself. With a full
+  team it reads "Swap into my team", asks "Who leaves?" with the three team animals, and the server makes the swap
+  in one change (`StationProgress.swapTeam`, the new `swap` request). On an animal's page the buttons stand above
+  the six stats.
+- Card 23, "Continue" (PLAY-12). The hatch scene's backdrop is a button with no words, so it takes its own clicks,
+  and the scene does not close by itself while the pointer is on its buttons or while it asks who leaves.
+- Card 24, the guide's ring (HUD-11, HUD-19). An egg's Buy row is straight under its price. With an egg in the
+  storage the ring's path is "Hatch one", the egg page's Back, then Eggs, never another "Buy 1". "Ranch menu" (a
+  phone's More panel) is on the path to the first upgrade, and when no upgrade can be paid for the ring is on To
+  battle. With Animals open and no Train button on screen (a phone's grid) the ring is on the first animal's card.
+- CMP-1, the starters. The three starter eggs are rolled again until they hold one Attack, one Defence and one
+  Utility animal, so each of the nine starter cards has an animal to play it. No starter egg holds a Titan.
+- CMP-9, after a first clear. The War Map opens on the next region with its first battle picked when the clear was
+  the save's furthest; the region just cleared is one ‹ away.
+
+### Remote contract
+
+- New request `swap(id, out)`: animal `id` takes team member `out`'s place; refused `in_battle` during a Rumble
+  battle, `animal` for a Titan, an animal already in the team or an `out` that is not, `training` for one at a
+  station.
+- `intro` now takes a save that has done the intro (a replay); refused from a wave run.
+- The "rumble" message's events may hold `glance` (the hits too small to dodge, all at once).
+- The player's `AtRanch` attribute, set by the server once at a join.
+- The save: `won` (a number, 0 for a save from before it) and the run's `retry`. No version change: both are plain
+  new fields.
+
+### Changes to the numbers
+
+- `RumbleRules.SLIGHT` = 0.05: a starter team dodges nothing in region 1's levels 1 to 3 and about half its turns
+  after; at the boss and in region 2 nearly every turn is still dodged.
+- One more go at a region's boss, with the team at full health.
+- Each region's boss goal now pays three stages' rewards (for region 1: a Safari Egg, 12 wave pays and 64 samples;
+  for regions 5 and 10: three best eggs). The total over the game is what the thirty goals paid, but it comes
+  three times sooner. Card 61 (`qa_side`: goals out-pay fighting) is the place to cut it; it was left whole here
+  so that no reward SHANNON had seen was dropped without a word.
+
+### Readings of a suggestion
+
+- Card 14 says "with the later goals' rewards folded into them": read as the sum, stage by stage, not a new table.
+- Card 22 says "tap the one to swap out": the three are buttons with the animals' names, not their pictures.
+- Card 24, HUD-19 (c) says "ring To battle when no Upgrade is affordable": with the Ranch menu open the dock is
+  hidden, so nothing is ringed there until the menu is shut; then the ring is on To battle.
+- Card 24: the ring matches the text "‹  Back", which a phone's animal page has too. With an egg waiting and that
+  page open the ring is on its Back, which is the way out towards Eggs.
+
+### Reasoned, not tested
+
+- The guide's ring (card 24), the hatch scene's buttons (cards 22, 23), both covers (card 18), the lesson cards'
+  quiet moments (card 15), Skip's SURE? and the replay (card 16), the War Map's opening region (CMP-9): HUD code
+  that cannot run under Lune. They compile (Compile.spec) and were read against the code around them.
+- `swapTeam`, `won`, the goals, the starters' classes, `slight`, `lost` and `again` are rules with specs.
+
+### Not done
+
+- Nothing was seen in Studio. Batches 1 to 4 are one Studio check away from their pull requests.
+- No "Play anyway" on the loading cover; it lifts by itself after `HOLD` seconds.
+- A gamepad's way through "Who leaves?" was not looked at (card 41, `qa_gamepad`, is the gamepad pass).
+- The ring does not say how to earn coins when nothing at the ranch can be paid for: it only points at To battle.

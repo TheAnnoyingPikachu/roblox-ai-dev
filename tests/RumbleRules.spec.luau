@@ -39,6 +39,13 @@ local function tough(b: RumbleRules.Battle)
 	end
 end
 
+-- Foes whose hits are worth a dodge (a first level's are not: RumbleRules.slight).
+local function fierce(b: RumbleRules.Battle)
+	for _, f in b.foes do
+		f.dmg = 1e3
+	end
+end
+
 local function near(a: number, b: number, eps: number): boolean
 	return math.abs(a - b) <= eps
 end
@@ -240,6 +247,7 @@ describe("RumbleRules: the plan", function()
 		expect(events[at.card].fired).toBe(true)
 		local g = battle({ "gourd" })
 		tough(g)
+		fierce(g)
 		local p2 = light(g)
 		p2.acts[2] = { unit = 2, kind = "guard", item = 1 }
 		local ev = RumbleRules.resolve(g, p2, { p = pressAll(g, p2, "good") }) :: { any }
@@ -257,6 +265,7 @@ end)
 describe("RumbleRules: the chain and the cards", function()
 	it("fires a card once the team's chain has reached its number", function()
 		local b = battle()
+		fierce(b)
 		local plan = light(b) -- one press each: the Flamingo's card comes after all 4
 		local id = give(b, "utility", 1)
 		plan.acts[3].card = id
@@ -379,13 +388,61 @@ describe("RumbleRules: the Legion's turn", function()
 		for _, f in b.foes do
 			f.hp, f.maxHp = 1e6, 1e6
 		end
+		fierce(b)
 		local plan = light(b)
 		plan.acts[2] = { unit = 2, kind = "guard" }
 		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		expect(#b.dodges > 0).toBe(true)
 		for _, d in b.dodges do
 			expect(d.unit).toBe(2)
 		end
 		expect(b.stamina).toBe(5) -- Guard gives 1 back
+	end)
+
+	it("lands hits too small to dodge by themselves, each as a Good dodge, in one event (QA sweep, PLAY-32)", function()
+		local b, twin = battle(), battle()
+		tough(b)
+		tough(twin)
+		fierce(twin)
+		for _, f in b.foes do
+			f.dmg = 2
+		end
+		local hp = 0
+		for _, u in b.team do
+			hp += u.hp
+		end
+		local plan = light(b)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		RumbleRules.resolve(twin, plan, { p = pressAll(twin, plan, "good") })
+		expect(twin.phase).toBe("dodge") -- hits worth a dodge still ask for one
+		local glance = firstOf(events, "glance")
+		expect(#glance.hits > 0).toBe(true)
+		for _, h in glance.hits do
+			expect(`{h.t} {h.grade} {h.auto} {h.dmg}`).toBe("hit good true 1")
+			hp -= h.dmg
+		end
+		local after = 0
+		for _, u in b.team do
+			after += u.hp
+		end
+		expect(after).toBe(hp)
+		expect(`{b.phase} {b.turn}`).toBe("plan 2") -- the next turn has begun
+		expect(b.rumble).toBe(twin.rumble) -- RUMBLE!'s charge pays nothing for them
+		expect(#b.pays).toBe(#twin.pays) -- and they are not in the level's letter
+		expect(RumbleRules.forecast(b, light(b)) ~= nil).toBe(true)
+		-- one hit over SLIGHT of its animal's health, or hits that would fell an animal, are dodged
+		local c = battle()
+		tough(c)
+		c.foes[1].dmg = 2
+		RumbleRules.ready(c)
+		expect(RumbleRules.slight(c)).toBe(false) -- (the other foes hit as hard as ever)
+		for _, f in c.foes do
+			f.dmg = 2
+		end
+		RumbleRules.ready(c)
+		expect(RumbleRules.slight(c)).toBe(true)
+		c.team[c.dodges[1].unit].hp = 1
+		expect(RumbleRules.slight(c)).toBe(false)
 	end)
 
 	it("loses the stage when nobody stands, and starts it again from level 1", function()
@@ -566,15 +623,11 @@ describe("RumbleRules: what the client sends", function()
 		expect(RumbleRules.encode(back)).toBe(text)
 	end)
 
-	it("refuses anything that is not a plan or a grade", function()
+	it("refuses anything that is not a plan", function()
 		expect(RumbleRules.decode("1m4x2")).toBeNil()
 		expect(RumbleRules.decode("1q")).toBeNil()
 		expect(RumbleRules.decode("12m4")).toBeNil()
 		expect(RumbleRules.decode("3is1a2")).toBeNil() -- an item alone (decision 0164)
-		expect(RumbleRules.decodeGrades("pgoz")).toBeNil()
-		local g = RumbleRules.decodeGrades("pgom") :: { string }
-		expect(g[3]).toBe("good")
-		expect(RumbleRules.encodeGrades(g)).toBe("pgom")
 	end)
 end)
 
@@ -711,7 +764,7 @@ describe("RumbleRules: the score gauge", function()
 		b.rumble = value
 		local plan = light(b)
 		plan.rumble = true
-		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 20 }) :: { any }
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, grade or "good"), mash = 7 }) :: { any }
 		return events[1], b
 	end
 	-- RUMBLE!'s hit on each foe before its charge's power, as the rules add it up.
@@ -722,7 +775,7 @@ describe("RumbleRules: the score gauge", function()
 				team += x.dmg
 			end
 		end
-		return team * RumbleRules.RUMBLE_MULT * (1 + 20 / RumbleRules.RUMBLE_MASH)
+		return team * RumbleRules.RUMBLE_MULT * (1 + 7 / RumbleRules.RUMBLE_MASH)
 	end
 
 	it("is ready at FULL and hits 1.3, 1.6, 2.2 and 2.6 times as hard at the steps past it", function()
@@ -1686,7 +1739,7 @@ describe("RumbleRules: a run's stars and its snapshot (decision 0167)", function
 	end)
 
 	it(
-		"resumes a snapshot: the same level, foes, hand, health and score; a team of another size gets nothing",
+		"resumes a snapshot: the same level, hand, health and score, dealt from a new seed; a team of another size gets nothing",
 		function()
 			local opts: RumbleRules.Options = { stage = 3, campaign = true, deck = STARTERS, locked = true }
 			local b = RumbleRules.new(trio(), nil, {}, 4242, opts) :: Battle
@@ -1697,20 +1750,17 @@ describe("RumbleRules: a run's stars and its snapshot (decision 0167)", function
 			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 			RumbleRules.pick(b, { b.offer[1].id, b.offer[2].id })
 			local snap = RumbleRules.snapshot(b)
-			-- (the stage and the seed are the snapshot's, whatever `new` is given)
+			-- (the stage is the snapshot's, whatever `new` is given; the seed is the new one, so leaving a level and
+			-- coming back does not replay the draws already seen: QA sweep, SRV-6)
 			local again = table.clone(opts)
 			again.stage, again.resume = 9, snap
 			local back = RumbleRules.new(trio(), nil, {}, 999, again) :: Battle
 			expect(`{back.stage} {back.level} {back.seed} {back.wave} {back.turn} {back.phase}`).toBe(
-				"3 2 4242 1 1 plan"
+				"3 2 999 1 1 plan"
 			)
 			expect(back.campaign and back.locked).toBe(true)
 			expect(#back.waves).toBe(#b.waves)
-			for i, f in b.foes do
-				expect(`{back.foes[i].id} {back.foes[i].maxHp} {back.foes[i].target}`).toBe(
-					`{f.id} {f.maxHp} {f.target}`
-				)
-			end
+			expect(#back.foes).toBe(#b.foes)
 			expect(kinds(back.hand)).toBe(kinds(b.hand))
 			expect(#back.hand).toBe(6)
 			for i, u in b.team do

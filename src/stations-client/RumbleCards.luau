@@ -15,7 +15,7 @@
 --                                            caller; laid out in fractions of its width (k = w/110), every text 12 or
 --                                            more. A phone card has no title ribbon or suit word (a taller picture).
 --       o.art     an asset name for the portrait (the first living team animal of the suit); nil shows the suit's icon
---       o.title   the film's title ("SUNFALL"); nil shows "★★ POWER"
+--       o.title   the film's title ("SUNFALL"); nil shows the card's name ("ATTACK ★★")
 --       o.off     why it cannot be played, short ("DEFENCE ONLY"): an ink veil and a berry ribbon, and the card's
 --                 "Kind" attribute is "off"
 --       o.warn    a gold ribbon in the same place ("NEEDS 6: WASTED"), shown only when not off
@@ -315,8 +315,12 @@ local function powerCard(parent: Instance, c: Card, o: Options): Frame
 		band.Name = "Title"
 		place(band, (w - rw) / 2, ry, rw, rh)
 		Style.stroke(band, C.ink, 2)
-		local title =
-			RumbleCards.text(band, string.upper(o.title or `{string.rep("★", c.stars)} POWER`), 13 * k, C.ink)
+		local title = RumbleCards.text(
+			band,
+			o.title and string.upper(o.title) or `{SUIT[c.suit]} {string.rep("★", c.stars)}`,
+			13 * k,
+			C.ink
+		)
 		title.Position, title.Size, title.ZIndex, title.LineHeight =
 			UDim2.fromOffset(3, 0), UDim2.new(1, -6, 1, 0), 5, 0.85
 		local footTop = h - 5 * k - math.max(17 * k, 16)

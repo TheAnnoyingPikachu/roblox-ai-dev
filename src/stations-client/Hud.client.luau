@@ -416,7 +416,7 @@ end
 -- opens it too). The volumes are saved; the profile sets them on the sound groups (Style.volumes).
 do
 	local steps = StationProgress.SOUND_STEPS
-	local panel = Style.panel(nav, UDim2.fromOffset(232, 214))
+	local panel = Style.panel(nav, UDim2.fromOffset(232, 268))
 	panel.AnchorPoint, panel.Position, panel.Visible = travel.AnchorPoint, travel.Position, false
 	local list = Instance.new("Frame")
 	list.BackgroundTransparency = 1
@@ -470,6 +470,14 @@ do
 		setSound(now.music, now.effects, not now.mute)
 	end, "primary", UDim2.new(1, 0, 0, 44))
 	muteButton.LayoutOrder = 3
+	-- every player's way back into the intro (QA sweep, RUM-7; HudIntro, which loads later, has Hud.replayIntro)
+	local replay = Style.button(list, "Replay the intro", function()
+		panel.Visible = false
+		if Hud.replayIntro then
+			Hud.replayIntro()
+		end
+	end, "ghost", UDim2.new(1, 0, 0, 44))
+	replay.LayoutOrder = 4
 	local open = Style.button(travel, "Sound", function()
 		travel.Visible = false
 		drawSound()
@@ -770,7 +778,9 @@ do
 		local p, now = S.profile, Workspace:GetServerTimeNow()
 		local hatches: { Item }, trains: { Item } = {}, {}
 		for _, e in p.eggs do
-			local def = e.since and StationConfig.egg(e.egg)
+			-- (the intro's starter eggs open by themselves, one scene after another: not listed meanwhile. QA sweep,
+			-- PLAY-21)
+			local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
 			if def then
 				local due = StationProgress.dueAt(p, e) :: number
 				table.insert(hatches, {
@@ -1131,7 +1141,7 @@ task.spawn(function() -- once a second: countdowns, and a finished egg can be op
 			local ready, now = 0, Workspace:GetServerTimeNow()
 			local first: number?, firstName: string? = nil, nil
 			for k, e in S.profile.eggs do
-				local def = e.since and StationConfig.egg(e.egg)
+				local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
 				if def and now >= (StationProgress.dueAt(S.profile, e) :: number) then
 					ready += 1
 					first, firstName = first or k, firstName or def.name

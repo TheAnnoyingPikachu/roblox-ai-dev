@@ -1,5 +1,6 @@
 --!strict
 local T = require("./framework")
+local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local StationConfig = require("../src/shared/StationConfig")
 local StationGoals = require("../src/shared/StationGoals")
 local StationProgress = require("../src/shared/StationProgress")
@@ -124,7 +125,8 @@ describe("StationGoals", function()
 		assert(ok, "upgrade")
 		expect(settle(p)).toBe(1)
 		-- the first waves with the whole team: training comes after them (decision 0158)
-		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("wave3")
+		local wave3 = StationGoals.next(p) :: StationGoals.Goal
+		expect(`{wave3.id}: {wave3.text}`).toBe("wave3: Win 3 battles")
 		p.best = 3
 		expect(settle(p)).toBe(1)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
@@ -144,6 +146,26 @@ describe("StationGoals", function()
 		expect(StationGoals.done(p, by.build)).toBe(true)
 		expect(StationGoals.done(p, by.train)).toBe(false)
 		expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("train")
+	end)
+
+	it("counts won campaign levels towards Win 3 battles, banked that day or not (QA sweep, PLAY-31)", function()
+		local p = fresh()
+		StationProgress.give(p, "jackal", nil, 1)
+		p.team = { p.animals[1].id }
+		p.goals = { "team", "egg", "build" }
+		local goal = StationGoals.next(p) :: StationGoals.Goal
+		expect(StationGoals.label(p, goal)).toBe("0 of 3")
+		RumbleCampaign.bank(p, 1, 1, 20000)
+		expect(`{p.best} {StationGoals.label(p, goal)}`).toBe("0 1 of 3") -- the best battle has not moved: the goal has
+		RumbleCampaign.bank(p, 1, 1, 20000) -- the same level again that day: nothing banked, a battle won all the same
+		expect(StationGoals.label(p, goal)).toBe("2 of 3")
+		expect(StationGoals.due(p)).toBe(nil)
+		p = StationProgress.sanitize(p, 0) -- the count is in the save
+		RumbleCampaign.bank(p, 1, 2, 20001)
+		expect((StationGoals.due(p) :: StationGoals.Goal).id).toBe("wave3")
+		-- a save from before the count, two waves cleared one by one: where it was
+		local old = StationProgress.sanitize({ best = 2, goals = { "team", "egg", "build" } }, 0)
+		expect(`{old.won} {StationGoals.label(old, goal)}`).toBe("0 2 of 3")
 	end)
 
 	it("does not finish a goal that is not reached", function()
@@ -169,7 +191,7 @@ describe("StationGoals", function()
 		expect(p.eggs[1].egg).toBe("golden")
 	end)
 
-	it("makes every stage's boss a goal, counted in that stage's waves", function()
+	it("makes every region's boss a goal, counted in that region's battles", function()
 		local p = fresh()
 		p.goals = { "team", "wave3", "train", "gift", "boss10", "barn", "mill", "boss20", "titan" }
 		p.best = 27
@@ -178,30 +200,69 @@ describe("StationGoals", function()
 		local done, of = StationGoals.progress(p, goal)
 		expect(done).toBe(7)
 		expect(of).toBe(10)
-		expect(StationGoals.label(p, goal)).toBe("wave 27 of 30")
+		expect(goal.text).toBe("Beat the Region 3 boss")
+		expect(StationGoals.label(p, goal)).toBe("battle 27 of 30")
 		p.best = 30
 		expect((StationGoals.due(p) :: StationGoals.Goal).id).toBe("boss30")
 		p.best = 12 -- behind the stage: never under nothing
-		expect(StationGoals.label(p, goal)).toBe("wave 20 of 30")
+		expect(StationGoals.label(p, goal)).toBe("battle 20 of 30")
 	end)
 
 	it(
-		"pays the first boss a Safari Egg, the second a Titan, every fifth the best egg, the others coins and samples",
+		"ends the boss goals at the ten regions, and loads a save that holds the later ones (QA sweep, ECO-6)",
+		function()
+			local ids, last = {}, nil
+			for _, goal in StationGoals.LIST do
+				table.insert(ids, goal.id)
+				last = if goal.from then goal else last
+			end
+			expect((last :: StationGoals.Goal).id).toBe("boss100")
+			expect(table.find(ids, "boss110")).toBe(nil)
+			-- a save that was on the wave 110 boss's goal, and one that had finished it: every goal is done
+			for _, extra in { {}, { "boss110", "boss120" } } do
+				local goals = table.clone(ids)
+				table.move(extra, 1, #extra, #goals + 1, goals)
+				local p = StationProgress.sanitize({ best = 115, goals = goals }, 0)
+				expect(#p.goals).toBe(#ids + #extra) -- (nothing dropped: an older server would still know them)
+				expect(StationGoals.next(p)).toBe(nil)
+				expect(StationGoals.due(p)).toBe(nil)
+			end
+			-- a save part of the way: the goal it was on, with what it pays now
+			local p = StationProgress.sanitize({ best = 27, goals = { "team", "wave3", "train", "gift", "boss10" } }, 0)
+			expect((StationGoals.next(p) :: StationGoals.Goal).id).toBe("barn")
+		end
+	)
+
+	it(
+		"pays the first boss a Safari Egg, the second a Titan, every fifth the best egg, the others coins and samples, each with what stages 11 to 30 paid folded in",
 		function()
 			local p = fresh()
 			local by = {}
 			for _, goal in StationGoals.LIST do
 				by[goal.id] = goal
 			end
-			expect(StationGoals.items(p, by.boss10).eggs[1]).toBe("safari")
-			expect(StationGoals.items(p, by.boss50).eggs[1]).toBe((StationRewards.bestEgg(p)))
+			local first = StationGoals.items(p, by.boss10)
+			expect(table.concat(first.eggs, " ")).toBe("safari")
+			expect(`{first.coins} {first.samples}`).toBe(`{12 * StationRewards.wavePay(p)} {2 * (11 + 21)}`)
+			local best = StationRewards.bestEgg(p)
+			expect(table.concat(StationGoals.items(p, by.boss50).eggs, " ")).toBe(`{best} {best} {best}`)
+			expect(#StationGoals.items(p, by.boss100).eggs).toBe(3)
 			local titan = StationGoals.items(p, by.boss20)
 			expect(titan.animal).toBe("elephant")
-			expect(#titan.eggs).toBe(0)
+			expect(`{#titan.eggs} {titan.samples}`).toBe(`0 {2 * (12 + 22)}`)
 			local items = StationGoals.items(p, by.boss40)
-			expect(items.coins).toBe(6 * StationRewards.wavePay(p))
-			expect(items.samples).toBe(8)
+			expect(items.coins).toBe(18 * StationRewards.wavePay(p))
+			expect(items.samples).toBe(2 * (4 + 14 + 24))
 			expect(#items.eggs).toBe(0)
+			-- all ten together pay what all thirty did: 132 wave pays, 714 samples, six best eggs
+			local pays, samples, eggs = 0, 0, 0
+			for stage = 1, 10 do
+				local spec = by[`boss{stage * 10}`].reward
+				pays += spec.pays or 0
+				samples += spec.samples or 0
+				eggs += if spec.egg == "best" then spec.eggs or 1 else 0
+			end
+			expect(`{pays} {samples} {eggs}`).toBe("132 714 6")
 		end
 	)
 

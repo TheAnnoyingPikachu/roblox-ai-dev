@@ -17,11 +17,12 @@ local StationIntro = {}
 
 type Profile = StationProgress.Profile
 
--- One of each class, and the Titan. The Sphinx Jackal and the Gemshell Tortoise are out of every egg now and only
--- the Professor still has them (SHANNON, 2026-12-03: "keep them in the professors team"; StationConfig.RETIRED).
+-- One of each class, and the Titan. Each has all three of its card attacks baked (PowerFlipbooks), so the first
+-- card a player ever plays is a real one (QA sweep, REL-4: the Sphinx Jackal and the Gemshell Tortoise that stood
+-- here are retired, StationConfig.RETIRED, and have none).
 StationIntro.TEAM = {
-	{ s = "jackal", v = "sphinx_jackal" },
-	{ s = "tortoise", v = "gemshell_tortoise" },
+	{ s = "jackal", v = "pharaoh_jackal" },
+	{ s = "tortoise", v = "island_tortoise" },
 	{ s = "flamingo", v = "phoenix_flamingo" },
 	{ s = "elephant", v = "war_elephant" },
 }
@@ -98,7 +99,7 @@ StationIntro.RUMBLE = {
 			foes = { "shadow_knight", "*dark_drake", "ogre_enforcer" },
 			hand = {},
 			charge = 90,
-			ready = 2,
+			ready = 3,
 			hp = 0.3, -- RUMBLE! with no mash at all fells the drake from full health
 		}),
 	},
@@ -219,9 +220,9 @@ local function rank(a: StationRules.Owned): number
 	return table.find(StationConfig.RARITIES, StationRules.rarity(a)) or 0
 end
 
--- The animals inside the starter eggs, rolled with `rng` (the server's). When none of the three is AT_LEAST or
--- rarer, the last is rolled again until it is (about one roll in four is).
-function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
+-- Three rolls of the starter egg. When none of the three is AT_LEAST or rarer, the last is rolled again until it is
+-- (about one roll in four is).
+local function rolled(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
 	local out: { StationRules.Owned } = {}
 	local best = 0
 	for k = 1, StationIntro.EGGS do
@@ -239,6 +240,24 @@ function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.Sta
 		a, rng = StationRules.hatchFrom(StationConfig.STARTER_EGG, rng)
 		out[StationIntro.EGGS] = a :: StationRules.Owned
 		best = rank(out[StationIntro.EGGS])
+	end
+	return out, rng
+end
+
+-- The animals inside the starter eggs, rolled with `rng` (the server's): the three are rolled again until they are
+-- one Attack, one Defence and one Utility animal, so each of the nine starter cards has an animal to play it (QA
+-- sweep, CMP-1: 81 new players in 100 missed a class, 14 had three of one). So no starter egg holds a Titan.
+function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
+	local out: { StationRules.Owned } = {}
+	for _ = 1, 1000 do -- (a cap only so a changed table can never hang the server; the spec checks it)
+		out, rng = rolled(rng)
+		local has: { [string]: boolean } = {}
+		for _, a in out do
+			has[StationRules.role(a)] = true
+		end
+		if has.attack and has.defense and has.utility then
+			break
+		end
 	end
 	return out, rng
 end

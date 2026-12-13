@@ -695,7 +695,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 	barShine.Rotation, barShine.Parent = 90, bar
 	barShine.Color = ColorSequence.new(Color3.fromRGB(92, 64, 44), WHITE)
 	local barTop = strip(bar, 6, 16, 3)
-	local barWord = label(barTop, "QTE CHAIN", 12, C.gold, true)
+	local barWord = label(barTop, "PRESSES", 12, C.gold, true) -- ("QTE CHAIN" until the QA sweep, PLAY-6)
 	barWord.LayoutOrder = 1
 	local barTime = label(barTop, "", 12, BAR_WORDS, true)
 	barTime.LayoutOrder = 2
