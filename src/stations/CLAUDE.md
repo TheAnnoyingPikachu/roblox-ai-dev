@@ -4,7 +4,7 @@ Egg animal collector, being readied for a public beta ("Jungle Rumble"): hatch a
 stats at your ranch, and send a team of three plus a Titan into battle. Each player has a ranch (a tycoon); the hub
 is the shared plaza. Two battle games are in the build: everyone plays the real-time wave fights; admins also play
 Rumble Turns, the turn-based campaign of ten regions of ten battles (decision 0167), which replaces the waves once
-`StationConfig.RUMBLE_OPEN` is set (true since 14 December 2026, STATION-296). Numbers are drafts.
+`StationConfig.RUMBLE_OPEN` is set (true since 13 December 2026, STATION-296). Numbers are drafts.
 
 - Project `stations.project.json` (CI builds and place-checks it). It lists this game's `src/shared` modules one by
   one: add a new one there (a spec looks). Published by the Publish workflow to `stations-staging`; the public target

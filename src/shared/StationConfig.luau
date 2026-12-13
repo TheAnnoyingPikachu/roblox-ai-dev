@@ -1202,7 +1202,7 @@ end
 -- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
--- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 14 December 2026;
+-- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 13 December 2026;
 -- decision 0168, "Opened to everyone"). false gives everyone but the admin the old real-time waves again.
 -- shortcut: the judged presses and the battle's screens have not been seen at phone size, do that before publishing.
 StationConfig.RUMBLE_OPEN = true

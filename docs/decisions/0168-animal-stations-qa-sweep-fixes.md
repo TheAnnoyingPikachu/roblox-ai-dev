@@ -1404,7 +1404,7 @@ they would stay in `_staging` if the profiles were moved (SRV-7).
 
 ## Opened to everyone (STATION-296)
 
-On 14 December 2026 the owner said to begin the new turn-based battles for everyone. `StationConfig.RUMBLE_OPEN`
+On 13 December 2026 the owner said to begin the new turn-based battles for everyone. `StationConfig.RUMBLE_OPEN`
 is true. The signs, the welcome note, the Breach lines and the player list now say battle and War Portal.
 
 Still to do before the game is published with this:
