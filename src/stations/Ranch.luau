@@ -871,8 +871,10 @@ function Ranch.eggs(i: number, eggs: { { egg: string, since: number?, due: numbe
 	local rng = Random.new(7)
 	local nest, shelf = 0, 0
 	for k, e in eggs do
-		local look, egg = kit.eggLook[e.egg], StationConfig.egg(e.egg)
-		if look and egg and e.since then
+		-- every kind stands (QA sweep, WLD-3): eggModel has a model for each (StationAssets.spec) and a plain shell
+		-- without one, so no kind is left without its prompt
+		local egg = StationConfig.egg(e.egg)
+		if egg and e.since then
 			nest += 1
 			local spot = home.nests[if places and places[nest] then places[nest] else nest]
 			if spot then
@@ -894,7 +896,7 @@ function Ranch.eggs(i: number, eggs: { { egg: string, since: number?, due: numbe
 					Enabled = false,
 				})
 			end
-		elseif look and home.rack then
+		elseif egg and home.rack then
 			shelf += 1
 			if shelf <= home.cols * home.rows then
 				kit.eggModel(f, home.rack * rackSpot(home, shelf), 1.5, e.egg, rng) -- with its crown it still fits a shelf

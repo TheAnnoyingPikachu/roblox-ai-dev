@@ -575,11 +575,15 @@ type Party = {
 	wins: { [Player]: number }, -- the waves each member has won in this run
 	votes: { [Player]: string },
 	round: number, -- counts the votes, so an old vote's timer does nothing
-	readyAt: number, -- os.clock() when the party may start another fight
+	readyAt: number, -- os.clock() when the party's fight is over: its arena is free and its next wave may start
 	holdTo: number, -- os.clock() until when its arena is kept for it while it picks a boon
 	arena: number, -- the arena its run fights in (decision 0147), every wave after its first too
 }
 local partyOf: { [Player]: Party } = {}
+-- os.clock() when each player may fight another wave: the time of the fight they were last in, their own whatever
+-- party they are in or have left (QA sweep, SRV-3: kept on the party it was thrown away with it, and a wave started
+-- and left at once paid about twice a second). Cleared when the player leaves the game.
+local waitOf: { [Player]: number } = {}
 -- The Professor's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
 -- in place of their animal `replaces`. Kept here, not in the save: the save only records a loan once it is used.
 local loans: { [Player]: { k: number, replaces: number } } = {}
@@ -726,6 +730,9 @@ local function muster(party: Party)
 		if #party.members >= LobbyRules.SQUAD then
 			break
 		end
+		if os.clock() < (waitOf[p] or 0) then -- (the time of their own last fight is not up yet)
+			continue
+		end
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		if partyOf[p] ~= party and root and root:IsA("BasePart") and World.inPortal(root.Position) and hasTeam(p) then
 			bankRun(p, false)
@@ -761,9 +768,12 @@ local function rumbleOut(player: Player)
 	Rumble.stop(player)
 end
 
--- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once,
+-- After each turn and dodge of a campaign battle (Rumble.start's `on`): a won level banks its replay share at once
+-- (once a day for each level: decision 0168; the HUD is told when today's was banked before),
 -- the boss falling settles the region (the rest of the first-clear pay, the stars, the best battle, the chest) and a
 -- loss drops the run. What it returns is the battle's `note`, which the HUD's panel shows.
+-- shortcut: no clock on a turn yet, so a script still wins a level in seconds and the daily bank is all that caps
+-- its pay (QA sweep, SRV-2), upgrade when the server judges the presses itself
 local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase == "lost" then
 		saves.apply(player, RumbleCampaign.drop)
@@ -771,11 +781,11 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	elseif b.phase ~= "pick" and b.phase ~= "cleared" then
 		return nil
 	end
-	local stage, level = b.stage, b.level
+	local stage, level, day = b.stage, b.level, StationRewards.day(os.time()) -- (the server's UTC day)
 	Analytics.because(player, "rumble_pay")
 	local banked: RumbleCampaign.Pay? = nil
 	saves.apply(player, function(q)
-		local r, _, _, pay = RumbleCampaign.bank(q, stage, level)
+		local r, _, _, pay = RumbleCampaign.bank(q, stage, level, day)
 		banked = banked or pay
 		return r
 	end)
@@ -813,16 +823,19 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	elseif partyOf[player] then
 		return false, "in_run"
 	end
-	rumbleOut(player) -- (starting from inside a battle is backing out of it: its run is not there to resume)
 	local save, now = saves.get(player), os.time()
 	if save == nil then
 		return false, "loading"
 	end
-	local p = StationProgress.sanitize(save, now)
-	local ok, why = RumbleCampaign.canStart(p, stage)
+	local ok, why = RumbleCampaign.canStart(StationProgress.sanitize(save, now), stage)
 	if not ok then
 		return false, why
 	end
+	-- Starting from inside a battle is backing out of it: its run is not there to resume. Only after the checks above,
+	-- so a refused start leaves the battle and its run as they were (QA sweep, SRV-12); the battle's own arena is free
+	-- for the new one, so the arena below does not refuse a player who was in a battle.
+	rumbleOut(player)
+	local p = StationProgress.sanitize(saves.get(player) :: any, now) -- (read again: without the run just dropped)
 	local team = StationProgress.fighters(p)
 	local titan = nil
 	for i, a in team do
@@ -886,24 +899,28 @@ local function introRumble(player: Player, k: number, won: () -> ()): (boolean, 
 end
 
 local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
-	rumbleOut(player)
 	local p = saves.get(player)
 	if p == nil then
 		return false, "loading"
 	end
-	local party = partyOf[player]
-	if party and os.clock() < party.readyAt then
+	if os.clock() < (waitOf[player] or 0) then
 		return false, "busy"
 	end
+	if not continuing then
+		local ok, code = StationProgress.canFight(StationProgress.sanitize(p, os.time()), level)
+		if not ok then
+			return false, code
+		end
+	end
+	-- Only now does a Rumble Turns battle make way, its arena free for this fight: a wave refused above leaves the
+	-- battle and its campaign run as they were (QA sweep, SRV-12).
+	rumbleOut(player)
+	local party = partyOf[player]
 	local arena, freeIn = freeArena(party, if continuing and party then party.arena else nil)
 	if arena == nil then -- every arena is taken (or this run's): wait in the portal to join a fight's next wave
 		return false, `field:{freeIn}`
 	end
 	if not continuing then -- a new run: the old one (if any) is banked
-		local ok, code = StationProgress.canFight(StationProgress.sanitize(p, os.time()), level)
-		if not ok then
-			return false, code
-		end
 		bankRun(player, false)
 		local seed
 		seed, rng = Rng.int(rng, 1, 2 ^ 30)
@@ -965,9 +982,17 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	local won, _, seconds = LevelRules.fight(team :: any, level, {}, setup)
 	local began = os.clock()
 	party.readyAt = began + math.min(seconds, BattleRules.MAX_SECONDS) + 4 -- the walk-in too
+	for _, m in members do
+		waitOf[m] = party.readyAt
+	end
 	local started, why = WaveShow.run(arena, members, level, team :: any, function(result)
 		-- clicks shorten a fight (decision 0106): the next may start once this one's own time is up
 		party.readyAt = math.min(party.readyAt, began + math.min(result.seconds, BattleRules.MAX_SECONDS) + 4)
+		for _, m in members do
+			if waitOf[m] then -- (not one who has left the game)
+				waitOf[m] = math.min(waitOf[m], party.readyAt)
+			end
+		end
 		local after: WaveRuns.Run? = nil
 		if party.run == run and result.won then
 			after = WaveRuns.won(run, result.ends, 0, 0)
@@ -1060,6 +1085,9 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 	end, setup)
 	if not started then
 		party.readyAt = 0
+		for _, m in members do -- nothing was fought or paid: nothing to wait for
+			waitOf[m] = nil
+		end
 		if not continuing then -- the run never began: nothing to bank
 			for _, m in table.clone(party.members) do
 				partyOf[m] = nil
@@ -1080,7 +1108,9 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			remotes.fx(m, "began", { wave = level, party = #members })
 		end
 		Analytics.step(m, 6)
-		if won then
+		-- a fight the team wins untouched is paid as it starts, but only to who is still in it: one left during the
+		-- walk-in (the show is gone, or its player is out of the party) pays nothing (QA sweep, SRV-3)
+		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
 			Analytics.because(m, "wave_pay")
 			saves.apply(m, function(q)
 				return (StationProgress.clear(q, level, true))
@@ -1664,6 +1694,10 @@ local router = Router.new({
 		team = {
 			args = { Payload.int({ min = 1, max = 1e12 }) },
 			handler = function(player, id: number)
+				-- the team that fights is the team that is paid: no changes under a live battle (QA sweep, ECO-15)
+				if Rumble.has(player) then
+					return false, "in_battle"
+				end
 				return apply(player, function(p)
 					return StationProgress.toggleTeam(p, id)
 				end)
@@ -1672,8 +1706,11 @@ local router = Router.new({
 		train = {
 			args = { Payload.int({ min = 1, max = 1e12 }), Payload.enum(ids(StationConfig.STATIONS)) },
 			handler = function(player, id: number, stationId: string)
-				local now = os.time()
+				local now, battling = os.time(), Rumble.has(player)
 				return apply(player, function(p)
+					if battling and (table.find(p.team, id) or p.titan == id) then -- (it would leave the team)
+						return p, false, "in_battle"
+					end
 					return StationProgress.train(p, id, stationId, now)
 				end)
 			end,
@@ -1681,6 +1718,11 @@ local router = Router.new({
 		stop = {
 			args = { Payload.int({ min = 1, max = 1e12 }) },
 			handler = function(player, id: number)
+				-- shortcut: every stop is refused in a battle, also of an animal that would not walk back on to the
+				-- team, upgrade if a menu ever opens during a battle
+				if Rumble.has(player) then
+					return false, "in_battle"
+				end
 				local now = os.time()
 				return apply(player, function(p)
 					return StationProgress.stop(p, id, now)
@@ -2451,6 +2493,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Follower.remove(player)
 	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)
 	Rumble.stop(player)
+	waitOf[player] = nil
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
 	casts[player] = nil

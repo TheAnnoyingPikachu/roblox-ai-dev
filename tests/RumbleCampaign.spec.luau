@@ -31,6 +31,7 @@ local function pays(n: number): ({ number }, { number })
 end
 
 local TWOS = table.create(RumbleRules.LEVELS, 2)
+local DAY = 20797 -- a UTC day (days since 1970), as the server's StationRewards.day gives it
 
 describe("RumbleCampaign: who may play what (decision 0167)", function()
 	it("opens a region once the one before it is cleared, to a save with a team", function()
@@ -81,15 +82,15 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		local p = player(10)
 		local coins, xp, samples = p.coins, p.xp, p.samples
 		local _, replay = pays(15)
-		local _, ok, _, paid = RumbleCampaign.bank(p, 2, 5)
+		local _, ok, _, paid = RumbleCampaign.bank(p, 2, 5, DAY)
 		expect(ok).toBe(true)
 		expect(`{(paid :: any).coins} {(paid :: any).xp} {(paid :: any).samples}`).toBe(table.concat(replay, " "))
 		expect(`{p.coins - coins} {p.xp - xp} {p.samples - samples}`).toBe(table.concat(replay, " "))
 		expect(replay[1]).toBe(math.floor(LevelRules.reward(15, 0) * LevelRules.REPLAY_PCT / 100))
 		expect(`{p.best} {p.stars}`).toBe("10 ") -- nothing else counts until the boss falls
-		expect(select(3, RumbleCampaign.bank(p, 3, 1))).toBe("closed")
-		expect(select(3, RumbleCampaign.bank(p, 2, 11))).toBe("level")
-		expect(select(3, RumbleCampaign.bank(p, 2, 0))).toBe("level")
+		expect(select(3, RumbleCampaign.bank(p, 3, 1, DAY))).toBe("closed")
+		expect(select(3, RumbleCampaign.bank(p, 2, 11, DAY))).toBe("level")
+		expect(select(3, RumbleCampaign.bank(p, 2, 0, DAY))).toBe("level")
 		expect(`{p.coins - coins}`).toBe(`{replay[1]}`)
 	end)
 
@@ -102,7 +103,7 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 			`{full[1] - replay[1]} {full[2] - replay[2]} {full[3] - replay[3]}`
 		)
 		-- exactly what `bank` then pays, and the first battle's 40 coins are 16 and 24
-		local _, _, _, banked = RumbleCampaign.bank(p, 2, 5)
+		local _, _, _, banked = RumbleCampaign.bank(p, 2, 5, DAY)
 		expect((banked :: any).coins).toBe(now.coins)
 		local first, more = RumbleCampaign.pays(player(), 1)
 		expect(`{first.coins} {more.coins}`).toBe("16 24")
@@ -111,12 +112,72 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		expect(`{now.coins} {rest.coins} {rest.xp} {rest.samples}`).toBe(`{LevelRules.reward(7, 7)} 0 0 0`)
 	end)
 
+	it("banks a level once a day: a second win that day banks nothing and says so (QA sweep, ECO-5)", function()
+		local p = player(10)
+		local _, replay = pays(11)
+		local _, _, _, first = RumbleCampaign.bank(p, 2, 1, DAY)
+		local coins, xp, samples = p.coins, p.xp, p.samples
+		expect(`{(first :: any).coins} {(first :: any).already}`).toBe(`{replay[1]} nil`)
+		expect(RumbleCampaign.banked(p, 11, DAY)).toBe(true)
+		-- backing out and winning level 1 again, as often as you like
+		for _ = 1, 3 do
+			local _, ok, _, again = RumbleCampaign.bank(p, 2, 1, DAY)
+			expect(ok).toBe(true)
+			expect(`{(again :: any).coins} {(again :: any).xp} {(again :: any).samples} {(again :: any).already}`).toBe(
+				"0 0 0 true"
+			)
+		end
+		expect(`{p.coins - coins} {p.xp - xp} {p.samples - samples}`).toBe("0 0 0")
+		expect(#p.banked.list).toBe(1)
+		-- each level of each region is its own: level 2 pays, and so does region 1's level 1
+		expect((select(4, RumbleCampaign.bank(p, 2, 2, DAY)) :: any).coins).toBe(LevelRules.reward(12, 12))
+		expect((select(4, RumbleCampaign.bank(p, 1, 1, DAY)) :: any).coins).toBe(LevelRules.reward(1, 1))
+		expect(#p.banked.list).toBe(3)
+		-- the next day it pays again, and yesterday's record is gone: the list cannot grow past a day's levels
+		expect(RumbleCampaign.banked(p, 11, DAY + 1)).toBe(false)
+		expect((select(4, RumbleCampaign.bank(p, 2, 1, DAY + 1)) :: any).coins).toBe(replay[1])
+		expect(`{p.banked.day} {table.concat(p.banked.list, " ")}`).toBe(`{DAY + 1} 11`)
+		-- the record is the save's: it holds through a write and a read
+		expect((select(4, RumbleCampaign.bank(StationProgress.sanitize(p, 0), 2, 1, DAY + 1)) :: any).already).toBe(
+			true
+		)
+	end)
+
+	it("leaves a first clear whole when its levels were banked earlier that day", function()
+		local p = player(10)
+		for level = 1, 4 do -- a run lost at level 5 ...
+			RumbleCampaign.bank(p, 2, level, DAY)
+		end
+		for level = 1, RumbleRules.LEVELS do -- ... and the run that clears the region, the same day
+			RumbleCampaign.bank(p, 2, level, DAY)
+		end
+		RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1, 2, 3))
+		local all = 0
+		for n = 11, 20 do
+			all += LevelRules.reward(n, 0)
+		end
+		expect(p.coins).toBe(StationProgress.START_COINS + all) -- exactly ten first clears, no more
+	end)
+
+	it("banks and settles whatever the save's team is now: the battle is fought already (QA sweep, ECO-15)", function()
+		local p = player(10)
+		p.team, p.titan = {}, nil
+		expect(select(2, RumbleCampaign.canStart(p, 2))).toBe("no_team")
+		local _, ok, _, paid = RumbleCampaign.bank(p, 2, 10, DAY)
+		expect(ok).toBe(true)
+		expect((paid :: any).coins).toBe(LevelRules.reward(20, 20))
+		local _, settled, _, got = RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1, 2, 3))
+		expect(settled).toBe(true)
+		expect(`{(got :: any).first} {p.best}`).toBe("true 20")
+		expect(select(3, RumbleCampaign.bank(p, 4, 1, DAY))).toBe("closed") -- (the stage is still checked)
+	end)
+
 	it("adds the Trophy Lodge to the coins, as a wave's pay does", function()
 		local p = player()
 		p.upgrades.lodge = 1
 		local lodge = StationProgress.value(p, "lodge")
 		expect(lodge > 100).toBe(true)
-		local _, _, _, paid = RumbleCampaign.bank(p, 1, 4)
+		local _, _, _, paid = RumbleCampaign.bank(p, 1, 4, DAY)
 		expect((paid :: any).coins).toBe(LevelRules.reward(4, 4) * lodge // 100)
 	end)
 
@@ -127,7 +188,7 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 			local want = { 0, 0, 0 }
 			for level = 1, RumbleRules.LEVELS do
 				local full, replay = pays(RumbleRules.number(2, level))
-				RumbleCampaign.bank(p, 2, level)
+				RumbleCampaign.bank(p, 2, level, DAY)
 				for k = 1, 3 do
 					want[k] += full[k] - replay[k]
 				end

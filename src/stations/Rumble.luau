@@ -300,11 +300,8 @@ local function strikes(L: Live, hits: { RumbleRules.Strike }?, power: boolean)
 	end
 end
 
--- Play `events` on the models, then let the player go on.
-local function play(L: Live, events: { any })
-	local token = L.token
-	L.busy, L.skip = true, false
-	message(L, events)
+-- Play `events` on the models (it returns early once the battle is gone).
+local function show(L: Live, token: number, events: { any })
 	local b = L.battle
 	for _, e in events do
 		if not hold(L, token, 0.15) then
@@ -381,7 +378,9 @@ local function play(L: Live, events: { any })
 			end
 		elseif e.t == "combo" then
 			for _, u in e.units do
-				Creatures.play(T[u] :: Model, "attack")
+				if T[u] then -- (a model that did not load is not there)
+					Creatures.play(T[u], "attack")
+				end
 			end
 			if e.titan then
 				spell(L, T[e.titan], { 1 })
@@ -401,7 +400,9 @@ local function play(L: Live, events: { any })
 				struck(T[e.unit], e.dmg, false)
 			end
 			if e.back then -- a Perfect dodge hits back
-				Creatures.play(T[e.unit] :: Model, "attack")
+				if T[e.unit] then
+					Creatures.play(T[e.unit], "attack")
+				end
 				struck(f, e.back.dmg, false)
 			end
 			hold(L, token, 0.5)
@@ -418,13 +419,29 @@ local function play(L: Live, events: { any })
 			end
 		end
 	end
+end
+
+-- Play `events` on the models, then let the player go on. Whatever throws on the way, the turn still ends: the
+-- battle already holds its result, and a play-out that died with `busy` set refused every later request (QA sweep,
+-- SRV-5 and RUM-15).
+local function play(L: Live, events: { any })
+	local token = L.token
+	L.busy, L.skip = true, false
+	message(L, events)
+	local played, err = pcall(show, L, token, events)
 	if L.token ~= token then
 		return
 	end
-	if L.shown ~= `{b.level}:{b.wave}` then -- the next wave walks on, or the next level's first
-		standFoes(L)
+	local synced, err2 = pcall(function()
+		local b = L.battle
+		if L.shown ~= `{b.level}:{b.wave}` then -- the next wave walks on, or the next level's first
+			standFoes(L)
+		end
+		sync(L)
+	end)
+	if not (played and synced) then
+		warn(`[Rumble] a turn's play-out failed: {tostring(if played then err2 else err)}`)
 	end
-	sync(L)
 	L.busy = false
 	message(L, nil)
 end
@@ -515,6 +532,20 @@ local function liveOf(player: Player): (Live?, string?)
 	return L, nil
 end
 
+-- What the battle's owner says of the turn or dodge just resolved (`on`), for the HUD. An error there must not stop
+-- the show: the battle has moved on, and a client never told of it could only leave (QA sweep, RUM-15).
+local function noted(L: Live, player: Player): any?
+	if L.on == nil then
+		return nil
+	end
+	local ok, note = pcall(L.on, player, L.battle)
+	if not ok then
+		warn(`[Rumble] the battle's owner failed after a turn: {tostring(note)}`)
+		return nil
+	end
+	return note
+end
+
 -- The player's turn: their plan and every press's grade (RumbleRules.resolve); it plays out on the models.
 function Rumble.turn(player: Player, plan: RumbleRules.Plan, grades: { string }, mash: number): (boolean, string?)
 	local L, why = liveOf(player)
@@ -525,7 +556,7 @@ function Rumble.turn(player: Player, plan: RumbleRules.Plan, grades: { string },
 	if events == nil then
 		return false, no
 	end
-	L.note = if L.on then L.on(player, L.battle) else nil
+	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
 end
@@ -540,7 +571,7 @@ function Rumble.dodge(player: Player, grades: { string }): (boolean, string?)
 	if events == nil then
 		return false, no
 	end
-	L.note = if L.on then L.on(player, L.battle) else nil
+	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
 end

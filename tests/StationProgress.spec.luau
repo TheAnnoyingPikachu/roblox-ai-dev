@@ -1490,4 +1490,29 @@ describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", fun
 			expect(StationProgress.sanitize(p, 0).run).toBeNil()
 		end
 	end)
+
+	it("holds the levels banked today (decision 0168): none in an old save, real battle numbers once each", function()
+		local p = fresh()
+		expect(`{p.banked.day} {#p.banked.list}`).toBe("0 0")
+		local old = fresh() :: any
+		old.banked = nil -- a save from before the record
+		expect(#StationProgress.sanitize(old, 0).banked.list).toBe(0)
+		expect(StationProgress.VERSION).toBe(9) -- (no content is added: an older server strips nothing a player owns)
+		p.banked = { day = 20797, list = { 11, 12, 11, 0, 101, 2.5, "7" :: any, -3, 100 } }
+		local back = StationProgress.sanitize(p, 0)
+		expect(`{back.banked.day} {table.concat(back.banked.list, " ")}`).toBe("20797 11 12 100")
+		expect(StationProgress.public(back).banked.day).toBe(20797) -- (the War Map reads it)
+		local many = {}
+		for k = 1, 5000 do
+			many[k] = (k - 1) % 150 + 1
+		end
+		p.banked = { day = 5, list = many }
+		expect(#StationProgress.sanitize(p, 0).banked.list).toBe(100) -- never more than there are battles
+		for _, junk in { 5, "x", true, { day = "today", list = 7 } } do
+			local q = fresh() :: any
+			q.banked = junk
+			local read = StationProgress.sanitize(q, 0)
+			expect(`{read.banked.day} {#read.banked.list}`).toBe("0 0")
+		end
+	end)
 end)

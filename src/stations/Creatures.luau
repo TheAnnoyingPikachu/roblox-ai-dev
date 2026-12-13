@@ -36,6 +36,7 @@ local FLAT = Vector3.new(1, 0, 1)
 -- gives every model of this build (measured on the lion and the rhino: their heads come in towards -Z).
 local STILL_YAW = math.pi
 local templates: { [string]: Model | boolean } = {} -- true while loading, false when it failed
+local RETRY = 60 -- seconds a failed model stays missing before the next use tries it again (QA sweep, WLD-2)
 
 -- An asset from InsertService, tried 3 times (2 s then 4 s apart) with at most 8 loads at once (beta blocker 8):
 -- one failed load would otherwise refuse that animal for the server's life.
@@ -337,7 +338,17 @@ local function template(name: string): Model?
 	end
 	if templates[name] == nil then
 		templates[name] = true
-		templates[name] = build(name) or false
+		-- an error in the build must not leave the mark at `true`: every later use would wait for ever (WLD-1)
+		local ok, model = pcall(build, name)
+		if not ok then
+			warn(`[Creatures] {name} could not be built: {tostring(model)}`)
+		end
+		templates[name] = ok and model or false
+		if templates[name] == false then
+			task.delay(RETRY, function()
+				templates[name] = nil
+			end)
+		end
 	end
 	return (templates[name] or nil) :: Model?
 end

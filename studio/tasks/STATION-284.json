@@ -1,0 +1,79 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-284",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's first fixes before the public beta (SHANNON, 2026-12-08: 'i want you to rip the game apart, find everything thats wrong or unfinished. this public beta needs to be extremely well polished'; 2026-12-09, on each of these cards: 'Fix it as suggested'): the exploits and the stuck states. Seven cards of docs/qa/stations-sweep-2026-12-09/RANKED.md, 17 findings: SRV-1 and ECO-19 (unlimited cards from a refused pick), SRV-3 (a wave started and left at once pays), WLD-3 (eight egg kinds can never be opened), SRV-5, RUM-15, RUM-16, WLD-2, WLD-1 and WLD-4 (one error freezes a battle, a failed model is never tried again), ECO-5 (level 1's replay pay farmed by backing out), ECO-13, ECO-15, ECO-16 and HUD-8 (four holes in the battle's rules), RUM-23 and SRV-12 (buttons that do not look at the server's answer).",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0166-animal-stations-rumble-campaign.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-281"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/Creatures.luau",
+    "src/stations/World.luau",
+    "src/stations/Ranch.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "SRV-1, ECO-19: RumbleRules.pick checks every id before it changes the hand; a pick with an unknown id or the same id twice is refused 'card' and the hand and the phase are as they were (RumbleRules.spec: 'a refused pick leaves the hand as it was'; it fails on a6f87298)",
+    "SRV-3: the wait between wave fights is each player's own (waitOf in StationsServer): set for every member when a fight starts, checked at the top of waveFight and in muster, kept when the player leaves the party, cleared when they leave the game; a fight the team wins untouched is paid at its start only to a member still in the party with the show still in the arena (reasoned, no spec: decision 0168, 'Reasoned, not tested')",
+    "WLD-3: Ranch.eggs stands every kind StationConfig.egg knows on its nest with its 'Egg' prompt, and on the rack; World's plain-shell colours no longer decide it (StationAssets.spec, 'has a still model for every egg', already checks a model for every StationConfig.EGGS id)",
+    "SRV-5, RUM-15: Rumble.luau's play runs the show under pcall and always clears busy and sends the closing message unless the battle is gone; a combo and a Perfect dodge's hit back skip a model that is not there; an error in the battle's owner (on) is logged and the turn plays",
+    "RUM-16: the client sends refused dodges again after a second, twice at most, then says why",
+    "WLD-2, WLD-1, WLD-4: Creatures.template builds under pcall, a failed load or build is missing for 60 seconds and then tried again; World.land leaves no mark after a write that throws, so the next call writes it again",
+    "ECO-5: RumbleCampaign.bank(p, stage, level, day) banks a level's replay share at most once on a UTC day for each level of each region; a second win that day returns zeros with already = true; the next day pays again; settle is untouched and a first clear still pays ten first clears in all (RumbleCampaign.spec: 'banks a level once a day', 'leaves a first clear whole')",
+    "ECO-5, the save: banked = { day, list } with defaults; sanitize keeps whole battle numbers 1 to 100 once each and gives none to a save from before; StationProgress.VERSION stays 9 (StationProgress.spec: 'holds the levels banked today')",
+    "ECO-5, the HUD: the War Map's pay line shows 0 coins and 0 XP and 'banked today: it pays again in <time>' for a level banked today; the level-won panel says 'Already banked today: it pays again in <time>' in place of 'Banked: ...' and the region-cleared panel 'Level 10: already banked today'; the launch panel and the replay line say 'once a day'",
+    "ECO-13: a move with every press missed has no hits, on one foe or on all, a Sweep card too (RumbleRules.spec: 'a move that hits everyone, every press missed, has no hits'; it fails on a6f87298)",
+    "ECO-15: team, train for a team animal and stop are refused 'in_battle' while Rumble.has(player); bank and settle pay whatever the save's team is now (RumbleCampaign.spec: 'banks and settles whatever the save's team is now')",
+    "ECO-16: the same item twice is one item in RumbleRules.new (RumbleRules.spec: 'the same item twice is one item'; it fails on a6f87298)",
+    "HUD-8: a third item on the launch panel says 'Two items at most: tap one to put it back', and each item has its effect under its name",
+    "RUM-23: NEXT LEVEL, AGAIN, LEAVE, WAR MAP, x2 and SKIP check the server's answer; on a refusal a toast says why and the picks, the SURE? state and x2's colour are as they were",
+    "SRV-12: campaignStart and waveFight call rumbleOut only after the checks that can refuse (the save, the region, the team; the wait, the wave), so a refused start leaves a live battle and its kept run alone",
+    "lune run tests/run passes; stylua --check and selene are clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "lune run tests/run: 1006 of 1006 pass (2026-12-12; 999 before, 7 new: three in RumbleRules.spec, three in RumbleCampaign.spec, one in StationProgress.spec); stylua --check src tests and selene src tests clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass. The three RumbleRules specs were run against a6f87298's rules and fail there. NOT run in Roblox Studio: nobody has seen any of this in Play yet (another thread had Studio). The server and client changes were reasoned from the code (decision 0168, 'Reasoned, not tested'); the evidence below lists what a Studio check must look at.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run, 2026-12-12: 1006/1006 passed, 0 failed, 0 load errors",
+    "Nobody has run this in Roblox Studio yet. To check in Studio, in Play as an admin:",
+    "1 (SRV-1) After a won campaign level send rumble_pick with a real id and 9999: refused, and the hand has not grown; then a real pick goes through",
+    "2 (SRV-3) wave N then wave_done at once, several times: the second wave answers 'The arena is busy' until the first fight's own time is up, and the coins do not rise for a fight left during the walk-in; a normal run of waves with a boon pick still goes from wave to wave without a refusal; two players in the portal ring still join one fight",
+    "3 (WLD-3) admin_egg dusk (and one of oasis, ivory, legend, mythic, divine, celestial, crown), start it, admin_skip: the egg stands on its nest with its prompt and opens; a stored one stands on the rack",
+    "4 (SRV-5, RUM-15) A campaign turn with a combo and a turn with a Perfect dodge play to the end and the menu comes back; if a model can be made to fail (a wrong asset id in a scratch copy), the battle still goes on and the log has one '[Rumble] a turn's play-out failed' or none",
+    "5 (RUM-16) Tap x2 fast during the foes' hits so the dodge is refused 'Slow down a little': the battle goes on a second later",
+    "6 (WLD-1, WLD-2, WLD-4) The server starts with no new warnings; every ranch's land is written; the hub, the ranches and the animals stand as before",
+    "7 (ECO-5) Win level 1 of a region: the panel says 'Banked: ...' and the coins rise; LEAVE, start again, win level 1: 'Already banked today: it pays again in <time>' and the coins do not rise; the War Map's bar for that battle shows 0 coins, 0 XP and 'banked today'; level 2 still banks; a first clear's settlement at the boss is as before",
+    "8 (ECO-13) A turn of Quake with every press missed: no number over any foe",
+    "9 (ECO-15) During a battle send team <id>, train <team animal> <station> and stop <id>: each answers 'Not during a battle: finish or leave it first'; after LEAVE they work",
+    "10 (ECO-16, HUD-8) The launch panel: each of the four items has its effect under its name and the Start button is still in reach (the column is about 90 units taller: look at 1280x720 and at phone size); a third item toasts 'Two items at most: tap one to put it back'; rumble_campaign with 'horn,horn' fields one War Horn",
+    "11 (RUM-23) x2 turns gold only after the server's yes; NEXT LEVEL with picks made still goes on; LEAVE asks SURE? once and then leaves; AGAIN after a loss starts level 1; WAR MAP after the boss opens the region's map",
+    "12 (SRV-12) In a campaign battle on level 2 or later, send rumble_campaign for a closed region and wave for a wave not open: both refused, and the battle still stands on its level with its health and hand; AGAIN after a loss and a start from the War Map still begin a battle, also with every other arena taken"
+  ],
+  "notes": "Decision 0168, 'Batch 1 (STATION-284)', has what was built, the readings of a suggestion and what was not done. Economy and save contract (rule 8): a level's replay share banks once a UTC day; the save gains banked = { day, list } and StationProgress.VERSION stays 9 (its rule is for content an older server would strip). Changed signature: RumbleCampaign.bank takes the day as its fourth argument; RumbleCampaign.banked is new; RumbleCampaign.Pay may carry already. Remote contract: new refusal in_battle from team, train and stop; note.banked may carry already = true; wave answers busy while the player's own wait runs. 13 files where the rule says roughly ten: seven cards answered together, kept in one task as the lead set it. Readings beyond the findings' text: muster skips a player whose own wait is running; stop is refused in a battle as team and train are; the item check is in RumbleRules.new, not in the server's rumbleItems; in campaignStart the battle ends before the arena is asked for, since its arena is the one the new battle takes; the battle's owner hook runs under pcall. WLD-3: no new spec, StationAssets.spec already checks a model for every egg id. Left for later tasks: the server's clock on a turn (SRV-2), the server judging the presses (SRV-6), visit and travel ending a battle (SRV-4)."
+}

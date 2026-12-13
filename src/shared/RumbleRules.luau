@@ -812,7 +812,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 	end
 	local slots = {}
 	for _, it in items do
-		if RumbleRules.ITEMS[it] and #slots < 2 then
+		-- (the same item twice is one item, whatever a request names: QA sweep, ECO-16)
+		if RumbleRules.ITEMS[it] and #slots < 2 and not (slots[1] and slots[1].id == it) then
 			table.insert(slots, { id = it, left = 1 })
 		end
 	end
@@ -1388,7 +1389,9 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				else
 					local all = m.all or (mc ~= nil and mc.move == "sweep")
 					local function blow(): { Strike }
-						if all then
+						if paid <= 0 then -- every press missed: nothing lands, on one foe or on all (QA sweep, ECO-13)
+							return {}
+						elseif all then
 							return sweep(b, paid * RumbleRules.ALL_SHARE)
 						end
 						local j = nearest(b, a.target) -- run again for Double: a felled target passes it on
@@ -1731,7 +1734,7 @@ function RumbleRules.pick(b: Battle, ids: { number }): (boolean, string?)
 	if #ids > RumbleRules.PICKS or (#ids < 1 and #b.offer > 0) then -- no offer (the hand holds the deck): go on
 		return false, "count"
 	end
-	local chosen = {}
+	local chosen, picked = {}, {}
 	for _, id in ids do
 		local found = nil
 		for _, c in b.offer do
@@ -1743,7 +1746,10 @@ function RumbleRules.pick(b: Battle, ids: { number }): (boolean, string?)
 			return false, "card"
 		end
 		chosen[id] = true
-		table.insert(b.hand, found)
+		table.insert(picked, found)
+	end
+	for _, c in picked do -- only now: a refused pick leaves the hand as it was (QA sweep, SRV-1)
+		table.insert(b.hand, c)
 	end
 	level(b, b.level + 1)
 	return true, nil

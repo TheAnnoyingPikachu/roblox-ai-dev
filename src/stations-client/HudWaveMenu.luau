@@ -16,6 +16,7 @@ local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
+local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
@@ -720,10 +721,15 @@ local function region(team: { any })
 	local later: string? = nil
 	if rumbles() then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
 		local won, rest = RumbleCampaign.pays(S.profile, S.wave)
-		coinsWon, xpWon = won.coins, won.xp
-		later = if rest.coins + rest.xp > 0
-			then `for the win · +{Format.commas(rest.coins)} coins and {rest.xp} XP more when the boss falls`
-			else "for the win"
+		-- a level banks once a day (decision 0168): one banked today pays nothing more until the server's next day
+		local now = Workspace:GetServerTimeNow()
+		local day = StationRewards.day(now)
+		local today = RumbleCampaign.banked(S.profile, S.wave, day)
+		coinsWon, xpWon = if today then 0 else won.coins, if today then 0 else won.xp
+		later = if today then `banked today: it pays again in {Format.ago((day + 1) * 86400 - now)}` else "for the win"
+		if rest.coins + rest.xp > 0 then
+			later ..= ` · +{Format.commas(rest.coins)} coins and {rest.xp} XP more when the boss falls`
+		end
 	end
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency, pay.ZIndex = 1, 3
@@ -784,7 +790,7 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 	rule.LayoutOrder = 4
 	local pays = Style.small(
 		inner,
-		"Each level you win pays at once. When the boss falls: the rest of a first clear's pay, the stars and a card chest.",
+		"Each level you win pays at once, once a day. When the boss falls: the rest of a first clear's pay, the stars and a card chest.",
 		13,
 		C.muted,
 		UDim2.new(1, 0, 0, 34)
@@ -812,10 +818,14 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 					slots[id] = nil
 				elseif held < 2 then
 					slots[id] = true
+				else
+					Style.toast(App.screen, "Two items at most: tap one to put it back", nil, "bad")
 				end
 				redraw.waves()
 			end, if slots[id] then "good" else "ghost", UDim2.new(1, -8, 0, 44))
-			b.LayoutOrder, b.TextSize = 2 + k, 15
+			b.LayoutOrder, b.TextSize = 1 + 2 * k, 15
+			local about = Style.small(right, RumbleRules.ITEMS[id].about, 12, C.muted, UDim2.new(1, -8, 0, 0))
+			about.LayoutOrder, about.AutomaticSize, about.TextWrapped = 2 + 2 * k, Enum.AutomaticSize.Y, true
 		end
 	end
 	local ok, why = RumbleCampaign.canStart(S.profile, n)
