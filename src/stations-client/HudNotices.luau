@@ -30,6 +30,21 @@ letter.Image, letter.ScaleType = Style.image("ui_letter"), Enum.ScaleType.Fit
 letter.Parent = holder
 local dot = Style.dot(letter, "1")
 
+-- On a phone the other notes stand left of the dock (Hud.client), so the letter keeps the corner by itself, smaller:
+-- at full size it reaches down over the dock on a small screen.
+local column = holder.Parent :: Instance
+local function place()
+	local small = Style.compact(App.root.Size.Y.Offset)
+	local size = if small then 60 else LETTER
+	holder.Size, letter.Size = UDim2.fromOffset(size + 12, size), UDim2.fromOffset(size, size)
+	holder.Parent = if small then nav else column
+	holder.AnchorPoint = if small then Vector2.new(1, 0) else Vector2.zero
+	holder.Position = if small then UDim2.new(1, -14, 0, 4) else UDim2.new()
+end
+App.root:GetPropertyChangedSignal("Size"):Connect(place)
+Style.onInput(place)
+place()
+
 -- The note: under the letter, in the corner.
 local note = Style.panel(nav, UDim2.fromOffset(340, 440))
 note.Name, note.Visible, note.ZIndex = "Notices", false, 20
@@ -168,7 +183,7 @@ RunService.RenderStepped:Connect(function()
 	letter.Rotation = if calling then math.sin(t * 10) * math.max(0, math.sin(t * 2.5)) * 9 else 0
 	ping.Visible = calling
 	ping.Position = letter.Position
-	ping.Size = UDim2.fromOffset(LETTER * (1 + beat * 0.9), LETTER * (1 + beat * 0.9))
+	ping.Size = UDim2.fromOffset(letter.Size.X.Offset * (1 + beat * 0.9), letter.Size.Y.Offset * (1 + beat * 0.9))
 	ping.ImageTransparency = 0.35 + beat * 0.65
 end)
 
