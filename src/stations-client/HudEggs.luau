@@ -412,13 +412,17 @@ redraw.eggs = function()
 		return
 	end
 	local list = if phone then Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 12) else nil
+	-- a phone: the shelf first, unless an egg waits to be opened (QA sweep, PHN-10: the first egg was two swipes down)
+	local shelfFirst = ready == 0
 	hatcheryColumn(
-		if list then Style.section(list, 1, 8) else Style.column(page, UDim.new(0, 0), UDim.new(0, 300), 1, 8),
+		if list
+			then Style.section(list, if shelfFirst then 2 else 1, 8)
+			else Style.column(page, UDim.new(0, 0), UDim.new(0, 300), 1, 8),
 		stored,
 		hatching
 	)
 	local shelf = if list
-		then Style.section(list, 2, 10, true)
+		then Style.section(list, if shelfFirst then 1 else 2, 10, true)
 		else Style.column(page, UDim.new(0, 312), UDim.new(1, -652), 2, 10, true)
 	-- an egg with nothing inside yet (the Crown Egg, decision 0137) is kept off the shelf (QA sweep, HUD-16)
 	local open, shown = 0, 0

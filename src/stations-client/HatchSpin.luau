@@ -34,7 +34,7 @@ local STATS_AFTER = 0.35 -- the slot reels start this long after the drawer is o
 local FIRST_STOP, NEXT_STOP = 1.0, 0.45 -- the first slot stops, then one more every NEXT_STOP
 local JACKPOT_AFTER = 2.4 -- a jackpot reel spins on alone this long after the last of the others
 local JACKPOT_SHOW = 4.6
-local CLOSE_AFTER = 14 -- the scene closes by itself this long after its buttons show
+local CLOSE_AFTER = 14 -- a scene whose button row stayed empty closes by itself this long after
 local COAT_FROM, COAT_SPIN = 0.3, 4 -- the coat strip spins this long after its drawer is open, for this long
 local COAT_READ = 1.2 -- the buttons come this long after the coat lands
 
@@ -374,10 +374,16 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	fit.Parent = stage
 	-- `more`: the coat's drawer, as far as it has dropped. Every hatch opens at one size, so none gives a coat away
 	local more = 0
+	-- a phone: Skip and the end's buttons stand on the screen at full size, the panel shrinks into what is left
+	-- (QA sweep, HUD-24: shrunk with it they were 19 to 32 px)
+	local small = Style.compact(screen.AbsoluteSize.Y)
+	local foot = if small then ROW_H + 16 else 0
 	local function resize()
 		local s = gui.AbsoluteSize
-		stage.Size = UDim2.fromOffset(STAGE.X, STAGE.Y + more)
-		fit.Scale = math.clamp(math.min(s.X / (STAGE.X + 20), s.Y / (STAGE.Y + more + 12)), 0.3, 1.4)
+		local high = STAGE.Y + more - (if small then ROW_GAP + ROW_H else 0)
+		stage.Size = UDim2.fromOffset(STAGE.X, high)
+		stage.Position = UDim2.new(0.5, 0, 0.5, -foot / 2)
+		fit.Scale = math.clamp(math.min(s.X / (STAGE.X + 20), (s.Y - foot) / (high + 12)), 0.3, 1.4)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -617,18 +623,14 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	row.BackgroundTransparency, row.AnchorPoint, row.Visible = 1, Vector2.new(0.5, 0), false
 	row.Size, row.ZIndex = UDim2.fromOffset(W, ROW_H), 30
 	row.Parent = holder
+	if small then
+		row.AnchorPoint, row.Position, row.Size =
+			Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -8), UDim2.new(1, 0, 0, ROW_H)
+		row.Parent = gui
+	end
 	local rowList = Style.list(row, 14, true)
 	rowList.HorizontalAlignment, rowList.VerticalAlignment =
 		Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
-	-- the scene does not close by itself while the pointer is on its buttons (QA sweep, PLAY-12), or while the row
-	-- asks something (its `Hold` attribute: Hud.hatchChoice's "Who leaves?")
-	local over = false
-	row.MouseEnter:Connect(function()
-		over = true
-	end)
-	row.MouseLeave:Connect(function()
-		over = false
-	end)
 
 	-- the clock: Skip moves it on to the next moment (the jackpot, the coat landing; never past one), or to the end
 	local started = os.clock()
@@ -651,6 +653,11 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		end
 	end, "ghost", UDim2.fromOffset(96, 40))
 	skip.AnchorPoint, skip.Position, skip.ZIndex = Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, 0), 2
+	if small then
+		skip.AnchorPoint, skip.Position, skip.Size =
+			Vector2.new(1, 0), UDim2.new(1, -60, 0, 8), UDim2.fromOffset(110, 44)
+		skip.ZIndex, skip.Parent = 30, gui
+	end
 	local function close()
 		if closing == nil then
 			closing = os.clock()
@@ -730,7 +737,9 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		drawer.Size = UDim2.fromOffset(W, DRAWER * opened)
 		coatDrawer.Size = UDim2.fromOffset(W, COAT_DRAWER * dropped)
 		coatSays.TextTransparency = 1 - clamp01((t - coatLandAt - 0.1) / 0.3)
-		row.Position = UDim2.fromOffset(STAGE.X / 2, top + tall + ROW_GAP)
+		if not small then
+			row.Position = UDim2.fromOffset(STAGE.X / 2, top + tall + ROW_GAP)
+		end
 		if coats and more ~= COAT_DRAWER * dropped then
 			more = COAT_DRAWER * dropped
 			resize()
@@ -782,14 +791,15 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			if shake > 0 then (math.random() - 0.5) * 2 * shake else 0
 		)
 
-		-- the end: the choice, then it closes by itself
+		-- the end: the choice, which waits for the player (QA sweep, PHN-8: after 14 s the scene went, and the tap meant
+		-- for "Add to my team" fell on To battle)
 		skip.Visible = t < doneAt
 		if t >= doneAt and not buttonsShown then
 			buttonsShown = true
 			row.Visible = true
 			task.spawn(choice, row, close)
 		end
-		if t >= doneAt + CLOSE_AFTER and not over and not row:GetAttribute("Hold") then
+		if t >= doneAt + CLOSE_AFTER and not row:FindFirstChildWhichIsA("GuiButton") then
 			close()
 		end
 		before = t

@@ -306,6 +306,7 @@ local function ownCard(holder: Instance, a: any): (Frame, () -> ())
 	open.AnchorPoint, open.Position, open.Size, open.ZIndex =
 		Vector2.new(1, 0), UDim2.new(1, -14, 0, 342), UDim2.fromOffset(84, 24), 3
 	open.Parent = card
+	open.Visible = not Style.touch() -- (no click to offer a thumb)
 	local list = Style.list(open, 4, true)
 	list.HorizontalAlignment, list.VerticalAlignment = Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center
 	small(open, "Open", C.muted, 0, 0, UDim.new(0, 32)).TextXAlignment = Enum.TextXAlignment.Right
@@ -542,6 +543,10 @@ local function open(m: Model)
 		end
 	end
 	shown = m
+	local made = card :: Frame
+	local shrink = Instance.new("UIScale") -- a phone is lower than the card
+	shrink.Scale = math.min(1, (screen.AbsoluteSize.Y - 24) / math.max(made.Size.Y.Offset, 1))
+	shrink.Parent = made
 end
 
 -- The animal at a point on the screen (`viewport`: in the viewport's numbers, with the top bar). A model faded

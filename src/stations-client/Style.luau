@@ -610,8 +610,9 @@ function Style.toast(screen: ScreenGui, text: string, seconds: number?, kind: st
 	f.ZIndex = 40
 	Style.round(f, 16)
 	Style.stroke(f, if night then N.edge else INK, if night then 2 else 3)
+	local wide = if Style.compact(screen.AbsoluteSize.Y) then 300 else 380 -- (QA sweep, HUD-4)
 	local most = Instance.new("UISizeConstraint")
-	most.MinSize, most.MaxSize = Vector2.new(0, 48), Vector2.new(380, math.huge)
+	most.MinSize, most.MaxSize = Vector2.new(0, 48), Vector2.new(wide, math.huge)
 	most.Parent = f
 	local p = Instance.new("UIPadding")
 	p.PaddingLeft, p.PaddingRight, p.PaddingTop, p.PaddingBottom =
@@ -623,7 +624,7 @@ function Style.toast(screen: ScreenGui, text: string, seconds: number?, kind: st
 	words.Size = UDim2.fromOffset(0, 26)
 	words.TextWrapped = true -- a long message wraps onto more lines instead of running across the screen
 	local fit = Instance.new("UISizeConstraint")
-	fit.MaxSize = Vector2.new(380 - (if image then 74 else 54), math.huge)
+	fit.MaxSize = Vector2.new(wide - (if image then 74 else 54), math.huge)
 	fit.Parent = words
 	words.Font = Ui.theme.font
 	words.Text = text
@@ -813,11 +814,17 @@ function Style.sheet(parent: Instance, name: string, heading: string, onClose: (
 		local rootScale = parent:FindFirstChildOfClass("UIScale")
 		local units = frame.AbsoluteSize.X / math.max(scale.Scale * (if rootScale then rootScale.Scale else 1), 0.01)
 		local any = tabs:FindFirstChildWhichIsA("GuiObject") ~= nil
-		local top = HEAD_H + 14
+		-- a phone: the window takes the screen under a lower band (its pages had 170 units of 366)
+		local small = Style.compact(if parent:IsA("GuiObject") then parent.Size.Y.Offset else 999)
+		local headH = if small then 52 else HEAD_H
+		frame.Size = if small then UDim2.new(1, -8, 1, -8) else UDim2.new(1, -40, 1, -48)
+		frame.Position = UDim2.new(0.5, 0, 0.5, if small then 0 else 6)
+		head.Size = UDim2.new(1, 0, 0, headH)
+		local top = headH + (if small then 8 else 14)
 		side.Visible = any
 		if not any then
 			body.Position, body.Size = UDim2.fromOffset(14, top), UDim2.new(1, -24, 1, -top - 10)
-		elseif units < FOLD_W or Style.compact(if parent:IsA("GuiObject") then parent.Size.Y.Offset else 999) then -- a phone: on top
+		elseif units < FOLD_W or small then -- a phone: on top
 			side.Position, side.Size = UDim2.fromOffset(14, top - 4), UDim2.new(1, -28, 0, 60)
 			tabList.FillDirection = Enum.FillDirection.Horizontal
 			tabs.AutomaticCanvasSize = Enum.AutomaticSize.X
