@@ -106,6 +106,7 @@ export type Snapshot = {
 	charge: number,
 	stars: { number },
 	retry: boolean?, -- the run is on its second go at the boss's level: the next loss ends it (decision 0168, batch 4)
+	rested: boolean?, -- its level began on a full stamina pool (decision 0173)
 }
 -- A scripted battle, the intro's (decision 0167 J): one wave of `foes` (ids, "!" before an elite's, "*" before a
 -- boss's) sized from the team, and when it falls the battle is "cleared". Nothing else in it is drawn by chance but
@@ -169,6 +170,8 @@ export type Battle = {
 	sold: boolean, -- a card sold this turn
 	dodges: { Dodge },
 	offer: { Card },
+	streak: number, -- Perfect presses in a row, this level (decision 0173)
+	rested: boolean?, -- this level began on a full stamina pool, picked instead of cards (decision 0173)
 	pays: { number }, -- every press's pay this level, for its grade
 	start: { Unit }, -- the team as the stage began, for a restart
 }
@@ -210,6 +213,9 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 8
 RumbleRules.STAMINA_ROOM, RumbleRules.SCRIPT_ROOM = 100, 6
 RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM = 2, 250
+-- Every STREAK-th Perfect press in a row brings 1 stamina back; a Perfect block on Guard throws REFLECT times the
+-- hit back; the pick after a level may be a heal of BOON_HEAL health or a full pool instead of cards (decision 0173).
+RumbleRules.STREAK, RumbleRules.REFLECT, RumbleRules.BOON_HEAL = 3, 2, 0.4
 -- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
 -- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
@@ -823,6 +829,14 @@ local function begin(b: Battle)
 end
 
 -- The battle's level as it stands, for `began`: read as the level begins.
+-- One press more or less in the run of Perfect ones.
+local function streak(b: Battle, g: Grade)
+	b.streak = if g == "perfect" then b.streak + 1 else 0
+	if b.streak > 0 and b.streak % RumbleRules.STREAK == 0 then
+		b.stamina = math.min(b.cap, b.stamina + 1)
+	end
+end
+
 local function snap(b: Battle): Snapshot
 	local hp, hand = {}, {}
 	for i, u in b.team do
@@ -841,6 +855,7 @@ local function snap(b: Battle): Snapshot
 		sets = b.sets,
 		charge = b.rumble,
 		stars = table.clone(b.stars),
+		rested = b.rested,
 		retry = b.retry,
 	}
 end
@@ -850,7 +865,8 @@ local function level(b: Battle, L: number)
 	b.level, b.wave, b.turn = L, 1, 0
 	b.waves = wavesOf(b, L)
 	b.foes = foesOf(b, 1)
-	b.stamina = if b.scripted then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
+	b.stamina = if b.scripted or b.rested then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
+	b.streak = 0
 	b.pays, b.offer = {}, {}
 	b.mark = { points = b.points, sets = b.sets }
 	for _, it in b.items do
@@ -881,6 +897,7 @@ local function stage(b: Battle)
 		table.insert(b.hand, table.remove(pile, if sc then 1 else roll(r, #pile)) :: Card)
 	end
 	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else b.drums, 0, 0, 0, {}
+	b.rested = nil
 	level(b, 1)
 end
 
@@ -961,6 +978,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		sold = false,
 		dodges = {},
 		offer = {},
+		streak = 0,
 		pays = {},
 		start = start,
 	}
@@ -980,6 +998,7 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 			end
 		end
 		b.points, b.sets, b.rumble, b.stars = from.points, from.sets, from.charge, table.clone(from.stars)
+		b.rested = from.rested
 		level(b, math.clamp(math.floor(from.level), 1, RumbleRules.LEVELS))
 	end
 	return b
@@ -1210,7 +1229,8 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 	for _, x in cards do -- the finishers (decision 0164, cards after every move), in team order
 		local power = {}
 		for _ = 1, x.c.stars + 1 do
-			local kind = ({ "tap", "stop", "combo" })[roll(r, 3)]
+			-- (the intro's cards roll only the three presses it teaches)
+			local kind = ({ "tap", "stop", "combo", "hold" })[roll(r, if b.scripted then 3 else 4)]
 			table.insert(power, { kind = kind, keys = if kind == "combo" then combo() else nil })
 		end
 		local need = math.max(0, RumbleRules.CHAIN[x.c.stars] - horn)
@@ -1441,6 +1461,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 					continue
 				end
 				table.insert(b.pays, RumbleRules.pay(g))
+				streak(b, g)
 				if g == "perfect" then
 					fill(b, RumbleRules.FILL.perfect)
 				elseif g == "great" then
@@ -1905,12 +1926,13 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		e.guard = u.guard -- (the play-by-play says the Guard halved it)
 		if g == "perfect" then
 			fill(b, RumbleRules.FILL.dodge, true)
-			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK, true)
+			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK * (if u.guard then RumbleRules.REFLECT else 1), true)
 		elseif g ~= "great" and let > 0 and not auto then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
 			b.rumble *= 1 - RumbleRules.LOSE.hit * let
 		end
 		if not auto then
 			table.insert(b.pays, RumbleRules.pay(g))
+			streak(b, g)
 		end
 		log(events, b, e)
 	end
@@ -1928,12 +1950,20 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 end
 
 -- After a won level: the cards picked from the offer (1 to PICKS of their ids, none when it is empty) join the
--- hand and the next level begins (gp_hand: the hand carries over between the levels of a stage).
-function RumbleRules.pick(b: Battle, ids: { number }): (boolean, string?)
+-- hand and the next level begins (gp_hand: the hand carries over between the levels of a stage). Or, in place of
+-- cards, `boon` (decision 0173): "heal" gives every animal BOON_HEAL of its health back, the fallen too; "stamina"
+-- starts the next level on a full pool.
+function RumbleRules.pick(b: Battle, ids: { number }, boon: string?): (boolean, string?)
 	if b.phase ~= "pick" then
 		return false, "phase"
 	end
-	if #ids > RumbleRules.PICKS or (#ids < 1 and #b.offer > 0) then -- no offer (the hand holds the deck): go on
+	if boon ~= nil then
+		if (boon ~= "heal" and boon ~= "stamina") or b.scripted then
+			return false, "boon"
+		elseif #ids > 0 then
+			return false, "count"
+		end
+	elseif #ids > RumbleRules.PICKS or (#ids < 1 and #b.offer > 0) then -- no offer (the hand holds the deck): go on
 		return false, "count"
 	end
 	local chosen, picked = {}, {}
@@ -1953,6 +1983,12 @@ function RumbleRules.pick(b: Battle, ids: { number }): (boolean, string?)
 	for _, c in picked do -- only now: a refused pick leaves the hand as it was (QA sweep, SRV-1)
 		table.insert(b.hand, c)
 	end
+	if boon == "heal" then
+		for _, u in b.team do
+			u.hp = math.min(u.maxHp, u.hp + math.ceil(u.maxHp * RumbleRules.BOON_HEAL))
+		end
+	end
+	b.rested = if boon == "stamina" then true else nil
 	level(b, b.level + 1)
 	return true, nil
 end
@@ -2028,9 +2064,9 @@ function RumbleRules.rings(segs: { Segment }): { Ring }
 			table.insert(out, {
 				seg = s,
 				kind = if timed then "timed" else p.kind,
-				want = if timed then "press" else nil,
+				want = if timed or p.kind == "hold" then "press" else nil,
 				keys = p.keys,
-				mark = if p.kind == "stop" then RumbleRules.MARK.stop else RumbleRules.MARK.tap,
+				mark = if p.kind == "stop" or p.kind == "hold" then RumbleRules.MARK.stop else RumbleRules.MARK.tap,
 				wide = 1,
 				need = if seg.kind == "power" then seg.need else nil,
 				chains = seg.kind ~= "rumble",
@@ -2196,12 +2232,23 @@ local ARROWS = { up = true, down = true, left = true, right = true }
 -- ring's first moment, or after it ran out).
 function RumbleRules.input(J: Judging, n: number, key: string, at: number): Grade?
 	RumbleRules.settle(J, at)
-	if J.at == 0 or n ~= J.at or not (key == "press" or ARROWS[key]) then -- (no key: only the clock moved)
+	-- (no key: only the clock moved)
+	if J.at == 0 or n ~= J.at or not (key == "press" or key == "release" or ARROWS[key]) then
 		return nil
 	end
 	local ring, s = J.rings[n], at - J.start
 	J.touched = true
 	if s < 0 then
+		return nil
+	elseif ring.kind == "hold" then
+		-- the ring's clock starts when the key goes down (`count` 1: held) and is judged as it comes up
+		if key == "press" and J.count == 0 then
+			J.start, J.count = at, 1
+		elseif key == "release" and J.count == 1 then
+			return shut(J, RumbleRules.judge((s - ring.mark) * 1000, ring.wide), at)
+		end
+		return nil
+	elseif key == "release" then -- (nothing else is held)
 		return nil
 	elseif ring.kind == "mash" then
 		J.count += if key == "press" then 1 else 0

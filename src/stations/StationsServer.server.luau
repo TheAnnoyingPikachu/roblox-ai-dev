@@ -2173,7 +2173,8 @@ local router = Router.new({
 				for d in string.gmatch(idsText, "%d+") do
 					table.insert(picked, tonumber(d) :: number)
 				end
-				local ok, why = Rumble.pick(player, picked)
+				local boon = if idsText == "heal" or idsText == "stamina" then idsText else nil
+				local ok, why = Rumble.pick(player, picked, boon)
 				if ok then -- the next level has begun: a campaign run is kept from here
 					campaignKeep(player)
 				end

@@ -719,7 +719,7 @@ function Rumble.done(player: Player, sent: number): (boolean, string?)
 end
 
 -- Cards picked after a won level (RumbleRules.pick): the next level's foes walk on.
-function Rumble.pick(player: Player, ids: { number }): (boolean, string?)
+function Rumble.pick(player: Player, ids: { number }, boon: string?): (boolean, string?)
 	local L, why = liveOf(player)
 	if L == nil then
 		return false, why
@@ -727,7 +727,7 @@ function Rumble.pick(player: Player, ids: { number }): (boolean, string?)
 	if L.battle.phase == "pick" then -- (a new seed for the next level's waves and targets)
 		L.battle.seed = seed()
 	end
-	local ok, no = RumbleRules.pick(L.battle, ids)
+	local ok, no = RumbleRules.pick(L.battle, ids, boon)
 	if not ok then
 		return false, no
 	end

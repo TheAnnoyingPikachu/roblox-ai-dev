@@ -350,6 +350,7 @@ local function cleanRun(x: any, now: number?): Run?
 		charge = x.charge,
 		stars = table.clone(x.stars),
 		retry = if x.retry == true then true else nil, -- (its second go at the boss: RumbleCampaign.lost)
+		rested = if x.rested == true then true else nil, -- (a full pool picked after the level before)
 		at = math.min(x.at, now or MAX_TIME), -- never ahead of the clock
 	}
 end
