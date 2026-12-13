@@ -1,0 +1,134 @@
+--!strict
+-- The release checks (QA sweep, REL-19; decision 0168, batch 8). Two kinds:
+--   * The release switches are pinned to what they are today. Opening one (a wipe, trading, a Robux product, the
+--     campaign, the production store) then means changing its line here in the same pull request, on purpose.
+--   * The server's requests. StationsServer is a server script and cannot run under Lune, so its request table is
+--     read as text: every request has a handler and an `args` list made of kit Payload validators only (the kit
+--     refuses any argument past that list), and nothing but the kit's Request and Rumble Turns' Press listens to a
+--     client.
+--     shortcut: this reads the source as stylua lays it out, it drives no handler, a fake `game` to load the script
+--     under Lune (or a test place) is what a test of each handler needs.
+local T = require("./framework")
+local fs = require("@lune/fs")
+local StationConfig = require("../src/shared/StationConfig")
+local StationProgress = require("../src/shared/StationProgress")
+local StationTrade = require("../src/shared/StationTrade")
+
+local describe, it, expect = T.describe, T.it, T.expect
+
+local SERVER = "src/stations/StationsServer.server.luau"
+
+describe("Release switches (change one only on purpose, with its line here)", function()
+	it("keeps the save set: raising SAVE_SET starts every player from nothing (decision 0160)", function()
+		expect(StationConfig.SAVE_SET).toBe(2)
+		expect(StationConfig.store("StationsProfile")).toBe("StationsProfile2")
+	end)
+
+	it("keeps the saves in the staging stores until a production release is approved", function()
+		local source = fs.readFile(SERVER)
+		expect(string.find(source, 'name = StationConfig.store("StationsProfile")', 1, true) ~= nil).toBe(true)
+		expect(string.find(source, "productionUniverseId", 1, true)).toBeNil()
+	end)
+
+	it("keeps trading off", function()
+		expect(StationTrade.ON).toBe(false)
+	end)
+
+	it("sells nothing for Robux: no product has an id", function()
+		expect(#StationConfig.PRODUCTS).toBe(4)
+		for _, item in StationConfig.PRODUCTS do
+			expect(`{item.id} {item.product}`).toBe(`{item.id} nil`)
+		end
+	end)
+
+	it("keeps Rumble Turns' campaign and its intro for admins", function()
+		expect(StationConfig.RUMBLE_OPEN).toBe(false)
+	end)
+
+	it("keeps the beta's reward, and gives none once BETA_GIFT is nil", function()
+		local gift = StationConfig.BETA_GIFT
+		expect(`{gift and gift.s} {gift and gift.v}`).toBe("lion sahara_lion")
+		StationConfig.BETA_GIFT = nil
+		local p = StationProgress.defaults(0)
+		local _, ok, why, animal = StationProgress.betaGift(p, nil)
+		StationConfig.BETA_GIFT = gift
+		expect(`{ok} {why} {animal}`).toBe("false done nil")
+		expect(p.beta).toBe(false)
+	end)
+end)
+
+-- The text from the `{` at `open` to its matching `}`, both left out.
+local function braces(text: string, open: number): string
+	local depth = 0
+	for i = open, #text do
+		local c = string.sub(text, i, i)
+		if c == "{" then
+			depth += 1
+		elseif c == "}" then
+			depth -= 1
+			if depth == 0 then
+				return string.sub(text, open + 1, i - 1)
+			end
+		end
+	end
+	error("unbalanced braces")
+end
+
+describe("The server's requests, read from its source", function()
+	local source = fs.readFile(SERVER)
+	local from = string.find(source, "\n\tactions = {\n", 1, true) :: number
+	local actions = braces(source, from + #"\n\tactions = ")
+
+	-- every request: its name and its own text, up to the next one
+	local list: { { name: string, text: string } } = {}
+	local at = 1
+	while true do
+		local s, e, name = string.find(actions, "\n\t\t([%w_]+) = {", at)
+		if s == nil then
+			break
+		end
+		table.insert(list, { name = name :: string, text = "{" .. braces(actions, e :: number) .. "}" })
+		at = (e :: number) + 1
+	end
+
+	it("finds the request table", function()
+		expect(#list >= 60).toBe(true)
+		local names = {}
+		for _, a in list do
+			names[a.name] = true
+		end
+		for _, name in { "buy", "trade_ask", "rumble_turn", "rumble_campaign", "intro", "upgrade", "wave" } do
+			expect(`{name} {names[name]}`).toBe(`{name} true`)
+		end
+	end)
+
+	it("gives every request a handler and an args list of kit Payload validators and nothing else", function()
+		for _, a in list do
+			local open = select(2, string.find(a.text, "args = {", 1, true))
+			expect(`{a.name} args {open ~= nil}`).toBe(`{a.name} args true`)
+			-- what is left of the list once every `Payload.<kind>(...)` is taken out: nothing but commas
+			local rest = string.gsub(braces(a.text, open :: number), "Payload%.%a+%b()", "")
+			expect(`{a.name} [{(string.gsub(rest, "[%s,]", ""))}]`).toBe(`{a.name} []`)
+			local handler = string.match(a.text, "handler = ([%w_%.]+)")
+			expect(`{a.name} handler {handler ~= nil}`).toBe(`{a.name} handler true`)
+		end
+	end)
+
+	it("lets a client reach the server only through the kit's Request and Rumble Turns' Press", function()
+		local listeners = {}
+		for _, dir in { "src/stations", "src/kit-roblox/modules" } do
+			for _, name in fs.readDir(dir) do
+				if string.sub(name, -5) == ".luau" then
+					local text = fs.readFile(`{dir}/{name}`)
+					local _, events = string.gsub(text, "%.OnServerEvent", "")
+					local _, invokes = string.gsub(text, "%.OnServerInvoke", "")
+					if events + invokes > 0 then
+						table.insert(listeners, `{name} {events} {invokes}`)
+					end
+				end
+			end
+		end
+		table.sort(listeners)
+		expect(table.concat(listeners, ", ")).toBe("Remotes.luau 0 1, StationsServer.server.luau 1 0")
+	end)
+end)

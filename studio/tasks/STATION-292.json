@@ -53,6 +53,7 @@
     "FishingRules.spec.luau",
     "StationGoals.spec.luau",
     "SaveStore.spec.luau",
+    "StationRelease.spec.luau",
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
