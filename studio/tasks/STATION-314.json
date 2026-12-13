@@ -31,8 +31,8 @@
     "studio/tasks/STATION-314.json"
   ],
   "tests": [
-    "tests/RumbleRules.spec.luau",
-    "tests/RumbleCampaign.spec.luau"
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau"
   ],
   "acceptance_criteria": [
     "A climb goes past a boss into the next region with health carried over and ends at floor 100 or when the team falls",
