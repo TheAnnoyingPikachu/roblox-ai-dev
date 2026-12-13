@@ -56,7 +56,7 @@ do
 		hub = "rbxassetid://122273240225707",
 		fight = "rbxassetid://107160549358897",
 		boss = "rbxassetid://97779886835913",
-		horn = "rbxassetid://@HORN@",
+		horn = "rbxassetid://72469097823882",
 		win = "rbxassetid://1836473422",
 		lose = "rbxassetid://9039598193",
 		roar = "rbxassetid://9113980319",
