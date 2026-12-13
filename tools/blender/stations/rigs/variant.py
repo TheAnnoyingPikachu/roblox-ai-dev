@@ -385,6 +385,7 @@ def main():
     pieces.select_set(True)
     body.select_set(True)
     bpy.context.view_layer.objects.active = body
+    body["pieces_from"] = len(body.data.vertices)  # preview.py watches the pieces for any that come off
     bpy.ops.object.join()
     tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
     assert tris <= 20000, f"{tris} triangles: Roblox takes 20,000"

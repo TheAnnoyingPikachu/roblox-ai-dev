@@ -3,7 +3,10 @@
     blender -b <creature>/rig/rig_full.blend -P preview.py -- <out folder> [<clip set> <name>=<clip> ...]
 
 Writes stills/{front,side,back,top,card}.png and, for each clip named, clips/<name>/f_##.png (three-quarter view), then
-preview.json: each clip's frame rate, its worst stretch, and how far anything went under the floor (model units).
+preview.json: each clip's frame rate, its worst stretch, how far anything went under the floor, and for a variant
+how far its loosest new piece came away ("loose", model units, and where it sits at rest, "loose_at"). Look at
+a piece over 0.03 loose (the sound Ankylo stays under 0.015; one plate tied to a foot reads 0.08, its tail club pulled
+off 0.15). "PREVIEW rest" also counts the pieces that float, cutting into nothing: want none.
 loops.py turns the frames into moving pictures."""
 import importlib
 import json
@@ -16,6 +19,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pieces  # noqa: E402
 import rigpose as rp  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -86,6 +90,14 @@ def shot(path):
 
 
 rest = points()
+me = rig.body.data
+start = rig.body.get("pieces_from")  # variant.py marks where its new pieces begin
+held = []
+if start is not None:
+    parts = pieces.lumps([e.vertices for e in me.edges], start, len(me.vertices))
+    off = pieces.floating(rest, [list(p.vertices) for p in me.polygons], parts)
+    print("PREVIEW rest:", len(parts), "pieces,", len(off), "floating", off[:3])
+    held = pieces.anchors(rest, start, parts)
 for name, view, size in (("front", (-0.68, -0.68, 0.27), (960, 720)), ("side", (-1, 0, 0.04), (960, 720)),
                          ("back", (-0.62, 0.7, 0.36), (960, 720)), ("top", (0, -0.02, 1), (960, 720)),
                          ("card", (-0.74, -0.6, 0.3), (740, 630))):
@@ -104,11 +116,14 @@ if len(args) > 2:
         fps = 12 if name == "idle" else 24
         count = round(secs * fps) + (0 if loop else 1)
         chosen = [frames[min(round(i * BAKE / fps), len(frames) - 1)] for i in range(count)]
-        clouds, worst, under = [], 0.0, 0.0
+        clouds, worst, under, loose, where = [], 0.0, 0.0, 0.0, None
         for f in chosen:
             rig.show(f)
             co = points()
             clouds.append(co[::7])
+            far, lump = pieces.loosest(co, held)
+            if far > loose:
+                loose, where = far, rest[lump].mean(0)
             worst = max(worst, rig.stretch()[0])
             under = max(under, rig.floor - float(co[:, 2].min()))
         frame((-0.72, -0.62, 0.3), clouds, (800, 450))
@@ -116,8 +131,9 @@ if len(args) > 2:
             rig.show(f)
             shot(os.path.join(out, "clips", name, f"f_{i:02d}.png"))
         info[name] = {"title": title, "desc": desc, "seconds": secs, "loop": loop, "frames": count, "fps": fps,
-                      "stretch": round(worst, 2), "under_floor": round(under, 3)}
-        print("PREVIEW", name, key, count, "stretch", round(worst, 2), "under floor", round(under, 3))
+                      "stretch": round(worst, 2), "under_floor": round(under, 3),
+                      "loose": round(float(loose), 3), "loose_at": None if where is None else [round(float(v), 2) for v in where]}
+        print("PREVIEW", name, key, count, "stretch", round(worst, 2), "under floor", round(under, 3), "loose", info[name]["loose"], info[name]["loose_at"])
 os.makedirs(out, exist_ok=True)
 json.dump(info, open(os.path.join(out, "preview.json"), "w"), indent=1)
 print("DONE")

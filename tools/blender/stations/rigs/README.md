@@ -42,7 +42,7 @@ The model must face -Y (its head at -Y), stand in a neutral stance with its legs
 | 5 | `clips.py` | Bakes every clip of the set (`clipsets/<set>.py`) at 60 frames a second, with follow-through on the tail, measures its stretch and renders it. |
 | 6 | `rom.py`, `bones.py` | Each joint at its limit, and the skeleton drawn over the model. |
 | 7 | `build_board.py` | `board/index.html`: every clip as a loop with its stretch, the joint tests, the bones. |
-| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `export_assets.py`, `coats.py`, `moves/rigdata.py` and the upload as for any model. |
+| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `into_game.sh <repo> <asset>` (textures, coats, rig data, asset module) and the upload as for any model. |
 
 ## Clips
 
@@ -72,7 +72,11 @@ blender -b <base>/rig/rig_full.blend -P variant.py -- <recipe> <dir>     # <dir>
 blender -b <dir>/rig/rig_full.blend -P preview.py -- <dir> <clip set> idle=<clip> attack=<clip> ...
 uv run --with pillow python loops.py <dir>                               # <dir>/loops/*.webp
 blender -b <dir>/rig/rig_full.blend -P export_game.py -- ...             # as for any animal, once it is picked
+./into_game.sh <repo> <asset>                                            # then its textures, coats and rig data
 ```
+
+Before showing one, read what `preview.py` prints: want **0 floating** pieces at rest and each clip's **loose** under
+0.03 (`pieces.py` has the measure and its self-check). `loops.py` also writes `<dir>/sheet.jpg`, every clip on one page.
 
 A recipe (`variants/<name>.py`, `rhino_ankylo` to copy) says how the hide is painted, what is built on it (spikes,
 plates, lumps, a tail; each rides the skin under it or a named bone) and where a longer tail's joints go. Its clip
@@ -89,3 +93,21 @@ inside it: its texture, coats and clips stay good, and only its FBX is exported 
 ```
 blender -b <creature>/rig/rig_full.blend -P backing.py -- <dir>          # <dir>/rig/rig_full.blend
 ```
+
+## Wiring a new variant into the game
+
+Every file the Ankylo Rhino touched, so none is found by a failing test (all under `src/shared/` unless said):
+
+| File | What to add |
+|---|---|
+| `StationConfig.luau` | the variant (name, rarity, job, value) and its weight in the egg that holds it |
+| `StationRules.luau` | the asset it is drawn with |
+| `RumbleRules.luau` | its battle trait (two versions of one animal may not share one) |
+| `PowerFlipbooks.luau` | its three power attacks, and a `STAGES` entry for a new one |
+| `src/stations-client/Spells/init.luau`, `Spells/<Species>.luau` | where its effect starts, and the effect |
+| `StationProgress.luau` | `VERSION` up by one (new content in the save) |
+| `tests/StationProgress.spec.luau`, `tests/PowerFlipbooks.spec.luau` | the `VERSION` and `CONTENT` record; the staged-attack count |
+| `docs/assets/register.md`, `docs/decisions/`, `studio/tasks/` | a row for each file uploaded, the numbers chosen, the task |
+
+`into_game.sh` writes `AnimalRig.luau`, `StationAssets.luau` and the coats. The upload run writes `uploaded.json`
+(take its entries by name). Then `lune run tests/run`.
