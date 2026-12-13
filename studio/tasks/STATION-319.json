@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "Galaxy and Prismatic coats have looks of their own, Eternals are granted with no coat and are not in the egg store, and the public universe saves in its own unsuffixed stores (decision 0181).",
+  "objective": "Every coat has a painted texture for every animal and a moving effect of its own, Eternals are granted with no coat and are not in the egg store, and the public universe saves in its own unsuffixed stores (decision 0181).",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0181-animal-stations-galaxy-prismatic-eternals-public-saves.md"
@@ -20,11 +20,16 @@
     "src/stations-client/*.luau",
     "tools/blender/stations/coats.py",
     "tools/blender/stations/rainbow.py",
+    "tools/blender/stations/export_assets.py",
+    "tools/blender/stations/rigs/into_game.sh",
+    "tools/blender/stations/rigs/README.md",
+    "tools/blender/stations/scenes/hub_landmarks.py",
     "tools/blender/upload-assets.mjs",
     "tools/blender/write-assets-module.mjs",
     "tools/blender/stations/uploaded.json",
-    "assets/stations/*_galaxy.jpg",
-    "assets/stations/*_prismatic.jpg",
+    "assets/stations/*.jpg",
+    "assets/stations/*_rainbow.png",
+    "tests/StationAssets.spec.luau",
     "tests/StationRelease.spec.luau",
     "docs/assets/register.md",
     "docs/decisions/0181-animal-stations-galaxy-prismatic-eternals-public-saves.md",
@@ -32,10 +37,11 @@
     "studio/tasks/STATION-319.json"
   ],
   "tests": [
-    "StationRelease.spec.luau"
+    "StationRelease.spec.luau",
+    "StationAssets.spec.luau"
   ],
   "acceptance_criteria": [
-    "A Galaxy and a Prismatic animal wear their own textures in the world and in their pictures",
+    "A coated animal wears its coat's texture in the world and in its pictures, with that coat's effect about it",
     "A bought or gifted Eternal has no coat, and the egg store lists none",
     "Every store the game opens takes its suffix from the public universe id"
   ],

@@ -84,9 +84,6 @@ export type Coat = {
 }
 export type Station = { id: string, name: string, stat: Stat }
 
--- The coats that are textures of their own (decisions 0058, 0181); the others only tint the animal.
-StationConfig.PAINTED_COATS = { "rainbow", "galaxy", "prismatic" }
-
 -- Each stat has one job in a wave fight (decision 0032, BattleRules): Speed is attack speed,
 -- Strength damage, Stamina the rest between attacks, Mana the charge towards the power attack,
 -- Health HP and Defence cuts incoming damage.
@@ -1154,8 +1151,8 @@ end
 -- Robux and the beta (decision 0117) --------------------------------------------------------------------------
 
 -- Each exclusive variant is sold for Robux as a developer product. `product` is its Roblox developer product id:
--- nil until SHANNON creates the product on the Creator Dashboard (the shelf then shows "Coming soon"). A `beta` one is
--- the Beta Shop's: on the shelf only while BETA_GIFT is set (a receipt for it is still granted after).
+-- nil until SHANNON creates the product on the Creator Dashboard. No shelf shows them (decision 0181): selling one
+-- needs a shelf again. A receipt for a product is still granted. `beta` marks the beta reward's own.
 export type Product = { id: string, s: string, v: string, product: number?, beta: boolean? }
 StationConfig.PRODUCTS = {
 	{ id = "sahara_lion", s = "lion", v = "sahara_lion", product = nil, beta = true },
@@ -1222,7 +1219,7 @@ StationConfig.BADGES = {
 } :: { [string]: number }
 
 -- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
--- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
+-- animal once (`Profile.beta`). That is the only way to it (decision 0181). Set it to nil when the beta ends.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
 -- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 13 December 2026;

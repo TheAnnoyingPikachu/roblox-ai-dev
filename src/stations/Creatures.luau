@@ -86,8 +86,8 @@ local function textureOf(texture: number?, decal: number?): string?
 	return nil
 end
 
--- The texture of asset `name`'s painted coat `id` (StationConfig.PAINTED_COATS), read once; nil when it has
--- none or it did not load.
+-- The texture of asset `name`'s coat `id` (decision 0181: every coat has one), read once; nil when it has none
+-- or it did not load.
 local coats: { [string]: string | boolean } = {}
 local function coat(name: string, id: string): string?
 	local key = `{name}/{id}`
@@ -413,9 +413,8 @@ function Creatures.describeFoe(model: Model, foeId: string, stats: StationConfig
 	end
 end
 
--- How each coat of decision 0110 looks (the concept board "Ten coats"): a tint and an outline over the
--- model (a Highlight) and an effect about it. A painted coat (rainbow, galaxy, prismatic) is a texture, so its
--- Highlight leaves the inside alone; galaxy and prismatic also move (stations-client/CoatFx, decision 0181).
+-- What a coat of decision 0110 wears over its texture: an outline (a Highlight) and particles about it. `fill` and
+-- `fillT` tint the model only when its texture did not load. What moves about it is stations-client/CoatFx's.
 local function rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
 end
@@ -462,16 +461,16 @@ local COAT_LOOKS: { [string]: { fill: Color3, fillT: number, edge: Color3?, fx: 
 }
 
 -- `coatId`: the coat it wears (decision 0110; `true` is the rainbow coat of a caller from before coats).
--- A painted coat puts its own texture on; rainbow and prismatic add glitter, and the client turns the Neon
--- pieces of a model whose "Rainbow" attribute is set (`describe`) through the colours. All but rainbow also wear
--- COAT_LOOKS.
+-- A coat puts its own texture on and is marked "CoatShow" (CoatFx); rainbow and prismatic add glitter, and the
+-- client turns the Neon pieces of a model whose "Rainbow" attribute is set (`describe`) through the colours. All
+-- but rainbow also wear COAT_LOOKS.
 function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?, coatId: (string | boolean)?): Model?
 	local source = template(name)
 	if source == nil then
 		return nil
 	end
 	local id = if coatId == true then "rainbow" elseif type(coatId) == "string" then coatId else nil
-	local texture = if id and table.find(StationConfig.PAINTED_COATS, id) then coat(name, id) else nil
+	local texture = if id then coat(name, id) else nil
 	local model = source:Clone()
 	model:PivotTo(at)
 	if texture then
@@ -481,8 +480,13 @@ function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?
 			end
 		end
 	end
-	if id == "galaxy" or id == "prismatic" then
-		model:SetAttribute("CoatShow", id) -- what CoatFx moves about it
+	model:SetAttribute("CoatShow", id) -- what CoatFx moves about it
+	if id == "spectral" then -- a ghost: a little of what is behind it shows through
+		for _, d in model:GetDescendants() do
+			if d:IsA("MeshPart") and d.Transparency == 0 then
+				d.Transparency = 0.22
+			end
+		end
 	end
 	if id == "rainbow" or id == "prismatic" then
 		local unit = model:GetAttribute("Scale") :: number
@@ -503,7 +507,7 @@ function Creatures.spawn(name: string, at: CFrame, parent: Instance, look: Look?
 	if dress then
 		local h = Instance.new("Highlight")
 		h.Name, h.DepthMode = "Coat", Enum.HighlightDepthMode.Occluded
-		h.FillColor, h.FillTransparency = dress.fill, dress.fillT
+		h.FillColor, h.FillTransparency = dress.fill, if texture then 1 else dress.fillT
 		h.OutlineColor, h.OutlineTransparency = dress.edge or dress.fill, if dress.edge then 0 else 0.6
 		h.Parent = model
 		local unit = model:GetAttribute("Scale") :: number
@@ -591,8 +595,8 @@ function Creatures.publishPortraits()
 				d.Anchored = true
 			end
 		end
-		for _, id in StationConfig.PAINTED_COATS do -- their textures, for a painted animal's picture
-			copy:SetAttribute(`Coat_{id}`, coat(name, id))
+		for _, c in StationConfig.COATS do -- their textures, for a coated animal's picture
+			copy:SetAttribute(`Coat_{c.id}`, coat(name, c.id))
 		end
 		copy.Parent = folder
 	end

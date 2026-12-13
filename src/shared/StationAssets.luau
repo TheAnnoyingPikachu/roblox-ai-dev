@@ -8,8 +8,8 @@
 -- centres, joints: the rig, in studs from the point on the ground under the model's middle
 -- lift: for a piece of a place, built where it stands: how far above the place's ground its lowest point is
 -- (x right, y up, z towards the head): where each mesh's centre is, and where each piece turns.
--- rainbowDecal / rainbowTexture: the Decal and Image ids of its rainbow coat (decision 0058), a second
--- texture for the same model.
+-- <coat>Decal / <coat>Texture: the Decal and Image ids of its coats (decisions 0058, 0181), further
+-- textures for the same model.
 -- eyes, lid: where its eyes are ({ x, y, z, size }, in the axes of `centres`) and its brow's colour, to close
 -- them (the Titan asleep in its den).
 -- skinned, root: one whole mesh moved by bones named after the joints (decision 0102); root is where
@@ -31,6 +31,24 @@ export type Asset = {
 	texture: number?,
 	rainbowDecal: number?,
 	rainbowTexture: number?,
+	emberDecal: number?,
+	emberTexture: number?,
+	frostDecal: number?,
+	frostTexture: number?,
+	stormDecal: number?,
+	stormTexture: number?,
+	obsidianDecal: number?,
+	obsidianTexture: number?,
+	verdantDecal: number?,
+	verdantTexture: number?,
+	gildedDecal: number?,
+	gildedTexture: number?,
+	spectralDecal: number?,
+	spectralTexture: number?,
+	galaxyDecal: number?,
+	galaxyTexture: number?,
+	prismaticDecal: number?,
+	prismaticTexture: number?,
 }
 
 local StationAssets: { [string]: Asset } = {

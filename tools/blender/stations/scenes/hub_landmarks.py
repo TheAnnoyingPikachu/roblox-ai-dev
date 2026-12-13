@@ -248,7 +248,7 @@ def rainbow_animal(rng, at, length, name="creature_lion"):
     if H.GAME:
         return
     out = H.model(f"{name}_forge", at, 0, length=length)
-    png = os.path.join(H.ASSETS, f"{name}_forge_rainbow.png")
+    png = os.path.join(H.ASSETS, f"{name}_forge_rainbow.jpg")
     m = k.mat("rainbow_coat", (255, 255, 255), kind="flat", rough=0.5)
     if not any(n.type == "TEX_IMAGE" for n in m.node_tree.nodes):
         tex = m.node_tree.nodes.new("ShaderNodeTexImage")

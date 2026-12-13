@@ -1,19 +1,22 @@
-# 0181: Animal Stations: Galaxy and Prismatic looks, eternals with no coat, and where the public saves live
+# 0181: Animal Stations: coat looks, eternals with no coat, and where the public saves live
 
 Date: 2026-12-13. Status: accepted (SHANNON asked, 2026-12-13). Task: STATION-319. Data change (rule 8).
 
-## Galaxy and Prismatic coats
+## Coat looks
 
-SHANNON: "make a coat for the galaxy and primsatic, make the coats as cool as you can". Until now Galaxy was a tint
-and Prismatic wore the rainbow texture.
+SHANNON: "make a coat for the galaxy and primsatic, make the coats as cool as you can", and on seeing them: "these
+are awesome can you do a new and improved version for each coat?". Until now Rainbow was a texture, Prismatic wore
+it too, and the other eight were a tint and particles.
 
-- Each has a texture of its own for every animal, painted by `tools/blender/stations/coats.py` from the same baked
-  texel positions as the rainbow coat: Galaxy is deep space with nebulae, a star band, pointed stars and the
-  animal's markings lit like constellations; Prismatic is cut crystal, jewel-coloured triangular facets.
-- The textures are JPEG (`assets/stations/<asset>_galaxy.jpg`, `_prismatic.jpg`): as PNG they are six times larger.
-- Each also moves (`stations-client/CoatFx`, on any creature the server marks `CoatShow`): a ringed planet and three
-  comets about a Galaxy animal; six turning crystals and a colour-turning outline on a Prismatic one.
-- Which coats are textures is `StationConfig.PAINTED_COATS`; a picture takes the coat's id.
+- All ten coats have a texture of their own for every animal, painted by `tools/blender/stations/coats.py` from
+  baked texel positions (it replaces `rainbow.py`): liquid rainbow swirls, ember lava cracks, frost ice and snow,
+  storm lightning, obsidian black glass with violet fractures, verdant leaves and flowers, gilded filigree and gems,
+  spectral ghost light, galaxy deep space, prismatic cut crystal.
+- The textures are JPEG (`assets/stations/<asset>_<coat>.jpg`): as PNG they are six times larger.
+- Each coat also moves (`stations-client/CoatFx`, on any creature the server marks `CoatShow`): a rainbow arch and
+  comets, fireballs, ice shards, a stormcloud that strikes, black glass blades, leaves and fireflies, a halo and
+  coins, wisps, a ringed planet, turning crystals. A spectral animal is also a little see-through.
+- At most 16 shows run at once on a client, none past 150 studs.
 
 ## Eternals
 
@@ -23,6 +26,8 @@ SHANNON: "remove random coats from eternals and hide them from the egg store".
   on an animal stay. Four of one Eternal can still be fused into a chosen coat.
 - The egg store has no shelf for them at all. No egg hatches one, so the only way there was the Robux shelf, which
   showed a card once a product id was set. It is removed; selling them later needs a shelf again.
+- The Beta Shop goes with the shelf (decision 0155's second way to the Sahara Guardian). The month's gifts are now
+  the only way to it: all nine milestones, the last on the 28th day played in one calendar month.
 - So nothing sold for Robux has a random part, and the `PaidRandomOk` attribute is gone.
 
 ## Public saves

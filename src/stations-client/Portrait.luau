@@ -17,8 +17,8 @@ local Portrait = {}
 local FOV = 26
 local LOOK = Vector3.new(0.62, 0.22, -0.75).Unit -- from the front, a little to the right and above
 
--- coat: the coat it wears; a painted one (StationConfig.PAINTED_COATS) has its texture on the copy as "Coat_<id>",
--- left there by the server. `true` is the rainbow coat of a save from before coats.
+-- coat: the coat it wears, whose texture the server leaves on the copy as "Coat_<id>". `true` is the rainbow coat
+-- of a save from before coats.
 -- centre: framed on what the camera sees of it (its visible parts), not the size its asset lists, so a long neck,
 -- tail or tusks sit in the middle and it fills the picture (the hatch cards)
 export type Options = {
@@ -54,6 +54,18 @@ local function frameOn(model: Model, look: Vector3): (Vector3, number)
 	return eye:PointToWorldSpace((lo + hi) / 2), half / math.tan(math.rad(FOV / 2)) + (hi.Z - lo.Z) / 4
 end
 
+-- What a coat's glowing pieces take in a picture; rainbow and prismatic take every colour.
+local GLOW: { [string]: Color3 } = {
+	ember = Color3.fromRGB(255, 130, 30),
+	frost = Color3.fromRGB(170, 230, 255),
+	storm = Color3.fromRGB(255, 240, 120),
+	obsidian = Color3.fromRGB(190, 90, 255),
+	verdant = Color3.fromRGB(150, 240, 90),
+	gilded = Color3.fromRGB(255, 200, 60),
+	spectral = Color3.fromRGB(150, 255, 225),
+	galaxy = Color3.fromRGB(110, 160, 255),
+}
+
 local function fill(view: ViewportFrame, source: Model, asset: string, options: Options)
 	local entry = StationAssets[asset]
 	if entry == nil or source.PrimaryPart == nil then
@@ -65,9 +77,8 @@ local function fill(view: ViewportFrame, source: Model, asset: string, options: 
 	if type(texture) == "string" then
 		for i, d in model:GetDescendants() do
 			if d:IsA("MeshPart") and d.Material == Enum.Material.Neon then
-				d.Color = if id == "galaxy"
-					then Color3.fromHSV(0.55 + i * 0.13 % 0.3, 0.75, 1)
-					else Color3.fromHSV(i * 0.21 % 1, 0.8, 1)
+				local glow = GLOW[id :: string]
+				d.Color = if glow then glow else Color3.fromHSV(i * 0.21 % 1, 0.8, 1)
 			elseif d:IsA("MeshPart") then
 				d.TextureID = texture
 			end

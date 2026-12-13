@@ -164,12 +164,11 @@ type Card = {
 	key: string, -- the look of its picture: cards with one key pass their pictures on to each other
 	colour: Color3,
 	coat: string?,
-	tint: Color3?,
 	view: ViewportFrame?,
 }
 -- `word` under the picture (a rarity or a coat) in `colour`, which tints the card; `coat` (Portrait's) and
--- `tint` (over the whole picture) dress the animal; `colours` paints the card and its word (the rainbow coats).
-type Look = { word: string, colour: Color3, coat: string?, tint: Color3?, colours: ColorSequence? }
+-- its texture) dresses the animal; `colours` paints the card and its word (the rainbow coats).
+type Look = { word: string, colour: Color3, coat: string?, colours: ColorSequence? }
 
 -- A white card like the menus': animal `asset`'s picture over its look's word.
 local function card(parent: Instance, asset: string, look: Look): Card
@@ -197,10 +196,9 @@ local function card(parent: Instance, asset: string, look: Look): Card
 		scale = scale,
 		dim = dim,
 		asset = asset,
-		key = asset .. (look.coat or "") .. (if look.tint then look.tint:ToHex() else ""),
+		key = asset .. (look.coat or ""),
 		colour = look.colour,
 		coat = look.coat,
-		tint = look.tint,
 		view = nil,
 	}
 end
@@ -289,9 +287,6 @@ local function roll(sp: Strip, t: number, jumped: boolean, spare: { [string]: { 
 						centre = true,
 					})
 					view.AnchorPoint, view.Position, view.ZIndex = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 10), 2
-					if c.tint then -- a coat's colour lights the animal (its parts' colours hide under the texture)
-						view.LightColor, view.Ambient = c.tint, c.tint:Lerp(Color3.new(), 0.3)
-					end
 					Style.stroke(view, C.ink, 2)
 				end
 				view.Parent = c.frame
@@ -553,12 +548,10 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		for k = 1, win + 3 do
 			local c = rounds[(k - 1) % #rounds + 1]
 			local hue = Style.COAT[c.id] -- nil for the rainbow coats, which have a rainbow card
-			local painted = table.find(StationConfig.PAINTED_COATS, c.id) ~= nil -- its own texture, no tint over it
 			list[k] = card(coatWindow, asset, {
 				word = c.name,
 				colour = hue or WHITE,
-				coat = if painted then c.id else nil,
-				tint = if painted then nil else hue,
+				coat = c.id,
 				colours = if hue then nil else App.RAINBOW,
 			})
 		end
