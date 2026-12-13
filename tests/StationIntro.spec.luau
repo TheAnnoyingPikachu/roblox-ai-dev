@@ -19,6 +19,26 @@ describe("StationIntro", function()
 		expect(roles.attack and roles.defense and roles.utility and roles.titan).toBe(true)
 	end)
 
+	it("says what stands at each stop of the ranch tour (decision 0184)", function()
+		local p = StationProgress.defaults(0)
+		local new = StationIntro.ranchNow(p)
+		expect(#new).toBe(4)
+		expect(`{new[1]} | {new[2]}`).toBe(
+			`Brand new: nothing upgraded yet | {StationProgress.value(p, "hatchery")} nests, all empty`
+		)
+		expect(`{new[3]} | {new[4]}`).toBe(
+			`Animals: 0 of {StationProgress.value(p, "barn")} | All quiet: nobody is training`
+		)
+		p.upgrades.hatchery = 1
+		table.insert(p.eggs, { egg = "meadow", since = 0 } :: any)
+		table.insert(p.animals, { at = "track" } :: any)
+		local later = StationIntro.ranchNow(p)
+		expect(`{later[1]} | {later[2]}`).toBe(
+			`Upgrade levels bought: 1 | {StationProgress.value(p, "hatchery")} nests, 1 with an egg`
+		)
+		expect(later[4]).toBe("Training now: 1")
+	end)
+
 	it("pays for the three eggs and the nine starter cards when the battle is won, once", function()
 		local p = StationProgress.defaults(0)
 		expect(`{StationIntro.step(p)} {p.tour}`).toBe("battle 0")
