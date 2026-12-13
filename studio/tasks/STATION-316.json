@@ -23,7 +23,7 @@
     "studio/tasks/STATION-316.json"
   ],
   "tests": [
-    "tests/TrainGames.spec.luau"
+    "TrainGames.spec.luau"
   ],
   "acceptance_criteria": [
     "The server replays the inputs and decides the score; no request carries a score or a reward",

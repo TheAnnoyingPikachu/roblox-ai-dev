@@ -22,7 +22,7 @@
     "studio/tasks/STATION-318.json"
   ],
   "tests": [
-    "tests/DigRules.spec.luau"
+    "DigRules.spec.luau"
   ],
   "acceptance_criteria": [
     "The server holds the skeleton; the client only learns what it has dug",
