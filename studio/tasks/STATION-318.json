@@ -1,0 +1,35 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-318",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The Fossil Dig: a pit on the spare valley's plot where a skeleton is dug up for coins.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0180-animal-stations-minigames.md"
+  ],
+  "dependencies": [
+    "STATION-316",
+    "STATION-317"
+  ],
+  "files": [
+    "src/shared/DigRules.luau",
+    "tests/DigRules.spec.luau",
+    "src/stations-client/HudDig.luau",
+    "src/stations/Valley.luau",
+    "src/stations/World.luau",
+    "studio/tasks/STATION-318.json"
+  ],
+  "tests": [
+    "tests/DigRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The server holds the skeleton; the client only learns what it has dug",
+    "Three digs a day, paid bone by bone"
+  ],
+  "verification": "lune run tests/run; each game opened and played in Studio with the mouse and keys.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

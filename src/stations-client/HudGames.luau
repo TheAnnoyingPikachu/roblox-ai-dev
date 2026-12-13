@@ -119,12 +119,12 @@ function window.card(heading: string, words: string, buttons: { { any } })
 	local text = Style.text(card, words, 17, C.text, UDim2.fromOffset(400, 84))
 	text.Position, text.TextXAlignment = UDim2.fromOffset(20, 62), Enum.TextXAlignment.Center
 	local row = Instance.new("Frame")
-	row.BackgroundTransparency, row.Size, row.Position = 1, UDim2.fromOffset(400, 50), UDim2.fromOffset(20, 154)
+	row.BackgroundTransparency, row.Size, row.Position = 1, UDim2.fromOffset(400, 60), UDim2.fromOffset(20, 150)
 	row.Parent = card
 	local list = Style.list(row, 12, true)
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	for k, b in buttons do
-		local made = Style.button(row, b[1], b[2], b[3] or "good", UDim2.fromOffset(180, 46))
+		local made = Style.button(row, b[1], b[2], b[3] or "good", UDim2.fromOffset(180, 56))
 		made.LayoutOrder = k
 		if k == 1 and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 			GuiService.SelectedObject = made
@@ -132,8 +132,8 @@ function window.card(heading: string, words: string, buttons: { { any } })
 	end
 end
 
-local close = Style.button(panel, "×", window.close, "danger", UDim2.fromOffset(44, 44))
-close.Position, close.TextSize = UDim2.fromOffset(W + 32 - 58, 10), 30
+local close = Style.button(panel, "×", window.close, "danger", UDim2.fromOffset(56, 56))
+close.Position, close.TextSize = UDim2.fromOffset(W + 32 - 70, 4), 30
 App.gameWindow = window
 
 -- The controls: keys and pad through the Input Action System (they stop moving the character while a game runs),
