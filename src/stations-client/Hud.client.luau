@@ -256,8 +256,8 @@ local sheets: { [string]: Style.Sheet } = {}
 local redraw: { [string]: () -> () } = {}
 S.openName = nil
 local nav = Instance.new("Frame") -- the ranch's HUD (the dock, the goal, To battle): it makes way for the rest
-function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done
-	nav.Visible = S.openName == nil and not S.fighting and not S.intro
+function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done (its ranch tour shows it)
+	nav.Visible = S.openName == nil and not S.fighting and (not S.intro or S.tourNav == true)
 end
 
 local function show(name: string?)
@@ -681,6 +681,7 @@ do
 	local openLog = Instance.new("TextButton") -- the strip opens the goal log
 	openLog.Name, openLog.Text, openLog.BackgroundTransparency = "Open", "", 1
 	openLog.Size, openLog.ZIndex = UDim2.fromScale(1, 1), 5
+	openLog:SetAttribute("Guide", "GoalStrip") -- (the tutorial's tour rings it: HudTour)
 	openLog.Parent = goal
 	openLog.Activated:Connect(function()
 		show("goals")
@@ -779,9 +780,7 @@ do
 		local p, now = S.profile, Workspace:GetServerTimeNow()
 		local hatches: { Item }, trains: { Item } = {}, {}
 		for _, e in p.eggs do
-			-- (the intro's starter eggs open by themselves, one scene after another: not listed meanwhile. QA sweep,
-			-- PLAY-21)
-			local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
+			local def = e.since and StationConfig.egg(e.egg)
 			if def then
 				local due = StationProgress.dueAt(p, e) :: number
 				table.insert(hatches, {
@@ -989,6 +988,7 @@ for _, part in
 		"HudHatch",
 		"HudIntro",
 		"HudGuide",
+		"HudTour",
 		"HudMoments",
 		"HudBreach",
 		"HudNotices",
@@ -1097,8 +1097,10 @@ end
 -- The prompts in the world: the Ranch House door, the egg storage and a finished egg (the owner
 -- only), the wave gate and the vendors' stalls.
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	-- (nothing in a battle or the intro: E is a battle key too, and a menu opened over the battle; QA sweep, HUD-27)
-	if who ~= player or S.fighting or S.intro then
+	-- (nothing in a battle or the intro: E is a battle key too, and a menu opened over the battle; QA sweep, HUD-27.
+	-- The tutorial's walk to the starter eggs lets the eggs' own prompts through: HudTour)
+	local egg = S.tourEggs and CollectionService:HasTag(prompt, "Egg")
+	if who ~= player or S.fighting or (S.intro and not egg) then
 		return
 	end
 	local mine = prompt:GetAttribute("Ranch") == who:GetAttribute("Ranch")
@@ -1142,7 +1144,7 @@ task.spawn(function() -- once a second: countdowns, and a finished egg can be op
 			local ready, now = 0, Workspace:GetServerTimeNow()
 			local first: number?, firstName: string? = nil, nil
 			for k, e in S.profile.eggs do
-				local def = e.since and not (S.starters and e.quick) and StationConfig.egg(e.egg)
+				local def = e.since and StationConfig.egg(e.egg)
 				if def and now >= (StationProgress.dueAt(S.profile, e) :: number) then
 					ready += 1
 					first, firstName = first or k, firstName or def.name
@@ -1207,7 +1209,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		if first then
 			task.spawn(request.InvokeServer, request, "rewards") -- today counts for the planners
-			if payload.intro then -- a returning player: what happened while they were away (decision 0121)
+			if payload.intro and not payload.tour then -- a returning player: what happened while away (decision 0121)
 				task.delay(2, Hud.welcomeBack, payload, workspace:GetServerTimeNow())
 			end
 		end

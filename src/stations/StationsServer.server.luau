@@ -2227,23 +2227,31 @@ local router = Router.new({
 				return true, nil
 			end,
 		},
-		-- the intro (decisions 0116 and 0158): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS), which
-		-- cannot be lost and pays nothing; winning the last ends the intro. "skip" ends it at once. Either way the
-		-- starter eggs are given, once. Whoever plays Rumble Turns (decision 0167 A) fights the three battles of
-		-- StationIntro.RUMBLE instead, through the same request and the same message. An admin may see it again
-		-- once it is done: the battles and the goodbye, and nothing is given a second time.
+		-- the intro (decisions 0116, 0158 and 0170): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS),
+		-- which cannot be lost and pays nothing; winning the last gives the starter eggs, once, and leaves the tour
+		-- due, which "done" ends. Whoever plays Rumble Turns (decision 0167 A) fights the three battles of
+		-- StationIntro.RUMBLE instead, through the same request and the same message. A player who has finished may
+		-- play it again, and only then "skip" (leave the replay): nothing is given a second time.
 		intro = {
-			args = { Payload.enum({ "fight", "skip" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
+			args = { Payload.enum({ "fight", "skip", "done" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
 			handler = function(player, what: string, k: number)
 				local p = saves.get(player)
 				if p == nil then
 					return false, "loading"
 				end
-				local done = StationProgress.sanitize(p, os.time()).intro
+				if what == "done" then -- the walk to the eggs and the ranch tour are over
+					return apply(player, StationIntro.endTour)
+				end
+				local copy = StationProgress.sanitize(p, os.time())
+				local done = copy.intro
+				if what == "skip" and not StationIntro.mayLeave(copy) then
+					return false, "first_time"
+				end
 				-- A save that has done the intro may play it again (every player's "Replay the intro"; QA sweep, RUM-7:
 				-- it was an admin's alone): `finish` below gives nothing then, and StationIntro.finish itself refuses a
-				-- done save (under spec). Not from a wave run: its fight has the arena.
-				if done and partyOf[player] then
+				-- done save (under spec). No battle of a replay from a wave run: its fight has the arena. Leaving a replay is
+				-- never refused for it.
+				if done and what == "fight" and partyOf[player] then
 					return false, "in_run"
 				end
 				local function finish(): (boolean, string?)
@@ -2272,10 +2280,7 @@ local router = Router.new({
 					if rumbles then
 						rumbleOut(player)
 					end
-					if not done then
-						Analytics.event(player, "IntroSkipped", 1)
-					end
-					return finish()
+					return true, nil
 				end
 				-- Battle `k` is won: a step of the funnel on a first go (QA sweep, REL-11: a player who left in
 				-- battle 1, 2 or 3 looked like one who never pressed anything), and the last one ends the intro.
@@ -2300,7 +2305,19 @@ local router = Router.new({
 				if ok and k == 1 and not done then
 					Analytics.step(player, Analytics.INTRO)
 				end
-				return ok, why
+				if ok then
+					player:SetAttribute("IntroStuck", nil)
+					return true, nil
+				end
+				-- no free arena or another refusal that lasts must not hold a first-time player (decision 0170)
+				local since = player:GetAttribute("IntroStuck") :: number?
+				if StationIntro.passOver(why, since, os.clock()) then
+					player:SetAttribute("IntroStuck", nil)
+					cleared()
+					return false, "passed"
+				end
+				player:SetAttribute("IntroStuck", since or os.clock())
+				return false, why
 			end,
 		},
 		-- the Professor's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal

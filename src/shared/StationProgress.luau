@@ -83,6 +83,7 @@ export type Profile = {
 	trades: Trades, -- trades today (UTC `day`), all time, requests off, and the history (decision 0099)
 	goals: { string }, -- ids of the goals finished and paid (decision 0115, StationGoals)
 	intro: boolean, -- the intro is done or skipped (decision 0116, StationIntro): it never shows twice
+	tour: boolean, -- the walk to the starter eggs and the ranch tour are still to do (decision 0170)
 	receipts: { string }, -- the Robux purchases granted, newest last (decision 0117): a receipt is granted once
 	beta: boolean, -- the beta reward is given (decision 0117)
 	notices: { string }, -- ids of the notices read (decision 0150, StationNotices)
@@ -197,6 +198,7 @@ function StationProgress.defaults(now: number): Profile
 		trades = { day = 0, count = 0, total = 0, off = false, log = {} },
 		goals = {},
 		intro = false,
+		tour = false,
 		receipts = {},
 		beta = false,
 		notices = {},
@@ -492,6 +494,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.won = int(record.won, 0, 1e9, 0)
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
+	p.tour = p.intro and record.tour == true -- (a save from before the tour has finished it)
 	local seen: { [string]: boolean } = {}
 	for _, id in if type(record.goals) == "table" then record.goals else {} do -- which ids exist is StationGoals' business
 		if type(id) == "string" and #id <= 16 and not seen[id] and #p.goals < StationProgress.MAX_GOALS then

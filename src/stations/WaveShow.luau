@@ -79,6 +79,7 @@ type Show = {
 }
 local shows: { [Player]: Show } = {}
 local TAP_AHEAD = FightFx.TAP_AHEAD -- seconds ahead of the show a tap lands
+local LESSON_WAIT = 30 -- seconds a lesson of the intro holds the fight at most
 local pending: { [Player]: () -> () } = {} -- the result report, owed once per show
 local active: { [number]: Player } = {} -- whose show is on each arena (decision 0147: one at a time each): its host
 local arenaOf: { [Player]: number } = {} -- the arena each host's show is on
@@ -1045,6 +1046,11 @@ function WaveShow.run(
 			-- the intro's lessons (Setup.lessons, each battle its own): the replay stands still until the player does
 			-- each, once: the first click, each class's press when its meter first fills, the shield before an enemy
 			-- power attack
+			-- one nobody answers in LESSON_WAIT is let go: the intro cannot be skipped, and a gamepad has no click or
+			-- press here (decision 0170)
+			if show.held and os.clock() - show.held > LESSON_WAIT then
+				resume(show, true)
+			end
 			if next(lessons) and not show.held and not show.skipping and now < show.seconds then
 				local due: string? = if not lessons.tap or show.taught.tap or now < 0.5 then nil else "tap"
 				for i, m in show.ours do

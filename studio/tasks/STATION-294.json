@@ -1,0 +1,67 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-294",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A first draft of a new player's introduction (SHANNON: 'draft up a comprehensive unskippable introduction to the game, a loading screen and an intro card and a tutorial that covers everything you need to know to start, walking you through core mechanics and doing the professors tutorial battles before walking you to your eggs to hatch your starter team that guarantees one of each class').",
+  "inputs": [
+    "docs/decisions/0158-animal-stations-professor-intro.md",
+    "docs/decisions/0166-animal-stations-onboarding-and-clarity.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": ["STATION-288", "STATION-292"],
+  "files": [
+    "src/shared/StationIntro.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudGuide.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudMoments.luau",
+    "src/stations-client/HudTour.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/WaveShow.luau",
+    "tests/StationIntro.spec.luau",
+    "docs/decisions/0170-animal-stations-first-time-tutorial.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-294.json"
+  ],
+  "tests": [
+    "StationIntro.spec.luau",
+    "StationProgress.spec.luau",
+    "StationRelease.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A player who has not finished gets the loading cover, the welcome card, the team card, the Professor's three battles, the goodbye, the walk to the starter eggs and the ranch tour in that order, with no way to skip, and the server refuses a skip (StationIntro.spec)",
+    "Rejoining starts again at the step the save shows; a save that finished or skipped the old intro is not put through it (StationIntro.spec)",
+    "A step that cannot happen is passed over: a battle refused for 30 s, a held lesson, a walk with no egg that can be opened (StationIntro.spec for the pure rules)",
+    "A player who has finished may replay it and leave the replay, and nothing is given a second time",
+    "Every card's button answers a tap, a click, a key and a gamepad button",
+    "No new art, sound or system; no price, Robux item, save store or release switch changed",
+    "Decision 0170 lists every screen and card in order with its words",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "lune run tests/run: 1084 of 1084 pass (2026-12-13; 1079 before). stylua --check src tests and selene src tests clean; node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass. NOT run in Roblox Studio: nobody has seen or played any of this. Only the pure rules in StationIntro and StationProgress have specs; the server handler and every client file are reasoned from the code and compile.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run, 2026-12-13: 1084/1084 passed, 0 failed, 0 load errors",
+    "Nobody has run this in Roblox Studio yet. To check in Play:",
+    "1 (cover and welcome) A new save: the cover's three lines, then the welcome card, then the team card, at a desk size and a phone size. No Skip button anywhere. Nothing behind a card can be pressed",
+    "2 (battles, classic) As a non-admin play all three: each lesson's card, the between cards, the goodbye. Leave one lesson alone: the fight goes on after 30 s",
+    "3 (battles, Rumble) As an admin play all three with the lessons; no Skip. Sit on one lesson for 120 s: the controls come back and the battle can be finished",
+    "4 (walk) From the goodbye: home, the gold line and 'Your egg' show and move to each nest, the egg prompts work, every other prompt and dock key does nothing, each hatch scene closes on Continue (tap, click, Space, gamepad A), three animals of three classes end in the team. Wait 20 s at an egg: 'Hatch from here' works (click, Enter, gamepad Y)",
+    "5 (tour) The six cards ring Eggs, Animals, Ranch (More on a phone), the goal strip and To battle above the veil; 'Open the War Map' shows Region 1 under the card; Finish leaves the War Map open and usable",
+    "6 (rejoin) Leave at the welcome, mid battle 2, at the goodbye, after one egg and mid tour; each rejoin starts at the step decision 0170 names",
+    "7 (reset) Reset the character at the team card, in a battle, at the goodbye and on the walk; nothing is stuck",
+    "8 (refused) With every arena taken press To battle, wait 30 s, press again: the battle is passed over and the next card comes",
+    "9 (replay) A finished save: Replay the intro, leave it from the welcome, a battle and the tour; then play it through; no egg, coin or card is given",
+    "10 (old save) A save that finished or skipped the old intro joins and sees none of it",
+    "11 (gamepad) Play the whole flow with a gamepad only"
+  ],
+  "notes": "Decision 0170 holds the script and the open choices. Read first: classic battles (every non-admin while RUMBLE_OPEN is off) have no gamepad click or press, so a gamepad player waits 30 s at each of six lessons. The IntroSkipped analytics event is no longer logged. HudMoments now puts a Continue button on any hatch whose animal joins the team by itself. Another worktree is changing Hud*.luau at the same time, so expect small merge conflicts there."
+}

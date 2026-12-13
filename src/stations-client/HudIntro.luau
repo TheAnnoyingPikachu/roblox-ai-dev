@@ -1,9 +1,10 @@
 --!strict
--- The intro (decisions 0116 and 0158, the Intro boards): the Professor's offer, his three battles on loan with the
--- lessons in each, the card between them, and the goodbye, where the starter eggs hatch the player's own team.
--- Shown to a save that has not done it; the server ends it (the last battle won, or skipped).
+-- The intro (decisions 0116, 0158 and 0170, the Intro boards): the welcome card, the Professor's team card, his three
+-- battles on loan with the lessons in each, the card between them, and the goodbye. Then HudTour walks the player to
+-- the starter eggs and round the ranch. A first-time player cannot skip it; one who has finished may see it again
+-- from the Sound panel ("Replay the intro") and may leave that replay.
 -- For whoever plays Rumble Turns (decision 0167 J) the three battles are Rumble battles with lessons of their own:
--- "The new intro" below. Any player may see it again from the Sound panel ("Replay the intro").
+-- "The new intro" below.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local Players = game:GetService("Players")
@@ -41,21 +42,68 @@ local EGG_NAME = (StationConfig.egg(StationIntro.EGG) :: StationConfig.Egg).name
 local BATTLES = #StationIntro.FIGHTS
 local battle = 1 -- the Professor's battle being fought, or next
 local teaching: { [string]: boolean } = {} -- the lessons of the battle being fought
+local upAt = 0 -- os.clock() when the card that is up came up: a press meant for the screen before does not answer it
 
--- The offer: one card and one button. Nothing else is on screen until the intro is over.
+-- The words on the intro's cards, to edit here (decision 0170 lists them; the lessons' words are SAYS, STEP, FREE
+-- and LESSONS below, and the walk's and the tour's are in HudTour).
+local WORDS = {
+	game = "Jungle Rumble!",
+	professor = "THE PROFESSOR",
+	welcome = "The Legion is at the castle! Come with me and I'll show you how to stop it.",
+	start = "Let's go",
+	loan = `ON LOAN · {BATTLES} BATTLES`,
+	team = "A team has three classes: Attack hits hard, Defence takes the hits, Utility heals. Borrow mine!",
+	fight = "To battle",
+	leave = "Leave replay",
+	sure = "SURE?",
+	won = "Battle %d of %d won!",
+	next = "Next: %s",
+	nextButton = "Next battle",
+	beaten = "The Legion is beaten!",
+	home = "The Professor's team heads home. These eggs are for a team of your own.",
+	eggs = "One of each class, one rare or better. Your nests are waiting.",
+	walk = "Walk to my eggs",
+	ranch = "Show me the ranch", -- (a replay: no eggs to walk to)
+	replayed = "A replay: the eggs, the coins and the cards were given the first time",
+}
+
+-- The welcome: the whole screen, one button. A TextButton with no words, so nothing behind it can be pressed.
+local welcome = Instance.new("TextButton")
+welcome.Name, welcome.Text, welcome.AutoButtonColor, welcome.Visible = "IntroWelcome", "", false, false
+welcome.Size, welcome.BackgroundColor3, welcome.BorderSizePixel, welcome.ZIndex =
+	UDim2.fromScale(1, 1), Style.C.night, 0, 29
+welcome.Parent = root
+local startButton: TextButton
+do
+	local card = Style.panel(welcome, UDim2.fromOffset(600, 290))
+	card.AnchorPoint, card.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	for _, line in
+		{
+			{ WORDS.game, 44, C.text, 18, 54 },
+			{ WORDS.professor, 14, C.muted, 80, 18 },
+			{ WORDS.welcome, 21, C.text, 106, 76 },
+		}
+	do
+		local text = Style.text(card, line[1], line[2], line[3], UDim2.new(1, -48, 0, line[5]))
+		text.Position, text.TextXAlignment = UDim2.fromOffset(24, line[4]), Enum.TextXAlignment.Center
+	end
+	startButton = Style.button(card, WORDS.start, function() end, "good", UDim2.fromOffset(280, 60))
+	startButton.AnchorPoint, startButton.Position, startButton.TextSize =
+		Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 26
+	Style.radius(startButton, 18)
+	local key = Style.key(startButton, "Space")
+	key.AnchorPoint, key.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
+end
+
+-- The team card (decision 0170: the three classes): one card and one button.
 local offer = Style.panel(root, UDim2.fromOffset(640, 356))
 offer.Name, offer.Visible, offer.ZIndex = "IntroOffer", false, 9
 offer.AnchorPoint, offer.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52)
 do
-	Style.small(offer, "THE PROFESSOR", 13, C.muted, UDim2.fromOffset(200, 16)).Position = UDim2.fromOffset(24, 18)
-	local loan = Style.chip(offer, `ON LOAN · {BATTLES} BATTLES`, C.accent)
+	Style.small(offer, WORDS.professor, 13, C.muted, UDim2.fromOffset(200, 16)).Position = UDim2.fromOffset(24, 18)
+	local loan = Style.chip(offer, WORDS.loan, C.accent)
 	loan.AnchorPoint, loan.Position = Vector2.new(1, 0), UDim2.new(1, -22, 0, 14)
-	local says = Style.text(
-		offer,
-		`The Legion is at the castle. Take my team for {BATTLES} battles, then I'll give you eggs for your own.`,
-		21,
-		C.text
-	)
+	local says = Style.text(offer, WORDS.team, 21, C.text)
 	says.Position, says.Size, says.AutomaticSize =
 		UDim2.fromOffset(24, 40), UDim2.new(1, -48, 0, 62), Enum.AutomaticSize.None
 	local team = Instance.new("Frame")
@@ -86,15 +134,15 @@ do
 		role.Position, role.TextXAlignment = UDim2.fromOffset(4, 118), Enum.TextXAlignment.Center
 	end
 end
-local toBattle = Style.button(offer, "To battle", function() end, "good", UDim2.fromOffset(280, 60))
+local toBattle = Style.button(offer, WORDS.fight, function() end, "good", UDim2.fromOffset(280, 60))
 toBattle.AnchorPoint, toBattle.Position, toBattle.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 26
 Style.radius(toBattle, 18)
 local space = Style.key(toBattle, "Space")
 space.AnchorPoint, space.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
-local skip = Style.button(root, "Skip intro", function() end, "ghost", UDim2.fromOffset(120, 40))
-skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "IntroSkip", false, 9, 15
--- shown at once and through the lessons (SHANNON, 2026-11-25: "add a tutorial skip"): top right, under the
--- fight's knockout badge and above the messages (the level pill has the top left in a fight)
+local skip = Style.button(root, WORDS.leave, function() end, "ghost", UDim2.fromOffset(120, 40))
+skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "IntroSkip", false, 31, 15
+-- a replay's way out only (decision 0170), over every card and veil: top right, under the fight's knockout badge
+-- and above the messages (the level pill has the top left in a fight)
 skip.AnchorPoint, skip.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 78)
 
 -- The lessons, during the borrowed fight: six steps along the top and one paper note that says the one thing
@@ -173,7 +221,7 @@ local wonText = Style.text(between, "", 30, C.text, UDim2.new(1, -48, 0, 38))
 wonText.Position, wonText.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
 local nextText = Style.text(between, "", 17, C.muted, UDim2.new(1, -48, 0, 24))
 nextText.Position, nextText.TextXAlignment = UDim2.fromOffset(24, 62), Enum.TextXAlignment.Center
-local nextBattle = Style.button(between, "Next battle", function() end, "good", UDim2.fromOffset(260, 56))
+local nextBattle = Style.button(between, WORDS.nextButton, function() end, "good", UDim2.fromOffset(260, 56))
 nextBattle.AnchorPoint, nextBattle.Position, nextBattle.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 24
 Style.radius(nextBattle, 18)
 local nextKey = Style.key(nextBattle, "Space")
@@ -185,15 +233,10 @@ bye.Name, bye.Visible, bye.ZIndex = "IntroBye", false, 9
 bye.AnchorPoint, bye.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 local giftCards: () -> () -- the gift also names the starter cards (the new intro: its players have used cards)
 do
-	local title = Style.text(bye, "The Legion is beaten!", 32, C.text, UDim2.new(1, -48, 0, 40))
+	local title = Style.text(bye, WORDS.beaten, 32, C.text, UDim2.new(1, -48, 0, 40))
 	title.Position, title.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
-	local says = Style.text(
-		bye,
-		"The Professor's team heads home. These eggs are for a team of your own.",
-		17,
-		C.muted,
-		UDim2.new(1, -24, 0, 24) -- (wide: at a phone's scale the line ran a word over, and lost it)
-	)
+	-- (wide: at a phone's scale the line ran a word over, and lost it)
+	local says = Style.text(bye, WORDS.home, 17, C.muted, UDim2.new(1, -24, 0, 24))
 	says.Position, says.TextXAlignment = UDim2.fromOffset(12, 62), Enum.TextXAlignment.Center
 	local gift = Style.card(bye, UDim2.new(1, -48, 0, 70), C.accent)
 	gift.Position = UDim2.fromOffset(24, 100)
@@ -206,14 +249,7 @@ do
 		UDim2.new(1, -84, 0, 24)
 	)
 	what.Position = UDim2.fromOffset(72, 12)
-	Style.small(
-		gift,
-		"One animal of each class, and one is rare or better. They hatch right now.",
-		13,
-		C.muted,
-		UDim2.new(1, -84, 0, 18)
-	).Position =
-		UDim2.fromOffset(72, 38)
+	Style.small(gift, WORDS.eggs, 13, C.muted, UDim2.new(1, -84, 0, 18)).Position = UDim2.fromOffset(72, 38)
 	giftCards = function()
 		local n, kinds = 0, {}
 		for _, kind in RumbleRules.CARD_KINDS do
@@ -240,8 +276,12 @@ do
 		end
 	end
 end
-local home = Style.button(bye, "Hatch my team", function() end, "primary", UDim2.fromOffset(260, 52))
+local home = Style.button(bye, WORDS.walk, function() end, "primary", UDim2.fromOffset(260, 52))
 home.AnchorPoint, home.Position, home.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), 22
+do
+	local key = Style.key(home, "Space")
+	key.AnchorPoint, key.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
+end
 
 -- The spotlight (SHANNON's pick for the lessons): when a lesson's thing to press is up, the field goes dark under
 -- the HUD and the press cards, and a gold ring pulses round it. The fight goes on; the presses wait (patient).
@@ -338,8 +378,8 @@ local done: { [string]: boolean } = {}
 local function rumbles(): boolean
 	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
 end
-local replaying = false -- the intro seen again (Hud.replayIntro): nothing is given a second time
 local teach: any = nil -- S.teach, while one of its battles is on
+local STUCK = 120 -- seconds on one lesson before every control comes back: an unskippable battle must not trap
 
 -- What each lesson's card says (decision 0167, "Built: the intro", lists them for SHANNON to edit). `says` is up
 -- through the lesson, with the one thing to do now under it (STEP); `press` is up while its press is on the stage.
@@ -732,6 +772,12 @@ end
 local shown = ""
 local function teachFrame()
 	local T = teach
+	if T.at ~= T.seen then
+		T.seen, T.since = T.at, os.clock()
+	elseif T.lessons[T.at] and os.clock() - T.since > STUCK then
+		T.at, T.went, T.pressing = #T.lessons + 1, false, nil
+		App.rumbleDraw()
+	end
 	local R = T.R
 	local layer = root:FindFirstChild("Rumble")
 	local id = T.lessons[T.at]
@@ -786,7 +832,9 @@ local function layout()
 	if playerPills then
 		-- (a Rumble battle's press strip has the top left, and its lessons pay nothing: no purses)
 		-- (nor in a campaign battle, where HudRumble hides them: QA sweep, PLAY-33)
-		playerPills.Visible = (not S.intro or (S.lesson == true and teach == nil)) and S.rumbleOver == nil
+		-- (the tutorial's ranch tour shows them: S.tourNav)
+		playerPills.Visible = (not S.intro or S.tourNav == true or (S.lesson == true and teach == nil))
+			and S.rumbleOver == nil
 	end
 	-- (in Rumble Turns Skip has LEAVE's corner, which a scripted battle leaves empty: a phone's dial is under the old spot)
 	skip.Position = if rumbles() then UDim2.new(1, -12, 0, 12) else UDim2.new(1, -16, 0, 78)
@@ -804,10 +852,14 @@ local function begin()
 		teach = teachOf(battle)
 		S.teach = teach
 		-- over the battle's layer (25) and the veil (26)
-		note.ZIndex, skip.ZIndex, between.ZIndex, bye.ZIndex = 27, 28, 29, 29
+		note.ZIndex, between.ZIndex, bye.ZIndex = 27, 29, 29
 	end
 	local ok, code = request:InvokeServer("intro", "fight", battle)
-	if not ok then
+	if code == "passed" then -- it could not be started for a while: the server counted it won (decision 0170)
+		S.lesson = true
+		Hud.introWon(battle)
+		return
+	elseif not ok then
 		unteach()
 		card.Visible = true
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
@@ -830,57 +882,29 @@ local function begin()
 end
 toBattle.Activated:Connect(begin)
 nextBattle.Activated:Connect(begin)
--- The Professor's eggs hatch here and now, one scene after another (the server only opens one that is due; the
--- save with them may come in a moment after the intro ends).
-local function hatchStarters()
-	task.spawn(function()
-		S.starters = true -- the egg note and the Hatching list leave these eggs out meanwhile (QA sweep, PLAY-21)
-		for _ = 1, StationIntro.EGGS do
-			local opened = false
-			for _ = 1, 40 do -- (an egg is due five seconds after the intro ends: a few tries at most)
-				while os.clock() < S.hatchFree do
-					task.wait(0.1)
-				end
-				local k = nil
-				for j, e in if S.profile then S.profile.eggs else {} do
-					if e.quick and e.since then
-						k = j
-						break
-					end
-				end
-				if k then
-					S.hatchFree = os.clock() + 2 -- until "hatched" says how long its scene shows
-					opened = request:InvokeServer("open", k)
-					if opened then
-						break
-					end
-					S.hatchFree = 0
-				end
-				task.wait(0.5)
-			end
-			if not opened then
-				break
-			end
-			task.wait(1) -- the save's change, with the egg gone, comes in meanwhile
-		end
-		S.starters = false
-	end)
+-- From the welcome to the team card.
+local function toTeam()
+	if welcome.Visible then
+		welcome.Visible, offer.Visible, upAt = false, true, os.clock()
+	end
 end
--- Skip asks once, as a battle's LEAVE does (QA sweep, RUM-7: one tap ended the whole tutorial): the button reads
--- SURE? for a few seconds, and a second press in that time skips.
+startButton.Activated:Connect(toTeam)
+-- Leaving a replay asks once, as a battle's LEAVE does (QA sweep, RUM-7: one tap ended the whole tutorial): the
+-- button reads SURE? for a few seconds, and a second press in that time leaves. Never shown to a first-time player,
+-- whom the server refuses too.
 local sureAt = -math.huge
 skip.Activated:Connect(function()
 	local asked = os.clock()
 	if asked - sureAt > 4 then
-		sureAt, skip.Text = asked, "SURE?"
+		sureAt, skip.Text = asked, WORDS.sure
 		task.delay(4, function()
 			if sureAt == asked then
-				skip.Text = "Skip intro"
+				skip.Text = WORDS.leave
 			end
 		end)
 		return
 	end
-	sureAt, skip.Text = -math.huge, "Skip intro"
+	sureAt, skip.Text = -math.huge, WORDS.leave
 	local fighting = S.lesson == true
 	S.lesson = false -- before the server answers: the cleared fight's "intro" message then shows no goodbye
 	local ok, code = request:InvokeServer("intro", "skip", 1)
@@ -890,66 +914,74 @@ skip.Activated:Connect(function()
 		return
 	end
 	unteach()
-	if fighting or between.Visible then -- out of the borrowed battles: the lessons go and the field is cleared
-		steps.Visible, note.Visible, between.Visible = false, false, false
-		lit(nil, 0)
-		S.intro = false
+	local out = fighting or between.Visible -- out of the borrowed battles: the lessons go and the field is cleared
+	welcome.Visible, offer.Visible, between.Visible, steps.Visible, note.Visible = false, false, false, false, false
+	lit(nil, 0)
+	Hud.tourEnd()
+	if out then
 		S.music(nil)
 		request:InvokeServer("home")
-		layout()
 	end
-	if replaying then -- (a replay: the save does not change, so nothing else closes the offer)
-		replaying, S.intro, offer.Visible = false, false, false
-		layout()
+end)
+-- The goodbye's button: home, then the walk to the starter eggs (HudTour).
+local function goHome()
+	if not bye.Visible then
 		return
 	end
-	hatchStarters() -- a skip gives the eggs too
-end)
-local byeAt = 0
-local function goHome()
 	bye.Visible = false
-	S.intro = false
 	S.music(nil)
 	-- clears the field; a Rumble battle was in the arena, and this brings the player back to the ranch
-	request:InvokeServer("home")
-	layout()
-	if replaying then
-		replaying = false
-		Style.toast(screen, "A replay: the eggs, the coins and the cards were given the first time", nil, "info")
-		return
+	for _ = 1, 8 do -- (a character that is respawning refuses it: that takes five seconds)
+		if request:InvokeServer("home") then
+			break
+		end
+		task.wait(1)
 	end
-	hatchStarters()
+	if S.replaying then
+		Style.toast(screen, WORDS.replayed, nil, "info")
+	end
+	Hud.tour()
 end
 home.Activated:Connect(goHome)
--- (not the event's own "used": after a battle the fight still holds Space for its presses, PressPops.listen)
+-- Space, Enter and a gamepad's A answer the card that is up. (Not the event's own "used": after a battle the fight
+-- still holds Space for its presses, PressPops.listen. The waits keep the battle's last presses off a card.)
 UserInputService.InputBegan:Connect(function(input)
 	local key = input.KeyCode
-	if UserInputService:GetFocusedTextBox() ~= nil then
+	local cover = player.PlayerGui:FindFirstChild("StationsLoading") :: ScreenGui?
+	if UserInputService:GetFocusedTextBox() ~= nil or (cover and cover.Enabled) then
+		return
+	elseif key ~= Enum.KeyCode.Space and key ~= Enum.KeyCode.Return and key ~= Enum.KeyCode.ButtonA then
 		return
 	end
-	-- (the new intro is played with a gamepad too; its goodbye and the card between two battles wait a moment, for
-	-- the last presses of the battle before: QA sweep, PLAY-2)
-	local pad = rumbles() and (key == Enum.KeyCode.ButtonA or key == Enum.KeyCode.Return)
-	if (key == Enum.KeyCode.Space or pad) and (offer.Visible or (between.Visible and os.clock() - byeAt > 1)) then
+	local waited = os.clock() - upAt
+	if welcome.Visible and waited > 0.5 then
+		toTeam()
+	elseif (offer.Visible and waited > 0.5) or (between.Visible and waited > 1) then
 		begin()
-	elseif (key == Enum.KeyCode.Space or pad) and bye.Visible and rumbles() and os.clock() - byeAt > 1.5 then
+	elseif bye.Visible and waited > 1.5 then
 		goHome()
 	end
 end)
 
--- The save arrived or changed: show the offer to a save that has not done the intro.
+-- The save arrived or changed. A player who has not finished the tutorial is put at its step (StationIntro.step):
+-- the welcome, or, with the battles won, the walk and the tour.
 function Hud.intro()
-	local due = S.profile ~= nil and not S.profile.intro
-	if due and not S.intro then
+	local step = if S.profile then StationIntro.step(S.profile) else nil
+	if step and not S.intro and not (S.toured and step == "ranch") then
 		S.intro = true
-		offer.Visible = true
 		show(nil)
-	elseif not due and S.intro and not bye.Visible and not S.lesson and not replaying then -- skipped, or done elsewhere
-		S.intro = false
-		offer.Visible, skip.Visible, between.Visible = false, false, false
+		if step == "battles" then
+			battle, upAt, welcome.Visible = 1, os.clock(), true
+		else
+			Hud.tour()
+		end
+	elseif not step and S.intro and not (S.replaying or bye.Visible or S.lesson) then -- finished, or done elsewhere
+		welcome.Visible, offer.Visible, between.Visible = false, false, false
+		Hud.tourEnd()
 	end
 	layout()
 end
+Hud.introLayout = layout
 
 -- The Professor's battle `k` is won: the lessons go; the card for the next battle comes, or after the last the
 -- goodbye.
@@ -965,10 +997,11 @@ function Hud.introWon(k: number?)
 	dim.BackgroundTransparency, ring.Visible = 1, false
 	if (k or BATTLES) < BATTLES then
 		battle = (k :: number) + 1
-		wonText.Text = `Battle {k} of {BATTLES} won!`
-		nextText.Text = `Next: {(if rumble then StationIntro.RUMBLE else StationIntro.FIGHTS)[battle].teaches}`
+		wonText.Text = string.format(WORDS.won, k :: number, BATTLES)
+		local fights: any = if rumble then StationIntro.RUMBLE else StationIntro.FIGHTS
+		nextText.Text = string.format(WORDS.next, fights[battle].teaches)
 		Style.sound("claim")
-		byeAt = os.clock()
+		upAt = os.clock()
 		between.Visible = true
 		layout()
 		return
@@ -994,13 +1027,15 @@ function Hud.introWon(k: number?)
 	if rumble then
 		giftCards()
 	end
-	byeAt = os.clock()
+	home.Text = if S.replaying then WORDS.ranch else WORDS.walk
+	upAt = os.clock()
 	bye.Visible = true
 	layout()
 end
 
 RunService.Heartbeat:Connect(function()
-	skip.Visible = offer.Visible or between.Visible or S.lesson == true
+	skip.Visible = S.replaying == true
+		and (welcome.Visible or offer.Visible or between.Visible or S.lesson == true or S.tourNav == true)
 	if not S.lesson then
 		if dim.BackgroundTransparency < 1 then
 			lit(nil, 0)
@@ -1035,15 +1070,15 @@ RunService.Heartbeat:Connect(function()
 	end
 end)
 
--- A player sees the intro again (the Sound panel's "Replay the intro"; QA sweep, RUM-7: it was an admin test, so a
--- child who skipped by mistake was never taught): the offer, the three battles and the goodbye. The server gives
--- nothing a second time.
+-- A player who has finished sees the tutorial again (the Sound panel's "Replay the intro"; QA sweep, RUM-7: it was
+-- an admin test): the welcome, the three battles, the goodbye and the ranch tour. The server gives nothing a second
+-- time, and the replay may be left.
 function Hud.replayIntro()
-	if S.intro or S.fighting or S.profile == nil or not S.profile.intro then
+	if S.intro or S.fighting or S.profile == nil or not StationIntro.mayLeave(S.profile) then
 		return
 	end
-	replaying, battle, S.intro = true, 1, true
-	offer.Visible = true
+	S.replaying, S.intro, battle, upAt = true, true, 1, os.clock()
+	welcome.Visible = true
 	show(nil)
 	layout()
 end

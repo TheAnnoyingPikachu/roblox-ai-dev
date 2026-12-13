@@ -192,6 +192,82 @@ describe("StationIntro", function()
 	end)
 end)
 
+describe("StationIntro the first-time tutorial (decision 0170)", function()
+	local function won(): StationProgress.Profile
+		local p = StationProgress.defaults(0)
+		StationIntro.finish(p, 1000, StationIntro.starters(Rng.seed(7, 1, 3)))
+		return p
+	end
+
+	it("goes battles, walk to the eggs, ranch tour, done, and only a finished player may skip or leave", function()
+		local p = StationProgress.defaults(0)
+		expect(StationIntro.step(p)).toBe("battles")
+		expect(StationIntro.mayLeave(p)).toBe(false)
+		expect(select(3, StationIntro.endTour(p))).toBe("tour")
+		p = won()
+		for hatched = 0, 2 do
+			expect(`{hatched} {StationIntro.step(p)} {StationIntro.mayLeave(p)}`).toBe(`{hatched} eggs false`)
+			expect(select(3, StationIntro.endTour(p))).toBe("tour") -- an egg still waits for its walk
+			local q, ok = StationProgress.crack(p, StationIntro.starterEgg(p) :: number, 1005)
+			expect(ok).toBe(true)
+			p = q
+		end
+		expect(#p.team).toBe(3)
+		expect(StationIntro.step(p)).toBe("ranch")
+		expect(StationIntro.mayLeave(p)).toBe(false)
+		local _, ok = StationIntro.endTour(p)
+		expect(ok).toBe(true)
+		expect(StationIntro.step(p)).toBeNil()
+		expect(StationIntro.mayLeave(p)).toBe(true)
+		expect(StationIntro.TOUR[#StationIntro.TOUR]).toBe("region")
+	end)
+
+	it("carries on from the same step after leaving and rejoining", function()
+		local p = won()
+		expect(StationIntro.step(StationProgress.sanitize(p, 2000))).toBe("eggs")
+		p = StationProgress.crack(p, 1, 1005)
+		local again = StationProgress.sanitize(p, 2000)
+		expect(`{StationIntro.step(again)} {#again.eggs}`).toBe("eggs 2")
+		StationIntro.endTour(again) -- refused: nothing changes
+		expect(again.tour).toBe(true)
+		expect(StationProgress.public(again).tour).toBe(true) -- the client reads the step from the same functions
+	end)
+
+	it("passes the walk over when no egg can be opened", function()
+		local full = won()
+		for _ = 1, StationProgress.value(full, "barn") do
+			StationProgress.give(full, "jackal", nil, 1)
+		end
+		expect(StationIntro.starterEgg(full)).toBeNil()
+		expect(StationIntro.step(full)).toBe("ranch")
+		local stored = won()
+		for _, e in stored.eggs do
+			e.since = nil -- in the egg storage, not in a nest
+		end
+		expect(StationIntro.step(stored)).toBe("ranch")
+		local _, ok = StationIntro.endTour(stored)
+		expect(ok).toBe(true)
+	end)
+
+	it("never shows again to a save that finished or skipped the old intro", function()
+		local old = StationProgress.defaults(0) :: any
+		old.intro, old.tour = true, nil
+		expect(StationIntro.step(StationProgress.sanitize(old, 0))).toBeNil()
+		local odd = StationProgress.defaults(0) :: any
+		odd.tour = true -- no tour before the battles
+		expect(StationProgress.sanitize(odd, 0).tour).toBe(false)
+	end)
+
+	it("passes over a battle refused for GIVE_UP seconds, but not for a player in a wave run", function()
+		local wait = StationIntro.GIVE_UP
+		expect(StationIntro.passOver("busy", nil, 100)).toBe(false) -- the first refusal only starts the clock
+		expect(StationIntro.passOver("busy", 100, 100 + wait - 1)).toBe(false)
+		expect(StationIntro.passOver("busy", 100, 100 + wait)).toBe(true)
+		expect(StationIntro.passOver("error", 100, 100 + wait)).toBe(true)
+		expect(StationIntro.passOver("in_run", 100, 100 + wait)).toBe(false)
+	end)
+end)
+
 describe("StationIntro the Professor's loan (decision 0119)", function()
 	it("offers the first boss's loan, then one a day, and lends a legend at level 70", function()
 		local p = StationProgress.defaults(0)

@@ -2,8 +2,9 @@
 -- The intro (decisions 0116 and 0158): a new player's first fights are three battles with the Professor's team on
 -- loan, on the real field, that cannot be lost; each teaches part of the controls. Then the legends go home and the
 -- Professor gives three starter eggs that hatch at once, any animal at all (decision 0154). Pure rules, no Roblox
--- APIs: who is lent, which battles, what each one's setup is, and what finishing (or skipping) gives. The save only
--- records that it is done.
+-- APIs: who is lent, which battles, what each one's setup is, and what winning them gives. The save records two
+-- things: that the battles are done (`intro`) and that the walk to the eggs and the ranch tour are still to do
+-- (`tour`, decision 0170).
 
 local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
@@ -262,14 +263,66 @@ function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.Sta
 	return out, rng
 end
 
--- The intro ends for `p` at `now` (won, or skipped): it is marked done and the starter eggs, holding `animals`
+-- The starter egg the walk leads to, its place in `p.eggs`; nil when none can be opened (all hatched, none in a
+-- nest, or the barn is full): the walk is then passed over, never waited on.
+function StationIntro.starterEgg(p: Profile): number?
+	if #p.animals >= math.min(StationProgress.value(p, "barn"), StationProgress.MAX_ANIMALS) then
+		return nil
+	end
+	for k, e in p.eggs do
+		if e.quick and e.since then
+			return k
+		end
+	end
+	return nil
+end
+
+-- The tutorial of a first-time player (decision 0170) is the battles, then the walk to the eggs ("eggs"), then the
+-- ranch tour ("ranch"). Which of them `p` is at: where a new session starts it again. nil: finished (a save that
+-- finished or skipped the intro before there was a tour is finished too).
+function StationIntro.step(p: Profile): string?
+	if not p.intro then
+		return "battles"
+	elseif not p.tour then
+		return nil
+	end
+	return if StationIntro.starterEgg(p) then "eggs" else "ranch"
+end
+
+-- The ranch tour's cards, in order: it ends on the War Map's first region.
+StationIntro.TOUR = { "nests", "train", "upgrade", "goals", "map", "region" }
+
+-- Only a player who has finished may skip or leave: what is left to them is a replay.
+function StationIntro.mayLeave(p: Profile): boolean
+	return StationIntro.step(p) == nil
+end
+
+-- The tour is over. Refused before the battles are won, and while a starter egg can still be opened.
+function StationIntro.endTour(p: Profile): (Profile, boolean, string?)
+	local at = StationIntro.step(p)
+	if at == "battles" or at == "eggs" then
+		return p, false, "tour"
+	end
+	p.tour = false
+	return p, true, nil
+end
+
+-- A battle that cannot start must not hold a first-time player: once it has been refused (`code`) for GIVE_UP
+-- seconds, counted from `since`, the next refusal passes it over (it counts as won). Not for a player in a wave
+-- run, whose refusal is their own doing.
+StationIntro.GIVE_UP = 30
+function StationIntro.passOver(code: string?, since: number?, now: number): boolean
+	return since ~= nil and now - since >= StationIntro.GIVE_UP and code ~= "in_run"
+end
+
+-- The battles end for `p` at `now`: they are marked done, the tour is due, and the starter eggs, holding `animals`
 -- (StationIntro.starters), go into the nests, hatching (into the storage when the nests are taken; dropped only
 -- when that is full too). With them come the nine starter cards (decision 0167 F).
 function StationIntro.finish(p: Profile, now: number, animals: { StationRules.Owned }): (Profile, boolean, string?)
 	if p.intro then
 		return p, false, "intro_done"
 	end
-	p.intro = true
+	p.intro, p.tour = true, true
 	p.coins += StationIntro.COINS
 	StationProgress.addCards(p, StationProgress.STARTER_CARDS)
 	p.eggs = table.clone(p.eggs)
