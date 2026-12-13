@@ -3087,6 +3087,15 @@ local function open()
 	screen:SetAttribute("Night", true)
 	GuiService.TouchControlsEnabled = false
 	Hud.navShown()
+	local pills = root:FindFirstChild("Player") -- the level and the purses: the press strip has their corner (PLAY-33)
+	if pills and pills:IsA("GuiObject") then
+		pills.Visible = false
+	end
+	-- a foe's next move and its target for HudHover's card, while planning (QA sweep, RUM-9, RUM-8)
+	S.rumbleNext = function(slot: number): string?
+		local f = if R.b then R.b.foes[slot] else nil
+		return if f and f.hp > 0 and R.step == "plan" then `Next: {intent(f)}` else nil
+	end
 	R.fov = if Workspace.CurrentCamera then Workspace.CurrentCamera.FieldOfView else 70
 	-- HudHover's card waits while the mouse is over one of the battle's panels or buttons (anything of the layer
 	-- the eye stops on), not over the model behind it; `p` is in the HUD's pixels (the top bar left out). Painted
@@ -3113,7 +3122,11 @@ local function close()
 	R.b, R.narrating = nil, nil
 	R.speed = 1 -- the server starts every battle at x1
 	RumbleArt.set(fastBtn, "tab")
-	R.zzz, R.active, S.rumbleOver = false, 0, nil
+	R.zzz, R.active, S.rumbleOver, S.rumbleNext = false, 0, nil, nil
+	local pills = root:FindFirstChild("Player")
+	if pills and pills:IsA("GuiObject") then -- (the intro shows them itself when it is done: HudIntro's layout)
+		pills.Visible = not S.intro
+	end
 	R.note, R.sure, leaveBtn.Text = nil, false, "LEAVE"
 	if R.after then -- the region's boss fell and WAR MAP was pressed: its map, with the stars just won
 		task.defer(App.warMap, R.after)
