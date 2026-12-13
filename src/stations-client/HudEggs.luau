@@ -143,7 +143,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			set(1 - remaining / need)
 			local ready = remaining <= 0
 			bar.Visible, b.Visible = not ready, ready
-			line.Text = if ready then "Ready to open!" else `Opens in {Format.ago(remaining)}`
+			line.Text = if ready then "Ready to open!" else `Opens in {Format.left(remaining)}`
 			line.TextColor3 = if ready then C.good else C.muted
 		end
 		tick()
@@ -161,8 +161,8 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			nil,
 			"An empty nest",
 			if several
-				then "Choose an egg from the cellar below"
-				elseif #stored > 0 then "Start one from the cellar"
+				then "Choose an egg below"
+				elseif #stored > 0 then "Start one from Egg Storage"
 				else "Buy an egg to fill it"
 		)
 		if #stored > 0 and not several then
@@ -171,7 +171,8 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 			end)
 		end
 	end
-	local sub = Style.text(col, `In the cellar · {#stored} of {cellar}`, 18, C.text, UDim2.new(1, -8, 0, 24))
+	-- every egg against all the room there is, as the server counts it (QA sweep, PLAY-40: "11 of 8")
+	local sub = Style.text(col, `Eggs · {#S.profile.eggs} of {nests + cellar}`, 18, C.text, UDim2.new(1, -8, 0, 24))
 	sub.LayoutOrder = 100
 	local counts, order = {}, {}
 	for _, k in stored do
@@ -185,7 +186,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 	for i, id in order do
 		local def = StationConfig.egg(id) :: StationConfig.Egg
 		local n = #counts[id]
-		local card = nestRow(col, 100 + i, id, if n > 1 then `{n} {def.name}s` else def.name, "waiting in the cellar")
+		local card = nestRow(col, 100 + i, id, if n > 1 then `{n} {def.name}s` else def.name, "waiting in Egg Storage")
 		local full = #hatching >= nests
 		rowButton(card, if full then "Nests full" else "Hatch one", if full then "off" else "primary", function()
 			send("hatch", counts[id][1])
@@ -193,7 +194,7 @@ local function hatcheryColumn(col: Frame, stored: { number }, hatching: { number
 	end
 	if #order == 0 then
 		local none =
-			Style.small(col, "Nothing in the cellar. Eggs you buy wait here.", 13, C.muted, UDim2.new(1, -8, 0, 20))
+			Style.small(col, "Nothing in Egg Storage. Eggs you buy wait here.", 13, C.muted, UDim2.new(1, -8, 0, 20))
 		none.LayoutOrder = 101
 	end
 end
@@ -227,7 +228,7 @@ local function shelfCard(col: Instance, k: number, def: StationConfig.Egg, best:
 	Style.amount(price, "coins", Format.commas(def.price))
 	local wait = Style.small(
 		card,
-		`Hatches in {Format.ago(StationProgress.hatchSeconds(S.profile, def))}`,
+		`Hatches in {Format.left(StationProgress.hatchSeconds(S.profile, def))}`,
 		12,
 		C.muted,
 		UDim2.new(1, -12, 0, 18)
@@ -248,7 +249,7 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	Style.amount(line, "coins", Format.commas(def.price))
 	Style.small(
 		line,
-		`Hatches in {Format.ago(StationProgress.hatchSeconds(S.profile, def))}`,
+		`Hatches in {Format.left(StationProgress.hatchSeconds(S.profile, def))}`,
 		13,
 		C.muted,
 		UDim2.fromOffset(150, 20)
@@ -320,12 +321,18 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 			return
 		end
 		buying = true
+		local got = 0
 		for _ = 1, n do -- one request each: the server prices and checks every one
 			if not send("buy", def.id) then
 				break
 			end
+			got += 1
 		end
 		buying = false
+		if got > 0 then -- one notice a purchase, not one an egg (QA sweep, PLAY-28)
+			local what = if got == 1 then `{def.name} bought. It is` else `{got} {def.name}s bought. They are`
+			Style.toast(screen, `{what} in your Egg Storage.`, 3)
+		end
 	end
 	local can = not locked and S.profile.coins >= def.price
 	Style.button(buy, "Buy 1", function()
@@ -413,7 +420,7 @@ redraw.eggs = function()
 	Style.amount(eggs.chips, "coins", Format.commas(S.profile.coins))
 	local nextAt: number? = nil
 	for _, d in StationConfig.EGGS do
-		if d.wave and d.wave > best and (nextAt == nil or d.wave < nextAt) then
+		if d.wave and d.wave > best and (nextAt == nil or d.wave < nextAt) and #d.odds + #d.rare > 0 then
 			nextAt = d.wave
 		end
 	end
@@ -429,7 +436,9 @@ redraw.eggs = function()
 	end
 
 	local phone = Style.compact(App.root.Size.Y.Offset)
+	page:SetAttribute("View", "list") -- (Style.column: the list and each egg's page keep their own place)
 	if phone and eggDetail then -- the chosen egg, full-screen (STATION-161)
+		page:SetAttribute("View", `one{shelfEgg}`)
 		local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 6)
 		Style.back(col, function()
 			eggDetail = false
@@ -447,22 +456,35 @@ redraw.eggs = function()
 	local shelf = if list
 		then Style.section(list, 2, 10, true)
 		else Style.column(page, UDim.new(0, 312), UDim.new(1, -652), 2, 10, true)
-	local open = 0
+	-- an egg with nothing inside yet (the Crown Egg, decision 0137) is kept off the shelf (QA sweep, HUD-16)
+	local open, shown = 0, 0
 	for k, d in StationConfig.EGGS do
-		open += if d.wave == nil or best >= d.wave then 1 else 0
-		shelfCard(shelf, k, d, best)
+		if #d.odds + #d.rare > 0 then
+			open += if d.wave == nil or best >= d.wave then 1 else 0
+			shown += 1
+			shelfCard(shelf, k, d, best)
+		end
 	end
-	local note = Style.text(
-		shelf,
-		`The vendor's shelf · {open} of {#StationConfig.EGGS} open`,
-		20,
-		C.text,
-		UDim2.new(1, -12, 0, 26)
-	)
+	local note = Style.text(shelf, `The vendor's shelf · {open} of {shown} open`, 20, C.text, UDim2.new(1, -12, 0, 26))
 	note.LayoutOrder = 0
-	local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
-	special.LayoutOrder = 100
-	if StationConfig.BETA_GIFT then -- the Beta Shop (decision 0155), above the other Eternals
+	-- only what is on sale, each under its heading (QA sweep, REL-10: four "Coming soon" cards that sold nothing)
+	local eternals, betas = 0, 0
+	for k, item in StationConfig.PRODUCTS do
+		if item.product == nil then
+			continue
+		elseif not item.beta then
+			eternals += 1
+			productCard(shelf, 100 + k, item)
+		elseif StationConfig.BETA_GIFT then
+			betas += 1
+			productCard(shelf, 50 + k, item)
+		end
+	end
+	if eternals > 0 then
+		local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
+		special.LayoutOrder = 100
+	end
+	if betas > 0 then -- the Beta Shop (decision 0155), above the other Eternals
 		local beta = Style.text(
 			shelf,
 			"Beta Shop · gone when the beta ends",
@@ -471,13 +493,6 @@ redraw.eggs = function()
 			UDim2.new(1, -12, 0, 26)
 		)
 		beta.LayoutOrder = 50
-	end
-	for k, item in StationConfig.PRODUCTS do
-		if not item.beta then
-			productCard(shelf, 100 + k, item)
-		elseif StationConfig.BETA_GIFT then
-			productCard(shelf, 50 + k, item)
-		end
 	end
 	if list == nil then
 		local right = Style.column(page, UDim.new(1, -330), UDim.new(0, 330), 3, 6)

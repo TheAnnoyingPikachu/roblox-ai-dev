@@ -205,6 +205,7 @@ end
 
 local RS = game:GetService("ReplicatedStorage")
 local Shared, Kit, KitRoblox = RS:WaitForChild("Shared"), RS:WaitForChild("Kit"), RS:WaitForChild("KitRoblox")
+local Format = require(Kit:WaitForChild("Format"))
 local Payload = require(Kit:WaitForChild("Payload"))
 local Router = require(Kit:WaitForChild("Router"))
 local RateLimit = require(Kit:WaitForChild("RateLimit"))
@@ -1893,7 +1894,7 @@ local router = Router.new({
 				-- an epic or rarer hatch, or any coat, is announced to the server (SHANNON, 2026-11-24)
 				local rank = table.find(StationConfig.RARITIES, StationRules.rarity(born :: any)) or 0
 				if rank >= (table.find(StationConfig.RARITIES, "epic") or 99) or born.coat then
-					local what = `a {StationRules.rarity(born :: any)} {StationTrade.nameOf(born :: any)}`
+					local what = Format.a(`{StationRules.rarity(born :: any)} {StationTrade.nameOf(born :: any)}`) -- (HUD-25)
 					for _, other in Players:GetPlayers() do
 						if other ~= player then
 							remotes.fx(other, "announce", { who = player.DisplayName, what = what })
@@ -2174,9 +2175,10 @@ local router = Router.new({
 			end,
 		},
 		-- teleport the player to their own ranch (leaving a fight, if they are in one)
+		-- `k`: to the player's own training ground `k` instead of the gate (QA sweep, PLAY-38: a 30 to 40 second walk)
 		home = {
-			args = {},
-			handler = function(player)
+			args = { Payload.optional(Payload.int({ min = 1, max = #StationConfig.STATIONS })) },
+			handler = function(player, k: number?)
 				local i = ranchOf(player)
 				if i == nil or player.Character == nil then
 					return false, "ranch"
@@ -2185,7 +2187,7 @@ local router = Router.new({
 				WaveShow.clear(player)
 				bankRun(player, false)
 				World.land(i)
-				if not moveTo(player, World.ranchSpawn(i)) then
+				if not moveTo(player, if k then World.areaSpot(i, k) else World.ranchSpawn(i)) then
 					return false, "loading"
 				end
 				return true, nil

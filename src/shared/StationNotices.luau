@@ -11,6 +11,8 @@ export type Page = { title: string, text: string, art: string? }
 export type Notice = { id: string, title: string, sub: string, pages: { Page } }
 
 -- Newest first. Add a notice at the top; never reuse or rename an id (a save remembers it as read).
+-- A page names only what the game has (QA sweep, REL-10): the Beta Shop while its product is on sale, and the
+-- group once it has a name to give (a spec looks for both).
 StationNotices.LIST = {
 	{
 		id = "welcome",
@@ -24,11 +26,11 @@ StationNotices.LIST = {
 			},
 			{
 				title = "You are in the beta",
-				text = "The game is still being built, so things will change and may break.\n\nFound a bug or have an idea? Tell us in the group.\n\nBeta players get rewards nobody else can.",
+				text = "The game is still being built, so things will change and may break.\n\nBeta players get rewards nobody else can.",
 			},
 			{
 				title = "Your beta reward",
-				text = "The Sahara Guardian. Finish this month's gifts or get it in the Beta Shop. It is gone when the beta ends.",
+				text = "The Sahara Guardian. Finish this month's gifts to get it. It is gone when the beta ends.",
 				art = "guardian",
 			},
 		},

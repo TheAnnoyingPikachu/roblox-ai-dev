@@ -921,6 +921,112 @@ save that bought at the old one; no coins are given back.
 - Regions 1 to 7 were not retuned. Region 2 still asks commons for level 15 from a player who dodges Good.
 - Nothing was seen in Studio. Batches 1 to 6 are one Studio check away from their pull requests.
 
+## Batch 7 (STATION-291): menus and words
+
+The sweep's fifth set, cards 47 to 53: what the menus say and how they behave. Nothing in this batch was run in
+Roblox Studio: the rules and the text helpers have specs, the server and the HUD were reasoned from the code, and
+the task file lists what a Studio check must look at.
+
+### Built, card by card
+
+- Card 47, the press (HUD-18, PLAY-25). For whoever plays Rumble Turns an animal's page names its class's press
+  (tap, stop, combo, mash), with "tap" on a touch screen and "press" elsewhere. Everyone else keeps the wave
+  fights' line, now with a touch wording.
+- Card 48, Fuse 4 (HUD-13, PLAY-41). The first tap turns the button to "Sure?" and writes that four become one with
+  a better coat, the power of each of the four, and that each stat level becomes the average. The second sends. A
+  fuse that went through shows the new animal on the hatch reveal's card with a notice naming it.
+- Card 49, the lists (HUD-10). `Style.column` remembers where it was scrolled, by the page's `View` attribute and
+  the column's order, and puts that back as the rows arrive. Pictures out of sight are not drawn
+  (`Portrait.keepCulled`).
+- Card 50, the War Map (HUD-3, ECO-8, PLAY-35, PLAY-42). In Rumble Turns the ten nodes are the run's levels and are
+  not buttons; a kept run's level is gold and flies the banner; the bar names the boss, the odds and the pay of all
+  ten levels; the button reads "Start Region n" or "Resume level k". `RumbleRules.odds(team, stage)` says easy,
+  even or hard from the team's damage and health against the boss battle's sizing. `Hud.teamPower` is the one team
+  power number. The leave notice says "You keep the coins and XP. Stars count when the boss falls."
+- Card 51, training (ECO-12, PLAY-26, HUD-20, PLAY-38). The team's Stamina brings one more stamina in a turn for
+  every 600, two more at most (`b.gain`; a scripted battle keeps two a turn). A team animal's page says "Train
+  takes it off your team. Stop puts it back." and every Train button is greyed with all places taken. The training
+  row shows the level as it is, the Training pill reads "+1" with a chime when a level lands, and the Visit and
+  Teleport lists hold the player's six grounds.
+- Card 52, only what exists (HUD-22, PLAY-36, REL-10, HUD-16). With trading off the Trade window says only that.
+  The portal has no Modes tab. A product's card shows only while it is on sale. The Crown Egg is off the shelf
+  while it has nothing inside. No notice names the Beta Shop or "the group".
+- Card 53, words and numbers:
+  - HUD-17: the place is "Egg Storage" everywhere, never "cellar".
+  - HUD-25: `Format.a` picks "a" or "an"; plurals for coins, samples and days; "115% training speed"; "New gifts
+    in" for "New at midnight UTC"; the wheel's "2 wave pays" and "5 wave pays" are "Coins" and "More coins", and its
+    odds line grows to fit. The group had gone with card 52.
+  - HUD-6: countdowns and waits show two units (`Format.left`: "1h 59m").
+  - HUD-7: the welcome-back card uses a variant's own name, with "1 coin" and commas.
+  - PLAY-29: "1 day played"; an upgrade out of reach reads "Need 1K" or "Need samples"; the Gifts page says once
+    what the green gems are. "They are stronger" had gone from the Rumble Turns War Map with card 50.
+  - PLAY-39: "Collected 5 coins from your ranch".
+  - PLAY-40: "Eggs · 11 of 12": every egg against nests and storage together.
+  - PLAY-28: the Eggs window says what a purchase bought once, after it ("3 Meadow Eggs bought").
+  - HUD-15: a finished goal reads "Done".
+  - HUD-21: the level and unlock cards wait their turn.
+  - PLAY-27: key 5 closes the open menu and opens the Go to… list.
+
+### Remote contract
+
+- `home` takes an optional training ground, 1 to 6 (`Payload.int`), and sets the player down on its path
+  (`World.areaSpot`). Without it, the ranch's gate as before. No other request or message changed.
+
+### Changes to the numbers
+
+No price, pay or prize changed. The battle's numbers are drafts.
+
+| What | Before | After |
+|---|---|---|
+| Stamina in at each turn's start, after the first | 2 | 2, plus 1 for every `STAMINA_GAIN` (600) of the team's summed Stamina, `GAIN_MAX` (2) at most |
+| `RumbleRules.ODDS` (the War Map's word only, no effect on a battle) | none | even from 1.7, easy from 2.3 |
+
+Measured with Lune, the team's Stamina alone trained: 3 a turn from Stamina level 20 for a Lion, a Rhino, a
+Flamingo and an Elephant, and from level 30 for a Jackal, a Tortoise, a Meerkat and an Elephant; 4 a turn from
+levels 95 and 115. Without a Titan the first three have 711 at level 140 (3 a turn) and the second three 436 (never
+more than 2).
+
+### Readings of a suggestion
+
+- Card 48, "list the four names": the four share a name, so each is told by its power.
+- Card 50: `odds` is fitted to the bot that presses and dodges Good and plays no cards. A better player wins
+  regions it calls hard.
+- Card 51, "Train · leaves the team" on the button: a line over the stats, as the button is 96 wide.
+- Card 51, "add the stations to Travel": to its Visit list and the Teleport menu, not to the Go to… panel itself.
+- Card 52, "name the real group": the game holds no group name, so the sentence was taken out.
+- Card 52, the Modes tab: its drawing code stays, for when a mode opens.
+- Card 53, "one name": the upgrade's own, "Egg Storage", also where PLAY-28 said "cellar".
+- Card 53, "Need 1K": the price, not what is still missing, so it never reads short.
+- Card 53, "drop UTC": "New gifts in 5h 12m"; "midnight" alone would be wrong where the player lives.
+- Card 53, two units: with them the animal's card would be cut off, so it reads "+1 Speed in 1h 59m", and the
+  hover card "Speed to level 4 in 12m 5s".
+- Card 53, "the unlock cards one after another": a level card still waiting is replaced by the newer one. After
+  "See what is inside" the next card waits until the menu is closed.
+
+### Reasoned, not tested
+
+- All of the HUD: cards 47, 48, 49, the War Map of 50, 51's page, pill and lists, 52's shelf, window and tab, and
+  all of 53 but `Format`. HUD code cannot run under Lune; it compiles (Compile.spec) and selene is clean.
+- The `home` request's ground, `World.areaSpot` and the hatch announcement's "a" or "an".
+- Card 48's card and notice read the new animal right after `fuse` returns: they count on the save reaching the
+  client before the answer does.
+- Widths were worked out from the code, not seen: the countdown labels, "Need samples" on a 112-wide button, and
+  the wheel's odds line, which grows downwards and may pass the foot of its card with a boost running.
+- Whether one or two more stamina a turn makes regions 8 to 10 too soft was not felt in play. Their specs at stat
+  levels 40, 50 and 60 still pass.
+
+### Not done
+
+- Notices still stand over the right side of an open menu (PLAY-28), over the chosen animal's chip in Animals too.
+  Where they should stand instead needs a look at the screen.
+- The unlock card still says "For beating wave N", and other wave words remain: card 54.
+- PLAY-29's "also seen" list and PLAY-39's "Animals earn 1/h" pill, which looks like a button, are not in the
+  card's suggestion and were left.
+- Card 49 keeps the place; every picture is still rebuilt on each draw.
+- For SHANNON: the group's name, if the notice should ask for bug reports again.
+- For SHANNON: a team without a Titan gets little or nothing from card 51's Stamina rule.
+- Nothing was seen in Studio. Batches 1 to 7 are one Studio check away from their pull requests.
+
 ## Batch 8 (STATION-292): the server, the saves and the release checks
 
 Seven cards, each answered "Fix it as suggested": 55 (the B key), 56 (the best eggs past battle 100), 66 (a

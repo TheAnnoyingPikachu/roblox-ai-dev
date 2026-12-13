@@ -139,6 +139,7 @@ export type Battle = {
 	hand: { Card },
 	stamina: number,
 	cap: number,
+	gain: number, -- stamina in at each turn's start: STAMINA_TURN and what the team's Stamina adds
 	set: number, -- this set's points (the turn's attacks): what the gauge rates, from 0 each turn (decision 0165)
 	points: number, -- every point of the stage so far: the overall rating's
 	sets: number, -- sets played this stage
@@ -187,6 +188,11 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 -- one more room for every STAMINA_ROOM of the team's Stamina stat. Guard gives 1 back (gp_guard).
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 10
 RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4, 1
+-- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
+-- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
+-- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
+-- at about level 100, in its stars. A scripted battle keeps +2: the intro's lessons count its stamina.
+RumbleRules.STAMINA_GAIN, RumbleRules.GAIN_MAX = 600, 2
 -- What three things bought for the wave fights do here (QA sweep, ECO-11; drafts). The War Drums: a stage starts
 -- with DRUMS points of RUMBLE!'s charge for each percent of the upgrade over 100 (`headStart`: 5 to 25 of the 100
 -- it needs). A coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as each level begins, for each
@@ -487,6 +493,28 @@ function RumbleRules.sized(n: number): (number, number)
 	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
 end
 
+-- How a campaign region looks for `team` (the fighters, the Titan among them), for the War Map: "easy", "even" or
+-- "hard" (QA sweep, ECO-8: the map compared the wave fights' powers, which Rumble Turns does not use, and said
+-- "you are stronger" over a region the team cleared 0 times in 20). The team's summed damage and health (Defence
+-- counted as the health it saves) against three of the animals the region's boss battle is sized from, its `ease`
+-- and `late` counted. ODDS is fitted to the bot of decision 0167 pressing and dodging Good with no cards, over four
+-- teams at eight stat levels in all ten regions: under `even` it cleared 1 run of 20 at most, from `easy` 17 at
+-- least, and anything between. A player who dodges Great or Perfect wins "hard" regions: it is a hint, not a gate.
+RumbleRules.ODDS = { even = 1.7, easy = 2.3 }
+function RumbleRules.odds(team: { Owned }, stage: number): string
+	local st = RumbleRules.STAGES[stage]
+	local by = (st.ease or 1) * (st.late or 1)
+	local hp, dmg = RumbleRules.sized(RumbleRules.number(stage, RumbleRules.LEVELS))
+	local ours, hits = 0, 0
+	for _, a in team do
+		local u = RumbleRules.unit(a)
+		ours += u.maxHp * (1 + u.def / BattleRules.DEF_HALF)
+		hits += u.dmg
+	end
+	local match = math.sqrt(hits / (3 * dmg * by) * ours / (3 * hp * by))
+	return if match >= RumbleRules.ODDS.easy then "easy" elseif match >= RumbleRules.ODDS.even then "even" else "hard"
+end
+
 -- The plan as the client sends it: a short string the server parses strictly (the router
 -- checks only its length). "!" lets RUMBLE! go, "$7" sells card 7, then one token an animal in play order: an
 -- act is its animal's slot, "m" or "g" (move, Guard), then w<move> t<foe> s<item slot> a<ally> c<card>:
@@ -745,7 +773,7 @@ end
 -- A new turn: stamina in, guards down, the foes' intents.
 local function begin(b: Battle)
 	b.turn += 1
-	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else RumbleRules.STAMINA_TURN))
+	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else b.gain))
 	b.sold, b.smoke, b.dodges, b.phase = false, false, {}, "plan"
 	for _, u in b.team do
 		u.guard = nil
@@ -885,6 +913,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		hand = {},
 		stamina = 0,
 		cap = RumbleRules.CAP + math.min(RumbleRules.ROOM_MAX, roomFrom // RumbleRules.STAMINA_ROOM),
+		gain = RumbleRules.STAMINA_TURN
+			+ (if sc then 0 else math.min(RumbleRules.GAIN_MAX, roomFrom // RumbleRules.STAMINA_GAIN)),
 		set = 0,
 		points = 0,
 		sets = 0,

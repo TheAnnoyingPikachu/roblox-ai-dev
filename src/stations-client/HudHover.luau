@@ -285,10 +285,10 @@ local function ownCard(holder: Instance, a: any): (Frame, () -> ())
 		if a.at then
 			local st = StationConfig.station(a.at)
 			local stat = if st then st.stat else "speed"
-			local left = string.match(Hud.statText(live(a), stat, true), "  (.+)$")
+			local left = string.match(Hud.statText(live(a), stat, true), "   (.+)$")
 			local level = StationRules.level(live(a), stat :: any)
-			line.Text = `Training {STAT_NAME[stat] or stat}`
-				.. (if left then ` · level {level + 1} in {left}` else ` · level {level}`)
+			local name = STAT_NAME[stat] or stat
+			line.Text = if left then `{name} to level {level + 1} in {left}` else `Training {name} · level {level}`
 		elseif S.profile.titan == a.id then
 			line.Text = "Your Titan, asleep in its den"
 		elseif slot then

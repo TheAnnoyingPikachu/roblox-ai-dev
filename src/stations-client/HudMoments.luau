@@ -72,46 +72,60 @@ title.Position = UDim2.fromOffset(118, 16)
 local line = Style.small(card, "", 14, C.muted, UDim2.new(1, -130, 0, 20))
 line.Position = UDim2.fromOffset(118, 48)
 local look: StationConfig.Egg? = nil
+-- Cards wait their turn: one win can open several eggs at once (QA sweep, HUD-21: only the last was shown).
+local cards: { number | StationConfig.Egg } = {}
+local looking = false -- "See what is inside" was pressed: the next card waits until that menu is closed
 local go = Style.button(card, "See what is inside", function()
-	card.Visible = false
+	card.Visible, looking = false, true
 	if look then
 		Hud.pickEgg(look.id)
 	end
 end, "primary", UDim2.fromOffset(190, 38))
 go.Position, go.TextSize = UDim2.fromOffset(118, 72), 16
-local cardAt = 0
 function Hud.levelUp(level: number | StationConfig.Egg) -- a level, or an egg just opened
-	cardAt += 1
-	local mine = cardAt
-	while S.fighting do -- waves pay mid-run: the card waits until the player is back from the field
-		task.wait(0.5)
-	end
-	if cardAt ~= mine then
-		return
-	end
-	local opened: StationConfig.Egg? = if type(level) == "table" then level else nil
-	look = opened
-	if opened then
-		medalText.Text, title.Text = tostring(opened.wave), `{opened.name} unlocked!`
-		line.Text = `For beating wave {opened.wave}`
-	else
-		local p = S.profile
-		medalText.Text, title.Text = tostring(level), `Level {level}!`
-		line.Text = if p
-			then `{Format.commas(StationProgress.xpFor(level :: number + 1) - p.xp)} XP to level {level :: number + 1}`
-			else ""
-	end
-	go.Visible = opened ~= nil
-	card.Visible = true
-	Style.sound("claim")
-	local pop = card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	pop.Scale, pop.Parent = 0.5, card
-	TweenService:Create(pop, SLIDE, { Scale = 1 }):Play()
-	task.delay(if opened then 8 else 5, function()
-		if cardAt == mine then
-			card.Visible = false
+	for k = 2, #cards do -- one waiting level card is enough: the newest
+		if type(level) == "number" and type(cards[k]) == "number" then
+			cards[k] = level
+			return
 		end
-	end)
+	end
+	table.insert(cards, level)
+	if #cards > 1 then
+		return -- the call that is showing them takes this one in turn
+	end
+	while cards[1] do
+		while S.fighting do -- waves pay mid-run: the card waits until the player is back from the field
+			task.wait(0.5)
+		end
+		local due = cards[1]
+		local opened: StationConfig.Egg? = if type(due) == "table" then due else nil
+		look = opened
+		if opened then
+			medalText.Text, title.Text = tostring(opened.wave), `{opened.name} unlocked!`
+			line.Text = `For beating wave {opened.wave}`
+		else
+			local n = due :: number
+			local p = S.profile
+			medalText.Text, title.Text = tostring(n), `Level {n}!`
+			line.Text = if p then `{Format.commas(StationProgress.xpFor(n + 1) - p.xp)} XP to level {n + 1}` else ""
+		end
+		go.Visible = opened ~= nil
+		card.Visible = true
+		Style.sound("claim")
+		local pop = card:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		pop.Scale, pop.Parent = 0.5, card
+		TweenService:Create(pop, SLIDE, { Scale = 1 }):Play()
+		local close = os.clock() + (if opened then 8 else 5)
+		while card.Visible and os.clock() < close do
+			task.wait(0.25)
+		end
+		card.Visible = false
+		table.remove(cards, 1)
+		while cards[1] and looking and S.openName ~= nil do
+			task.wait(0.5)
+		end
+		looking = false
+	end
 end
 
 -- The welcome-back card (decision 0121): on joining, what trained, hatched and filled while the player was away.
@@ -136,15 +150,15 @@ function Hud.welcomeBack(p: any, now: number)
 			table.insert(lines, `and {#away.trained - 2} more trained`)
 			break
 		end
-		local sp = StationConfig.species(t.s)
 		local stat = string.upper(string.sub(t.stat, 1, 1)) .. string.sub(t.stat, 2)
-		table.insert(lines, `{if sp then sp.name else t.s} trained {stat} from {t.from} to {t.to}`)
+		-- by the name every other screen gives it: a variant's own (QA sweep, HUD-7)
+		table.insert(lines, `{App.nameOf(t)} trained {stat} from {t.from} to {t.to}`)
 	end
 	if away.eggs > 0 then
 		table.insert(lines, if away.eggs == 1 then "1 egg is ready to open" else `{away.eggs} eggs are ready to open`)
 	end
 	if away.mill > 0 then
-		table.insert(lines, `The Windmill holds {away.mill} coins`)
+		table.insert(lines, `The Windmill holds {Format.plural(away.mill, "coin")}`)
 	end
 	if #lines == 0 then
 		return
@@ -264,7 +278,8 @@ App.redraw.goals = function()
 		local words = App.rewardWords(items)
 		local small = Style.small(
 			row,
-			if got then `Done: {words}` elseif now then `{StationGoals.label(p, g)} · pays {words}` else `Pays {words}`,
+			-- a done goal says only that: today's reward is not what it paid (QA sweep, HUD-15)
+			if got then "Done" elseif now then `{StationGoals.label(p, g)} · pays {words}` else `Pays {words}`,
 			13,
 			C.muted,
 			UDim2.new(1, -84, 0, 18)

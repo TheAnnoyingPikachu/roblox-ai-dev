@@ -9,7 +9,7 @@ Use these in every new game instead of copying another game's `Profiles.luau` or
 | `Router` | Server request routing: loading, rate, unknown, payload, handler, in that order. | `tests/Kit.spec.luau` |
 | `Payload` | Argument validators: `string`, `int`, `number`, `boolean`, `enum`, `optional`, `check`. | `tests/Kit.spec.luau` |
 | `RateLimit` | Token buckets per player (`new`, `every`, `take`, `reset`). | `tests/Kit.spec.luau` |
-| `Format` | Text players see: `short` (1.2K), `commas`, `clock`, `ago`, `plural`. | `tests/Kit.spec.luau` |
+| `Format` | Text players see: `short` (1.2K), `commas`, `clock`, `ago`, `left` (countdowns), `plural`, `a` (a / an). | `tests/Kit.spec.luau` |
 | `BuildStamp` | Parse and print the build stamp. | `tests/Kit.spec.luau` |
 
 Roblox adapters in `src/kit-roblox/modules` (not unit-tested, keep them thin):

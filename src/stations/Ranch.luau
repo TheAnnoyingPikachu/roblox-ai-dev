@@ -623,7 +623,7 @@ local function eggRack(f: Instance, b: CFrame, home: Home, i: number)
 	trays.Transparency, trays.CastShadow, trays.Name = 1, false, "Solid"
 	local front = part(f, V(w, 4, 1), b * CFrame.new(home.rackX, 2, -(home.rackY - 1.6)), WHITE) -- carries the prompt
 	front.Transparency, front.CanCollide, front.CastShadow, front.Name = 1, false, false, "EggStorage"
-	prompt(front, "EggStorage", "Choose an egg to hatch", "Egg storage", i)
+	prompt(front, "EggStorage", "Choose an egg to hatch", "Egg Storage", i)
 	home.rack = b
 end
 

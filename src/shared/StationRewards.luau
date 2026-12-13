@@ -69,8 +69,8 @@ StationRewards.FIRST_MONTH = 2026 * 12 + 10 -- November 2026
 -- The wheel: eight prizes, `ppm` in a million. The jackpot is a rainbow mythic; after PITY spins without
 -- one, its chance doubles (taken from the smallest coin prize) until it comes.
 StationRewards.WHEEL = {
-	{ name = "2 wave pays", ppm = 300000, prize = { pays = 2 } },
-	{ name = "5 wave pays", ppm = 200000, prize = { pays = 5 } },
+	{ name = "Coins", ppm = 300000, prize = { pays = 2 } },
+	{ name = "More coins", ppm = 200000, prize = { pays = 5 } },
 	{ name = "Meadow Egg", ppm = 150000, prize = { egg = "meadow" } },
 	{ name = "Hatching x2, 30 min", ppm = 120000, prize = { boost = "hatch", seconds = 1800 } },
 	{ name = "Training x2, 30 min", ppm = 100000, prize = { boost = "train", seconds = 1800 } },

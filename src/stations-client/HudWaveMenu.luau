@@ -396,7 +396,7 @@ local function partyColumn(col: Instance, team: { any })
 		local s = Style.small(card, sub, 12, C.muted, UDim2.new(1, -72, 0, 16))
 		s.Position, s.ZIndex = UDim2.fromOffset(64, 34), 3
 	end
-	place(1, "You", `Team power {Format.commas(BattleRules.teamPower(team, 1))}`, nil, nil, player.UserId)
+	place(1, "You", `Team power {Format.commas(Hud.teamPower())}`, nil, nil, player.UserId)
 	loanCard(col, team)
 	local others = inPortal()
 	for i, other in others do
@@ -550,6 +550,11 @@ local function tag(parent: Instance, text: string, at: UDim2, anchor: Vector2): 
 	return p
 end
 
+-- Whether this player's campaign battles are Rumble Turns (decision 0167 A).
+local function rumbles(): boolean
+	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
+end
+
 -- The world view: the campaign's regions across one land, each with its stars, the locked ones shut.
 local function world()
 	local holder = Style.frame(page, UDim2.fromScale(1, 1))
@@ -595,7 +600,15 @@ local function world()
 		end
 	end
 	tag(m, "Your ranch valley", UDim2.fromOffset(12, 12), Vector2.zero)
-	local go = Style.button(m, `Continue: Region {here}`, function()
+	-- "Continue" only with a run kept for the region (QA sweep, PLAY-42: it said so with nothing to continue)
+	local run = rumbles()
+		and RumbleCampaign.kept(
+			S.profile,
+			here,
+			#StationProgress.fighters(S.profile),
+			math.floor(Workspace:GetServerTimeNow())
+		)
+	local go = Style.button(m, `{if rumbles() and not run then "Start" else "Continue:"} Region {here}`, function()
 		view = "region"
 		S.wave = math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)
 		redraw.waves()
@@ -603,52 +616,79 @@ local function world()
 	go.AnchorPoint, go.Position, go.ZIndex, go.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -12), 8, 19
 end
 
--- Whether this player's campaign battles are Rumble Turns (decision 0167 A).
-local function rumbles(): boolean
-	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
-end
+-- What RumbleRules.odds says of a region, in the War Map's words (QA sweep, ECO-8).
+local ODDS = {
+	easy = { "looks easy for your team", C.good:Lerp(C.ink, 0.3) },
+	even = { "an even match for your team", C.text },
+	hard = { "looks hard for your team", C.bad },
+}
 
 -- A region's War Map: its ten battles on a road to the boss's fort, the picked one under the map with Next.
+-- In Rumble Turns a region is one run of ten levels (QA sweep, HUD-3): the nodes are the run's levels and cannot be
+-- picked, the run kept for the region flies the banner, and the bar is about the whole region.
 local function region(team: { any })
 	local st = LevelRules.stage(S.wave)
+	local rumble = rumbles()
+	local run = if rumble
+		then RumbleCampaign.kept(S.profile, st.n, #team, math.floor(Workspace:GetServerTimeNow()))
+		else nil
 	local holder = Style.frame(page, UDim2.new(1, 0, 1, -104))
 	holder.BackgroundTransparency = 1
 	local m = map(holder, `ui_region_{st.n}`, LANDS[st.n][2])
-	roads(m, ROAD, S.profile.best - st.first + 2)
+	roads(m, ROAD, math.max(S.profile.best - st.first + 2, if run then run.level else 0))
 	for k, at in ROAD do
 		local w = st.first + k - 1
 		local boss = w % LevelRules.BOSS_EVERY == 0
 		local cleared, open = w <= S.profile.best, w <= S.profile.best + 1
+		local won = run ~= nil and k < run.level -- in the run kept: its stars are the run's until the boss falls
 		local side = if boss then 70 else 52
-		local b = Style.button(
-			m,
-			if boss then "" else tostring(w),
-			function()
-				if open then
-					S.wave = w
-					redraw.waves()
-				end
-			end,
-			if w == S.wave
-				then "primary"
-				elseif cleared then "good"
-				elseif boss then "danger"
-				elseif open then "ghost"
-				else "off",
-			UDim2.fromOffset(side, side)
-		)
-		b.AnchorPoint, b.Position, b.ZIndex, b.TextSize = Vector2.new(0.5, 0.5), UDim2.fromScale(at[1], at[2]), 5, 20
-		Style.radius(b, side / 2)
+		local b: GuiObject
+		if rumble then
+			local here = k == (if run then run.level else 1)
+			local colour = if here then C.accent elseif cleared or won then C.good elseif boss then C.bad else C.card
+			b = Style.frame(m, UDim2.fromOffset(side, side), colour)
+			Style.round(b, side / 2)
+			Style.stroke(b, C.ink, 3)
+			local n = Style.text(b, if boss then "" else tostring(k), 20, C.text, UDim2.fromScale(1, 1))
+			n.TextXAlignment, n.ZIndex = Enum.TextXAlignment.Center, 6
+		else
+			local button = Style.button(
+				m,
+				if boss then "" else tostring(w),
+				function()
+					if open then
+						S.wave = w
+						redraw.waves()
+					end
+				end,
+				if w == S.wave
+					then "primary"
+					elseif cleared then "good"
+					elseif boss then "danger"
+					elseif open then "ghost"
+					else "off",
+				UDim2.fromOffset(side, side)
+			)
+			button.TextSize = 20
+			Style.radius(button, side / 2)
+			b = button
+		end
+		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(at[1], at[2]), 5
 		if boss then
 			local helm = Style.icon(b, "ui_boss", 54)
 			helm.AnchorPoint, helm.Position, helm.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), 7
 		end
-		if w == S.profile.best + 1 then -- the next battle flies the banner
+		-- the next battle flies the banner; in Rumble Turns the level a kept run goes on from
+		local flies = if run then k == run.level else w == S.profile.best + 1
+		if flies then
 			local flag = Style.icon(b, "ui_flag", 40)
 			flag.AnchorPoint, flag.Position, flag.ZIndex = Vector2.new(0, 1), UDim2.new(0.6, 0, 0, 6), 8
 		end
 		local got = StationProgress.starsOf(S.profile, w)
-		if cleared then
+		if run and won then
+			got = math.max(got, run.stars[k] or 0)
+		end
+		if cleared or won then
 			local stars = Style.text(
 				m,
 				string.rep("★", got) .. string.rep("☆", 3 - got),
@@ -691,42 +731,58 @@ local function region(team: { any })
 	local bar = Style.card(page, UDim2.new(1, -8, 0, 88))
 	bar.AnchorPoint, bar.Position = Vector2.new(0, 1), UDim2.new(0, 4, 1, -6)
 	local boss = if S.wave % LevelRules.BOSS_EVERY == 0 then LevelRules.boss(S.wave) else nil
-	if boss and rumbles() then -- Rumble Turns' boss of the region, under its own name (decision 0167 B)
+	if rumble then -- Rumble Turns' boss of the region, under its own name (decision 0167 B)
 		boss = StationConfig.foe(RumbleRules.STAGES[st.n].boss)
 	end
 	local head = Style.text(
 		bar,
-		if boss then `Battle {S.wave}: {(boss :: StationConfig.Foe).name}` else `Battle {S.wave}`,
+		if rumble
+			then `Boss: {if boss then boss.name else "?"}`
+			elseif boss then `Battle {S.wave}: {(boss :: StationConfig.Foe).name}`
+			else `Battle {S.wave}`,
 		22,
 		C.text,
 		UDim2.new(0.5, 0, 0, 28)
 	)
 	head.Position, head.ZIndex, head.TextTruncate = UDim2.fromOffset(16, 10), 3, Enum.TextTruncate.AtEnd
 	local ours, theirs = BattleRules.teamPower(team, 1), LevelRules.power(S.wave)
+	local looks = ODDS[if rumble then RumbleRules.odds(team, st.n) else "even"]
 	local odds = Style.small(
 		bar,
-		`{if rumbles()
-			then `Level {S.wave - st.first + 1} of {LevelRules.STAGE}`
-			else `{#LevelRules.enemies(S.wave)} of the Legion`} · {if ours >= theirs
-			then "you are stronger"
-			else "they are stronger"}`,
+		if rumble
+			then `{if run then `Your run waits at level {run.level}` else "Ten levels in one run"} · {looks[1]}`
+			else `{#LevelRules.enemies(S.wave)} of the Legion · {if ours >= theirs
+				then "you are stronger"
+				else "they are stronger"}`,
 		14,
-		if ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad,
+		if rumble then looks[2] elseif ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad,
 		UDim2.new(0.5, 0, 0, 18)
 	)
 	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
 	local coinsWon, xpWon = StationProgress.payout(S.profile, S.wave)
 	local later: string? = nil
-	if rumbles() then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
-		local won, rest = RumbleCampaign.pays(S.profile, S.wave)
-		-- a level banks once a day (decision 0168): one banked today pays nothing more until the server's next day
-		local now = Workspace:GetServerTimeNow()
-		local day = StationRewards.day(now)
-		local today = RumbleCampaign.banked(S.profile, S.wave, day)
-		coinsWon, xpWon = if today then 0 else won.coins, if today then 0 else won.xp
-		later = if today then `banked today: it pays again in {Format.ago((day + 1) * 86400 - now)}` else "for the win"
-		if rest.coins + rest.xp > 0 then
-			later ..= ` · +{Format.commas(rest.coins)} coins and {rest.xp} XP more when the boss falls`
+	if rumble then -- Rumble Turns banks a level's replay share as it is won, the rest when the boss falls (0167 G)
+		-- the whole region's pay: each level's share unless it was banked today (it banks once a day, decision
+		-- 0168), and what the boss's fall adds to them all
+		local day = StationRewards.day(Workspace:GetServerTimeNow())
+		local banked, last = 0, { coins = 0, xp = 0 }
+		coinsWon, xpWon = 0, 0
+		for w = st.first, st.last do
+			local won, rest = RumbleCampaign.pays(S.profile, w)
+			if RumbleCampaign.banked(S.profile, w, day) then
+				banked += 1
+			else
+				coinsWon, xpWon = coinsWon + won.coins, xpWon + won.xp
+			end
+			last.coins, last.xp = last.coins + rest.coins, last.xp + rest.xp
+		end
+		coinsWon, xpWon = coinsWon + last.coins, xpWon + last.xp
+		later = "for all ten levels"
+		if last.coins + last.xp > 0 then
+			later ..= ` · {Format.commas(last.coins)} coins and {last.xp} XP of it when the boss falls`
+		end
+		if banked > 0 then
+			later ..= ` · {banked} banked today`
 		end
 	end
 	local pay = Instance.new("Frame")
@@ -740,11 +796,14 @@ local function region(team: { any })
 		local more = Style.small(pay, later, 13, C.muted, UDim2.fromOffset(0, 22))
 		more.AutomaticSize, more.TextWrapped, more.LayoutOrder = Enum.AutomaticSize.X, false, 9
 	end
-	local go = Style.button(bar, "Next  ›", function()
+	-- (Rumble Turns: named for what the launch panel behind it starts, where the items are picked)
+	local next = if run then `Resume level {run.level}` elseif rumble then `Start Region {st.n}` else "Next  ›"
+	local go = Style.button(bar, next, function()
 		view = "launch"
 		redraw.waves()
 	end, "good", UDim2.fromOffset(180, 60))
-	go.AnchorPoint, go.Position, go.TextSize = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, -2), 24
+	go.AnchorPoint, go.Position, go.TextSize =
+		Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, -2), if rumble then 18 else 24
 end
 
 -- The launch panel of Rumble Turns' campaign (decision 0167 I): region `n`'s stage of ten levels, who is in it, and
@@ -813,7 +872,7 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 	Style.text(right, "Your team", 20, C.text, UDim2.new(1, -8, 0, 26)).LayoutOrder = 0
 	Style.small(
 		right,
-		`{Format.plural(#team, "animal")} · power {Format.commas(BattleRules.teamPower(team, 1))}`,
+		`{Format.plural(#team, "animal")} · power {Format.commas(Hud.teamPower())}`,
 		13,
 		C.muted,
 		UDim2.new(1, -8, 0, 18)
@@ -962,7 +1021,7 @@ redraw.waves = function()
 		{
 			{ "campaign", "Campaign", "ui_tab_campaign" },
 			{ "rift", "Rift Dive", "ui_tab_rift" },
-			{ "modes", "Modes", "ui_tab_modes" },
+			-- (no Modes tab until a mode opens: all seven were padlocks. QA sweep, PLAY-36 and REL-10. `modes` draws it)
 			{ "events", "Events", "ui_tab_events" },
 		}
 	do
@@ -975,6 +1034,8 @@ redraw.waves = function()
 		((b:FindFirstChild("Label") :: TextLabel):FindFirstChild("Inset") :: UIPadding).PaddingLeft = UDim.new(0, 48)
 	end
 	local team = StationProgress.fighters(S.profile)
+	-- (Style.column: each tab, each view of the campaign and a phone's picked wave keep their own place)
+	page:SetAttribute("View", `{tab}/{view}/{waveDetail}`)
 	if tab == "campaign" then
 		if view ~= "world" and S.wave > CAMPAIGN * LevelRules.STAGE then -- past the campaign: its last region
 			S.wave = CAMPAIGN * LevelRules.STAGE
