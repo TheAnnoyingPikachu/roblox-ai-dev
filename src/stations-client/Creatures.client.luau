@@ -4137,6 +4137,8 @@ local function strike(rig: Rig)
 	s2:Play()
 end
 
+local watchHealth: (Model) -> () -- (the health bar, below)
+
 local function add(model: Instance)
 	if not model:IsA("Model") then
 		return
@@ -4188,6 +4190,9 @@ local function add(model: Instance)
 		end
 		if d:IsA("Motor6D") and rigs[model] then
 			rigs[model].joints[d.Name] = d
+		end
+		if d.Name == "Hit" then -- a far model's Hit box comes long after its shell (QA sweep, WLD-15)
+			watchHealth(model :: Model)
 		end
 	end)
 end
@@ -4260,7 +4265,9 @@ local function floatNumber(model: Model, change: number)
 	Debris:AddItem(gui, 1.1)
 end
 
-local function watchHealth(model: Model)
+-- One listener a model: a Hit box that streams out and back gets a new bar, not a second set of numbers.
+local hpLinks: { [Model]: RBXScriptConnection } = setmetatable({}, { __mode = "k" }) :: any
+function watchHealth(model: Model)
 	local hit = model:FindFirstChild("Hit") :: BasePart?
 	local maxHp = model:GetAttribute("MaxHp")
 	if hit == nil or type(maxHp) ~= "number" or hit:FindFirstChild("HealthBar") then
@@ -4308,7 +4315,10 @@ local function watchHealth(model: Model)
 			:Play()
 		gui.Enabled = hp > 0
 	end
-	model:GetAttributeChangedSignal("Hp"):Connect(update)
+	if hpLinks[model] then
+		hpLinks[model]:Disconnect()
+	end
+	hpLinks[model] = model:GetAttributeChangedSignal("Hp"):Connect(update)
 	update()
 end
 
@@ -4337,9 +4347,16 @@ end
 RunService.PreSimulation:Connect(function(dt: number)
 	local time = Workspace:GetServerTimeNow()
 	for model, rig in rigs do
-		-- a skinned model's bones can reach this client before its Root does: take them once both are here
+		-- Every creature on the server has a shell here, near or not: one whose Root has not streamed in has nothing
+		-- to pose (QA sweep, WLD-14). It also keeps a far Titan from being marked asleep before it can be (WLD-15).
 		local base = model.PrimaryPart
-		if next(rig.bones) == nil and next(rig.joints) == nil and base and os.clock() - rig.boneScan > 0.5 then
+		if base == nil then
+			Spells.stop(model)
+			FoePowers.stop(model)
+			continue
+		end
+		-- a skinned model's bones can reach this client before its Root does: take them once both are here
+		if next(rig.bones) == nil and next(rig.joints) == nil and os.clock() - rig.boneScan > 0.5 then
 			rig.boneScan = os.clock() -- a model with no joints at all is looked at twice a second, no more
 			for _, d in model:GetDescendants() do
 				if d:IsA("Bone") and table.find(JOINTS, d.Name) then

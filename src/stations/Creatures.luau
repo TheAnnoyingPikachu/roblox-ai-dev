@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local StationAssets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationAssets"))
 local StationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationConfig"))
+local StationIntro = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationIntro"))
 local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
 local Players = game:GetService("Players")
 local Analytics = require(script.Parent:WaitForChild("Analytics"))
@@ -40,11 +41,13 @@ local RETRY = 60 -- seconds a failed model stays missing before the next use tri
 
 -- An asset from InsertService, tried 3 times (2 s then 4 s apart) with at most 8 loads at once (beta blocker 8):
 -- one failed load would otherwise refuse that animal for the server's life.
-local loading = 0
+local loading, queued = 0, 0
 local function insert(id: number, what: string): (boolean, any)
+	queued += 1
 	while loading >= 8 do
 		task.wait(0.1)
 	end
+	queued -= 1
 	loading += 1
 	local ok, loaded
 	for try = 1, 3 do
@@ -552,46 +555,64 @@ end
 -- Still copies of every uploaded model for the client's picture frames (decision 0044): the meshes
 -- in their rest pose, with no joints, lights, particles or hit box, in ReplicatedStorage.Portraits.
 -- They load in the background and appear as they are ready; the client waits for each.
+-- The Professor's four go first (a new player's loading cover waits for them); the rest once nothing that stands
+-- in the world is waiting for a load, or after PORTRAIT_WAIT seconds (QA sweep, WLD-5: a new server's first player
+-- waited behind every picture).
+local PORTRAIT_WAIT = 30
 function Creatures.publishPortraits()
 	local folder = ReplicatedStorage:FindFirstChild("Portraits") or Instance.new("Folder")
 	folder.Name = "Portraits"
 	folder.Parent = ReplicatedStorage
-	for name, entry in StationAssets do
-		local kind = string.sub(name, 1, 4)
-		if
-			entry.model == nil
-			or kind == "hub_"
-			or kind == "area"
-			or kind == "kit_"
-			or kind == "home"
-			or kind == "scen"
-		then -- the pieces of places, and scenery, are never pictured
-			continue
+	local function publish(name: string)
+		local source = template(name)
+		if source == nil then
+			return
 		end
-		task.spawn(function()
-			local source = template(name)
-			if source == nil then
-				return
+		local copy = source:Clone()
+		for _, d in copy:GetDescendants() do
+			if
+				d:IsA("Motor6D")
+				or d:IsA("WeldConstraint")
+				or d:IsA("ParticleEmitter")
+				or d:IsA("PointLight")
+				or d.Name == "Hit"
+				or d.Name == "Aura"
+			then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored = true
 			end
-			local copy = source:Clone()
-			for _, d in copy:GetDescendants() do
-				if
-					d:IsA("Motor6D")
-					or d:IsA("WeldConstraint")
-					or d:IsA("ParticleEmitter")
-					or d:IsA("PointLight")
-					or d.Name == "Hit"
-					or d.Name == "Aura"
-				then
-					d:Destroy()
-				elseif d:IsA("BasePart") then
-					d.Anchored = true
-				end
-			end
-			copy:SetAttribute("Coat", coat(name)) -- its rainbow coat's texture, for a rainbow animal's picture
-			copy.Parent = folder
-		end)
+		end
+		copy:SetAttribute("Coat", coat(name)) -- its rainbow coat's texture, for a rainbow animal's picture
+		copy.Parent = folder
 	end
+	local first: { [string]: boolean } = {}
+	for _, a in StationIntro.TEAM do
+		local name = StationRules.assetOf(a.s, a.v)
+		first[name] = true
+		task.spawn(publish, name)
+	end
+	task.spawn(function()
+		local since = os.clock()
+		repeat
+			task.wait(0.5) -- (first: what the server stands as it starts has asked for its models by then)
+		until (loading == 0 and queued == 0) or os.clock() - since > PORTRAIT_WAIT
+		for name, entry in StationAssets do
+			local kind = string.sub(name, 1, 4)
+			if
+				entry.model == nil
+				or first[name]
+				or kind == "hub_"
+				or kind == "area"
+				or kind == "kit_"
+				or kind == "home"
+				or kind == "scen"
+			then -- the pieces of places, and scenery, are never pictured
+				continue
+			end
+			task.spawn(publish, name)
+		end
+	end)
 end
 
 -- A foe standing at `at`, in its own size and tint. Nil when its model is not uploaded.

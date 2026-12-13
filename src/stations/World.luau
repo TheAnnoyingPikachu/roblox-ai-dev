@@ -639,6 +639,8 @@ local function standStatue()
 	end
 end
 
+local fameShown: string? = nil -- who is on the Victors' Stand now
+
 -- The Hall of Fame (decisions 0095, 0141): the best animals in this server on the Victors' Stand, each with its
 -- owner's name. `best` is a list of { s, v, rainbow, owner }, best first (StationsServer chooses).
 function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat: string?, owner: string } })
@@ -646,7 +648,19 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 	if f == nil then
 		return
 	end
+	local names = {}
+	for i = 1, math.min(#FAME, #best) do
+		local a = best[i]
+		names[i] = `{a.s}/{a.v or ""}/{a.coat or tostring(a.rainbow)}/{a.owner}`
+	end
+	local key = table.concat(names, "\n")
+	if key == fameShown then -- the same four: they stand as they are (QA sweep, WLD-9: rebuilt nine times a minute)
+		return
+	end
+	fameShown = key
 	f:ClearAllChildren()
+	local shown = Instance.new("Folder") -- a model that loads after the next rebuild goes with its own stand
+	shown.Parent = f
 	local cf = standing(FAME_AT, FAME_FACE)
 	for i = 1, math.min(#FAME, #best) do
 		local a, at = best[i], FAME[i]
@@ -657,15 +671,17 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 			local model = Creatures.spawn(
 				asset,
 				CFrame.lookAt(p.Position, p.Position - p.LookVector), -- its front is the stand's
-				f,
+				shown,
 				{ model = asset, size = math.min(1, at[5] / math.max(size[1], size[3], 0.1)) }, -- it fits its pedestal
 				a.coat or a.rainbow
 			)
 			if model then
 				Creatures.describe(model, a.s, a.v)
+			else
+				fameShown = nil -- it did not load: stood again at the next change
 			end
 		end)
-		local plate = part(f, Vector3.new(1, 1, 1), spot(cf, at[1], at[2] - at[4] - 0.4, at[3] - 0.6), WHITE)
+		local plate = part(shown, Vector3.new(1, 1, 1), spot(cf, at[1], at[2] - at[4] - 0.4, at[3] - 0.6), WHITE)
 		plate.Transparency, plate.CanCollide, plate.CanQuery = 1, false, false
 		local gui = Instance.new("BillboardGui")
 		gui.Size, gui.StudsOffset, gui.MaxDistance = UDim2.fromOffset(160, 30), Vector3.new(0, 0.6, 0), 80
@@ -811,7 +827,7 @@ local function landmarks(root: Instance, rng: Random)
 		stand(f, "lion", spot(cf, sx * 18.4, y, 0.9, -sx * 20), 0.65)
 	end
 	local names = folder(root, "HallOfFame")
-	fameFolder = names
+	fameFolder, fameShown = names, nil
 end
 
 -- The plaza: the Great Watering Hole with its ring path, and the stops round it.
@@ -1190,22 +1206,24 @@ end
 -- an owner is ever visited, so the server starts without writing nine (about three seconds each). Yields until it is
 -- written, also when another call is writing it. A write that throws leaves no mark, so the next call writes it
 -- again instead of waiting for ever (QA sweep, WLD-4).
-local landOf: { [number]: string } = {} -- "writing", then "done"
+local landOf: { [number]: boolean } = {} -- true once written
+local landing = false -- one ranch's land at a time: several at once stalled a new server (QA sweep, WLD-10)
 function World.land(i: number)
-	while landOf[i] == "writing" do
+	while landing and not landOf[i] do
 		task.wait()
 	end
-	if landOf[i] == "done" then
+	if landOf[i] then
 		return
 	end
-	landOf[i] = "writing"
+	landing = true
 	local t, frame = Workspace.Terrain, World.ranchFrame(i)
 	local ok, err = pcall(function()
 		Valley.write(t, frame)
 		Valley.den(t, frame)
 		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
 	end)
-	landOf[i] = if ok then "done" else nil :: any
+	landing = false
+	landOf[i] = if ok then true else nil :: any
 	if not ok then
 		warn(`[World] ranch {i}'s land could not be written: {tostring(err)}`)
 	end

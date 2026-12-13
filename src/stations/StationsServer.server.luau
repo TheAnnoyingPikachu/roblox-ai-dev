@@ -638,6 +638,8 @@ local partyOf: { [Player]: Party } = {}
 -- party they are in or have left (QA sweep, SRV-3: kept on the party it was thrown away with it, and a wave started
 -- and left at once paid about twice a second). Cleared when the player leaves the game.
 local waitOf: { [Player]: number } = {}
+-- Who has begun to leave: nothing new is stood or started for them (QA sweep, SRV-13)
+local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 -- The Professor's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
 -- in place of their animal `replaces`. Kept here, not in the save: the save only records a loan once it is used.
 local loans: { [Player]: { k: number, replaces: number } } = {}
@@ -2566,11 +2568,13 @@ saves = Saves.start({
 	snapshot = StationProgress.snapshot,
 	onChanged = function(player, profile)
 		player:SetAttribute("Coins", profile.coins)
-		do -- the team's first animal follows its owner (decision 0128)
+		-- A save changes while its player leaves too (a kept run, a banked pot, a timed write): a pet stood then
+		-- was never removed and its loop ran on for the server's life (QA sweep, SRV-13)
+		if player.Parent ~= nil and not leaving[player] then
 			local _, first = StationProgress.find(profile, profile.team[1] or 0)
-			Follower.sync(player, first)
+			Follower.sync(player, first) -- the team's first animal follows its owner (decision 0128)
+			BestBoard.report(player, profile.best)
 		end
-		BestBoard.report(player, profile.best)
 		local level = StationProgress.playerLevel(profile)
 		player:SetAttribute("Level", level) -- on others' cards under the cursor
 		local board = player:FindFirstChild("leaderstats")
@@ -2670,6 +2674,7 @@ for _, p in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	leaving[player] = true
 	Follower.remove(player)
 	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)
 	Rumble.stop(player)
