@@ -7,6 +7,7 @@
 -- Guarantees (each one has a test in tests/SaveStore.spec.luau):
 --   * A failed or refused load never writes. The session runs on defaults, offline, and says why.
 --   * The load claims a session lock; a second server cannot claim a fresh lock (status "busy").
+--   * A locked record, or one from a newer build, is an answer: the load asks once and does not retry.
 --   * Every change runs on the in-memory profile at once and is queued. A flush re-reads the stored
 --     record, sanitises it, re-runs the queued changes in order and stores the result in one
 --     UpdateAsync, so a stale copy can never overwrite newer progress.
@@ -147,8 +148,10 @@ function SaveStore.load(self: any, key: string, now: number, budget: number?): S
 	}
 	if o.store then
 		local busy, newer = false, false
+		-- Only a call that throws is tried again: "newer" and "busy" were thrown as errors too, so each look at a
+		-- save another server held cost three calls and six seconds (QA sweep, SRV-15).
 		local ok, record = withRetries(self, `load {key}`, function()
-			local stored = o.store:UpdateAsync(key, function(old: any)
+			return o.store:UpdateAsync(key, function(old: any)
 				newer = old ~= nil and o.tooNew ~= nil and o.tooNew(old)
 				if newer then
 					return nil
@@ -159,20 +162,14 @@ function SaveStore.load(self: any, key: string, now: number, budget: number?): S
 				end
 				return SaveLock.stamp(o.sanitize(old, now) :: any, session.id, now)
 			end)
-			if newer then
-				error("record is newer than this server's content")
-			elseif busy then
-				error("record is locked by another session")
-			end
-			return stored
 		end)
-		if ok then
-			session.status = "online"
-			session.profile = o.sanitize(record, now)
-		elseif newer then
+		if newer then
 			session.status = "newer"
 		elseif busy then
 			session.status = "busy"
+		elseif ok then
+			session.status = "online"
+			session.profile = o.sanitize(record, now)
 		end
 	end
 	self.sessions[key] = session
