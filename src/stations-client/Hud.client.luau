@@ -1277,6 +1277,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 				screen,
 				payload,
 				function(row: Frame, close: () -> ())
+					task.spawn(send, "seen") -- the reels have landed: the pen may show it
 					Hud.hatchChoice(payload, row, close)
 				end
 			)

@@ -52,6 +52,10 @@ for i = 1, World.RANCHES do
 end
 -- and the eggs waiting in its hatchery
 local syncHerd: (i: number, animals: { any }, grounds: number, titan: number?, team: { number }) -> ()
+-- New animals a hatch scene has not shown yet, by ranch: not stood in the pen until it has ("seen"), so the pen
+-- never gives an animal away (decision 0173). HOLD_MAX seconds covers a scene that never says.
+local unseen: { [number]: { [number]: boolean } } = {}
+local HOLD_MAX = 30
 -- `eggs`: the profile's list, each hatching one with `due`, when it can be opened (the Brooder shortens it)
 -- Which nest each hatching egg sits in, in the order of the hatching eggs: an egg keeps its nest until it is
 -- opened, so the others never move into a nest whose egg is still cracking (SHANNON, 2026-11-25). Display only.
@@ -250,6 +254,14 @@ end
 -- The Titan that stands in its den: the profile's, once the Titan's Den is built.
 local function denTitan(p: StationProgress.Profile): number?
 	return if (p.upgrades.den or 0) > 0 then p.titan else nil
+end
+-- Ranch `i`'s herd again from its owner's save.
+local function resyncHerd(i: number)
+	local owner = owners[i]
+	local p = owner and saves.get(owner)
+	if p then
+		syncHerd(i, p.animals, p.upgrades.grounds or 0, denTitan(p), p.team)
+	end
 end
 local remotes: Remotes.Handle
 -- The save goes to its player at most once a frame, however many changes the frame made (QA sweep, SRV-14):
@@ -1582,6 +1594,18 @@ local router = Router.new({
 			end,
 		},
 		buy = { args = { Payload.enum(ids(StationConfig.EGGS)) }, handler = buy },
+		-- the hatch scene has shown its animal: it may stand in the pen now
+		seen = {
+			args = {},
+			handler = function(player)
+				local i = ranchOf(player)
+				if i and unseen[i] then
+					unseen[i] = nil
+					resyncHerd(i)
+				end
+				return true
+			end,
+		},
 		-- the planners and the daily wheel (decision 0094): count today, claim, spin
 		rewards = {
 			args = {},
@@ -1911,6 +1935,17 @@ local router = Router.new({
 				local i = ranchOf(player)
 				if i then -- its own nest is free from now on (the others keep theirs)
 					table.remove(nestList(i, hatching), nth)
+				end
+				local newId = (born :: any).id :: number
+				if i then
+					unseen[i] = unseen[i] or {}
+					unseen[i][newId] = true
+					task.delay(HOLD_MAX, function()
+						if unseen[i] and unseen[i][newId] then
+							unseen[i][newId] = nil
+							resyncHerd(i)
+						end
+					end)
 				end
 				saves.apply(player, function(q)
 					return (StationIntro.settle((StationProgress.crack(q, k, now))))
@@ -2740,7 +2775,7 @@ Players.PlayerRemoving:Connect(function(player)
 		owners[i] = nil
 		World.setRanchOwner(i, nil)
 		show(i, {})
-		nestsOf[i] = nil
+		nestsOf[i], unseen[i] = nil, nil
 		showEggs(i, {})
 		syncHerd(i, {}, 0, nil, {})
 	end
@@ -2917,7 +2952,11 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local den = if titan then Ranch.den(i) else nil
 	local wanted: { [number]: StationProgress.Animal } = {}
 	for _, a in animals do -- one that trains is in its training area, not here
-		if a.at == nil and ((den and a.id == titan) or table.find(team, a.id)) then
+		if
+			a.at == nil
+			and ((den and a.id == titan) or table.find(team, a.id))
+			and not (unseen[i] and unseen[i][a.id])
+		then
 			wanted[a.id] = a
 		end
 	end
