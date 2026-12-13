@@ -396,7 +396,7 @@ local RAILS: { [string]: (v: any, R: any) -> ({ string }?, string?) } = {
 		elseif v.content == "foe" then
 			return foeIds(v, nil), STEP.foe
 		elseif v.content == "moves" then
-			return { "move:2", "move:3" }, STEP.strong
+			return { "move:2", "move:3", "move:4" }, STEP.strong
 		end
 		return { "tab:moves" }, STEP.attack
 	end,
