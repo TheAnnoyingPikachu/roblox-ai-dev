@@ -1,0 +1,36 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-316",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A minigame for each training ground takes a little time off that training, judged by the server.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0180-animal-stations-minigames.md"
+  ],
+  "dependencies": [
+    "STATION-315"
+  ],
+  "files": [
+    "src/shared/TrainGames.luau",
+    "tests/TrainGames.spec.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "tests/run.luau",
+    "docs/decisions/0180-animal-stations-minigames.md",
+    "studio/tasks/STATION-316.json"
+  ],
+  "tests": [
+    "TrainGames.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The server replays the inputs and decides the score; no request carries a score or a reward",
+    "A ground pays at most once an hour, only while an animal trains there"
+  ],
+  "verification": "lune run tests/run; each game opened and played in Studio with the mouse and keys.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

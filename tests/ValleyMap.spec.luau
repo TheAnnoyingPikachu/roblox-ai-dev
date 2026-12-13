@@ -205,6 +205,18 @@ describe("ValleyMap", function()
 		).toBe("path")
 	end)
 
+	it("stands the Fossil Dig's camp on level open sand outside the gate (decision 0180)", function()
+		local d = ValleyMap.DIG
+		for r = 0, d.r, 4 do
+			for a = 0, 345, 15 do
+				local x, z = d.x + math.cos(math.rad(a)) * r, d.z + math.sin(math.rad(a)) * r
+				local h = ValleyMap.height(x, z)
+				expect(math.abs(h) < 0.5).toBe(true)
+				expect(ValleyMap.kind(x, z, h, 0)).toBe("sand")
+			end
+		end
+	end)
+
 	it("has the pond and the lagoon, and each valley its own ground", function()
 		local function wet(x0: number, z0: number, r: number): number
 			local n = 0

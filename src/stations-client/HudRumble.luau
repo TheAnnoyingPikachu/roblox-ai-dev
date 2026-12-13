@@ -1149,9 +1149,9 @@ local function tacticMark(id: string?): FoeTags.Line?
 	return if t then { text = t.name, colour = Color3.fromRGB(table.unpack(t.rgb)) } else nil
 end
 
--- A team animal's model for its portraits, and whether it wears the rainbow texture (Rainbow and Prismatic).
-local function look(u: RumbleRules.Unit): (string, boolean)
-	return StationRules.assetOf(u.s, u.v), u.coat == "rainbow" or u.coat == "prismatic"
+-- A team animal's model for its portraits, and the coat it wears.
+local function look(u: RumbleRules.Unit): (string, string?)
+	return StationRules.assetOf(u.s, u.v), u.coat
 end
 
 -- A power card's art and title (s_cards): the first standing animal of its suit and its film's name; a move card
@@ -1745,13 +1745,13 @@ local function options(): string?
 				m.name, if m.heal then "most hurt" elseif m.all then "every foe" elseif f then `→ {f.name}` else nil
 		end
 		local slot = if y then b.items[y.item or 0] else nil
-		local asset, rainbow = look(x)
+		local asset, coat = look(x)
 		table.insert(team, {
 			id = `team:{i}`,
 			kind = "team",
 			text = x.name,
 			art = asset,
-			rainbow = rainbow,
+			coat = coat,
 			hp = { x.hp, x.maxHp },
 			plan = plan,
 			aim = to,
@@ -1999,7 +1999,7 @@ local function options(): string?
 		title = string.upper(`{name} → who gets {if string.sub(name, -1) == "s" then "them" else "it"}?`)
 		for _, i in allies(slot.id) do
 			local x = b.team[i]
-			local asset, rainbow = look(x)
+			local asset, coat = look(x)
 			table.insert(list, {
 				id = `ally:{i}`,
 				kind = "ally",
@@ -2007,7 +2007,7 @@ local function options(): string?
 				side = 1,
 				slot = i,
 				art = asset,
-				rainbow = rainbow,
+				coat = coat,
 				hp = { x.hp, x.maxHp },
 				dmg = if slot.id == "feather" -- (the heal, as the rules give it)
 					then math.ceil(x.maxHp / 2)
@@ -2364,12 +2364,12 @@ App.rumbleDraw = function()
 	else -- the press strip: whose presses are up, or who is hit
 		local rows: { RumblePlan.PlanRow } = {}
 		for i, u in b.team do
-			local asset, rainbow = look(u)
+			local asset, coat = look(u)
 			table.insert(rows, {
 				slot = i,
 				name = u.name,
 				asset = asset,
-				rainbow = rainbow,
+				coat = coat,
 				hp = u.hp,
 				maxHp = u.maxHp,
 				state = if u.hp <= 0 then "fallen" else "planned",

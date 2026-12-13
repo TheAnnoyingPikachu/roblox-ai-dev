@@ -1,0 +1,57 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-320",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A secret egg, with its own model, that only the Fossil Dig gives and only dinosaurs hatch from.",
+  "inputs": [
+    "docs/decisions/0182-animal-stations-dino-egg.md"
+  ],
+  "dependencies": [
+    "STATION-318"
+  ],
+  "files": [
+    "src/shared/StationConfig.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationRewards.luau",
+    "src/shared/DigRules.luau",
+    "src/shared/StationAssets.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudDig.luau",
+    "src/stations-client/HudHatch.luau",
+    "src/stations-client/HudHover.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations/CLAUDE.md",
+    "tools/blender/stations/assets/eggs.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "assets/stations/egg_dino.fbx",
+    "assets/stations/egg_dino.png",
+    "docs/assets/register.md",
+    "docs/decisions/0182-animal-stations-dino-egg.md",
+    "tests/DigRules.spec.luau",
+    "tests/StationRules.spec.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationAssets.spec.luau",
+    "studio/tasks/STATION-320.json"
+  ],
+  "tests": [
+    "DigRules.spec.luau",
+    "StationRules.spec.luau",
+    "StationProgress.spec.luau",
+    "StationIntro.spec.luau",
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "No list of eggs shows the Dino Egg and it cannot be bought",
+    "The Fossil Dig gives it, three a day at most",
+    "No other egg hatches its animals"
+  ],
+  "verification": "lune run tests/run; the egg's model and a dug egg seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

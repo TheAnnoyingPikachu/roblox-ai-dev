@@ -42,7 +42,7 @@ The model must face -Y (its head at -Y), stand in a neutral stance with its legs
 | 5 | `clips.py` | Bakes every clip of the set (`clipsets/<set>.py`) at 60 frames a second, with follow-through on the tail, measures its stretch and renders it. |
 | 6 | `rom.py`, `bones.py` | Each joint at its limit, and the skeleton drawn over the model. |
 | 7 | `build_board.py` | `board/index.html`: every clip as a loop with its stretch, the joint tests, the bones. |
-| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `export_assets.py`, `rainbow.py`, `moves/rigdata.py` and the upload as for any model. |
+| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `export_assets.py`, `coats.py`, `moves/rigdata.py` and the upload as for any model. |
 
 ## Clips
 

@@ -1,0 +1,35 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-317",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The six games' screens, their art and a Play prompt at each ground.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0180-animal-stations-minigames.md"
+  ],
+  "dependencies": [
+    "STATION-316"
+  ],
+  "files": [
+    "src/stations-client/HudGames.luau",
+    "src/stations-client/GameArt.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudPrompts.luau",
+    "src/stations/Areas.luau",
+    "src/stations/CLAUDE.md",
+    "assets/stations/minigames/*",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-317.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "Each ground's prompt opens its game; keys, mouse and touch buttons play it",
+    "A finished run shows what it took off the training"
+  ],
+  "verification": "lune run tests/run; each game opened and played in Studio with the mouse and keys.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

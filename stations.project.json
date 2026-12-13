@@ -12,6 +12,8 @@
         "BreachRules": { "$path": "src/shared/BreachRules.luau" },
         "FightFx": { "$path": "src/shared/FightFx.luau" },
         "FishingRules": { "$path": "src/shared/FishingRules.luau" },
+        "TrainGames": { "$path": "src/shared/TrainGames.luau" },
+        "DigRules": { "$path": "src/shared/DigRules.luau" },
         "LevelRules": { "$path": "src/shared/LevelRules.luau" },
         "LiveTuning": { "$path": "src/shared/LiveTuning.luau" },
         "LobbyRules": { "$path": "src/shared/LobbyRules.luau" },

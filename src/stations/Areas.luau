@@ -20,6 +20,7 @@ local World = require(script.Parent:WaitForChild("World"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local StationAssets = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationAssets"))
 local StationConfig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationConfig"))
+local TrainGames = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TrainGames"))
 
 local Areas = {}
 
@@ -501,6 +502,17 @@ function Areas.build(parent: Instance, i: number, level: number)
 		pad:SetAttribute("Ranch", i)
 		pad:SetAttribute("Station", st.id)
 		CollectionService:AddTag(pad, "TrainPad")
+		-- the ground's minigame (decision 0180): a prompt over its middle, reached from anywhere on the yard
+		local play = Props.part(f, Vector3.new(1, 1, 1), cf * CFrame.new(0, 4, 0), WHITE)
+		play.Name, play.Transparency, play.CanCollide, play.CanQuery, play.CastShadow = "Play", 1, false, false, false
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText, prompt.ObjectText, prompt.HoldDuration = "Play", TrainGames.GAMES[st.id].name, 0.2
+		prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 45, false
+		prompt.Style = Enum.ProximityPromptStyle.Custom
+		prompt:SetAttribute("Ranch", i)
+		prompt:SetAttribute("Station", st.id)
+		CollectionService:AddTag(prompt, "TrainGame")
+		prompt.Parent = play
 		-- the sign stands over the path, a little way out of the plot's fence
 		local from = (ranch * CFrame.new(World.AREA_GATE[k])).Position
 		local along = ((cf.Position - from) * Vector3.new(1, 0, 1)).Unit

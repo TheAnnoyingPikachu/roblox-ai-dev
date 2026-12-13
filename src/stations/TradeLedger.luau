@@ -21,7 +21,9 @@ local TRIES = 3
 local store: DataStore? = nil
 do
 	local ok, got = pcall(function()
-		return DataStoreService:GetDataStore(StationConfig.store("StationsTrades") .. Saves.suffix())
+		return DataStoreService:GetDataStore(
+			StationConfig.store("StationsTrades") .. Saves.suffix(StationConfig.PRODUCTION_UNIVERSE)
+		)
 	end)
 	if ok then
 		store = got

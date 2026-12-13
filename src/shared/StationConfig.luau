@@ -69,6 +69,7 @@ export type Egg = {
 	coat: string?, -- its signature coat: COAT_TIMES (or `times`) as likely
 	times: number?,
 	always: boolean?, -- every hatch has a coat (the coats' odds scaled to a million)
+	secret: boolean?, -- never sold nor listed (SECRET_EGGS, decision 0182)
 	gamble: boolean?, -- the Golden Egg (decision 0137): every animal at a small chance, open early and dear; not a step on the ladder
 }
 export type Coat = {
@@ -560,6 +561,8 @@ StationConfig.FOES = {
 -- gamble: every animal at a small chance, open at wave 5 and dear. The Crown Egg is empty for later creatures and
 -- cannot be bought. Every hatch from the Celestial and Crown Eggs has a coat, and the Crown Egg's Prismatic is far
 -- likelier (decision 0110). The contents are generated: do not hand-tune a row, change the Workboard pick.
+-- The dinosaur left these eggs for the Dino Egg (SECRET_EGGS, decision 0182): the Divine and Celestial Eggs hold the
+-- same five, and every Celestial hatch has a coat.
 -- Prices are for the campaign's 100 battles (QA sweep, ECO-3; decision 0168, batch 6): the egg a region's boss opens
 -- costs 5 to 10 replays of that region (a cheaper egg of the same region less, the Golden Egg 10), where the old
 -- prices, set for 300 waves, were 30 to 300. The spec holds the rule.
@@ -676,7 +679,6 @@ StationConfig.EGGS = {
 			w("lion", "moon_lion", 26),
 			w("jackal", "odin_jackal", 26),
 			w("lion", "sun_lion", 26),
-			w("elephant", "dino_elephant", 13),
 		},
 		coat = "gilded",
 	}),
@@ -828,12 +830,11 @@ StationConfig.EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("rhino", "crystal_rhino", 160000),
-			w("elephant", "frost_elephant", 160000),
-			w("lion", "moon_lion", 160000),
-			w("jackal", "odin_jackal", 160000),
-			w("lion", "sun_lion", 160000),
-			w("elephant", "dino_elephant", 200000),
+			w("rhino", "crystal_rhino", 200000),
+			w("elephant", "frost_elephant", 200000),
+			w("lion", "moon_lion", 200000),
+			w("jackal", "odin_jackal", 200000),
+			w("lion", "sun_lion", 200000),
 		},
 		coat = "prismatic",
 	}),
@@ -847,7 +848,11 @@ StationConfig.EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("elephant", "dino_elephant", 1000000),
+			w("rhino", "crystal_rhino", 200000),
+			w("elephant", "frost_elephant", 200000),
+			w("lion", "moon_lion", 200000),
+			w("jackal", "odin_jackal", 200000),
+			w("lion", "sun_lion", 200000),
 		},
 		always = true,
 	}),
@@ -864,6 +869,28 @@ StationConfig.EGGS = {
 		coat = "prismatic",
 		times = 20,
 		always = true,
+	}),
+} :: { Egg }
+
+-- Secret eggs (decision 0182): not in EGGS, so no shop, podium or egg list shows them and nobody can buy one; only
+-- the game hands one out. The Dino Egg comes from the Fossil Dig (DigRules.egg) and is the only way to a dinosaur.
+-- A new dinosaur: its variant on its species (SPECIES, `tier` the rarity its power earns), its trait
+-- (RumbleRules), a row here (the ppm add up to a million), its model and rainbow coat. The Dino-Elephant is meant
+-- to stay the egg's best drop (SHANNON): give it the smallest share once there are others.
+StationConfig.DINO_EGG = "dino"
+StationConfig.SECRET_EGGS = {
+	egg({
+		id = StationConfig.DINO_EGG,
+		name = "Dino Egg",
+		price = 0,
+		xp = 0,
+		hatch = 8 * 3600, -- (three a day can be found: one nest keeps up)
+		secret = true,
+		only = true,
+		odds = {},
+		rare = {
+			w("elephant", "dino_elephant", 1000000),
+		},
 	}),
 } :: { Egg }
 
@@ -922,7 +949,6 @@ StationConfig.STARTER_EGG = egg({
 		w("lion", "moon_lion", 40),
 		w("jackal", "odin_jackal", 40),
 		w("lion", "sun_lion", 40),
-		w("elephant", "dino_elephant", 20), -- celestial
 	},
 })
 
@@ -1151,8 +1177,8 @@ end
 -- Robux and the beta (decision 0117) --------------------------------------------------------------------------
 
 -- Each exclusive variant is sold for Robux as a developer product. `product` is its Roblox developer product id:
--- nil until SHANNON creates the product on the Creator Dashboard (the shelf then shows "Coming soon"). A `beta` one is
--- the Beta Shop's: on the shelf only while BETA_GIFT is set (a receipt for it is still granted after).
+-- nil until SHANNON creates the product on the Creator Dashboard. No shelf shows them (decision 0181): selling one
+-- needs a shelf again. A receipt for a product is still granted. `beta` marks the beta reward's own.
 export type Product = { id: string, s: string, v: string, product: number?, beta: boolean? }
 StationConfig.PRODUCTS = {
 	{ id = "sahara_lion", s = "lion", v = "sahara_lion", product = nil, beta = true },
@@ -1194,6 +1220,10 @@ StationConfig.HERD_FLOOR = {
 -- are kept as they were, so setting it back brings them back. Studio's `_studio` stores follow it too.
 StationConfig.SAVE_SET = 2
 
+-- The public game's universe (decision 0181): there the stores carry no suffix (`Saves.suffix`), so public players
+-- start fresh and test progress stays behind in the `_staging` stores. Never change it: a change is a wipe.
+StationConfig.PRODUCTION_UNIVERSE = 10778849796
+
 function StationConfig.store(name: string): string
 	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET
 end
@@ -1215,7 +1245,7 @@ StationConfig.BADGES = {
 } :: { [string]: number }
 
 -- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
--- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
+-- animal once (`Profile.beta`). That is the only way to it (decision 0181). Set it to nil when the beta ends.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?
 
 -- Rumble Turns, the turn-based campaign and its intro, for everyone (opened on the owner's word, 13 December 2026;
@@ -1243,8 +1273,24 @@ function StationConfig.coat(id: string): Coat?
 	return find(StationConfig.COATS, id)
 end
 
+-- The Fossil Dig (decision 0180) is under construction (SHANNON): until this is true its camp stands behind a sign
+-- and only the owner may dig.
+StationConfig.DIG_OPEN = false
+
 function StationConfig.egg(id: string): Egg?
-	return find(StationConfig.EGGS, id)
+	return find(StationConfig.EGGS, id) or find(StationConfig.SECRET_EGGS, id)
+end
+
+-- Whether a secret egg holds this variant.
+function StationConfig.secret(species: string, variant: string?): boolean
+	for _, e in StationConfig.SECRET_EGGS do
+		for _, row in e.rare do
+			if row.s == species and row.v == variant then
+				return true
+			end
+		end
+	end
+	return false
 end
 
 function StationConfig.station(id: string): Station?

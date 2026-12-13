@@ -138,7 +138,7 @@ end)
 -- Everything a save names that an older server's sanitize would drop. When this list changes,
 -- StationProgress.VERSION must go up, so an older server never loads and strips a newer save (decision 0111).
 -- Raise VERSION, then set CONTENT to the printed list's length and checksum.
-local CONTENT = { version = 10, count = 96, sum = 6482285 } -- 10: two new fields, no new content (decision 0178)
+local CONTENT = { version = 11, count = 97, sum = 6582130 } -- 11: the Dino Egg (decision 0182)
 local function contentIds(): { string }
 	local ids = {}
 	for _, sp in StationConfig.SPECIES do
@@ -148,6 +148,9 @@ local function contentIds(): { string }
 		end
 	end
 	for _, e in StationConfig.EGGS do
+		table.insert(ids, "e:" .. e.id)
+	end
+	for _, e in StationConfig.SECRET_EGGS do
 		table.insert(ids, "e:" .. e.id)
 	end
 	for _, c in StationConfig.COATS do
@@ -1531,7 +1534,7 @@ describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", fun
 		local old = fresh() :: any
 		old.banked = nil -- a save from before the record
 		expect(#StationProgress.sanitize(old, 0).banked.list).toBe(0)
-		expect(StationProgress.VERSION).toBe(10) -- (9 added nothing; 10 is decision 0178's families and codes)
+		expect(StationProgress.VERSION).toBe(11) -- (9 added nothing; 10 is decision 0178's families and codes; 11 the Dino Egg)
 		p.banked = { day = 20797, list = { 11, 12, 11, 0, 101, 2.5, "7" :: any, -3, 100 } }
 		local back = StationProgress.sanitize(p, 0)
 		expect(`{back.banked.day} {table.concat(back.banked.list, " ")}`).toBe("20797 11 12 100")

@@ -162,7 +162,7 @@ function Hud.animalCard(grid: Instance, a: any, order: number)
 	local view = Portrait.new(
 		card,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(148, 118), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(148, 118), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	view.Position = UDim2.fromOffset(4, 4)
 	Style.round(view, 10)
@@ -210,7 +210,7 @@ end
 
 -- The chosen animal: its picture and name, what kind it is, how its press works, its six stats as rows
 -- (value, level, one button each), then the team, lock, release and fuse.
-function Hud.animalDetail(col: Instance, a: any)
+function Hud.animalDetail(col: Instance, a: any, lead: Instance?) -- `lead`: a phone's column for who it is
 	local sp = StationConfig.species(a.s)
 	local rarity = StationRules.rarity(a)
 	local colour = RARITY_COLOUR[rarity] or C.text
@@ -222,11 +222,11 @@ function Hud.animalDetail(col: Instance, a: any)
 	local head = Instance.new("Frame")
 	head.BackgroundTransparency = 1
 	head.Size, head.LayoutOrder = UDim2.new(1, -8, 0, 150), 1
-	head.Parent = col
+	head.Parent = lead or col
 	local view = Portrait.new(
 		head,
 		StationRules.assetOf(a.s, a.v),
-		{ size = UDim2.fromOffset(140, 140), background = darker(colour), rainbow = a.rainbow }
+		{ size = UDim2.fromOffset(140, 140), background = darker(colour), coat = a.coat or a.rainbow }
 	)
 	Style.round(view, 14)
 	Style.stroke(view, C.ink, 3)
@@ -329,7 +329,7 @@ function Hud.animalDetail(col: Instance, a: any)
 	local buttons = Instance.new("Frame")
 	buttons.BackgroundTransparency = 1
 	-- above the six stats (QA sweep, PLAY-23: under them "Join team" was below the bottom of a 753-pixel window)
-	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 5
+	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), if lead then 0 else 5 -- (a phone: first)
 	buttons.AutomaticSize = Enum.AutomaticSize.Y
 	Style.list(buttons, 6, true, true)
 	buttons.Parent = col
@@ -390,7 +390,7 @@ function Hud.animalDetail(col: Instance, a: any)
 					require(script.Parent:WaitForChild("RevealCard")).show( -- the hatch reveal's card
 						screen,
 						StationRules.assetOf(new.s, new.v),
-						new.rainbow,
+						new.coat or new.rainbow,
 						(if coat then Style.COAT[coat.id] else nil) or colour,
 						1,
 						2.4
@@ -434,6 +434,7 @@ local function unseen(): { { asset: string, name: string, egg: string, rank: num
 				egg = if from
 					then `From the {from.name}{if from.level then `, level {from.level}` else ""}`
 					elseif va and va.exclusive then "From the Shop"
+					elseif va and StationConfig.secret(sp.id, va.id) then "From a secret egg"
 					else "Never from an egg",
 				rank = RANK[if va then va.tier else sp.rarity] or 0,
 			})
@@ -577,12 +578,13 @@ redraw.animals = function()
 	page:SetAttribute("View", animalsTab) -- (Style.column: each tab's list keeps its own place)
 	if phone and detail and pick and animalsTab ~= "seen" then -- the chosen animal, full-screen
 		page:SetAttribute("View", `one{pick.id}`)
-		local col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 8)
-		Style.back(col, function()
+		local lead = Style.column(page, UDim.new(0, 0), UDim.new(0, 300), 1, 8)
+		local col = Style.column(page, UDim.new(0, 308), UDim.new(1, -308), 2, 8)
+		Style.back(lead, function()
 			detail = false
 			redraw.animals()
 		end)
-		Hud.animalDetail(col, pick)
+		Hud.animalDetail(col, pick, lead)
 		return
 	end
 	local grid = Style.column(page, UDim.new(0, 0), if phone then UDim.new(1, 0) else UDim.new(1, -352), 1, 10, true)

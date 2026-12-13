@@ -101,6 +101,10 @@ export type Profile = {
 	-- when a region's boss falls). A save from before it has 0.
 	won: number,
 	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
+	-- decision 0180: when each ground's minigame last took time off the training, and the Fossil Digs started on UTC
+	-- day `dug.day`
+	played: { [string]: number },
+	dug: { day: number, n: number, eggs: number }, -- (eggs: Dino Eggs found that day, decision 0182)
 	families: { string }, -- species whose family reward is claimed (decision 0178, StationRewards)
 	codes: { string }, -- reward codes redeemed, as StationRewards.codeKey writes them (decision 0178)
 	tower: { week: number, best: number }?, -- the weekly tower's best floor, and its week (RumbleCampaign.climbed)
@@ -132,7 +136,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 10 -- 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 11 -- 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -215,6 +219,8 @@ function StationProgress.defaults(now: number): Profile
 		banked = { day = 0, list = {} },
 		won = 0,
 		bounty = 0,
+		played = {},
+		dug = { day = 0, n = 0, eggs = 0 },
 		families = {},
 		codes = {},
 	}
@@ -502,6 +508,14 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
 	p.bounty = int(record.bounty, 0, 1e7, 0)
+	local played = if type(record.played) == "table" then record.played else {}
+	for _, st in StationConfig.STATIONS do
+		if played[st.id] ~= nil then -- never ahead of the clock
+			p.played[st.id] = math.min(int(played[st.id], 0, MAX_TIME, 0), now or MAX_TIME)
+		end
+	end
+	local dug = if type(record.dug) == "table" then record.dug else {}
+	p.dug = { day = int(dug.day, 0, 1e7, 0), n = int(dug.n, 0, 1000, 0), eggs = int(dug.eggs, 0, 1000, 0) }
 	if type(record.tower) == "table" then
 		p.tower = { week = int(record.tower.week, 0, 1e6, 0), best = int(record.tower.best, 0, 1000, 0) }
 	end
@@ -704,7 +718,7 @@ end
 -- Whether `p` can buy `eggId` now; the code says why not.
 function StationProgress.canBuy(p: Profile, eggId: string): (boolean, string?)
 	local egg = StationConfig.egg(eggId)
-	if egg == nil then
+	if egg == nil or egg.secret then -- a secret egg is never sold (decision 0182)
 		return false, "egg"
 	elseif egg.wave and p.best < egg.wave then -- by the best wave (decision 0132)
 		return false, "locked"
@@ -1440,6 +1454,53 @@ function StationProgress.stop(p: Profile, id: number, now: number): (Profile, bo
 		table.insert(p.team, math.min(slot, #p.team + 1), id)
 	end
 	return p, true, nil
+end
+
+-- A ground's minigame pays once every PLAY_EVERY seconds (decision 0180).
+StationProgress.PLAY_EVERY = 3600
+
+-- A minigame at `stationId` was played at `now` and earned `cut` seconds (TrainGames.grade): the animal training
+-- there is that much further on. Refused with no animal there. Also returns the seconds taken off: 0 for a run
+-- that earned none, or while the ground's hour has not passed.
+function StationProgress.play(
+	p: Profile,
+	stationId: string,
+	cut: number,
+	now: number
+): (Profile, boolean, string?, number)
+	for i, a in p.animals do
+		if a.at == stationId and a.since then
+			if cut <= 0 or now - (p.played[stationId] or 0) < StationProgress.PLAY_EVERY then
+				return p, true, nil, 0
+			end
+			local copy = table.clone(a)
+			copy.since = math.max(0, a.since - cut)
+			p.animals[i] = copy
+			p.played = table.clone(p.played)
+			p.played[stationId] = now
+			return p, true, nil, cut
+		end
+	end
+	return p, false, "not_training", 0
+end
+
+-- Count a Fossil Dig started on UTC day `day` (StationRewards.day). There is no limit: only the day's first
+-- DigRules.PER_DAY pay coins (decision 0182).
+function StationProgress.startDig(p: Profile, day: number): (Profile, boolean, string?)
+	local today = p.dug.day == day
+	p.dug =
+		{ day = day, n = math.min(1000, (if today then p.dug.n else 0) + 1), eggs = if today then p.dug.eggs else 0 }
+	return p, true, nil
+end
+
+-- The Dino Eggs `p` has dug up on UTC day `day`.
+function StationProgress.dugEggs(p: Profile, day: number): number
+	return if p.dug.day == day then p.dug.eggs else 0
+end
+
+function StationProgress.dugEgg(p: Profile, day: number)
+	local today = p.dug.day == day
+	p.dug = { day = day, n = if today then p.dug.n else 0, eggs = StationProgress.dugEggs(p, day) + 1 }
 end
 
 -- Whether `p` can buy the next level of ranch upgrade `id` now; the code says why not.

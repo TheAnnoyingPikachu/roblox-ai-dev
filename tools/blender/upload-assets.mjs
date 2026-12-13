@@ -11,8 +11,8 @@
 // InsertService:LoadAsset); PNG uploads as "Decal". The decal's image id (what TextureID needs) is
 // read from the decal's content via the Asset Delivery API when the key allows it
 // (legacy-asset:manage); otherwise it stays null and the game resolves it from the decal at runtime.
-// A second texture for an uploaded model is a PNG beside it named <asset>_rainbow.png (Animal
-// Stations' rainbow coats): it uploads as a Decal of its own, under the name <asset>_rainbow.
+// A second texture for an uploaded model is a file beside it named <asset>_<coat>.jpg (Animal Stations' coats,
+// tools/blender/stations/coats.py): it uploads as a Decal of its own, under that name.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -84,19 +84,25 @@ async function create(assetType, file, contentType, displayName, description) {
 // The decal's content is a small model whose Texture points at the image asset.
 // The decal's XML is served only once Roblox has processed it; a short poll, because from CI it
 // usually is not ready in time, and the game resolves the decal's image at runtime anyway.
+let unresolved = 0; // after three decals in a row, later ones are not asked: a big batch would run out of time
 async function imageOf(decalId) {
+	if (unresolved >= 3) return null;
 	let lastError = "no id in the decal";
 	for (let attempt = 0; attempt < 3; attempt++) {
 		try {
 			const { location } = await (await call(`${API}/asset-delivery-api/v1/assetId/${decalId}`)).json();
 			const text = Buffer.from(await (await fetch(location)).arrayBuffer()).toString("latin1");
 			const ids = [...text.matchAll(/(?:id=|rbxassetid:\/\/)(\d+)/g)].map((m) => Number(m[1])).filter((id) => id !== decalId);
-			if (ids[0]) return ids[0];
+			if (ids[0]) {
+				unresolved = 0;
+				return ids[0];
+			}
 		} catch (err) {
 			lastError = err.message;
 		}
 		await new Promise((r) => setTimeout(r, 5000));
 	}
+	unresolved += 1;
 	console.warn(`  image id for decal ${decalId} not resolved (${lastError}); fill it by hand (Studio: game:GetObjects("rbxassetid://${decalId}")[1].Texture)`);
 	return null;
 }
@@ -106,8 +112,12 @@ const wanted = process.argv.slice(3).flatMap((a) => a.split(",")).map((s) => s.t
 // UI icons: decal-only PNGs in assets/<game>/icons/, named like the GardenIcons keys.
 const ICONS = path.join(FILES, "icons");
 const icons = fs.existsSync(ICONS) ? fs.readdirSync(ICONS).filter((f) => /^(garden_icon|ui)_.*[.]png$/.test(f)).map((f) => f.slice(0, -4)) : [];
-const coats = fs.readdirSync(FILES).filter((f) => f.endsWith("_rainbow.png") && manifest[f.slice(0, -12)]).map((f) => f.slice(0, -4));
-const extras = [...icons.map((n) => [n, ICONS, "UI icon (tools/icons)"]), ...coats.map((n) => [n, FILES, "rainbow coat of a model (tools/blender)"])];
+const COAT_FILE = /^(.+)_(rainbow|ember|frost|storm|obsidian|verdant|gilded|spectral|galaxy|prismatic)[.]jpg$/;
+const coats = fs.readdirSync(FILES).filter((f) => manifest[COAT_FILE.exec(f)?.[1]]);
+const extras = [
+	...icons.map((n) => [n, `${n}.png`, ICONS, "UI icon (tools/icons)"]),
+	...coats.map((f) => [f.slice(0, -4), f, FILES, "painted coat of a model (tools/blender)"]),
+];
 for (const name of wanted) if (!manifest[name] && !extras.some(([n]) => n === name)) throw new Error(`unknown asset ${name}`);
 const uploaded = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
 const failed = [];
@@ -133,11 +143,12 @@ for (const name of Object.keys(manifest)) {
 	}
 }
 
-for (const [name, folder, what] of extras) {
+for (const [name, file, folder, what] of extras) {
 	if (wanted.length && !wanted.includes(name)) continue;
 	try {
 		console.log(`${name}: uploading image`);
-		const decal = await create("Decal", path.join(folder, `${name}.png`), "image/png", `${prefix} ${name}`, `${label}: ${what}`);
+		const type = file.endsWith(".jpg") ? "image/jpeg" : "image/png";
+		const decal = await create("Decal", path.join(folder, file), type, `${prefix} ${name}`, `${label}: ${what}`);
 		uploaded[name] = { model: null, decal, texture: await imageOf(decal) };
 		fs.writeFileSync(OUT, JSON.stringify(uploaded, null, 2) + "\n");
 	} catch (err) {

@@ -5,7 +5,6 @@
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local CollectionService = game:GetService("CollectionService")
-local MarketplaceService = game:GetService("MarketplaceService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -366,50 +365,6 @@ local function contentsColumn(col: Frame, def: StationConfig.Egg, best: number)
 	end
 end
 
--- An exclusive animal on the shelf (decision 0117): its picture, its name in the eternal colour and its Robux
--- price; pressing it asks Roblox to sell it. "Coming soon" while its product is not made.
-local prices: { [number]: number } = {}
-local function productCard(col: Instance, order: number, item: StationConfig.Product)
-	local va = StationConfig.variant(item.s, item.v) :: StationConfig.Variant
-	local product = item.product
-	local card = Style.button(col, "", function()
-		-- its coat is rolled, so it is a paid random item: only for whom Roblox's rules allow (QA sweep, REL-8;
-		-- the server sets `PaidRandomOk`, and no answer is "not allowed")
-		if product and player:GetAttribute("PaidRandomOk") == true then
-			MarketplaceService:PromptProductPurchase(player, product)
-		elseif product then
-			Style.toast(screen, "This isn't on sale for your account", nil, "bad")
-		end
-	end, if product then "primary" else "ghost", UDim2.fromOffset(150, 190))
-	card.LayoutOrder = order
-	local view = Portrait.new(card, StationRules.assetOf(item.s, item.v), {
-		size = UDim2.fromOffset(110, 92),
-		background = darker(RARITY_COLOUR.eternal),
-	})
-	view.AnchorPoint, view.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
-	local name = Style.text(card, va.name, 16, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 20))
-	name.Position, name.TextXAlignment = UDim2.fromOffset(6, 104), Enum.TextXAlignment.Center
-	local price = Style.small(card, "Coming soon", 15, C.text, UDim2.new(1, -12, 0, 22))
-	price.Position, price.TextXAlignment = UDim2.fromOffset(6, 128), Enum.TextXAlignment.Center
-	if product then
-		price.Text = if prices[product] then `R$ {prices[product]}` else "R$ ..."
-		if prices[product] == nil then
-			task.spawn(function()
-				local ok, info =
-					pcall(MarketplaceService.GetProductInfo, MarketplaceService, product, Enum.InfoType.Product)
-				if ok and info and info.PriceInRobux then
-					prices[product] = info.PriceInRobux
-					if price.Parent then
-						price.Text = `R$ {info.PriceInRobux}`
-					end
-				end
-			end)
-		end
-	end
-	local tier = Style.small(card, "ETERNAL · never in an egg", 11, C.muted, UDim2.new(1, -12, 0, 18))
-	tier.Position, tier.TextXAlignment = UDim2.fromOffset(6, 156), Enum.TextXAlignment.Center
-end
-
 redraw.eggs = function()
 	Style.clear(page)
 	Style.clear(eggs.chips)
@@ -457,13 +412,17 @@ redraw.eggs = function()
 		return
 	end
 	local list = if phone then Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 12) else nil
+	-- a phone: the shelf first, unless an egg waits to be opened (QA sweep, PHN-10: the first egg was two swipes down)
+	local shelfFirst = ready == 0
 	hatcheryColumn(
-		if list then Style.section(list, 1, 8) else Style.column(page, UDim.new(0, 0), UDim.new(0, 300), 1, 8),
+		if list
+			then Style.section(list, if shelfFirst then 2 else 1, 8)
+			else Style.column(page, UDim.new(0, 0), UDim.new(0, 300), 1, 8),
 		stored,
 		hatching
 	)
 	local shelf = if list
-		then Style.section(list, 2, 10, true)
+		then Style.section(list, if shelfFirst then 1 else 2, 10, true)
 		else Style.column(page, UDim.new(0, 312), UDim.new(1, -652), 2, 10, true)
 	-- an egg with nothing inside yet (the Crown Egg, decision 0137) is kept off the shelf (QA sweep, HUD-16)
 	local open, shown = 0, 0
@@ -476,33 +435,6 @@ redraw.eggs = function()
 	end
 	local note = Style.text(shelf, `The vendor's shelf · {open} of {shown} open`, 20, C.text, UDim2.new(1, -12, 0, 26))
 	note.LayoutOrder = 0
-	-- only what is on sale, each under its heading (QA sweep, REL-10: four "Coming soon" cards that sold nothing)
-	local eternals, betas = 0, 0
-	for k, item in StationConfig.PRODUCTS do
-		if item.product == nil then
-			continue
-		elseif not item.beta then
-			eternals += 1
-			productCard(shelf, 100 + k, item)
-		elseif StationConfig.BETA_GIFT then
-			betas += 1
-			productCard(shelf, 50 + k, item)
-		end
-	end
-	if eternals > 0 then
-		local special = Style.text(shelf, "Eternal animals", 20, RARITY_COLOUR.eternal, UDim2.new(1, -12, 0, 26))
-		special.LayoutOrder = 100
-	end
-	if betas > 0 then -- the Beta Shop (decision 0155), above the other Eternals
-		local beta = Style.text(
-			shelf,
-			"Beta Shop · gone when the beta ends",
-			20,
-			RARITY_COLOUR.eternal,
-			UDim2.new(1, -12, 0, 26)
-		)
-		beta.LayoutOrder = 50
-	end
 	if list == nil then
 		local right = Style.column(page, UDim.new(1, -330), UDim.new(0, 330), 3, 6)
 		contentsColumn(right, StationConfig.EGGS[shelfEgg], best)

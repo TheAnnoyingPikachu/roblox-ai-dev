@@ -48,7 +48,9 @@ describe("StationIntro", function()
 			expect(`{sp.id} {inside[sp.id] == true}`).toBe(`{sp.id} true`)
 			for _, va in sp.variants or {} do
 				local key = `{sp.id}/{va.id}`
-				local drops = not va.exclusive and not StationConfig.RETIRED[key]
+				local drops = not va.exclusive
+					and not StationConfig.RETIRED[key]
+					and not StationConfig.secret(sp.id, va.id)
 				expect(`{key} {inside[key] == true}`).toBe(`{key} {drops}`)
 			end
 		end

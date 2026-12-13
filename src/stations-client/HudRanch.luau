@@ -158,7 +158,9 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local level = S.profile.upgrades[u.id] or 0
 	local cost = u.levels[level + 1]
 	local can = canBuy(u)
-	local card = Style.card(ranch.body, UDim2.fromOffset(418, 132))
+	-- (a phone: two to a row; at 418 it was one, with half the window bare)
+	local card =
+		Style.card(ranch.body, UDim2.fromOffset(if Style.compact(App.root.Size.Y.Offset) then 384 else 418, 132))
 	card.LayoutOrder = order
 	local pics = PICTURES[u.id]
 	-- the Trophy Lodge and Titan's Den give nothing until they are repaired: level 0 is their ruin (decision 0144)

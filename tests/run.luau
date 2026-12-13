@@ -47,6 +47,12 @@ local SPECS = {
 	["FishingRules.spec.luau"] = function()
 		require("./FishingRules.spec")
 	end,
+	["TrainGames.spec.luau"] = function()
+		require("./TrainGames.spec")
+	end,
+	["DigRules.spec.luau"] = function()
+		require("./DigRules.spec")
+	end,
 	["WaveRuns.spec.luau"] = function()
 		require("./WaveRuns.spec")
 	end,

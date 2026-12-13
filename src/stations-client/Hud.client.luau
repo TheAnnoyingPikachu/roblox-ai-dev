@@ -146,6 +146,14 @@ local REFUSED: { [string]: string } = {
 	eggs_full = "Your Egg Storage is full: upgrade it at your ranch",
 	no_bait = "No bait left: one comes back every 10 minutes",
 	fish_far = "Stand at the end of the jetty to fish",
+	not_training = "Send an animal to train here first",
+	play_none = "That run did not count",
+	play_bad = "That run did not count",
+	dig_open = "That square is already dug",
+	dig_short = "Not enough digs left for the hammer",
+	dig_over = "This dig is over",
+	dig_far = "Go to your dig camp to dig",
+	dig_closed = "The Fossil Dig is under construction: come back soon",
 	fish_none = "That one got away",
 	fish_early = "That one got away",
 	fish_gone = "That one got away",
@@ -276,6 +284,10 @@ local function show(name: string?)
 	name = if name == "shop" then "eggs" else name -- the vendor is the Eggs window's shelf
 	if name and name ~= S.openName and sheets[name] then
 		Style.pop(sheets[name])
+	end
+	-- a phone's stick and jump lie over every menu and take its taps (QA sweep, PHN-3); a battle keeps them off
+	if (name == nil) ~= (S.openName == nil) then
+		game:GetService("GuiService").TouchControlsEnabled = name == nil and not S.fighting
 	end
 	S.openName = name
 	for n, sh in sheets do
@@ -987,6 +999,15 @@ do
 		if stack == nil then
 			return
 		end
+		-- a phone: along the top, in the middle, clear of the dock and To battle (QA sweep, HUD-4: over the dock)
+		local small = Style.compact(root.Size.Y.Offset)
+		local list = stack:FindFirstChildOfClass("UIListLayout") :: UIListLayout
+		list.HorizontalAlignment = if small then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Right
+		stack.AnchorPoint = Vector2.new(if small then 0.5 else 1, 0)
+		if small then
+			stack.Position = UDim2.new(0.5, 0, 0, 4)
+			return
+		end
 		local bottom = 150
 		if nav.Visible and side.Visible then
 			for _, note in side:GetChildren() do
@@ -1006,6 +1027,7 @@ local adminToggle = Style.button(root, "Admin", function()
 end, "ghost", UDim2.fromOffset(84, 40))
 adminToggle.AnchorPoint, adminToggle.Position = Vector2.new(1, 1), UDim2.new(1, -16, 1, -22)
 adminToggle.TextSize = 16
+adminToggle.ZIndex = 0 -- under the travel panel and the notices, which a phone lays over it
 table.insert(layouts, function(small) -- a phone: clear of jump, under the notes
 	adminToggle.AnchorPoint = if small then Vector2.new(1, 0) else Vector2.new(1, 1)
 	adminToggle.Position = if small then UDim2.new(1, -182, 0, 12) else UDim2.new(1, -16, 1, -22)
@@ -1076,6 +1098,8 @@ for _, part in
 		"HudBreach",
 		"HudNotices",
 		"HudFishing",
+		"HudGames",
+		"HudDig",
 		"HudPrompts",
 		"HudRumble",
 	}
@@ -1208,6 +1232,8 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		or CollectionService:HasTag(prompt, "Egg")
 		or CollectionService:HasTag(prompt, "Mill")
 		or CollectionService:HasTag(prompt, "Fishing")
+		or CollectionService:HasTag(prompt, "TrainGame")
+		or CollectionService:HasTag(prompt, "FossilDig")
 	if owners and not mine then
 		Style.toast(screen, "This is not your ranch")
 	elseif CollectionService:HasTag(prompt, "RanchMenu") then
@@ -1231,6 +1257,10 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		send("collect")
 	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
 		Hud.fish(prompt.Parent :: BasePart)
+	elseif CollectionService:HasTag(prompt, "TrainGame") then -- a training ground's game (decision 0180)
+		Hud.train(prompt:GetAttribute("Station"))
+	elseif CollectionService:HasTag(prompt, "FossilDig") then
+		Hud.dig()
 	elseif CollectionService:HasTag(prompt, "Vendor") and prompt:GetAttribute("Kind") == "eggs" then
 		show("shop") -- no gear vendor until gear exists (decision 0121)
 	end
@@ -1577,6 +1607,10 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.landWheel(payload)
 	elseif kind == "fish" then -- a cast's bite, or what was landed (decision 0159)
 		Hud.fishFx(payload)
+	elseif kind == "play" then -- a training game's course, or how a run went (decision 0180)
+		Hud.playFx(payload)
+	elseif kind == "dig" then
+		Hud.digFx(payload)
 	elseif kind == "collected" then
 		Style.toast(
 			screen,

@@ -694,7 +694,7 @@ function World.setFame(best: { { s: string, v: string?, rainbow: boolean?, coat:
 end
 
 -- An unseen spot at `at` with a prompt tagged `tag`, which the HUD answers (HubTrade, HubGifts).
-local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string)
+local function promptAt(f: Instance, at: Vector3, tag: string, action: string, object: string): ProximityPrompt
 	local p = part(f, Vector3.new(4, 3, 4), CFrame.new(at), WHITE)
 	p.Transparency, p.CanCollide, p.CastShadow, p.Name = 1, false, false, tag
 	local prompt = Instance.new("ProximityPrompt")
@@ -703,6 +703,7 @@ local function promptAt(f: Instance, at: Vector3, tag: string, action: string, o
 	prompt.Style = Enum.ProximityPromptStyle.Custom -- the client draws a paper pill (STATION-162)
 	prompt.Parent = p
 	CollectionService:AddTag(prompt, tag)
+	return prompt
 end
 
 -- An unseen sheet the game writes on: `w` by `h`, its front along the frame's look.
@@ -1255,6 +1256,11 @@ for k, g in ValleyMap.GROUNDS do
 end
 
 -- Where the owner spawns: just inside the gate, facing the barn.
+-- Where ranch `i`'s Fossil Dig camp stands (decision 0180).
+function World.digSite(i: number): CFrame
+	return Valley.digSite(World.ranchFrame(i))
+end
+
 function World.ranchSpawn(i: number): CFrame
 	return World.ranchFrame(i) * CFrame.new(0, 3, -World.RANCH_GATE + 10) * CFrame.Angles(0, math.pi, 0)
 end
@@ -1410,6 +1416,21 @@ local function ranch(root: Instance, i: number, rng: Random)
 		disc = disc,
 		glow = glow,
 	})
+	-- the Fossil Dig's camp (decision 0180): its prompt at the way in, and an unseen part each client draws the pit on
+	local camp = Valley.digSite(cf)
+	local dig = promptAt(
+		f,
+		(camp * CFrame.new(0, 3, -18)).Position,
+		"FossilDig",
+		if StationConfig.DIG_OPEN then "Start digging" else "Under construction",
+		"Fossil Dig"
+	)
+	dig.MaxActivationDistance = 14
+	dig:SetAttribute("Ranch", i)
+	local pit = part(f, Vector3.new(1, 1, 1), camp, WHITE)
+	pit.Transparency, pit.CanCollide, pit.CanQuery, pit.CastShadow, pit.Name = 1, false, false, false, "DigPit"
+	pit:SetAttribute("Ranch", i)
+	CollectionService:AddTag(pit, "DigPit")
 end
 
 local function ranches(root: Instance, rng: Random)

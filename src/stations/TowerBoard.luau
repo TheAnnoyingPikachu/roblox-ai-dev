@@ -23,7 +23,9 @@ end
 
 local function store(n: number): OrderedDataStore?
 	local ok, got = pcall(function()
-		return DataStoreService:GetOrderedDataStore(`{StationConfig.store("StationsTower")}_{n}{Saves.suffix()}`)
+		return DataStoreService:GetOrderedDataStore(
+			`{StationConfig.store("StationsTower")}_{n}{Saves.suffix(StationConfig.PRODUCTION_UNIVERSE)}`
+		)
 	end)
 	return if ok then got else nil
 end

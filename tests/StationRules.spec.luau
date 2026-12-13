@@ -4,6 +4,8 @@ local Rng = require("../src/shared/Rng")
 local LevelRules = require("../src/shared/LevelRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationRules = require("../src/shared/StationRules")
+local StationProgress = require("../src/shared/StationProgress")
+local StationRewards = require("../src/shared/StationRewards")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
@@ -166,7 +168,7 @@ describe("StationConfig", function()
 			ids[sp.id] = true
 			local fromEggs = 0
 			for _, va in sp.variants do
-				fromEggs += if va.exclusive then 0 else 1
+				fromEggs += if va.exclusive or StationConfig.secret(sp.id, va.id) then 0 else 1 -- (a secret egg's are extra)
 			end
 			expect(fromEggs >= 2 and fromEggs <= 4).toBe(true) -- and any exclusive ones besides (decisions 0117, 0136)
 			if sp.role ~= StationConfig.TITAN then
@@ -206,6 +208,28 @@ describe("StationConfig", function()
 			end
 		end
 	)
+
+	it("keeps a secret egg's animals out of every other egg and the families, and never sells it", function()
+		expect(StationConfig.egg(StationConfig.DINO_EGG) == StationConfig.SECRET_EGGS[1]).toBe(true)
+		for _, secret in StationConfig.SECRET_EGGS do
+			expect(table.find(StationConfig.EGGS, secret)).toBeNil()
+			local sum = 0
+			for _, row in secret.rare do
+				sum += row.ppm
+				for _, egg in { StationConfig.STARTER_EGG, table.unpack(StationConfig.EGGS) } do
+					for _, other in egg.rare do
+						expect(`{egg.id} {other.v == row.v}`).toBe(`{egg.id} false`)
+					end
+				end
+				expect(table.find(StationRewards.family(row.s), StationProgress.metKey(row.s, row.v))).toBeNil()
+			end
+			expect(sum).toBe(StationRules.PPM)
+			local rich = StationProgress.defaults(0)
+			rich.coins, rich.best = 1_000_000, 1000
+			local ok, code = StationProgress.canBuy(rich, secret.id)
+			expect(`{ok} {code}`).toBe("false egg")
+		end
+	end)
 
 	it("gives every stat exactly one station and lets an egg hatch every species and every variant", function()
 		for _, stat in StationConfig.STATS do

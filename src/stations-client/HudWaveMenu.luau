@@ -558,7 +558,7 @@ end
 
 -- The daily bounty's card (decision 0174): its twist and prize, or when the next one comes (as drawn: it does not
 -- tick). Claimed, it still answers, with the server's refusal.
-local function bountyCard(at: UDim2, short: boolean)
+local function bountyCard(parent: Instance, at: UDim2, short: boolean): TextButton
 	local now = Workspace:GetServerTimeNow()
 	local day = StationRewards.day(now)
 	local o = RumbleCampaign.bounty(S.profile, day)
@@ -570,7 +570,7 @@ local function bountyCard(at: UDim2, short: boolean)
 		RumbleRules.number(o.stage :: number, bounty.level),
 		player:GetAttribute("Friend") == true
 	)
-	local b = Style.button(page, "", function()
+	local b = Style.button(parent, "", function()
 		if send("rumble_bounty") then
 			show(nil)
 		end
@@ -585,22 +585,23 @@ local function bountyCard(at: UDim2, short: boolean)
 			then `Claimed, next in {Format.left(86400 - now % 86400)}`
 			else `{twist.name} · {Format.commas(coins)} coins and a card`
 		line(Style.small(b, one, 12, C.text, UDim2.new(1, -20, 0, 16)), 30)
-		return
+		return b
 	end
 	line(Style.small(b, `{twist.name}: {twist.about}`, 12, C.text, UDim2.new(1, -20, 0, 32)), 30)
 	local prize = if claimed
 		then `Claimed, next in {Format.left(86400 - now % 86400)}`
 		else `Win {Format.commas(coins)} coins, {Format.commas(xp)} XP and a power card`
 	line(Style.small(b, prize, 12, C.text, UDim2.new(1, -20, 0, 32)), 66)
+	return b
 end
 
 -- The weekly tower's card (decision 0179): your best floor this week and the board's top three.
-local function towerCard(at: UDim2, short: boolean)
+local function towerCard(parent: Instance, at: UDim2, short: boolean): TextButton
 	local open = RumbleCampaign.towerOpen(S.profile)
 	local week = RumbleCampaign.week(StationRewards.day(Workspace:GetServerTimeNow()))
 	local t = S.profile.tower
 	local best = if t and t.week == week then t.best else 0
-	local b = Style.button(page, "", function()
+	local b = Style.button(parent, "", function()
 		if send("rumble_tower") then
 			show(nil)
 		end
@@ -627,7 +628,7 @@ local function towerCard(at: UDim2, short: boolean)
 			),
 			30
 		)
-		return
+		return b
 	end
 	line(Style.small(b, mine, 12, C.text, UDim2.new(1, -20, 0, 16)), 30)
 	local top = if rows[1] == ""
@@ -636,53 +637,61 @@ local function towerCard(at: UDim2, short: boolean)
 	local board = Style.small(b, top, 11, C.text, UDim2.new(1, -20, 0, 52))
 	board.TextTruncate = Enum.TextTruncate.AtEnd
 	line(board, 48)
+	return b
 end
 
 -- The world view: the campaign's regions across one land, each with its stars, the locked ones shut.
 local function world()
-	-- the bounty card has a column of its own on a phone held wide, sits under the map on one held upright, and
-	-- in the map's empty top left on a desk
-	local size = App.root.Size
-	local phone = Style.compact(size.Y.Offset)
-	local aside = rumbles() and phone and size.X.Offset > size.Y.Offset
-	local holder = Style.frame(page, UDim2.new(1, if aside then -228 else 0, 1, 0))
-	holder.Position = UDim2.fromOffset(if aside then 228 else 0, 0)
-	holder.BackgroundTransparency = 1
-	if rumbles() then
-		bountyCard(
-			if aside then UDim2.fromOffset(2, 2) elseif phone then UDim2.new(0, 4, 1, -58) else UDim2.fromOffset(12, 56),
-			phone
-		)
-		towerCard(
-			if aside
-				then UDim2.fromOffset(2, 60)
-				elseif phone then UDim2.new(0, 4, 1, -116)
-				else UDim2.fromOffset(12, 168),
-			phone
-		)
+	-- a phone has no room for the painted land (QA sweep, PHN-4: its ten regions lay in one heap): the way on and
+	-- the day's cards in a row, then the regions as cards, five or so across
+	local phone = Style.compact(App.root.Size.Y.Offset)
+	local col, lead, grid, holder, m
+	if phone then
+		col = Style.column(page, UDim.new(0, 0), UDim.new(1, 0), 1, 6)
+		lead, grid = Style.section(col, 1, 6, true), Style.section(col, 2, 6, true)
+	else
+		holder = Style.frame(page, UDim2.fromScale(1, 1))
+		holder.BackgroundTransparency = 1
 	end
-	local m = map(holder, "ui_world", Color3.fromRGB(200, 180, 130))
+	if rumbles() then
+		local bounty = bountyCard(if lead then lead else page, UDim2.fromOffset(12, 56), phone)
+		local tower = towerCard(if lead then lead else page, UDim2.fromOffset(12, 168), phone)
+		bounty.LayoutOrder, tower.LayoutOrder = 2, 3
+	end
+	if holder then
+		m = map(holder, "ui_world", Color3.fromRGB(200, 180, 130))
+	end
 	local here = LevelRules.stage(math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)).n
-	roads(m, SPOTS, here)
+	if m then
+		roads(m, SPOTS, here)
+	end
 	for n = 1, CAMPAIGN do
 		local st = LevelRules.stage((n - 1) * LevelRules.STAGE + 1)
 		local open = st.first <= S.profile.best + 1
-		local b = Style.button(m, "", function()
-			if open then
-				view, S.wave = "region", math.clamp(S.profile.best + 1, st.first, st.last)
-				redraw.waves()
+		local b = Style.button(
+			if grid then grid else m,
+			"",
+			function()
+				if open then
+					view, S.wave = "region", math.clamp(S.profile.best + 1, st.first, st.last)
+					redraw.waves()
+				end
+			end,
+			if n == here then "primary" elseif open then "ghost" else "off",
+			UDim2.fromOffset(if phone then 140 else 124, 54)
+		)
+		b.LayoutOrder = n
+		if m then
+			b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(SPOTS[n][1], SPOTS[n][2]), 5
+			-- the badges grow and shrink with the map, so SPOTS never overlap (they are spaced for 124 px on 1000)
+			local grow = Instance.new("UIScale")
+			local function fit()
+				grow.Scale = math.clamp(m.AbsoluteSize.X / 1000, 0.7, 1.2)
 			end
-		end, if n == here then "primary" elseif open then "ghost" else "off", UDim2.fromOffset(124, 54))
-		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(SPOTS[n][1], SPOTS[n][2]), 5
-		-- the badges grow and shrink with the map, so SPOTS never overlap (they are spaced for 124 px on 1000)
-		-- shortcut: on a map under 700 px they stop shrinking and may touch, check on a phone
-		local grow = Instance.new("UIScale")
-		local function fit()
-			grow.Scale = math.clamp(m.AbsoluteSize.X / 1000, 0.7, 1.2)
+			fit()
+			m:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+			grow.Parent = b
 		end
-		fit()
-		m:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-		grow.Parent = b
 		local top = Style.small(b, `REGION {n}`, 12, C.muted, UDim2.new(1, -12, 0, 13))
 		top.Position, top.ZIndex, top.TextXAlignment = UDim2.fromOffset(6, 4), 6, Enum.TextXAlignment.Center
 		local name = Style.text(b, LANDS[n][1], 14, C.text, UDim2.new(1, -12, 0, 17))
@@ -701,7 +710,9 @@ local function world()
 			lock.AnchorPoint, lock.Position, lock.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, -32, 0, 42), 7
 		end
 	end
-	tag(m, "Your ranch valley", UDim2.fromOffset(12, 12), Vector2.zero)
+	if m then
+		tag(m, "Your ranch valley", UDim2.fromOffset(12, 12), Vector2.zero)
+	end
 	-- "Continue" only with a run kept for the region (QA sweep, PLAY-42: it said so with nothing to continue)
 	local run = rumbles()
 		and RumbleCampaign.kept(
@@ -710,12 +721,21 @@ local function world()
 			#StationProgress.fighters(S.profile),
 			math.floor(Workspace:GetServerTimeNow())
 		)
-	local go = Style.button(m, `{if rumbles() and not run then "Start" else "Continue:"} Region {here}`, function()
-		view = "region"
-		S.wave = math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)
-		redraw.waves()
-	end, "good", UDim2.fromOffset(240, 52))
-	go.AnchorPoint, go.Position, go.ZIndex, go.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -12), 8, 19
+	local go = Style.button(
+		if lead then lead else m,
+		`{if rumbles() and not run then "Start" else "Continue:"} Region {here}`,
+		function()
+			view = "region"
+			S.wave = math.min(S.profile.best + 1, CAMPAIGN * LevelRules.STAGE)
+			redraw.waves()
+		end,
+		"good",
+		UDim2.fromOffset(240, 54)
+	)
+	go.LayoutOrder, go.TextSize = 1, 19
+	if m then
+		go.AnchorPoint, go.Position, go.ZIndex = Vector2.new(1, 1), UDim2.new(1, -12, 1, -12), 8
+	end
 end
 
 -- What RumbleRules.odds says of a region, in the War Map's words (QA sweep, ECO-8).
@@ -734,16 +754,19 @@ local function region(team: { any })
 	local run = if rumble
 		then RumbleCampaign.kept(S.profile, st.n, #team, math.floor(Workspace:GetServerTimeNow()))
 		else nil
-	local holder = Style.frame(page, UDim2.new(1, 0, 1, -104))
+	local phone = Style.compact(App.root.Size.Y.Offset)
+	local holder = Style.frame(page, UDim2.new(1, 0, 1, if phone then -96 else -104))
 	holder.BackgroundTransparency = 1
-	local m = map(holder, `ui_region_{st.n}`, LANDS[st.n][2])
-	roads(m, ROAD, math.max(S.profile.best - st.first + 2, if run then run.level else 0))
+	local m: GuiObject = if phone then holder else map(holder, `ui_region_{st.n}`, LANDS[st.n][2])
+	if not phone then
+		roads(m, ROAD, math.max(S.profile.best - st.first + 2, if run then run.level else 0))
+	end
 	for k, at in ROAD do
 		local w = st.first + k - 1
 		local boss = w % LevelRules.BOSS_EVERY == 0
 		local cleared, open = w <= S.profile.best, w <= S.profile.best + 1
 		local won = run ~= nil and k < run.level -- in the run kept: its stars are the run's until the boss falls
-		local side = if boss then 70 else 52
+		local side = if phone then 30 elseif boss then 70 else 52
 		local b: GuiObject
 		if rumble then
 			local here = k == (if run then run.level else 1)
@@ -775,22 +798,23 @@ local function region(team: { any })
 			Style.radius(button, side / 2)
 			b = button
 		end
-		b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(at[1], at[2]), 5
+		b.AnchorPoint, b.ZIndex = Vector2.new(0.5, 0.5), 5
+		b.Position = if phone then UDim2.new(0.5, (k - 5.5) * 42, 0, 62) else UDim2.fromScale(at[1], at[2])
 		if boss then
-			local helm = Style.icon(b, "ui_boss", 54)
+			local helm = Style.icon(b, "ui_boss", if phone then 30 else 54)
 			helm.AnchorPoint, helm.Position, helm.ZIndex = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.45), 7
 		end
 		-- the next battle flies the banner; in Rumble Turns the level a kept run goes on from
 		local flies = if run then k == run.level else w == S.profile.best + 1
 		if flies then
-			local flag = Style.icon(b, "ui_flag", 40)
+			local flag = Style.icon(b, "ui_flag", if phone then 22 else 40)
 			flag.AnchorPoint, flag.Position, flag.ZIndex = Vector2.new(0, 1), UDim2.new(0.6, 0, 0, 6), 8
 		end
 		local got = StationProgress.starsOf(S.profile, w)
 		if run and won then
 			got = math.max(got, run.stars[k] or 0)
 		end
-		if cleared or won then
+		if (cleared or won) and not phone then -- (a phone's row has no room: the title counts the region's stars)
 			local stars = Style.text(
 				m,
 				string.rep("★", got) .. string.rep("☆", 3 - got),
@@ -806,14 +830,14 @@ local function region(team: { any })
 	tag(
 		m,
 		`Region {st.n} of {CAMPAIGN}: {LANDS[st.n][1]} · ★ {starsIn(st)} / {LevelRules.STAGE * 3}`,
-		UDim2.new(0.5, 0, 0, 12),
+		UDim2.new(0.5, 0, 0, if phone then 4 else 12),
 		Vector2.new(0.5, 0)
 	)
 	local back = Style.button(m, "‹ World", function()
 		view = "world"
 		redraw.waves()
 	end, "ghost", UDim2.fromOffset(110, 44))
-	back.Position, back.ZIndex, back.TextSize = UDim2.fromOffset(12, 12), 8, 17
+	back.Position, back.ZIndex, back.TextSize = UDim2.fromOffset(12, if phone then 0 else 12), 8, 17
 	back:SetAttribute("Sound", "close")
 	for _, step in { -1, 1 } do -- the regions either side
 		local n = st.n + step
@@ -826,7 +850,7 @@ local function region(team: { any })
 			end
 		end, if open then "ghost" else "off", UDim2.fromOffset(44, 44))
 		arrow.AnchorPoint, arrow.ZIndex, arrow.TextSize = Vector2.new(1, 0), 8, 26
-		arrow.Position = UDim2.new(1, if step < 0 then -62 else -12, 0, 12)
+		arrow.Position = UDim2.new(1, if step < 0 then -62 else -12, 0, if phone then 0 else 12)
 	end
 
 	-- the battle picked: who, how strong, what it pays, and Next to the launch panel
@@ -1006,7 +1030,11 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 	local run = if ok then RumbleCampaign.kept(S.profile, n, #team, math.floor(Workspace:GetServerTimeNow())) else nil
 	local go = Style.button(
 		right,
-		if run then `Resume level {run.level}` elseif ok then `Start Region {n}` else "Locked",
+		if run
+			then `Resume level {run.level}`
+			elseif ok then `Start Region {n}`
+			elseif why == "no_team" then "No team yet: see Animals"
+			else "Locked",
 		function()
 			local ids = {}
 			for id in slots do
@@ -1020,6 +1048,12 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		UDim2.new(1, -8, 0, 62)
 	)
 	go.LayoutOrder, go.TextSize = 11, 22
+	if Style.compact(App.root.Size.Y.Offset) then -- the rest scrolls above it (QA sweep, PHN-5: three swipes down)
+		local sheet = left.Parent :: GuiObject
+		(left :: GuiObject).Size = UDim2.new(1, 0, 1, -62)
+		go.AnchorPoint, go.Position, go.Size = Vector2.new(0, 1), UDim2.new(0, 4, 1, -4), UDim2.new(1, -12, 0, 52)
+		go.Parent = sheet
+	end
 	local note = Style.small(
 		right,
 		if why == "no_team"

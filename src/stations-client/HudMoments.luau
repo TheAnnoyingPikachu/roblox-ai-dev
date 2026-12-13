@@ -217,7 +217,6 @@ function Hud.hatchChoice(a: any, row: Frame, close: () -> ())
 				end
 				return
 			end
-			row:SetAttribute("Hold", true) -- (HatchSpin: the scene does not close by itself under the question)
 			Style.clear(row)
 			Style.chip(row, "Who leaves?", C.accent, C.accentText).TextSize = 17
 			for _, out in S.profile.team do

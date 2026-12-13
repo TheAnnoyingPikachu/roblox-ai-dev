@@ -439,7 +439,7 @@ function StationRewards.family(s: string): { string }
 		table.insert(out, StationProgress.metKey(s))
 		for _, v in sp.variants do
 			local key = StationProgress.metKey(s, v.id)
-			if not v.exclusive and not StationConfig.RETIRED[key] then
+			if not v.exclusive and not StationConfig.RETIRED[key] and not StationConfig.secret(s, v.id) then
 				table.insert(out, key)
 			end
 		end

@@ -240,6 +240,7 @@ RUNE = (255, 160, 235)
 HALO = (255, 214, 110)
 STARLIGHT = (190, 220, 255)
 PRISM = (255, 255, 255)
+VENOM = (150, 255, 60)
 RAINBOW = ((240, 40, 50), (255, 140, 30), (255, 220, 40), (50, 200, 80), (40, 140, 255), (90, 60, 220), (200, 70, 230))
 FLAT = (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))  # a frame lying on the ground
 
@@ -633,6 +634,66 @@ def crown_egg():
     return {name: parts for name, parts in g.items() if parts}, {}  # no empty pieces
 
 
+def dino_egg():
+    """Dino Egg (the secret one, from the Fossil Dig): a speckled sandstone shell cradled by a fossil's ribs,
+    a row of rust-red back plates over its top, cracked open at the front where a slit eye glows out and
+    three claws hook over the edge."""
+    rng, g = new_egg(41)
+    body, lit, glow = g["body"], g["body_glow"], k.glow(VENOM)
+    egg = shell(tone((198, 158, 104), F.WARM), rng)
+    grade(egg, (128, 92, 62), (226, 192, 134), F.WARM, rng)
+    body.append(egg)
+    speck = [tone(c, F.WARM) for c in ((96, 66, 42), (138, 96, 54), (84, 74, 44))]
+    for i in range(70):  # speckles
+        body.append(blotch(egg, i * 137.5, -55 + (i * 53) % 130, rng.uniform(0.035, 0.11), speck[i % 3], rng, sides=7))
+    bone = tone((240, 228, 196), F.PALE)
+    for s in (1, -1):  # the ribs: from the spine round each side, their points to the front
+        for j, (z, reach) in enumerate(((0.55, 154), (1.08, 140), (1.62, 126))):
+            pts = []
+            for i in range(9):
+                t = i / 8
+                h = z - 0.22 * t * t
+                pts.append(out(s * (180 - reach * t), 0) * (radius(h) + 0.1) + Vector((0, 0, h)))
+            body.append(F.colour(k.tube(pts, [0.17 * (1 - i / 8) ** 0.5 + 0.006 for i in range(9)], m=F.material(surface="horn"), n=8, name="rib"), bone, rng))
+    plate_tones = (tone((150, 54, 34), F.WARM), tone((236, 122, 52), F.WARM))
+    spine = [(180, el) for el in (-38, -18, 2, 22, 44, 66)] + [(0, 88), (0, 68), (0, 50)]
+    for i, (az, el) in enumerate(spine):  # the back plates: up the back and over the crown
+        at, n = k.land(egg, CENTRE, out(az, el))
+        tall = (0.3, 0.38, 0.46, 0.56, 0.66, 0.72, 0.68, 0.52, 0.34)[i]
+        side = Vector((0.12 if i % 2 else -0.12, 0, 0))
+        body.append(shard(at - n * 0.08 + side * 0.5, at + n * tall + side * 2.4 + Vector((0, 0.08, 0.02)), tall * 0.9, 0.16, plate_tones, rng, face=(1, 0, 0), at=0.32, name="spine"))
+        body.append(lump(at, (0.14, 0.11, 0.1), bone, rng, surface=None))
+    # the crack at the front: a dark hollow, broken edges, the eye
+    dark = tone((34, 22, 16), F.COOL)
+    p, (ex, ey, ez) = on_shell(egg, 0, 11, 0.012)
+    big = 1.32
+    hole = [(-0.56, 0.02), (-0.3, 0.13), (-0.22, 0.34), (-0.03, 0.23), (0.14, 0.38), (0.25, 0.18), (0.58, 0.12), (0.34, -0.06), (0.4, -0.27), (0.1, -0.21), (-0.06, -0.36), (-0.2, -0.2), (-0.44, -0.22)]
+    hole = [(x * big, y * big) for x, y in hole]
+    body.append(plate("hollow", p, (ex, ey, ez), hole, 0.035, dark, rng, lift=0.0))
+    lit.append(plate("iris", p + ez * 0.05 + ey * 0.05, (ex, ey, ez), [(x * big * 1.1, y * big * 1.15) for x, y in ((-0.3, 0.0), (-0.14, 0.12), (0.06, 0.155), (0.22, 0.09), (0.3, 0.02), (0.14, -0.11), (-0.06, -0.14), (-0.21, -0.09))], 0.03, None, rng, lift=0.0, m=glow))
+    body.append(plate("slit", p + ez * 0.09 + ey * 0.05, (ex, ey, ez), [(x * big * 1.2, y * big * 1.15) for x, y in ((0.0, 0.15), (0.045, 0.06), (0.05, -0.04), (0.0, -0.135), (-0.045, -0.04), (-0.04, 0.06))], 0.02, dark, rng, lift=0.0))
+    body.append(plate("glint", p + ez * 0.115 + ey * 0.05, (ex, ey, ez), [(0.07, 0.12), (0.135, 0.105), (0.11, 0.055)], 0.012, tone((255, 255, 240), F.PALE), rng, lift=0.0))
+    body.append(shard(p - ex * 0.62 + ey * 0.19 + ez * 0.09, p + ex * 0.6 + ey * 0.37 + ez * 0.09, 0.2, 0.1, speck[0], rng, face=ez, at=0.62, name="ridge"))
+    for i, (a, b) in enumerate(zip(hole, hole[1:] + hole[:1])):  # bits of shell lifted round the hole
+        if i % 2 == 0:
+            mid = p + ex * (a[0] + b[0]) / 2 + ey * (a[1] + b[1]) / 2 + ez * 0.03
+            away = (ex * (a[0] + b[0]) + ey * (a[1] + b[1])).normalized()
+            body.append(shard(mid - away * 0.02, mid + away * 0.17 + ez * 0.12, 0.2, 0.05, tone((230, 200, 146), F.WARM), rng, face=ez, at=0.2, name="flake"))
+    for branch in (((-27, 8), (-37, 17), (-46, 11), (-58, 22), (-66, 18)), ((27, 12), (38, 7), (47, 18), (57, 13), (68, 24)), ((4, 27), (-3, 37), (8, 45), (2, 56)), ((-4, -16), (5, -27), (-2, -36), (6, -48))):
+        lit.append(k.vein(egg, [(tuple(CENTRE), out(az, el)) for az, el in branch], 0.045, glow, lift=0.022, name="crack"))
+    for x in (-0.3, -0.04, 0.22):  # three claws hooked over the lower edge
+        root = p + ex * x * 1.5 - ey * 0.36 + ez * 0.06
+        pts = [root, root - ey * 0.04 + ez * 0.14 + ex * 0.01, root - ey * 0.14 + ez * 0.17 + ex * 0.02, root - ey * 0.24 + ez * 0.08 + ex * 0.03]
+        body.append(F.colour(k.tube(pts, [0.075, 0.065, 0.04, 0.0], m=F.material(surface="horn"), n=7, name="claw"), tone((244, 234, 206), F.PALE), rng))
+    toes = tone((100, 70, 44), F.WARM)
+    for az in (62, -62):  # a three-toed print on each shoulder
+        q, (fx, fy, fz) = on_shell(egg, az, 30, 0.004)
+        body.append(plate("print", q - fy * 0.08, (fx, fy, fz), ngon(0.13, 8), 0.02, toes, rng, lift=0.0))
+        for dx, dy in ((-0.22, 0.14), (0.0, 0.24), (0.22, 0.14)):
+            body.append(shard(q + fx * dx * 0.4, q + fx * dx + fy * dy, 0.11, 0.04, toes, rng, face=fz, at=0.55, name="toe"))
+    return {name: parts for name, parts in g.items() if parts}, {}  # no empty pieces
+
+
 ASSETS = [
     F.asset("egg_meadow", meadow_egg, 1.0, {}, "Meadow Egg: cream dappled green, a flowering vine, a ladybird."),
     F.asset("egg_wild", wild_egg, 1.0, {}, "Wild Egg: leaf-green with bark spots and claw marks, wound with a thorned vine and broad leaves."),
@@ -646,4 +707,5 @@ ASSETS = [
     F.asset("egg_divine", divine_egg, 1.0, {"body_glow": HALO}, "Divine Egg: pearl white with gold filigree, white feathered wings, a Neon gold halo."),
     F.asset("egg_celestial", celestial_egg, 1.0, {"body_glow": STARLIGHT}, "Celestial Egg: a night sky of Neon stars and constellations, a silver orbit with planets, a Neon star on top."),
     F.asset("egg_crown", crown_egg, 1.0, {"body_glow": PRISM}, "Crown Egg: ruby in a gold cage, rainbow gems, a tall arched crown round a Neon diamond."),
+    F.asset("egg_dino", dino_egg, 1.0, {"body_glow": VENOM}, "Dino Egg (secret): speckled sandstone, fossil ribs, rust back plates, a Neon eye and cracks, claws."),
 ]
