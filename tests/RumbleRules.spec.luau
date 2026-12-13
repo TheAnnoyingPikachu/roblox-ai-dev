@@ -829,7 +829,7 @@ describe("RumbleRules: the score gauge", function()
 		expect(e.titan).toBe(4)
 		expect(RumbleRules.titan(b)).toBe(4) -- (the HUD's labels ask this)
 		local t = b.team[4]
-		local titan = RumbleRules.moveDamage(t, 4) * RumbleRules.POWER[3] * t.mana
+		local titan = t.dmg * RumbleRules.CARD_BASE * RumbleRules.POWER[3] * t.mana
 		expect(near(e.hits[1].dmg, math.floor(base(b) * 3 + titan), 1)).toBe(true)
 		local down, c = rumbleAt(500, true)
 		expect(down.titan).toBeNil()
@@ -1467,7 +1467,18 @@ local function kinds(cards: { RumbleRules.Card }): string
 	return table.concat(out, " ")
 end
 
--- The bot of decisions 0166 and 0167: every standing animal's heaviest move on the first standing foe, every press
+-- The heaviest move of `u` that hurts and that `stamina` still pays for, and its cost.
+local function dearest(u: any, stamina: number): (number, number)
+	local moves = RumbleRules.MOVES[u.role]
+	for k = 4, 2, -1 do
+		if moves[k].cost <= stamina and not moves[k].heal then
+			return k, moves[k].cost
+		end
+	end
+	return 1, 0
+end
+
+-- The bot of decisions 0166 and 0167: every standing animal's heaviest move it can pay for, on the first standing foe, every press
 -- `press`, every dodge `dodge`; no cards (it takes the first one offered and never plays it), no items, no Guard,
 -- no RUMBLE!. Whether it cleared the stage.
 local function botClears(b: Battle, press: string, dodge: string): boolean
@@ -1477,10 +1488,12 @@ local function botClears(b: Battle, press: string, dodge: string): boolean
 			while b.foes[target].hp <= 0 do
 				target += 1
 			end
-			local acts = {}
+			local acts, left = {}, b.stamina
 			for i, u in b.team do
 				if u.hp > 0 then
-					table.insert(acts, { unit = i, kind = "move", move = 4, target = target })
+					local move, cost = dearest(u, left)
+					left -= cost
+					table.insert(acts, { unit = i, kind = "move", move = move, target = target })
 				end
 			end
 			local plan = { acts = acts }
