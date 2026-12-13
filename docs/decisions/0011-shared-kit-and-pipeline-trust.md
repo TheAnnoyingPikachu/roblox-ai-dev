@@ -62,3 +62,11 @@ Status: Proposed for SHANNON (CLAUDE.md rule 8); SHANNON approved the six pipeli
 - A change to a kit module affects every game that uses it: backwards-compatible API, tests first,
   note here.
 - Place files now carry two small extra scripts and the kit modules (a few KB).
+
+## Kit changes since
+
+- 2026-12-13 (STATION-292, decision 0168 batch 8). `SaveStore`: `TROUBLE` (3) failed flushes in a row call
+  `onTrouble(key, true)` once, and the next stored flush calls `onTrouble(key, false)`; a session has a `failed`
+  count. A locked or too-new record at `load` is no longer retried (one call instead of three). `Saves.start`'s
+  `onStatus` may now be called after the load with "unsaved" and then "online". Nothing was removed; a game that
+  sets no `onTrouble` and passes no `onStatus` sees no difference. Specs in `tests/SaveStore.spec.luau`.
