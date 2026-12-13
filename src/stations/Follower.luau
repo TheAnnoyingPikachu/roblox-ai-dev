@@ -4,6 +4,7 @@
 -- out a fight (the player's FightWave attribute) and jumps to the player when far behind (a teleport). Display
 -- only: it never touches a save.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -26,6 +27,8 @@ local pets: { [Player]: Pet } = {}
 local function ground(at: Vector3, ignore: { Instance }): Vector3
 	local params = RaycastParams.new()
 	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, ignore
+	-- only what can be walked on: not a prompt's unseen box or an animal's Hit (QA sweep, WLD-12)
+	params.RespectCanCollide = true
 	local hit = Workspace:Raycast(at + Vector3.new(0, 12, 0), Vector3.new(0, -40, 0), params)
 	return if hit then hit.Position else at
 end
@@ -41,7 +44,13 @@ local function follow(player: Player, pet: Pet)
 			Creatures.play(model, "idle")
 		else
 			local back = hrp.CFrame * CFrame.new(Follower.SIDE, 0, Follower.BEHIND)
-			local to = ground(back.Position, { folder, character :: Model })
+			local under: { Instance } = { folder }
+			for _, other in Players:GetPlayers() do -- nor on anyone's head
+				if other.Character then
+					table.insert(under, other.Character)
+				end
+			end
+			local to = ground(back.Position, under)
 			local from = root.Position
 			local flat = Vector3.new(to.X - from.X, 0, to.Z - from.Z)
 			if flat.Magnitude > Follower.FAR then -- far behind (a teleport, or just spawned): there at once

@@ -1,5 +1,7 @@
 # Animal Stations: polish plan
 
+**Superseded** by the QA sweep of 9 December and its fixes (decision 0168). Kept as the record of 17 November.
+
 Date: 2026-11-17. Task STATION-085. Asked by SHANNON: "can we make a polishing plan for the game".
 
 Where things stand: the core loop is built (eggs, hatching, training, waves, upgrades, the ranch valley
@@ -18,7 +20,7 @@ Nothing below matters if saves or phones break, and Studio cannot show either.
 | # | Item | Size |
 |---|---|---|
 | 1.1 | Review and merge pull request 25 (84 tasks in review). **[SHANNON]** | M |
-| 1.2 | A private test place: publish there (not public), Max Players 3 in Game Settings. **[SHANNON]** | S |
+| 1.2 | A private test place: publish there (not public), Max Players 9 in Game Settings. **[SHANNON]** | S |
 | 1.3 | Saves for real: buy, hatch, train, leave, come back; the Windmill fills while away. DataStores have only run offline. | S |
 | 1.4 | Three players at once: three ranches, three herds and pens, waves one at a time in the arena. | S |
 | 1.5 | Phone and tablet: every menu at phone size (the `UiSize` attribute in Studio first, then a real phone), the hatch pop-up, the egg vendor's rows. | M |

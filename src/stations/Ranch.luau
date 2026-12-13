@@ -642,7 +642,7 @@ local function sails(f: Instance, b: CFrame, spec: { number })
 	local front = b * CFrame.Angles(0, math.pi, 0) -- its -z is towards the middle, like the model's front
 	local axle = part(f, V(1.2, 1.2, 1.6), front * CFrame.new(0, high, -ahead + 0.8), INK, M.Metal)
 	local hub = part(f, V(1.9, 1.9, 0.8), front * CFrame.new(0, high, -ahead - 0.6), frame, M.Wood)
-	hub.Anchored, hub.CanCollide = false, false
+	hub.Anchored, hub.CanCollide, hub.Name = false, false, "Sails"
 	local len = span / 2
 	local wide = if arms <= 4 then 2.6 else 2.0
 	for k = 0, arms - 1 do
@@ -1258,6 +1258,12 @@ function Ranch.render(i: number, levels: { [string]: number })
 	end
 
 	f.Parent = plot
+	-- The sails are the ranch's one loose assembly, so Roblox would hand their physics to the nearest player: the
+	-- server keeps it (QA sweep, WLD-6). Only a part in the Workspace can be told so.
+	local hub = f:FindFirstChild("Sails")
+	if hub then
+		(hub :: BasePart):SetNetworkOwner(nil)
+	end
 end
 
 return Ranch

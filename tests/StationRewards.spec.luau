@@ -145,6 +145,10 @@ describe("StationRewards planners", function()
 	end)
 
 	it("gives the beta reward only once a month's gifts are all claimed, and once a save", function()
+		local gift = StationConfig.BETA_GIFT
+		if gift == nil then
+			return -- the beta is over: StationRelease.spec holds that nothing is given then
+		end
 		local p = fresh()
 		p.rewards.month, p.rewards.monthDays = 2026 * 12 + 10, 28
 		for _, d in StationRewards.MILESTONES do
@@ -156,7 +160,6 @@ describe("StationRewards planners", function()
 			expect((select(2, StationRewards.claimMonth(p, d, items, animalsFor(items), MON)))).toBe(true)
 		end
 		expect(StationRewards.monthDone(p)).toBe(true)
-		local gift = StationConfig.BETA_GIFT :: { s: string, v: string }
 		local _, ok, _, a = StationRewards.betaGift(p, nil)
 		expect(ok).toBe(true)
 		expect((a :: StationProgress.Animal).v).toBe(gift.v)

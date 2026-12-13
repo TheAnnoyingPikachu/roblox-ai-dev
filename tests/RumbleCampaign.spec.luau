@@ -54,6 +54,28 @@ describe("RumbleCampaign: who may play what (decision 0167)", function()
 		expect(select(2, RumbleCampaign.canStart(StationProgress.defaults(0), 1))).toBe("no_team")
 	end)
 
+	-- QA sweep, PLAY-22 and PLAY-24: a campaign player was told of waves, and "Your best wave is 0" after nine wins
+	it("names the boss that opens what a best wave opens", function()
+		for wave, region in { [5] = 1, [10] = 1, [20] = 2, [80] = 8, [100] = 10 } do
+			expect(RumbleCampaign.gate(wave)).toBe(region)
+		end
+	end)
+
+	it("says which region and level the next battle is, a kept run's level first", function()
+		local function at(p: Profile, now: number): string
+			local region, level = RumbleCampaign.here(p, 3, now)
+			return `{region}.{level}`
+		end
+		expect(at(player(), 0)).toBe("1.1")
+		expect(at(player(9), 0)).toBe("1.1")
+		expect(at(player(10), 0)).toBe("2.1")
+		expect(at(player(100), 0)).toBe("10.1") -- all won: the last region again
+		local p = player(10)
+		p.run = { stage = 2, level = 7, hp = { 1, 1, 1 }, at = 50 } :: any
+		expect(at(p, 60)).toBe("2.7")
+		expect(at(p, 50 + StationProgress.RUN_SECONDS + 1)).toBe("2.1") -- the run is no longer kept
+	end)
+
 	it("unlocks Sell, combos and items when region 1's boss has fallen", function()
 		for best, open in { [0] = false, [9] = false, [10] = true, [55] = true } do
 			local u = RumbleCampaign.unlocks(best)
@@ -133,6 +155,18 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		-- a battle cleared before: the replay share and nothing more
 		now, rest = RumbleCampaign.pays(p, 7)
 		expect(`{now.coins} {rest.coins} {rest.xp} {rest.samples}`).toBe(`{LevelRules.reward(7, 7)} 0 0 0`)
+	end)
+
+	it("moves training animals on by TRAIN_CUT for a banked win, not for a second win that day", function()
+		local p = player(10)
+		p.animals[1].at, p.animals[1].since = "treadmill", 10_000
+		p.animals[2].at, p.animals[2].since = nil, nil
+		local _, _, _, first = RumbleCampaign.bank(p, 2, 1, DAY)
+		expect(`{p.animals[1].since} {p.animals[2].since} {(first :: any).train}`).toBe(
+			`{10_000 - RumbleCampaign.TRAIN_CUT} nil {RumbleCampaign.TRAIN_CUT}`
+		)
+		local _, _, _, again = RumbleCampaign.bank(p, 2, 1, DAY)
+		expect(`{p.animals[1].since} {(again :: any).train}`).toBe(`{10_000 - RumbleCampaign.TRAIN_CUT} nil`)
 	end)
 
 	it("banks a level once a day: a second win that day banks nothing and says so (QA sweep, ECO-5)", function()
@@ -426,7 +460,7 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 		expect(`{kept} {q.run == nil}`).toBe("false true")
 	end)
 
-	-- ECO-9's child: every animal's heaviest move on the first standing foe, every second press missed and the
+	-- ECO-9's child: every animal's heaviest move it can pay for on the first standing foe, every second press missed and the
 	-- others Good, two dodges in three missed and the third Good; it takes the first card offered and never plays
 	-- one. The teams are what the starter eggs hold. 44 of 100 cleared region 1 before the boss could be tried again.
 	it("lets a badly pressing new player clear region 1 at least 8 times in 10 (QA sweep, PLAY-32, ECO-9)", function()
@@ -447,10 +481,15 @@ describe("RumbleCampaign: the kept run (decision 0167)", function()
 						while b.foes[target].hp <= 0 do
 							target += 1
 						end
-						local acts = {}
+						local acts, left = {}, b.stamina
 						for i, u in b.team do
 							if u.hp > 0 then
-								table.insert(acts, { unit = i, kind = "move", move = 4, target = target })
+								local move, moves = 4, RumbleRules.MOVES[u.role]
+								while move > 1 and (moves[move].cost > left or moves[move].heal) do
+									move -= 1
+								end
+								left -= moves[move].cost
+								table.insert(acts, { unit = i, kind = "move", move = move, target = target })
 							end
 						end
 						local grades = {}

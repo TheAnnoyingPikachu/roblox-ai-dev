@@ -1,0 +1,54 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-299",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The new intro the owner approved: loading cover with the story, the Professor over the castle, one turn-based battle, then buy, hatch, train, menus, upgrade and the War Map.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-296",
+    "STATION-297"
+  ],
+  "files": [
+    "src/shared/StationIntro.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/Analytics.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudTour.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudGuide.luau",
+    "src/stations-client/HudMoments.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations-client/HudEggs.luau",
+    "src/stations-client/HudFight.luau",
+    "tests/StationIntro.spec.luau",
+    "docs/decisions/0170-animal-stations-first-time-tutorial.md",
+    "studio/tasks/STATION-299.json"
+  ],
+  "tests": [
+    "StationIntro.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationProgress.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The steps go in order, each gift is given once, and a rejoin carries on at the same step (StationIntro.spec)",
+    "The three tutorial eggs are one Attack, one Defence and one Utility animal, one rare or better (StationIntro.spec)",
+    "The battle ends whatever is pressed and no foe falls before the card's turn (StationIntro.spec)",
+    "A first-time player cannot skip; a save that had finished the old intro is not put through it",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks, and on a desktop screen in Studio: the loading cover, the Professor's two cards, the battle's first turn and the welcome card after it. The steps after welcome have not been checked by the builder.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "notes": "Decision 0170 lists every screen and its words, and what is unverified."
+}

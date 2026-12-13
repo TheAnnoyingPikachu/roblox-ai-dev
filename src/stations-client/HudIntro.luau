@@ -1,22 +1,21 @@
 --!strict
--- The intro (decisions 0116 and 0158, the Intro boards): the Professor's offer, his three battles on loan with the
--- lessons in each, the card between them, and the goodbye, where the starter eggs hatch the player's own team.
--- Shown to a save that has not done it; the server ends it (the last battle won, or skipped).
--- For whoever plays Rumble Turns (decision 0167 J) the three battles are Rumble battles with lessons of their own:
--- "The new intro" below. Any player may see it again from the Sound panel ("Replay the intro").
+-- The intro (decisions 0116, 0158 and 0170): the Professor's two bubbles over the Legion's castle, and his one battle
+-- on loan, a Rumble battle with a lesson for each new thing in it. The loading cover holds the blurb before it
+-- (LoadCover); HudTour walks the player on from the win. The server decides every step (StationIntro). Any finished
+-- player may see the bubbles and the battle again from the Sound panel ("Replay the intro").
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
+local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
-local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -25,7 +24,6 @@ local request = remotes:WaitForChild("Request") :: RemoteFunction
 local App: any = require(script.Parent:WaitForChild("HudApp"))
 local S = App.S
 local C = App.C
-local ROLE_NAME = App.ROLE_NAME
 local RARITY_COLOUR = App.RARITY_COLOUR
 local REFUSED = App.REFUSED
 local Hud = App.Hud
@@ -35,216 +33,108 @@ local show = App.show
 local N = Style.N
 local player = Players.LocalPlayer
 
-local TAPS = 10 -- strikes the first lesson asks for
--- the starter eggs by the name their hatch scene and the egg list give them (QA sweep, PLAY-21: "Starter Eggs" here)
-local EGG_NAME = (StationConfig.egg(StationIntro.EGG) :: StationConfig.Egg).name
-local BATTLES = #StationIntro.FIGHTS
-local battle = 1 -- the Professor's battle being fought, or next
-local teaching: { [string]: boolean } = {} -- the lessons of the battle being fought
+-- Every word of the Professor, to edit here (decision 0170 lists them)
+local BUBBLES = {
+	"I'm the Professor. See that castle? The Shadow Legion holds it, and their knights are marching on the ranches.",
+	"They are strong, but slow. Animals that fight together can beat them. You have none yet, so borrow mine!",
+}
+local WORDS = {
+	name = "THE PROFESSOR",
+	next = "Next",
+	battle = "To battle",
+	leave = "Leave replay",
+	sure = "SURE?",
+	title = "The Professor's lesson",
+	replayed = "That was the replay: the eggs, the coins and the cards were given the first time",
+}
+local replaying = false -- the intro seen again (Hud.replayIntro): nothing is given a second time
+local teach: any = nil -- S.teach, while the battle is on
 
--- The offer: one card and one button. Nothing else is on screen until the intro is over.
-local offer = Style.panel(root, UDim2.fromOffset(640, 356))
-offer.Name, offer.Visible, offer.ZIndex = "IntroOffer", false, 9
-offer.AnchorPoint, offer.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52)
-do
-	Style.small(offer, "THE PROFESSOR", 13, C.muted, UDim2.fromOffset(200, 16)).Position = UDim2.fromOffset(24, 18)
-	local loan = Style.chip(offer, `ON LOAN · {BATTLES} BATTLES`, C.accent)
-	loan.AnchorPoint, loan.Position = Vector2.new(1, 0), UDim2.new(1, -22, 0, 14)
-	local says = Style.text(
-		offer,
-		`The Legion is at the castle. Take my team for {BATTLES} battles, then I'll give you eggs for your own.`,
-		21,
-		C.text
-	)
-	says.Position, says.Size, says.AutomaticSize =
-		UDim2.fromOffset(24, 40), UDim2.new(1, -48, 0, 62), Enum.AutomaticSize.None
-	local team = Instance.new("Frame")
-	team.BackgroundTransparency = 1
-	team.Position, team.Size = UDim2.fromOffset(24, 108), UDim2.new(1, -48, 0, 150)
-	Style.list(team, 12, true)
-	team.Parent = offer
-	for k, a in StationIntro.TEAM do
-		local va = StationConfig.variant(a.s, a.v) :: any
-		local card = Style.card(team, UDim2.fromOffset(139, 146), RARITY_COLOUR[va.rarity])
-		card.LayoutOrder = k
-		local view = Portrait.new(
-			card,
-			StationRules.assetOf(a.s, a.v),
-			{ size = UDim2.fromOffset(84, 84), background = C.cardHi }
-		)
-		view.AnchorPoint, view.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8)
-		Style.round(view, 12)
-		local name = Style.text(card, va.name, 15, C.text, UDim2.new(1, -8, 0, 18))
-		name.Position, name.TextXAlignment = UDim2.fromOffset(4, 96), Enum.TextXAlignment.Center
-		local role = Style.small(
-			card,
-			string.upper(ROLE_NAME[StationRules.role({ s = a.s, v = a.v } :: any)] or ""),
-			12,
-			C.muted
-		)
-		role.Size, role.AutomaticSize = UDim2.new(1, -8, 0, 16), Enum.AutomaticSize.None
-		role.Position, role.TextXAlignment = UDim2.fromOffset(4, 118), Enum.TextXAlignment.Center
+-- Whether the loading cover is still up (its own Begin must not answer the bubble under it)
+local function covered(): boolean
+	local cover = player.PlayerGui:FindFirstChild("StationsLoading") :: ScreenGui?
+	return cover ~= nil and cover.Enabled
+end
+
+-- Progress dots (decision 0170): where the player is in the whole intro, with a chime at each step done. 1 the
+-- Professor, 2 the battle, then HudTour's steps.
+local DOTS = 9
+local reached = 0
+function App.introDots(parent: Instance): (at: number) -> ()
+	local row = Instance.new("Frame")
+	row.Name, row.BackgroundTransparency, row.ZIndex = "Dots", 1, parent:IsA("GuiObject") and parent.ZIndex or 1
+	row.AnchorPoint, row.Position, row.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 8), UDim2.fromOffset(240, 18)
+	local list = Style.list(row, 6, true)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	row.Parent = parent
+	local dots: { TextLabel } = {}
+	for k = 1, DOTS do
+		local d = Instance.new("TextLabel")
+		d.LayoutOrder, d.Size, d.BorderSizePixel = k, UDim2.fromOffset(18, 18), 0
+		d.Font, d.TextSize, d.Text, d.ZIndex = Enum.Font.FredokaOne, 13, "", row.ZIndex
+		Style.round(d, 9)
+		Style.stroke(d, C.ink, 2)
+		d.Parent = row
+		dots[k] = d
+	end
+	return function(at: number)
+		if at > reached then
+			if reached > 0 then
+				Style.sound("claim")
+			end
+			reached = at
+		end
+		for k, d in dots do
+			d.BackgroundColor3 = if k < at then C.good elseif k == at then N.gold else C.sand
+			d.Text, d.TextColor3 = if k < at then "✓" else "", Color3.new(1, 1, 1)
+		end
 	end
 end
-local toBattle = Style.button(offer, "To battle", function() end, "good", UDim2.fromOffset(280, 60))
-toBattle.AnchorPoint, toBattle.Position, toBattle.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 26
-Style.radius(toBattle, 18)
-local space = Style.key(toBattle, "Space")
-space.AnchorPoint, space.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
-local skip = Style.button(root, "Skip intro", function() end, "ghost", UDim2.fromOffset(120, 40))
-skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "IntroSkip", false, 9, 15
--- shown at once and through the lessons (SHANNON, 2026-11-25: "add a tutorial skip"): top right, under the
--- fight's knockout badge and above the messages (the level pill has the top left in a fight)
-skip.AnchorPoint, skip.Position = Vector2.new(1, 0), UDim2.new(1, -16, 0, 78)
 
--- The lessons, during the borrowed fight: six steps along the top and one paper note that says the one thing
--- to do. The fight stands still for each until it is done (the server's `Lesson`; SHANNON, 2026-12-03:
--- "freezing the fight to let them learn"), and cannot be lost.
-local steps = Instance.new("Frame")
-steps.Name, steps.BackgroundTransparency, steps.Visible, steps.ZIndex = "IntroSteps", 1, false, 7
-steps.AnchorPoint, steps.Position, steps.Size =
-	Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 128), UDim2.fromOffset(700, 30)
-local stepList = Style.list(steps, 8, true)
-stepList.HorizontalAlignment = Enum.HorizontalAlignment.Center
-steps.Parent = root
-local LESSONS = { -- `id`: the server's Lesson (a press is its kind, BattleRules.pressOf)
-	{
-		id = "tap",
-		name = "Click",
-		says = "Click an enemy: the one you click takes the hit",
-		phone = "Tap an enemy: the one you tap takes the hit",
-	},
-	{
-		id = "ring",
-		name = "Hold",
-		says = "A power attack is ready: hold its key until the ring is full",
-		phone = "A power attack is ready: hold the card until the ring is full",
-	},
-	{
-		id = "needle",
-		name = "Stop",
-		says = "Press its key as the needle crosses the green",
-		phone = "Tap the card as the needle crosses the green",
-	},
-	{
-		id = "chain",
-		name = "Chain",
-		says = "Press the keys in the order shown",
-		phone = "Tap the arrows in the order shown",
-	},
-	{
-		id = "mash",
-		name = "Titan",
-		says = "The Titan's finisher: mash its key until the bar is full",
-		phone = "The Titan's finisher: mash its card until the bar is full",
-	},
-	{
-		id = "shield",
-		name = "Shield",
-		says = "A big attack is coming: press F to raise the shield",
-		phone = "A big attack is coming: tap the shield",
-	},
-}
-local lessonOf: { [string]: any } = {}
-for _, lesson in LESSONS do
-	lessonOf[lesson.id] = lesson
+-- The bubble: the Professor's words at the bottom of the screen while the camera looks at the castle.
+local offer = Style.panel(root, UDim2.fromOffset(620, 204))
+offer.Name, offer.Visible, offer.ZIndex = "IntroBubble", false, 9
+offer.AnchorPoint, offer.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14)
+local bubbleDots = App.introDots(offer)
+Style.chip(offer, WORDS.name, C.accent).Position = UDim2.fromOffset(20, 30)
+local says = Style.text(offer, "", 19, C.text, UDim2.new(1, -40, 0, 72))
+says.Position, says.AutomaticSize, says.TextYAlignment =
+	UDim2.fromOffset(20, 60), Enum.AutomaticSize.None, Enum.TextYAlignment.Top
+local team = Instance.new("Frame") -- the four on loan, under the second words
+team.BackgroundTransparency, team.ZIndex, team.Visible = 1, 9, false
+team.Position, team.Size = UDim2.fromOffset(20, 138), UDim2.fromOffset(240, 56)
+Style.list(team, 8, true)
+team.Parent = offer
+for k, a in StationIntro.TEAM do
+	local va = StationConfig.variant(a.s, a.v) :: any
+	local view =
+		Portrait.new(team, StationRules.assetOf(a.s, a.v), { size = UDim2.fromOffset(52, 52), background = C.cardHi })
+	view.LayoutOrder = k
+	Style.round(view, 12)
+	Style.stroke(view, RARITY_COLOUR[va.rarity], 2)
 end
-local chips: { [string]: TextLabel } = {}
-local which = Style.chip(steps, "", N.gold, Color3.fromRGB(42, 22, 64)) -- "Battle 1 of 3", before its lessons
-which.LayoutOrder = 0
-for k, lesson in LESSONS do
-	local chip = Style.chip(steps, `{k}  {lesson.name}`, N.glass, N.text)
-	chip.LayoutOrder, chip.BackgroundTransparency = k, 0.1
-	local edge = chip:FindFirstChildOfClass("UIStroke") :: UIStroke
-	edge.Color = N.edge
-	chips[lesson.id] = chip
-end
+local nextBtn = Style.button(offer, WORDS.next, function() end, "good", UDim2.fromOffset(220, 56))
+nextBtn.AnchorPoint, nextBtn.Position, nextBtn.TextSize = Vector2.new(1, 1), UDim2.new(1, -18, 1, -10), 24
+Style.radius(nextBtn, 18)
+local space = Style.key(nextBtn, "Space")
+space.AnchorPoint, space.Position = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0)
+local skip = Style.button(root, WORDS.leave, function() end, "ghost", UDim2.fromOffset(150, 46))
+skip.Name, skip.Visible, skip.ZIndex, skip.TextSize = "IntroSkip", false, 9, 16
+-- (LEAVE's corner, which a scripted battle leaves empty)
+skip.AnchorPoint, skip.Position = Vector2.new(1, 0), UDim2.new(1, -12, 0, 12)
+local skipPad = Instance.new("ImageLabel") -- the gamepad button that presses it
+skipPad.BackgroundTransparency, skipPad.Size, skipPad.ZIndex = 1, UDim2.fromOffset(28, 28), 29
+skipPad.AnchorPoint, skipPad.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5)
+skipPad.Image = UserInputService:GetImageForKeyCode(Enum.KeyCode.ButtonSelect)
+skipPad.Parent = skip
 local note = Style.pill(root, UDim2.fromOffset(560, 54), 16)
 note.Name, note.Visible, note.ZIndex = "IntroNote", false, 7
-note.AnchorPoint, note.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 168) -- under the steps, clear of the press cards
+note.AnchorPoint, note.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 60)
 local noteText = Style.text(note, "", 17, C.text, UDim2.new(1, -28, 1, 0))
 noteText.Position, noteText.TextXAlignment = UDim2.fromOffset(14, 0), Enum.TextXAlignment.Center
 
--- Between the battles: one card, the next battle's lesson and one button.
-local between = Style.panel(root, UDim2.fromOffset(480, 200))
-between.Name, between.Visible, between.ZIndex = "IntroNext", false, 9
-between.AnchorPoint, between.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-local wonText = Style.text(between, "", 30, C.text, UDim2.new(1, -48, 0, 38))
-wonText.Position, wonText.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
-local nextText = Style.text(between, "", 17, C.muted, UDim2.new(1, -48, 0, 24))
-nextText.Position, nextText.TextXAlignment = UDim2.fromOffset(24, 62), Enum.TextXAlignment.Center
-local nextBattle = Style.button(between, "Next battle", function() end, "good", UDim2.fromOffset(260, 56))
-nextBattle.AnchorPoint, nextBattle.Position, nextBattle.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -22), 24
-Style.radius(nextBattle, 18)
-local nextKey = Style.key(nextBattle, "Space")
-nextKey.AnchorPoint, nextKey.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
-
--- The goodbye: the win is loud, the goodbye is short, and the Professor's eggs hatch the player's own team.
-local bye = Style.panel(root, UDim2.fromOffset(560, 262))
-bye.Name, bye.Visible, bye.ZIndex = "IntroBye", false, 9
-bye.AnchorPoint, bye.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-local giftCards: () -> () -- the gift also names the starter cards (the new intro: its players have used cards)
-do
-	local title = Style.text(bye, "The Legion is beaten!", 32, C.text, UDim2.new(1, -48, 0, 40))
-	title.Position, title.TextXAlignment = UDim2.fromOffset(24, 18), Enum.TextXAlignment.Center
-	local says = Style.text(
-		bye,
-		"The Professor's team heads home. These eggs are for a team of your own.",
-		17,
-		C.muted,
-		UDim2.new(1, -24, 0, 24) -- (wide: at a phone's scale the line ran a word over, and lost it)
-	)
-	says.Position, says.TextXAlignment = UDim2.fromOffset(12, 62), Enum.TextXAlignment.Center
-	local gift = Style.card(bye, UDim2.new(1, -48, 0, 70), C.accent)
-	gift.Position = UDim2.fromOffset(24, 100)
-	Style.icon(gift, "egg", 50).Position = UDim2.fromOffset(12, 10)
-	local what = Style.text(
-		gift,
-		`{StationIntro.EGGS} {EGG_NAME}s and {StationIntro.COINS} coins`,
-		19,
-		C.text,
-		UDim2.new(1, -84, 0, 24)
-	)
-	what.Position = UDim2.fromOffset(72, 12)
-	Style.small(
-		gift,
-		"One animal of each class, and one is rare or better. They hatch right now.",
-		13,
-		C.muted,
-		UDim2.new(1, -84, 0, 18)
-	).Position =
-		UDim2.fromOffset(72, 38)
-	giftCards = function()
-		local n, kinds = 0, {}
-		for _, kind in RumbleRules.CARD_KINDS do
-			local own = StationProgress.STARTER_CARDS[kind]
-			local suit = ({ a = "Attack", d = "Defence", u = "Utility" })[string.sub(kind, 1, 1)]
-			if own and suit then
-				n += own
-				table.insert(kinds, `{own} {suit} {string.rep("★", tonumber(string.sub(kind, 2)) or 1)}`)
-			end
-		end
-		what.Text = `{StationIntro.EGGS} {EGG_NAME}s, {StationIntro.COINS} coins and {n} power cards`
-		bye.Size, gift.Size = UDim2.fromOffset(560, 300), UDim2.new(1, -48, 0, 108)
-		if gift:FindFirstChild("Cards") == nil then
-			-- (the lessons only played an Attack card: one line for what the other six are, QA sweep PLAY-19)
-			for k, words in
-				{
-					`Your cards: {table.concat(kinds, ", ")}.`,
-					"Each is a power attack for an animal of its class.",
-				}
-			do
-				local line = Style.small(gift, words, 13, C.muted, UDim2.new(1, -84, 0, 18))
-				line.Name, line.Position = if k == 1 then "Cards" else "CardsDo", UDim2.fromOffset(72, 40 + k * 18)
-			end
-		end
-	end
-end
-local home = Style.button(bye, "Hatch my team", function() end, "primary", UDim2.fromOffset(260, 52))
-home.AnchorPoint, home.Position, home.TextSize = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), 22
-
 -- The spotlight (SHANNON's pick for the lessons): when a lesson's thing to press is up, the field goes dark under
--- the HUD and the press cards, and a gold ring pulses round it. The fight goes on; the presses wait (patient).
+-- the HUD and the press cards, and a gold ring pulses round it. The presses wait (patient).
 local spot = Instance.new("ScreenGui")
 spot.Name, spot.ResetOnSpawn, spot.IgnoreGuiInset = "IntroSpot", false, true
 spot.DisplayOrder = screen.DisplayOrder - 2 -- under the press cards (DisplayOrder - 1) and the HUD
@@ -263,55 +153,6 @@ Style.round(ring, 18)
 local ringEdge = Style.stroke(ring, N.gold, 5)
 ring.Parent = over
 over.Parent = spot.Parent
--- the foe nearest the player's team, which the click lesson rings
-local function firstFoe(): BasePart?
-	local folder = workspace:FindFirstChild(player:GetAttribute("FightFolder") or `WaveShow{player.UserId}`)
-	local mid, n, best, far = Vector3.zero, 0, nil, math.huge
-	for _, m in if folder then folder:GetChildren() else {} do
-		local hit = m:FindFirstChild("Hit")
-		if m:IsA("Model") and m:GetAttribute("Side") == 1 and hit and hit:IsA("BasePart") then
-			mid, n = mid + hit.Position, n + 1
-		end
-	end
-	for _, m in if folder and n > 0 then folder:GetChildren() else {} do
-		local hit, hp = m:FindFirstChild("Hit"), m:GetAttribute("Hp")
-		if m:IsA("Model") and m:GetAttribute("Side") == 2 and hit and hit:IsA("BasePart") and (hp or 0) > 0 then
-			local d = (hit.Position - mid / n).Magnitude
-			if d < far then
-				best, far = hit, d
-			end
-		end
-	end
-	return best
-end
-
--- what the lesson `id` points at, when it is up: the gold press card it teaches, the shield, or (the click
--- lesson) the nearest foe, as a box on the screen
-local function spotOf(id: string): (GuiObject | Rect)?
-	if id == "tap" then
-		local hit, camera = firstFoe(), workspace.CurrentCamera
-		if hit == nil or camera == nil then
-			return nil
-		end
-		local top = camera:WorldToViewportPoint(hit.Position + Vector3.new(0, hit.Size.Y / 2, 0))
-		local bottom = camera:WorldToViewportPoint(hit.Position - Vector3.new(0, hit.Size.Y / 2, 0))
-		local inset = GuiService:GetGuiInset() -- the viewport's point in the HUD's space
-		local side = math.max(90, math.abs(bottom.Y - top.Y) * 1.3)
-		local middle = Vector2.new((top.X + bottom.X) / 2, (top.Y + bottom.Y) / 2) - inset
-		return Rect.new(middle - Vector2.new(side, side) / 2, middle + Vector2.new(side, side) / 2)
-	elseif id == "ring" or id == "needle" or id == "chain" or id == "mash" then
-		local clicks = player.PlayerGui:FindFirstChild("StationsClicks")
-		for _, c in (if clicks then clicks:GetChildren() else {}) do
-			if c:IsA("GuiObject") and c.Visible and c:GetAttribute("PressKind") == id then
-				return c
-			end
-		end
-	elseif id == "shield" then
-		local s = root:FindFirstChild("Shield", true)
-		return if s and s:IsA("GuiObject") and s.Visible then s else nil
-	end
-	return nil
-end
 -- the field goes `dark` (0 to 1) round a gold ring on `target`, `pad` wider and taller than it (24 when not given)
 local function lit(target: (GuiObject | Rect)?, dark: number, pad: number?)
 	local goal = if target then 1 - dark else 1
@@ -328,80 +169,6 @@ local function lit(target: (GuiObject | Rect)?, dark: number, pad: number?)
 	end
 end
 
-local shieldsAt = player:GetAttribute("ShieldAt")
-local done: { [string]: boolean } = {}
-
--- The new intro (decision 0167 J) --------------------------------------------------------------------------------
--- For whoever plays Rumble Turns the Professor's three battles are Rumble battles (StationIntro.RUMBLE). Their
--- lessons come in that list's order: one card that says one thing, the one control it is about left on (HudRumble
--- asks `S.teach`; a veil dims the rest of the screen and takes its clicks), and the battle waits.
-local function rumbles(): boolean
-	return StationConfig.RUMBLE_OPEN or player:GetAttribute("Admin") == true
-end
-local replaying = false -- the intro seen again (Hud.replayIntro): nothing is given a second time
-local teach: any = nil -- S.teach, while one of its battles is on
-
--- What each lesson's card says (decision 0167, "Built: the intro", lists them for SHANNON to edit). `says` is up
--- through the lesson, with the one thing to do now under it (STEP); `press` is up while its press is on the stage.
-local SAYS: { [string]: { says: string?, press: string? } } = {
-	moves = { says = "Your turn! Every animal needs a move." },
-	tap = { press = "TAP! Press when the ring hits the gold." },
-	stop = { press = "STOP! Press when the fire reaches the gold." },
-	combo = { press = "COMBO! Press the three arrows in order." },
-	mash = { press = "MASH! Press as fast as you can." },
-	heavy = { says = "Bigger moves hit harder. They need more presses." },
-	hand = { says = "New: power cards!" },
-	stamina = { says = "A card costs stamina. This bar is your stamina." },
-	card = { says = "A ★ card costs 2 stamina." },
-	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at chain 3." },
-	stars = { says = "A ★★ card is stronger. It costs 4 and fires at chain 6." },
-	wasted = { says = "A chain that is too short wastes the card. Bigger moves have more presses." },
-	dodge = {
-		says = "New: the Legion hits back! First, your turn.",
-		press = "DODGE! Press the arrow when the ring hits the gold.",
-	},
-	dodge_stop = { press = "BLOCK! %s when the ring hits the gold." }, -- (%s: the device's press, `pressWord`)
-	guard = { says = "The %s will hit the %s very hard!" },
-	guarded = { says = "The %s is on guard: the %s's hit will do half. Now the others." }, -- (the guard lesson's)
-	charge = { says = "Great and Perfect presses and cards fill the RUMBLE! meter. Now it is full!" },
-	rumble = { says = "RUMBLE! Your whole team charges at once." },
-}
-local STEP = {
-	attack = "Pick ATTACK.",
-	move = "Pick the first move.",
-	second = "Pick the second move.",
-	bigger = "Pick a bigger move.",
-	foe = "Pick a foe to hit.",
-	same = "Hit the same foe.",
-	that = "Hit the %s.",
-	next = "Now the next animal: pick its picture, or press ›.",
-	done = "Everyone is ready. Press DONE.",
-	go = "Press GO!",
-	cards = "Pick CARDS.",
-	star1 = "Pick the red Attack ★ card.",
-	star2 = "Pick the red Attack ★★ card.",
-	back = "Press BACK.",
-	team = "Pick the %s.",
-	guardTab = "Pick GUARD.",
-	guard = "Pick the shield. A guarded animal takes half the damage.",
-	rumble = "Press RUMBLE!",
-}
--- once a battle's lessons are done, while it goes on
-local FREE = {
-	"Now you choose! Give every animal a move, then press GO.",
-	"Give every animal a move, then press GO.",
-	"Give the others a move, press GO, then mash!",
-}
--- what a lesson that only tells points at, by its name in the Rumble HUD
-local TELLS = { stamina = "Cells", charge = "Charge" } :: { [string]: string }
-
-local okBtn = Style.button(note, "OK", function()
-	if teach and teach.ok then
-		teach.ok()
-	end
-end, "good", UDim2.fromOffset(96, 40))
-okBtn.Name, okBtn.Visible = "Ok", false
-okBtn.AnchorPoint, okBtn.Position = Vector2.new(1, 0.5), UDim2.new(1, -10, 0.5, 0)
 local veil: { Frame } = {} -- above the battle (its layer is 25), under the lesson's card and Skip
 for k = 1, 4 do
 	local f = Instance.new("Frame")
@@ -441,9 +208,51 @@ local function boxOf(list: { Instance? }): Rect?
 	end
 	return if lo and hi then Rect.new(lo, hi) else nil
 end
+-- The lessons (decisions 0167 J and 0170): the battle's lessons come in StationIntro.LESSONS' order: one card that
+-- says one thing, the one control it is about left on (HudRumble asks `S.teach`; a veil dims the rest of the screen
+-- and takes its clicks), and the battle waits. What each card says: `says` is up through the lesson, with the one
+-- thing to do now under it (STEP); `press` is up while its press is on the stage.
+local SAYS: { [string]: { says: string?, press: string? } } = {
+	moves = { says = "Your turn! Give every animal a move." },
+	tap = { press = "TAP! Press when the ring hits the gold." },
+	stop = { press = "STOP! Press when the fire reaches the gold." },
+	combo = { press = "COMBO! Press the three arrows in order." },
+	mash = { press = "MASH! Press as fast as you can." },
+	dodge = { press = "The Legion hits back! DODGE: press the arrow when the ring hits the gold." },
+	hand = { says = "New: power cards!" },
+	card = { says = "A ★ card costs 2 stamina. Big moves cost stamina too: the first is free." },
+	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at 3." },
+	guard = { says = "Guard: take half the damage and win stamina back." },
+	item = { says = "Items are free. An animal uses one on top of its move or Guard." },
+	heavy = { says = "Strong moves cost stamina and give something up. Each tile says what." },
+	rumble = { says = "Great presses and cards fill the RUMBLE! meter. It is full: the whole team charges!" },
+}
+local STEP = {
+	attack = "Pick ATTACK.",
+	move = "Pick the first move.",
+	foe = "Pick a foe to hit.",
+	same = "Hit the same foe.",
+	next = "Now the next animal: pick its picture, or press ›.",
+	nextTap = "Now the next animal: pick its picture.", -- the phone layout has no ‹ ›
+	done = "Everyone is ready. Press DONE.",
+	go = "Press GO!",
+	cards = "Pick CARDS.",
+	star = "Pick the red Attack ★ card.",
+	team = "Pick the %s.",
+	guardTab = "Pick GUARD.",
+	guard = "Pick the shield.",
+	items = "Pick ITEMS.",
+	pods = "Pick the Acacia Pods.",
+	ally = "Pick who gets them.",
+	strong = "Pick a stronger move.",
+	rumble = "Press RUMBLE!",
+}
+local FREE = "Now you choose! Give every animal a move, then press GO." -- once every lesson is taught
+local LESSON_WAIT = 120 -- seconds one lesson may hold the battle: then it is skipped, the rest still come
+
 local function unteach()
 	S.teach, teach = nil, nil
-	note.Visible, okBtn.Visible, ring.Visible = false, false, false
+	note.Visible, ring.Visible = false, false
 	shade(nil)
 end
 
@@ -468,9 +277,8 @@ local function foeIds(v: any, only: number?): { string }
 	return out
 end
 -- A lesson's rails: the ids of what is left on now and the words for it; nil once the lesson is done.
--- Every standing animal in turn: ATTACK, a move of `moves`, its foe (`aim`: a foe's number, "same" as the first
--- animal's, or any), ›; then DONE and GO.
-local function everyone(v: any, R: any, moves: { number }, word: string, aim: (number | string)?): ({ string }, string)
+-- Every standing animal in turn: ATTACK, the lightest move, its foe (`same`: the first animal's), ›; then DONE and GO.
+local function everyone(v: any, R: any, same: boolean?): ({ string }, string)
 	local left = 0
 	for i, u in R.b.team do
 		left += if u.hp > 0 and not planned(actOf(R, i)) then 1 else 0
@@ -484,10 +292,10 @@ local function everyone(v: any, R: any, moves: { number }, word: string, aim: (n
 				table.insert(list, `team:{i}`)
 			end
 		end
-		return list, STEP.next
+		return list, if R.phone then STEP.nextTap else STEP.next
 	elseif v.content == "foe" then
-		local to: number? = if type(aim) == "number" then aim else nil
-		for _, x in if aim == "same" then R.plan.acts else {} do
+		local to: number? = nil
+		for _, x in if same then R.plan.acts else {} do
 			if x.target then
 				to = x.target
 				break
@@ -497,21 +305,24 @@ local function everyone(v: any, R: any, moves: { number }, word: string, aim: (n
 		if to == nil or #list == 0 then
 			return foeIds(v, nil), STEP.foe
 		end
-		return list, if aim == "same" then STEP.same else string.format(STEP.that, R.b.foes[to].name)
+		return list, STEP.same
 	elseif v.content == "moves" then
-		local list = {}
-		for _, k in moves do
-			table.insert(list, `move:{k}`)
-		end
-		return list, word
+		return { "move:1" }, STEP.move
 	end
 	return { "tab:moves" }, STEP.attack
 end
--- The shown animal's Attack card of `stars`: CARDS, then that card (no lesson when it cannot be played).
-local function cardRail(v: any, R: any, stars: number): ({ string }?, string?)
+-- The way to animal `i`'s menu from another's: its picture; nil when shown.
+local function switchTo(R: any, i: number): ({ string }?, string?)
+	if R.unit == i then
+		return nil
+	end
+	return { `team:{i}` }, string.format(STEP.team, R.b.team[i].name)
+end
+-- The shown animal's Attack ★ card: CARDS, then that card (no lesson when it cannot be played).
+local function cardRail(v: any, R: any): ({ string }?, string?)
 	local a = actOf(R, R.unit)
 	for _, c in R.b.hand do
-		if c.suit == "attack" and c.stars == stars and not (a and a.card == c.id) then
+		if c.suit == "attack" and c.stars == 1 and not (a and a.card == c.id) then
 			if v.content ~= "cards" then
 				for _, t in v.tabs do
 					if t.key == "cards" and not t.off then
@@ -522,98 +333,74 @@ local function cardRail(v: any, R: any, stars: number): ({ string }?, string?)
 			end
 			for _, o in v.options do
 				if o.id == `card:{c.id}` and o.off == nil then
-					return { o.id }, if stars == 1 then STEP.star1 else STEP.star2
+					return { o.id }, STEP.star
 				end
 			end
 		end
 	end
 	return nil
 end
--- A lesson that only tells: nothing is on but its OK (any press, once the card has been up a moment: `T.quiet`).
-local function tells(T: any): ({ string }?, string?)
-	T.ok = function()
-		T.ok = nil
-		T.next()
-		App.rumbleDraw()
-	end
-	return {}, nil
-end
-local RAILS: { [string]: (T: any, v: any, R: any) -> ({ string }?, string?) } = {
-	moves = function(_, v, R) -- the lightest moves, so the battle lasts until `heavy`
-		return everyone(v, R, { 1 }, STEP.move, nil)
+local RAILS: { [string]: (v: any, R: any) -> ({ string }?, string?) } = {
+	moves = function(v, R) -- the lightest moves, so the battle lasts until the card
+		return everyone(v, R)
 	end,
-	heavy = function(_, v, R)
-		local a = actOf(R, R.unit)
-		if planned(a) and (a.move or 0) > 1 then
-			return nil
-		elseif v.content == "foe" then
-			return foeIds(v, nil), STEP.foe
-		elseif v.content == "moves" then
-			return { "move:2", "move:3", "move:4" }, STEP.bigger
-		end
-		return { "tab:moves" }, STEP.attack
-	end,
-	hand = function(_, v)
+	hand = function(v)
 		if v.content == "cards" then
 			return nil
 		end
 		return { "tab:cards" }, STEP.cards
 	end,
-	stamina = tells,
-	card = function(_, v, R)
-		return cardRail(v, R, 1)
+	card = cardRail,
+	chain = function(v, R)
+		return everyone(v, R, true)
 	end,
-	-- four light moves on one foe: a chain of 4 fires the ★, which fells it, and two foes are left for the ★★
-	chain = function(_, v, R)
-		return everyone(v, R, { 1 }, STEP.move, "same")
-	end,
-	stars = function(_, v, R)
-		return cardRail(v, R, 2)
-	end,
-	-- each second move: a chain of 7. A healer takes its first: its second is Mend, which heals nothing on a team
-	-- that is not hurt (QA sweep, PLAY-16), and its third hits so hard that no foe is left for the card
-	wasted = function(_, v, R)
-		local u = R.b.team[R.unit]
-		local mend = u ~= nil and RumbleRules.MOVES[u.role][2].heal == true
-		return everyone(v, R, { if mend then 1 else 2 }, if mend then STEP.move else STEP.second, "same")
-	end,
-	dodge = function(_, v, R) -- on the foe with a card (the Dark Drake): everyone stands for the Legion's turn
-		local to = 2
-		for j, f in R.b.foes do
-			to = if f.card then j else to
+	-- the Tortoise guards, then takes the Pods; the Jackal uses a move that costs stamina; then RUMBLE!
+	guard = function(v, R)
+		local a = actOf(R, 2)
+		if a and a.kind == "guard" then
+			return nil
 		end
-		return everyone(v, R, { 1 }, STEP.move, to)
+		local list, step = switchTo(R, 2)
+		if list then
+			return list, step
+		elseif v.content == "guard" then
+			return { "guard" }, STEP.guard
+		end
+		return { "tab:guard" }, STEP.guardTab
 	end,
-	-- the animal the foe's card (Doom Slam) is coming for goes on Guard; then the others get a move and the turn is
-	-- played, so the Slam lands on the guard and is seen to (QA sweep, PLAY-18, RUM-19: RUMBLE! is ready the turn
-	-- after and no foe falls before it, StationIntro's `ready`)
-	guard = function(T, v, R)
-		for _, f in R.b.foes do
-			local u = R.b.team[f.target]
-			if f.hp > 0 and f.card and f.next.name == f.card.name and u and u.hp > 0 then
-				local a = actOf(R, f.target)
-				T.says = string.format(SAYS.guard.says :: string, f.name, u.name)
-				if a and a.kind == "guard" then
-					T.says = string.format(SAYS.guarded.says :: string, u.name, f.name)
-					return everyone(v, R, { 1 }, STEP.move, nil)
-				end
-				if R.unit ~= f.target then
-					if v.content == "home" then
-						return { `team:{f.target}` }, string.format(STEP.team, u.name)
-					end
-					return { "home" }, STEP.back
-				elseif v.content ~= "guard" then
-					return { "tab:guard" }, STEP.guardTab
-				end
-				return { "guard" }, STEP.guard
+	item = function(v, R)
+		for _, a in R.plan.acts do
+			if a.item then
+				return nil
 			end
 		end
-		return nil
+		if v.content == "ally" then
+			local list = {}
+			for _, o in v.options do
+				table.insert(list, o.id)
+			end
+			return list, STEP.ally
+		elseif v.content == "items" then
+			return { "item:1" }, STEP.pods
+		end
+		return { "tab:items" }, STEP.items
 	end,
-	charge = function(T, _, R)
-		return if R.b.rumble >= RumbleRules.FULL then tells(T) else nil
+	heavy = function(v, R)
+		local a = actOf(R, 1)
+		if a and a.kind == "move" and (a.move or 0) > 1 and a.target then
+			return nil
+		end
+		local list, step = switchTo(R, 1)
+		if list then
+			return list, step
+		elseif v.content == "foe" then
+			return foeIds(v, nil), STEP.foe
+		elseif v.content == "moves" then
+			return { "move:2", "move:3", "move:4" }, STEP.strong
+		end
+		return { "tab:moves" }, STEP.attack
 	end,
-	rumble = function(_, _, R)
+	rumble = function(_, R)
 		if R.plan.rumble or R.b.rumble < RumbleRules.FULL then
 			return nil
 		end
@@ -623,17 +410,17 @@ local RAILS: { [string]: (T: any, v: any, R: any) -> ({ string }?, string?) } = 
 local function deny()
 	Style.sound("denied")
 end
--- HudRumble's `S.teach` for the intro's battle `k`: see its header.
-local function teachOf(k: number): any
-	local lessons = StationIntro.RUMBLE[k].lessons
-	local T: any = { title = `Battle {k} of {BATTLES}`, k = k, lessons = lessons, at = 1 }
+-- HudRumble's `S.teach` for the intro's battle: see its header.
+local function teachOf(): any
+	local lessons = StationIntro.LESSONS
+	local T: any = { title = WORDS.title, at = 1, since = os.clock() }
 	T.next = function()
 		T.at += 1
-		T.went, T.pressing = false, nil
+		T.went, T.pressing, T.since = false, nil, os.clock()
 	end
 	-- the planning view `v` is about to be drawn: everything but the lesson's control is switched off
 	T.plan = function(v: any, R: any)
-		T.R, T.ok, T.allowed, T.step, T.says = R, nil, nil, nil, nil
+		T.R, T.allowed, T.step = R, nil, nil
 		while true do
 			local id = lessons[T.at]
 			if id == nil then -- every lesson taught: nothing is switched off
@@ -642,7 +429,7 @@ local function teachOf(k: number): any
 			local rail = RAILS[id]
 			local list, step = nil, nil
 			if rail and not T.went then
-				list, step = rail(T, v, R)
+				list, step = rail(v, R)
 			end
 			if list then
 				T.allowed, T.step = list, step
@@ -664,11 +451,7 @@ local function teachOf(k: number): any
 				v.go.fn = if off("go")
 					then deny
 					else function()
-						if SAYS[id].press then -- (its press comes with the Legion's turn)
-							T.went = true
-						else
-							T.next()
-						end
+						T.next()
 						go()
 					end
 				R.at = list[1] or R.at -- the keys' cursor starts on it
@@ -687,14 +470,16 @@ local function teachOf(k: number): any
 		T.pressing = kind
 		return true
 	end
-	T.pressed = function(_kind: string)
-		T.next()
+	T.pressed = function(kind: string)
+		if T.pressing == kind then -- (not one already skipped for taking too long)
+			T.next()
+		end
 	end
 	return T
 end
 
--- What the lesson points at: the options left on, the piece a telling lesson is about, or a touch screen's PRESS
--- button or arrows (with keys the press is the stage itself, and the card sits under it).
+-- What the lesson points at: the options left on, or a touch screen's PRESS button or arrows (with keys the press is
+-- the stage itself, and the card sits under it).
 local function spotOfLesson(T: any, layer: Instance): Rect?
 	local list: { Instance? } = {}
 	if T.pressing then
@@ -709,9 +494,6 @@ local function spotOfLesson(T: any, layer: Instance): Rect?
 				list = { pressBtn }
 			end
 		end
-	elseif #T.allowed == 0 then
-		local piece = layer:FindFirstChild(TELLS[T.lessons[T.at]] or "", true)
-		list = { if piece and piece.Name == "Cells" then piece.Parent else piece }
 	else
 		for _, o in T.R.opts do
 			if table.find(T.allowed, o.id) then
@@ -721,36 +503,34 @@ local function spotOfLesson(T: any, layer: Instance): Rect?
 	end
 	return boxOf(list)
 end
--- How this device presses, for a press lesson's words (as the ring's middle and the hint have it).
-local function pressWord(): string
-	return if Style.touch()
-		then "Tap PRESS"
-		elseif UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then "Press A"
-		else "Press Space"
-end
 -- Every frame of a taught battle: the card, the veil and the ring.
 local shown = ""
 local function teachFrame()
 	local T = teach
+	if os.clock() - T.since > LESSON_WAIT and StationIntro.LESSONS[T.at] then -- (nobody is held by a lesson)
+		T.next()
+		App.rumbleDraw()
+		return
+	end
 	local R = T.R
 	local layer = root:FindFirstChild("Rumble")
-	local id = T.lessons[T.at]
+	local id = StationIntro.LESSONS[T.at]
 	local text: string? = nil
 	local veiled = false
 	if layer == nil or not (layer :: GuiObject).Visible then
 		text = nil
 	elseif T.pressing then
-		text = string.format(SAYS[T.pressing].press :: string, pressWord())
+		text = SAYS[T.pressing].press
 	elseif R and R.b and R.step == "plan" then
 		if T.allowed then
-			local says = T.says or SAYS[id].says or ""
-			text = if T.step then `<font color="#{C.muted:ToHex()}">{says}</font>\n{T.step}` else says
+			local words = SAYS[id].says or ""
+			text = if T.step then `<font color="#{C.muted:ToHex()}">{words}</font>\n{T.step}` else words
 			veiled = true
 		elseif id == nil then
-			text = FREE[T.k]
+			text = FREE
 		end
 	end
-	note.Visible, okBtn.Visible = text ~= nil, text ~= nil and T.ok ~= nil
+	note.Visible = text ~= nil
 	if text == nil or layer == nil then
 		ring.Visible = false
 		shade(nil)
@@ -758,17 +538,17 @@ local function teachFrame()
 	end
 	local small = Style.compact(root.Size.Y.Offset)
 	local w = math.min(if small then 440 else 620, root.Size.X.Offset - 24)
-	local inner = w - 28 - (if okBtn.Visible then 104 else 0)
-	local key = `{w} {inner} {text}`
+	local inner = w - 28
+	local key = `{w} {text}`
 	if key ~= shown then
 		shown = key
-		-- the keys' press is dropped for a moment (HudRumble's `nav`), longer for a card that only tells: a mash or a
-		-- second quick Space cannot answer a card nobody has read (QA sweep, PLAY-2, RUM-21)
-		T.quiet = os.clock() + (if T.ok then 1.5 else 0.6)
+		-- the keys' press is dropped for a moment (HudRumble's `nav`): a second quick Space cannot answer a card nobody
+		-- has read (QA sweep, PLAY-2, RUM-21)
+		T.quiet = os.clock() + 0.6
 		noteText.RichText, noteText.Text, noteText.TextSize = true, text, if small then 14 else 17
 		local plain = string.gsub(text, "<[^>]+>", "")
 		local h = TextService:GetTextSize(plain, noteText.TextSize, noteText.Font, Vector2.new(inner, 1000)).Y
-		note.Size = UDim2.fromOffset(w, math.max(h + 18, if okBtn.Visible then 58 else 44))
+		note.Size = UDim2.fromOffset(w, math.max(h + 18, 44))
 		noteText.Size = UDim2.new(0, inner, 1, 0)
 	end
 	local box = if T.pressing or veiled then spotOfLesson(T, layer) else nil
@@ -780,271 +560,247 @@ local function teachFrame()
 	lit(box, 0, 6) -- (inside the veil's 8-unit gap, so the ring covers no words beside its control: QA sweep, PLAY-15)
 end
 
--- Who sees what: the offer until the fight starts, the lessons during it, nothing once the intro is done.
+-- Who sees what: the purses hide in the battle and before the tour.
 local function layout()
 	local playerPills = root:FindFirstChild("Player") :: GuiObject?
 	if playerPills then
-		-- (a Rumble battle's press strip has the top left, and its lessons pay nothing: no purses)
-		-- (nor in a campaign battle, where HudRumble hides them: QA sweep, PLAY-33)
-		playerPills.Visible = (not S.intro or (S.lesson == true and teach == nil)) and S.rumbleOver == nil
+		playerPills.Visible = (not S.intro or S.tourNav == true) and S.rumbleOver == nil
 	end
-	-- (in Rumble Turns Skip has LEAVE's corner, which a scripted battle leaves empty: a phone's dial is under the old spot)
-	skip.Position = if rumbles() then UDim2.new(1, -12, 0, 12) else UDim2.new(1, -16, 0, 78)
 	Hud.navShown()
 end
+Hud.introLayout = layout
 
--- The Professor's battle `battle` starts, from the offer or the card between battles.
-local function begin()
-	local card = if offer.Visible then offer elseif between.Visible then between else nil
-	if card == nil then
+-- The camera on the castle while the Professor talks, streamed in first.
+local glide: Tween? = nil
+local looking = false
+local function lookBack()
+	if not looking then
 		return
 	end
-	card.Visible, skip.Visible = false, false
-	if rumbles() then -- before the battle's first message: its first draw asks S.teach
-		teach = teachOf(battle)
-		S.teach = teach
-		-- over the battle's layer (25) and the veil (26)
-		note.ZIndex, skip.ZIndex, between.ZIndex, bye.ZIndex = 27, 28, 29, 29
+	looking = false
+	if glide then
+		glide:Cancel()
 	end
-	local ok, code = request:InvokeServer("intro", "fight", battle)
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera.CameraType = Enum.CameraType.Custom
+	end
+end
+local function lookAtCastle()
+	looking = true
+	task.spawn(function()
+		request:InvokeServer("intro", "look", 0)
+		local camera = Workspace.CurrentCamera
+		if not looking or camera == nil then
+			return
+		end
+		local from, at = StationIntro.CASTLE_FROM, StationIntro.CASTLE_AT
+		local a, b = Vector3.new(from[1], from[2], from[3]), Vector3.new(at[1], at[2], at[3])
+		camera.CameraType = Enum.CameraType.Scriptable
+		camera.CFrame = CFrame.lookAt(a:Lerp(b, -0.35) + Vector3.new(0, 30, 0), b)
+		local tween = TweenService:Create(
+			camera,
+			TweenInfo.new(14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+			{ CFrame = CFrame.lookAt(a, b) }
+		)
+		glide = tween
+		tween:Play()
+	end)
+end
+
+local page = 1
+local shownAt = math.huge -- when the words came up: one press answers one card
+local function bubble(n: number)
+	page, shownAt = n, os.clock()
+	says.Text = BUBBLES[n]
+	nextBtn.Text = if n < #BUBBLES then WORDS.next else WORDS.battle
+	bubbleDots(1)
+end
+local function open()
+	bubble(1)
+	offer.Visible = true
+end
+
+-- The Professor's battle starts, from his second bubble.
+local function begin()
+	offer.Visible = false
+	lookBack()
+	teach = teachOf() -- before the battle's first message: its first draw asks S.teach
+	S.teach = teach
+	note.ZIndex, skip.ZIndex = 27, 28 -- over the battle's layer (25) and the veil (26)
+	local ok, code = request:InvokeServer("intro", "fight", 0)
 	if not ok then
 		unteach()
-		card.Visible = true
+		if code == "passed" then -- no arena for too long: the battle is counted as won
+			Hud.tour()
+			return
+		end
+		open()
+		bubble(#BUBBLES)
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
-	S.strikes, S.fired, S.lesson = 0, {}, true
+	S.lesson = true
 	S.music("boss")
-	if teach then -- (teachFrame shows its card)
-		layout()
-		return
-	end
-	shieldsAt = player:GetAttribute("ShieldAt")
-	which.Text = `Battle {battle} of {BATTLES}`
-	teaching = StationIntro.FIGHTS[battle].setup.lessons or {}
-	for id, chip in chips do
-		chip.Visible = teaching[id] == true
-	end
-	steps.Visible, note.Visible = true, true
 	layout()
 end
-toBattle.Activated:Connect(begin)
-nextBattle.Activated:Connect(begin)
--- The Professor's eggs hatch here and now, one scene after another (the server only opens one that is due; the
--- save with them may come in a moment after the intro ends).
-local function hatchStarters()
-	task.spawn(function()
-		S.starters = true -- the egg note and the Hatching list leave these eggs out meanwhile (QA sweep, PLAY-21)
-		for _ = 1, StationIntro.EGGS do
-			local opened = false
-			for _ = 1, 40 do -- (an egg is due five seconds after the intro ends: a few tries at most)
-				while os.clock() < S.hatchFree do
-					task.wait(0.1)
-				end
-				local k = nil
-				for j, e in if S.profile then S.profile.eggs else {} do
-					if e.quick and e.since then
-						k = j
-						break
-					end
-				end
-				if k then
-					S.hatchFree = os.clock() + 2 -- until "hatched" says how long its scene shows
-					opened = request:InvokeServer("open", k)
-					if opened then
-						break
-					end
-					S.hatchFree = 0
-				end
-				task.wait(0.5)
-			end
-			if not opened then
-				break
-			end
-			task.wait(1) -- the save's change, with the egg gone, comes in meanwhile
-		end
-		S.starters = false
-	end)
+local function advance()
+	if not offer.Visible or covered() or os.clock() - shownAt < 0.6 then
+		return
+	end
+	shownAt = os.clock()
+	if page < #BUBBLES then
+		Style.sound("press")
+		bubble(page + 1)
+	else
+		begin()
+	end
 end
--- Skip asks once, as a battle's LEAVE does (QA sweep, RUM-7: one tap ended the whole tutorial): the button reads
--- SURE? for a few seconds, and a second press in that time skips.
+nextBtn.Activated:Connect(advance)
+
+-- Leaving a replay asks once, as a battle's LEAVE does (QA sweep, RUM-7): SURE? for a few seconds.
 local sureAt = -math.huge
-skip.Activated:Connect(function()
+local function leaveReplay()
+	if not skip.Visible then
+		return
+	end
 	local asked = os.clock()
 	if asked - sureAt > 4 then
-		sureAt, skip.Text = asked, "SURE?"
+		sureAt, skip.Text = asked, WORDS.sure
 		task.delay(4, function()
 			if sureAt == asked then
-				skip.Text = "Skip intro"
+				skip.Text = WORDS.leave
 			end
 		end)
 		return
 	end
-	sureAt, skip.Text = -math.huge, "Skip intro"
+	sureAt, skip.Text = -math.huge, WORDS.leave
 	local fighting = S.lesson == true
-	S.lesson = false -- before the server answers: the cleared fight's "intro" message then shows no goodbye
-	local ok, code = request:InvokeServer("intro", "skip", 1)
+	S.lesson = false -- before the server answers: the cleared fight's "intro" message then does nothing
+	local ok, code = request:InvokeServer("intro", "skip", 0)
 	if not ok then
 		S.lesson = fighting
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
 	unteach()
-	if fighting or between.Visible then -- out of the borrowed battles: the lessons go and the field is cleared
-		steps.Visible, note.Visible, between.Visible = false, false, false
-		lit(nil, 0)
-		S.intro = false
+	lookBack()
+	lit(nil, 0)
+	replaying, S.intro, offer.Visible = false, false, false
+	if fighting then
 		S.music(nil)
 		request:InvokeServer("home")
-		layout()
 	end
-	if replaying then -- (a replay: the save does not change, so nothing else closes the offer)
-		replaying, S.intro, offer.Visible = false, false, false
-		layout()
-		return
-	end
-	hatchStarters() -- a skip gives the eggs too
-end)
-local byeAt = 0
-local function goHome()
-	bye.Visible = false
-	S.intro = false
-	S.music(nil)
-	-- clears the field; a Rumble battle was in the arena, and this brings the player back to the ranch
-	request:InvokeServer("home")
 	layout()
-	if replaying then
-		replaying = false
-		Style.toast(screen, "A replay: the eggs, the coins and the cards were given the first time", nil, "info")
-		return
-	end
-	hatchStarters()
 end
-home.Activated:Connect(goHome)
--- (not the event's own "used": after a battle the fight still holds Space for its presses, PressPops.listen)
+skip.Activated:Connect(leaveReplay)
+
 UserInputService.InputBegan:Connect(function(input)
 	local key = input.KeyCode
 	if UserInputService:GetFocusedTextBox() ~= nil then
 		return
 	end
-	-- (the new intro is played with a gamepad too; its goodbye and the card between two battles wait a moment, for
-	-- the last presses of the battle before: QA sweep, PLAY-2)
-	local pad = rumbles() and (key == Enum.KeyCode.ButtonA or key == Enum.KeyCode.Return)
-	if (key == Enum.KeyCode.Space or pad) and (offer.Visible or (between.Visible and os.clock() - byeAt > 1)) then
-		begin()
-	elseif (key == Enum.KeyCode.Space or pad) and bye.Visible and rumbles() and os.clock() - byeAt > 1.5 then
-		goHome()
+	if key == Enum.KeyCode.Space or key == Enum.KeyCode.Return or key == Enum.KeyCode.ButtonA then
+		advance()
+	elseif key == Enum.KeyCode.ButtonSelect then
+		leaveReplay()
 	end
 end)
 
--- The save arrived or changed: show the offer to a save that has not done the intro.
+-- The save arrived or changed: a new player meets the Professor, or carries on at their step (HudTour).
 function Hud.intro()
-	local due = S.profile ~= nil and not S.profile.intro
-	if due and not S.intro then
+	if S.profile == nil then
+		return
+	end
+	local step = StationIntro.step(S.profile)
+	if step and not S.intro then
 		S.intro = true
-		offer.Visible = true
 		show(nil)
-	elseif not due and S.intro and not bye.Visible and not S.lesson and not replaying then -- skipped, or done elsewhere
-		S.intro = false
-		offer.Visible, skip.Visible, between.Visible = false, false, false
+		if step == "battle" then
+			open()
+		else
+			Hud.tour()
+		end
+	elseif S.intro and offer.Visible and not replaying and step ~= "battle" then -- won elsewhere (another server)
+		offer.Visible = false
+		lookBack()
+		if step then
+			Hud.tour()
+		else
+			S.intro = false
+		end
 	end
 	layout()
 end
 
--- The Professor's battle `k` is won: the lessons go; the card for the next battle comes, or after the last the
--- goodbye.
-function Hud.introWon(k: number?)
-	if not S.lesson then -- skipped during the fight: no goodbye
+-- The Professor's battle is won: his legends fade, and the player goes home to carry on.
+function Hud.introWon()
+	if not S.lesson then -- a replay left during the fight
 		return
 	end
 	S.lesson = false
-	local rumble = teach ~= nil
 	unteach()
-	steps.Visible, note.Visible = false, false
 	lit(nil, 0)
 	dim.BackgroundTransparency, ring.Visible = 1, false
-	if (k or BATTLES) < BATTLES then
-		battle = (k :: number) + 1
-		wonText.Text = `Battle {k} of {BATTLES} won!`
-		nextText.Text = `Next: {(if rumble then StationIntro.RUMBLE else StationIntro.FIGHTS)[battle].teaches}`
-		Style.sound("claim")
-		byeAt = os.clock()
-		between.Visible = true
-		layout()
-		return
-	end
-	task.spawn(function() -- the legends go home: they fade one by one (the IntroOwn board)
+	S.music("win")
+	Style.sound("claim")
+	task.spawn(function()
 		task.wait(1.2)
-		local folder = workspace:FindFirstChild(
+		local folder = Workspace:FindFirstChild(
 			player:GetAttribute("Rumble") or player:GetAttribute("FightFolder") or `WaveShow{player.UserId}`
 		)
 		for _, m in (if folder then folder:GetDescendants() else {}) do
 			if m:IsA("Model") and m:GetAttribute("Side") == 1 then
 				for _, part in m:GetDescendants() do
 					if part:IsA("BasePart") then
-						game:GetService("TweenService"):Create(part, TweenInfo.new(0.8), { Transparency = 1 }):Play()
+						TweenService:Create(part, TweenInfo.new(0.8), { Transparency = 1 }):Play()
 					end
 				end
-				task.wait(0.7)
+				task.wait(0.4)
 			end
 		end
+		task.wait(0.6)
+		S.music(nil)
+		request:InvokeServer("home") -- clears the field and brings the player back to the ranch
+		if replaying then
+			replaying, S.intro = false, false
+			layout()
+			Style.toast(screen, WORDS.replayed, nil, "info")
+		else
+			Hud.tour()
+		end
 	end)
-	S.music("win")
-	Style.sound("claim")
-	if rumble then
-		giftCards()
-	end
-	byeAt = os.clock()
-	bye.Visible = true
-	layout()
 end
 
 RunService.Heartbeat:Connect(function()
-	skip.Visible = offer.Visible or between.Visible or S.lesson == true
-	if not S.lesson then
-		if dim.BackgroundTransparency < 1 then
-			lit(nil, 0)
+	skip.Visible = replaying and (offer.Visible or S.lesson == true)
+	skipPad.Visible = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	space.Visible = not Style.touch() and UserInputService.PreferredInput ~= Enum.PreferredInput.Gamepad
+	if offer.Visible then
+		offer.Size = UDim2.fromOffset(math.min(620, root.Size.X.Offset - 24), 204)
+		team.Visible = page == #BUBBLES and offer.Size.X.Offset >= 480 -- (beside the button only where it fits)
+		if covered() then
+			shownAt = os.clock() -- (the words count from when they can be seen)
+		elseif not looking then
+			lookAtCastle()
 		end
-		return
-	elseif teach then
+	end
+	if S.lesson and teach then
 		teachFrame()
-		return
-	end
-	done.tap = done.tap or (S.strikes or 0) >= TAPS
-	for _, press in { "ring", "needle", "chain", "mash" } do
-		done[press] = done[press] or (S.fired ~= nil and S.fired[press] == true)
-	end
-	done.shield = done.shield or player:GetAttribute("ShieldAt") ~= shieldsAt
-	for _, lesson in LESSONS do
-		local chip = chips[lesson.id]
-		chip.BackgroundColor3 = if done[lesson.id] then N.gold else N.glass
-		chip.TextColor3 = if done[lesson.id] then Color3.fromRGB(42, 22, 64) else N.text
-	end
-	-- the lesson the fight stands still for; once it goes on, the clicks are counted up to TAPS
-	local held = player:GetAttribute("Lesson")
-	local now = if type(held) == "string"
-		then lessonOf[held]
-		elseif teaching.tap and not done.tap then lessonOf.tap
-		else nil
-	note.Visible = now ~= nil
-	lit(if type(held) == "string" then spotOf(held) else nil, if held == "tap" then 0.25 else 0.45)
-	if now then
-		local words = if Style.touch() then now.phone else now.says
-		local count = if now.id == "tap" then ` ({math.min(S.strikes or 0, TAPS)} of {TAPS})` else ""
-		noteText.Text = words .. count .. (if held then "\nThe battle waits for you" else "")
+	elseif dim.BackgroundTransparency < 1 then
+		lit(nil, 0)
 	end
 end)
 
--- A player sees the intro again (the Sound panel's "Replay the intro"; QA sweep, RUM-7: it was an admin test, so a
--- child who skipped by mistake was never taught): the offer, the three battles and the goodbye. The server gives
--- nothing a second time.
+-- A player sees the intro again (the Sound panel's "Replay the intro"; QA sweep, RUM-7): the Professor and his
+-- battle. The server gives nothing a second time.
 function Hud.replayIntro()
-	if S.intro or S.fighting or S.profile == nil or not S.profile.intro then
+	if S.intro or S.fighting or S.profile == nil or StationIntro.step(S.profile) ~= nil then
 		return
 	end
-	replaying, battle, S.intro = true, 1, true
-	offer.Visible = true
+	replaying, S.intro = true, true
 	show(nil)
+	open()
 	layout()
 end
 

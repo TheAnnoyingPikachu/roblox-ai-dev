@@ -49,10 +49,14 @@ do
 		giraffe = "SKY KICK",
 		elephant = "EARTHQUAKE STOMP",
 	}
-	-- Roblox-licensed audio (docs/assets/register.md): APM music and stings, Pro Sound Effects
+	-- The four tracks and the boss's horn are the owner's ForgeGUI picks (STATION-297); the stings and effects are
+	-- Roblox-licensed (APM, Pro Sound Effects). All in docs/assets/register.md.
 	local AUDIO = {
-		fight = "rbxassetid://9048541013",
-		boss = "rbxassetid://1848096079",
+		ranch = "rbxassetid://91418093161395",
+		hub = "rbxassetid://122273240225707",
+		fight = "rbxassetid://107160549358897",
+		boss = "rbxassetid://97779886835913",
+		horn = "rbxassetid://72469097823882",
 		win = "rbxassetid://1836473422",
 		lose = "rbxassetid://9039598193",
 		roar = "rbxassetid://9113980319",
@@ -62,13 +66,14 @@ do
 	}
 	local SoundService = game:GetService("SoundService")
 	local audio: { [string]: Sound } = {}
+	local TRACKS: { [string]: number } = { ranch = 0.18, hub = 0.18, fight = 0.25, boss = 0.25 } -- their volumes
 	local function sound(name: string, volume: number?): Sound
 		local s = audio[name]
 		if s == nil then
 			s = Instance.new("Sound")
 			local made = s :: Sound
 			made.SoundId = AUDIO[name]
-			made.SoundGroup = Style.group(if name == "fight" or name == "boss" then "Music" else "Effects")
+			made.SoundGroup = Style.group(if TRACKS[name] then "Music" else "Effects")
 			made.Parent = SoundService
 			audio[name] = made
 		end
@@ -80,30 +85,58 @@ do
 		sound(name, volume):Play()
 	end
 
-	local track: Sound? = nil
-	S.music = function(kind: string?)
-		local old = track
-		if old then
-			local fade = TweenService:Create(old, TweenInfo.new(0.8), { Volume = 0 })
-			fade.Completed:Once(function()
-				if track ~= old then
+	-- One looping track at a time: a battle's while one is on, else the ranch's or the hub's by where the camera is
+	-- (the ranches stand far south of the hub, their land from z = 780: World's SITE).
+	local track: string? = nil
+	local battle: string? = nil
+	local function fade(s: Sound, volume: number)
+		local t = TweenService:Create(s, TweenInfo.new(0.8), { Volume = volume })
+		t:Play() -- (a new tween on a Sound's volume cancels the one before)
+		return t
+	end
+	local function play()
+		local cam = Workspace.CurrentCamera
+		local kind = battle or (if cam and cam.CFrame.Position.Z > 780 then "ranch" else "hub")
+		if kind == track then
+			return
+		end
+		local was = track
+		track = kind
+		if was then
+			local old = audio[was]
+			fade(old, 0).Completed:Once(function()
+				if track ~= was then
 					old:Stop()
 				end
 			end)
-			fade:Play()
 		end
-		track = nil
-		if kind == "fight" or kind == "boss" then
-			local s = sound(kind, 0.25)
-			s.Looped = true
-			s.TimePosition = 0
+		local s = audio[kind] or sound(kind, 0)
+		s.Looped = true
+		if not s.IsPlaying then
+			s.Volume = 0
 			s:Play()
-			track = s
-			fxSound("gong", 0.45)
-		elseif kind == "win" or kind == "lose" then
+		end
+		fade(s, TRACKS[kind])
+	end
+	-- "fight" or "boss" puts a battle's track on; nil, "win" or "lose" ends it.
+	S.music = function(kind: string?)
+		local new = if kind == "fight" or kind == "boss" then kind else nil
+		if new and new ~= battle then
+			fxSound(if new == "boss" then "horn" else "gong", if new == "boss" then 0.6 else 0.45)
+		end
+		battle = new
+		if kind == "win" or kind == "lose" then
 			fxSound(kind, 0.7)
 		end
+		play()
 	end
+	S.sting = fxSound -- a win or a loss inside a battle that goes on
+	task.spawn(function()
+		while true do
+			play()
+			task.wait(1)
+		end
+	end)
 
 	local function jolt(strength: number)
 		player:SetAttribute("CamShake", strength) -- ArenaCamera reads these
@@ -718,9 +751,6 @@ local function firePower(slot: number, presses: number?)
 	end
 	if ok then
 		Style.sound("claim")
-		if S.fired and not failed then -- the intro's lessons: this kind of press was done
-			S.fired[p.press] = true
-		end
 	else
 		p.sent = false
 		if p.full and not failed then -- turned down for good while the meter is still full: a fresh card to press again
@@ -931,7 +961,6 @@ do
 			if clicks > 0 then
 				local n, at = math.min(clicks, 20), aim
 				clicks, aim = clicks - n, nil
-				S.strikes = (S.strikes or 0) + n -- the intro's first lesson counts them
 				task.spawn(function()
 					request:InvokeServer("strike", n, at)
 				end)

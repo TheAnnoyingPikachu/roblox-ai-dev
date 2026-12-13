@@ -10,6 +10,7 @@
 --     under Lune (or a test place) is what a test of each handler needs.
 local T = require("./framework")
 local fs = require("@lune/fs")
+local serde = require("@lune/serde")
 local StationConfig = require("../src/shared/StationConfig")
 local StationProgress = require("../src/shared/StationProgress")
 local StationTrade = require("../src/shared/StationTrade")
@@ -30,6 +31,18 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(string.find(source, "productionUniverseId", 1, true)).toBeNil()
 	end)
 
+	it("ships no asset id still waiting for its upload", function()
+		for _, folder in { "src/stations-client", "src/stations", "src/shared" } do
+			for _, name in fs.readDir(folder) do
+				local path = `{folder}/{name}`
+				if fs.isFile(path) then
+					local waiting = string.match(fs.readFile(path), "rbxassetid://@%w+@")
+					expect(`{path} {waiting}`).toBe(`{path} nil`)
+				end
+			end
+		end
+	end)
+
 	it("keeps trading off", function()
 		expect(StationTrade.ON).toBe(false)
 	end)
@@ -41,8 +54,8 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		end
 	end)
 
-	it("keeps Rumble Turns' campaign and its intro for admins", function()
-		expect(StationConfig.RUMBLE_OPEN).toBe(false)
+	it("has Rumble Turns' campaign and its intro open to everyone", function()
+		expect(StationConfig.RUMBLE_OPEN).toBe(true)
 	end)
 
 	it("keeps the beta's reward, and gives none once BETA_GIFT is nil", function()
@@ -54,6 +67,62 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		StationConfig.BETA_GIFT = gift
 		expect(`{ok} {why} {animal}`).toBe("false done nil")
 		expect(p.beta).toBe(false)
+	end)
+end)
+
+-- QA sweep, REL-20: the place mapped the whole of src/shared, so every phone downloaded the other games' rules.
+-- stations.project.json now lists this game's modules one by one: a require of one that is not listed there breaks
+-- the built place, which this catches.
+describe("What the place ships", function()
+	it("holds every shared module this game requires and no other", function()
+		local need: { [string]: boolean } = {}
+		local function read(path: string, shared: boolean)
+			for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+				local code = (string.gsub(line, "%-%-.*", ""))
+				local patterns = { 'WaitForChild%("(%w+)"%)', "Shared%.(%w+)" }
+				if shared then
+					table.insert(patterns, 'require%("%./(%w+)"%)') -- a sibling
+				end
+				for _, pattern in patterns do
+					for name in string.gmatch(code, pattern) do
+						if not need[name] and fs.isFile(`src/shared/{name}.luau`) then
+							need[name] = true
+							read(`src/shared/{name}.luau`, true)
+						end
+					end
+				end
+			end
+		end
+		local function walk(dir: string)
+			for _, name in fs.readDir(dir) do
+				local path = `{dir}/{name}`
+				if fs.isDir(path) then
+					walk(path)
+				elseif string.sub(name, -5) == ".luau" then
+					read(path, false)
+				end
+			end
+		end
+		for _, dir in { "src/stations", "src/stations-client", "src/kit", "src/kit-roblox" } do
+			walk(dir)
+		end
+		read("src/relay/Props.luau", false)
+
+		local shipped = serde.decode("json", fs.readFile("stations.project.json")).tree.ReplicatedStorage.Shared
+		expect(shipped["$path"]).toBeNil()
+		local listed, needed = {}, {}
+		for name, node in shipped do
+			if name ~= "$className" then
+				expect(node["$path"]).toBe(`src/shared/{name}.luau`)
+				table.insert(listed, name)
+			end
+		end
+		for name in need do
+			table.insert(needed, name)
+		end
+		table.sort(listed)
+		table.sort(needed)
+		expect(table.concat(listed, " ")).toBe(table.concat(needed, " "))
 	end)
 end)
 

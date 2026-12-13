@@ -39,6 +39,7 @@ SHANNON's approval (CLAUDE.md rule 7); this says what to publish.
 ## Repairing saves
 
 - Never edit a player's save by hand or by script without SHANNON's approval (rule 7: migrating player data).
-- Saves are in the DataStore `StationsProfile` (plus `_staging` until a production universe id is set), key
-  `player_<UserId>`. Trades in `StationsTrades`, same key.
+- Saves are in the DataStore `StationConfig.store("StationsProfile")` plus the suffix of `Saves.suffix` (today
+  `StationsProfile2_staging` on live servers), key `player_<UserId>`. Trades likewise in `StationsTrades`, same key.
+  The full rule, and the older sets, are in `game7-data-erasure-runbook.md`.
 - A repair is code: a `sanitize` change that fixes the bad field on load, shipped like any other update.

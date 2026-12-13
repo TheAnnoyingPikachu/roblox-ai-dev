@@ -1,0 +1,55 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-300",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Moves cost stamina and carry tradeoffs, the presses come faster and show what is next, and two faults of the new intro are fixed (the loading card drawn under its cover, five sound ids overwritten by placeholders).",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-298",
+    "STATION-299"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationIntro.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudFight.luau",
+    "src/stations-client/Style.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "src/stations/CLAUDE.md",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleJudging.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0171-animal-stations-move-stamina-and-faster-presses.md",
+    "studio/tasks/STATION-299.json",
+    "studio/tasks/STATION-300.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleJudging.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationIntro.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A move charges its stamina and is refused when the team cannot pay (RumbleRules.spec)",
+    "A new player pressing badly still clears region 1 at least 8 times in 10 (RumbleCampaign.spec)",
+    "The server judges faster rings by the same rules as the client (RumbleJudging.spec)",
+    "No asset id in the shipped source is an upload placeholder (StationRelease.spec)",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Checks, and in Studio on a desktop screen: move tiles with their costs and greyed ones, the loading card, the Tap and Stop rings. NOT checked: a phone or gamepad, the next-up strip after it moved, the sounds by ear.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "notes": "The balance numbers are a first guess; decision 0171 lists them."
+}

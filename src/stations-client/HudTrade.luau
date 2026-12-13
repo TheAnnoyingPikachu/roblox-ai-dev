@@ -358,7 +358,9 @@ redraw.trade = function()
 		card.LayoutOrder = 1
 		local t = Style.text(
 			card,
-			`Trading opens at player level {StationTrade.MIN_LEVEL}. You're level {level}: clear waves for XP.`,
+			`Trading opens at player level {StationTrade.MIN_LEVEL}. You're level {level}: {if App.Hud.rumbles()
+				then "win battles"
+				else "clear waves"} for XP.`,
 			16,
 			C.text,
 			UDim2.new(1, -28, 0, 40)

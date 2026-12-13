@@ -190,12 +190,27 @@ describe("StationAssets", function()
 		for _, asset in StationAssets do
 			coats -= if asset.rainbowDecal then 1 else 0
 		end
-		for id in StationRules.FORGE do -- the jointed model a ForgeGUI one replaced keeps its coat as the fallback
-			local word, s = string.match(id, "^(%l+)_(%l+)$") -- a variant's id is "<word>_<species>"
-			local old = StationAssets[if word then `creature_{s}_{word}` else `creature_{id}`] -- none for a new variety
-			coats += if old and old.rainbowDecal then 1 else 0
-		end
 		expect(coats).toBe(0)
+	end)
+
+	-- QA sweep, REL-6: every server loaded 26 jointed models the ForgeGUI ones had replaced, and every phone
+	-- downloaded them as pictures
+	it("holds no animal model that no species or variant uses", function()
+		local used: { [string]: boolean } = {}
+		for _, sp in StationConfig.SPECIES do
+			used[StationRules.assetOf(sp.id, nil)] = true
+			for _, va in sp.variants do
+				used[StationRules.assetOf(sp.id, va.id)] = true
+			end
+		end
+		local unused = {}
+		for name in StationAssets do
+			if string.sub(name, 1, 9) == "creature_" and not used[name] then
+				table.insert(unused, name)
+			end
+		end
+		table.sort(unused)
+		expect(table.concat(unused, ", ")).toBe("")
 	end)
 
 	it("keeps every creature a jointed body under 20,000 triangles a mesh", function()

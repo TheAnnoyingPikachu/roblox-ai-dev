@@ -1,7 +1,5 @@
 --!strict
 local T = require("./framework")
-local BattleRules = require("../src/shared/BattleRules")
-local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
 local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
@@ -21,113 +19,18 @@ describe("StationIntro", function()
 		expect(roles.attack and roles.defense and roles.utility and roles.titan).toBe(true)
 	end)
 
-	it("lends the team for three battles, each teaching its own lessons, every lesson once", function()
-		expect(#StationIntro.FIGHTS).toBe(3)
-		local taught = {}
-		for _, f in StationIntro.FIGHTS do
-			for id in f.setup.lessons :: { [string]: boolean } do
-				expect(taught[id]).toBeNil()
-				taught[id] = true
-			end
-		end
-		for _, id in { "tap", "ring", "needle", "chain", "mash", "shield" } do
-			expect(`{id} {taught[id]}`).toBe(`{id} true`)
-		end
-		-- the team has a press for every press lesson
-		for _, a in StationIntro.team() do
-			taught[BattleRules.pressOf(a :: any)] = nil
-		end
-		expect(taught.ring or taught.needle or taught.chain or taught.mash).toBeNil()
-	end)
-
-	it("cannot be lost, whatever the player does not press, no legend falls, and each lesson comes up", function()
-		for k, f in StationIntro.FIGHTS do
-			local team, log = StationIntro.team(), {}
-			local foes = LevelRules.enemies(f.wave, BattleRules.players(team))
-			local won, _, seconds, ends = BattleRules.battle(team, foes, log, {}, f.setup)
-			expect(`{k} {won}`).toBe(`{k} true`)
-			expect(seconds < BattleRules.MAX_SECONDS / 2).toBe(true)
-			for _, share in ends do
-				expect(share > 0.5).toBe(true)
-			end
-			local lessons = f.setup.lessons :: { [string]: boolean }
-			local full, foePower = {}, false
-			for _, h in log do
-				full[h.slot] = full[h.slot] or (h.side == 1 and (h.energy or 0) >= 1)
-				foePower = foePower or (h.side == 2 and h.power == true)
-			end
-			for i, a in team do
-				local press = BattleRules.pressOf(a :: any)
-				-- a press fills in the battle that teaches it, and never before it is taught
-				expect(`{k} {press} {full[i] == true}`).toBe(`{k} {press} {lessons[press] == true or k > 2}`)
-			end
-			if lessons.shield then
-				expect(foePower).toBe(true) -- an enemy power attack to raise the shield against
-			end
-		end
-	end)
-
-	it("keeps the team standing even where it would lose (the net under the blessing)", function()
-		local hard = { clicks = true, immortal = true }
-		local plain = { clicks = true }
-		-- since the smooth curve (decision 0123) the intro's waves are winnable alone: the net is checked 20 waves on
-		local wave = StationIntro.FIGHTS[#StationIntro.FIGHTS].wave + 20
-		local won = LevelRules.fight(StationIntro.team(), wave, {}, plain)
-		expect(won).toBe(false) -- without help the legends lose this wave
-		local saved, _, _, ends = LevelRules.fight(StationIntro.team(), wave, {}, hard)
-		expect(saved).toBe(true)
-		for _, share in ends do
-			expect(share > 0).toBe(true)
-		end
-	end)
-
-	it("gives a new save three starter Meadow Eggs holding the rolled animals, hatching in seconds, once", function()
+	it("pays for the three eggs and the nine starter cards when the battle is won, once", function()
 		local p = StationProgress.defaults(0)
-		expect(p.intro).toBe(false)
+		expect(`{StationIntro.step(p)} {p.tour}`).toBe("battle 0")
 		local before = p.coins
-		local animals = StationIntro.starters(Rng.seed(7, 1, 3))
-		local _, ok = StationIntro.finish(p, 1000, animals)
+		local _, ok = StationIntro.finish(p)
 		expect(ok).toBe(true)
-		expect(p.intro).toBe(true)
-		expect(p.coins).toBe(before + StationIntro.COINS)
-		expect(#p.eggs).toBe(3)
-		for k, e in p.eggs do
-			expect(e.egg).toBe("meadow")
-			expect(e.animal).toBe(animals[k])
-			expect(e.since).toBe(1000)
-			expect(StationProgress.dueAt(p, e)).toBe(1000 + StationProgress.QUICK_SECONDS)
-		end
-		local _, again, code = StationIntro.finish(p, 2000, animals)
-		expect(again).toBe(false)
-		expect(code).toBe("intro_done")
-		expect(#p.eggs).toBe(3)
-		expect(p.coins).toBe(before + StationIntro.COINS) -- once
-	end)
-
-	it("gives the nine starter cards with the starter eggs, three ★ of each suit, once", function()
-		local p = StationProgress.defaults(0)
-		expect(p.cards.a1 + p.cards.d1 + p.cards.u1).toBe(0)
-		local animals = StationIntro.starters(Rng.seed(7, 1, 3))
-		StationIntro.finish(p, 1000, animals)
-		local total = 0
-		for _, kind in RumbleRules.CARD_KINDS do
-			total += p.cards[kind]
-		end
-		expect(`{p.cards.a1} {p.cards.d1} {p.cards.u1} {total}`).toBe("3 3 3 9")
-		StationIntro.finish(p, 2000, animals)
-		expect(p.cards.a1).toBe(3)
-		expect(StationProgress.sanitize(p, 2000).cards.a1).toBe(3) -- and reading the save gives no more
-	end)
-
-	it("opens a starter egg after its five seconds, and it survives a save", function()
-		local p = StationProgress.defaults(0)
-		StationIntro.finish(p, 1000, StationIntro.starters(Rng.seed(7, 1, 3)))
-		local q = StationProgress.sanitize(p, 1001)
-		expect(q.intro).toBe(true)
-		expect(q.eggs[1].quick).toBe(true)
-		expect(StationProgress.due(q, q.eggs[1], 1004)).toBe(false)
-		expect(StationProgress.due(q, q.eggs[1], 1005)).toBe(true)
-		expect(StationProgress.public(q).eggs[1].quick).toBe(true)
+		expect(`{p.intro} {p.tour} {p.coins - before} {#p.eggs}`).toBe(`true 1 {StationIntro.COINS} 0`)
+		expect(`{p.cards.a1} {p.cards.d1} {p.cards.u1}`).toBe("3 3 3")
+		local _, again, code = StationIntro.finish(p)
+		expect(`{again} {code} {p.coins - before} {p.cards.a1}`).toBe(`false intro_done {StationIntro.COINS} 3`)
+		local q = StationProgress.sanitize(p, 2000)
+		expect(`{StationIntro.step(q)} {StationProgress.public(q).tour}`).toBe("welcome 1") -- a rejoin carries on
 	end)
 
 	it("rolls the starters from every animal an egg can drop, sums its odds to 10000", function()
@@ -192,6 +95,240 @@ describe("StationIntro", function()
 	end)
 end)
 
+-- The battle played by a bot: every animal's move `move` on the first standing foe, every press `press`, and on turn
+-- 2 the Attack card on the Jackal. (turns taken, the chain's card fired, foes standing after turn 1)
+local function played(seed: number, press: string, move: number): (number?, number)
+	local b = StationIntro.rumble(seed)
+	local turns, standing = 0, 0
+	while b.phase ~= "cleared" and turns < 30 do
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, press))
+			continue
+		end
+		expect(b.phase).toBe("plan")
+		local target = 1
+		while b.foes[target].hp <= 0 do
+			target += 1
+		end
+		local plan: RumbleRules.Plan = { acts = {} }
+		for i in b.team do
+			table.insert(plan.acts, { unit = i, kind = "move", move = move, target = target })
+		end
+		local events =
+			RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press), mash = 0 })
+		expect(events ~= nil).toBe(true)
+		turns += 1
+		if turns == 1 then
+			for _, f in b.foes do
+				standing += if f.hp > 0 then 1 else 0
+			end
+		end
+		for _, u in b.team do
+			expect(u.hp >= 1).toBe(true) -- nobody can fall
+		end
+	end
+	return if b.phase == "cleared" then turns else nil, standing
+end
+
+describe("StationIntro the Professor's battle (decision 0170)", function()
+	it("teaches moves, the dodge, a card, then Guard, an item, a strong move and RUMBLE!", function()
+		expect(table.concat(StationIntro.LESSONS, " ")).toBe(
+			"moves tap stop combo mash dodge hand card chain guard item heavy rumble"
+		)
+		local b = StationIntro.rumble(1)
+		expect(`{#b.team} {b.team[4].role} {#b.foes} {b.items[1].id}`).toBe("4 titan 2 pods")
+		for _, code in StationIntro.SCRIPT.foes do
+			expect(StationConfig.foe(code) ~= nil).toBe(true)
+		end
+		local hand = {}
+		for _, c in b.hand do
+			table.insert(hand, RumbleRules.kindOf(c))
+		end
+		expect(table.concat(hand, " ")).toBe("a1 d1 u1")
+		-- the Attack ★ on the Jackal fires on the chain of four light moves
+		local plan: RumbleRules.Plan = { acts = {} }
+		for i in b.team do
+			table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 1 })
+		end
+		plan.acts[1].card = b.hand[1].id
+		local reach = RumbleRules.reach(b, plan)
+		expect(`{reach.units[1].need} {reach.units[1].wasted}`).toBe("3 false")
+	end)
+
+	it("hits back after turn 1, so there is something to dodge", function()
+		local b = StationIntro.rumble(5)
+		local plan: RumbleRules.Plan = { acts = {} }
+		for i in b.team do
+			table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 1 })
+		end
+		RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, "perfect"), mash = 0 })
+		expect(b.phase).toBe("dodge")
+		for _, d in b.dodges do
+			expect(d.press.kind).toBe("dir") -- the knights' arrows, the one dodge the lesson teaches
+		end
+	end)
+
+	it("ends whatever is pressed, and no foe falls before the card's turn", function()
+		for seed = 1, 20 do
+			for _, press in { "miss", "good", "perfect" } do
+				local turns, standing = played(seed, press, 1)
+				expect(`{press} {turns ~= nil}`).toBe(`{press} true`)
+				expect(standing).toBe(2)
+				expect((turns :: number) >= 3 and (turns :: number) <= 6).toBe(true)
+			end
+		end
+	end)
+
+	it("has RUMBLE! full on the third turn, with a knight left for every lesson of that turn", function()
+		for _, press in { "miss", "perfect" } do
+			local b = StationIntro.rumble(3)
+			while b.turn < 3 do
+				if b.phase == "dodge" then
+					RumbleRules.dodge(b, table.create(#b.dodges, press))
+					continue
+				end
+				local plan: RumbleRules.Plan = { acts = {} }
+				for i in b.team do
+					table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 1 })
+				end
+				RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press), mash = 0 })
+			end
+			expect(`{b.rumble >= RumbleRules.FULL} {b.foes[1].hp > 0} {b.foes[2].hp > 0}`).toBe("true true true")
+			local lessons: RumbleRules.Plan = {
+				rumble = true,
+				acts = {
+					{ unit = 1, kind = "move", move = 2, target = 1 },
+					{ unit = 2, kind = "guard", item = 1, ally = 1 },
+					{ unit = 3, kind = "move", move = 1, target = 1 },
+					{ unit = 4, kind = "move", move = 1, target = 1 },
+				},
+			}
+			local cost, why = RumbleRules.check(b, lessons)
+			expect(`{cost ~= nil} {why}`).toBe("true nil")
+		end
+	end)
+end)
+
+describe("StationIntro the tutorial's steps (decision 0170)", function()
+	local function won(): StationProgress.Profile
+		local p = StationProgress.defaults(0)
+		StationIntro.finish(p)
+		return p
+	end
+	local function buyThree(p: StationProgress.Profile): StationProgress.Profile
+		local rng = Rng.seed(7, 1, 3)
+		for _ = 1, StationIntro.EGGS do
+			local animal
+			animal, rng = StationIntro.starterFor(rng, StationIntro.held(p))
+			local _, ok = StationIntro.buy(p, "meadow", animal, 1000)
+			expect(ok).toBe(true)
+			StationIntro.settle(p)
+		end
+		return p
+	end
+
+	it("walks buy, hatch, team, train, menus, collect, upgrade, map, in that order, each gift once", function()
+		local p = won()
+		local start = p.coins
+		local function at(step: string?)
+			expect(StationIntro.step(p)).toBe(step)
+		end
+		at("welcome")
+		expect(select(3, StationIntro.buy(p, "meadow", StationIntro.starters(Rng.seed(1, 1, 1))[1], 0))).toBe("tour")
+		StationIntro.advance(p)
+		at("buy")
+		expect(select(3, StationIntro.advance(p))).toBe("not_yet")
+		buyThree(p)
+		at("hatch")
+		expect(`{#p.eggs} {start - p.coins}`).toBe("3 300")
+		expect(select(3, StationIntro.buy(p, "meadow", StationIntro.starters(Rng.seed(1, 1, 1))[1], 0))).toBe("tour")
+		for _ = 1, 3 do
+			local q, ok = StationProgress.crack(p, StationIntro.starterEgg(p) :: number, 1000 + 5)
+			expect(ok).toBe(true)
+			p = StationIntro.settle(q)
+		end
+		expect(`{#p.animals} {#p.team}`).toBe("3 3")
+		at("team")
+		StationIntro.advance(p)
+		at("train")
+		local first = p.animals[1].id
+		local q, ok = StationProgress.train(p, first, "gym", 5000)
+		expect(ok).toBe(true)
+		p = StationIntro.hurry(q, first, 5000)
+		local before = StationRules.level(p.animals[1] :: any, "strength")
+		local landed = StationProgress.settle(StationProgress.sanitize(p, 5000), 5000 + StationIntro.TRAIN_SECONDS)
+		expect(StationRules.level(landed.animals[1] :: any, "strength")).toBe(before + 1)
+		local early = StationProgress.settle(StationProgress.sanitize(p, 5000), 5000 + StationIntro.TRAIN_SECONDS - 2)
+		expect(StationRules.level(early.animals[1] :: any, "strength")).toBe(before)
+		p = StationIntro.settle(p)
+		at("menus")
+		StationIntro.advance(p)
+		at("collect")
+		local stopped, done = StationProgress.stop(p, first, 5000 + StationIntro.TRAIN_SECONDS)
+		expect(done).toBe(true)
+		local coins = stopped.coins
+		p = StationIntro.settle(stopped)
+		at("upgrade")
+		expect(p.coins - coins).toBe(StationIntro.UPGRADE_GIFT)
+		local up, bought = StationProgress.upgrade(p, "hatchery", 6000)
+		expect(bought).toBe(true)
+		p = StationIntro.settle(up)
+		at("map")
+		coins = p.coins
+		local _, finished = StationIntro.advance(p)
+		expect(finished).toBe(true)
+		at(nil)
+		expect(`{p.coins - coins} {p.tour}`).toBe(`{StationIntro.END_COINS} 0`)
+		expect(select(3, StationIntro.advance(p))).toBe("tour") -- and no gift a second time
+		expect(p.coins - coins).toBe(StationIntro.END_COINS)
+		-- the coins a new player ends with, and what they hold
+		expect(p.upgrades.hatchery).toBe(1)
+	end)
+
+	it("skips a step that needs nothing done: stopping the training during the menus", function()
+		local p = won()
+		p.tour = table.find(StationIntro.STEPS, "menus") :: number
+		StationIntro.advance(p)
+		expect(StationIntro.step(p)).toBe("upgrade")
+	end)
+
+	it("lets a player past a step the server says they have waited long enough at", function()
+		local p = won()
+		p.tour = table.find(StationIntro.STEPS, "train") :: number -- (no animal: it cannot be done)
+		expect(select(3, StationIntro.advance(p))).toBe("not_yet")
+		local _, ok = StationIntro.advance(p, true)
+		expect(ok).toBe(true)
+		expect(StationIntro.step(p)).toBe("menus")
+	end)
+
+	it("covers what a player cannot pay for a tutorial egg, and sells no other egg then", function()
+		local p = won()
+		StationIntro.advance(p)
+		p.coins = 30
+		local animal = StationIntro.starters(Rng.seed(2, 1, 1))[1]
+		expect(select(3, StationIntro.buy(p, "golden", animal, 0))).toBe("tutorial")
+		local _, ok = StationIntro.buy(p, "meadow", animal, 0)
+		expect(`{ok} {p.coins} {p.eggs[1].quick}`).toBe("true 0 true")
+	end)
+
+	it("passes over a battle refused for GIVE_UP seconds, but not for a player in a wave run", function()
+		local wait = StationIntro.GIVE_UP
+		expect(StationIntro.passOver("busy", nil, 100)).toBe(false) -- the first refusal only starts the clock
+		expect(StationIntro.passOver("busy", 100, 100 + wait - 1)).toBe(false)
+		expect(StationIntro.passOver("busy", 100, 100 + wait)).toBe(true)
+		expect(StationIntro.passOver("in_run", 100, 100 + wait)).toBe(false)
+	end)
+
+	it("never shows to a save from before the tutorial that had finished the old intro", function()
+		local old = StationProgress.defaults(0) :: any
+		old.intro, old.tour = true, nil
+		expect(StationIntro.step(StationProgress.sanitize(old, 0))).toBeNil()
+		local odd = StationProgress.defaults(0) :: any
+		odd.tour = 4 -- no step before the battle is won
+		expect(StationProgress.sanitize(odd, 0).tour).toBe(0)
+	end)
+end)
+
 describe("StationIntro the Professor's loan (decision 0119)", function()
 	it("offers the first boss's loan, then one a day, and lends a legend at level 70", function()
 		local p = StationProgress.defaults(0)
@@ -224,231 +361,4 @@ describe("StationIntro the Professor's loan (decision 0119)", function()
 		p.loan = "junk"
 		expect(StationProgress.sanitize(p, 0).loan.boss).toBe(false)
 	end)
-end)
-
--- Battle `k` of the Rumble intro played by a bot: every animal's move `move` (1 the lightest, 4 the heaviest) on the
--- first standing foe, every press `press`, every dodge `dodge`, RUMBLE! (with no mash) as soon as it is ready when
--- `rumble`. How many turns it took, or nil when it had not ended after 30.
-local function played(k: number, seed: number, press: string, dodge: string, move: number, rumble: boolean?): number?
-	local b = StationIntro.rumble(k, seed) :: RumbleRules.Battle
-	local turns = 0
-	while b.phase ~= "cleared" and turns < 30 do
-		if b.phase == "dodge" then
-			RumbleRules.dodge(b, table.create(#b.dodges, dodge))
-			continue
-		end
-		expect(b.phase).toBe("plan")
-		local target = 1
-		while b.foes[target].hp <= 0 do
-			target += 1
-		end
-		local acts = {}
-		for i in b.team do
-			table.insert(acts, { unit = i, kind = "move", move = move, target = target })
-		end
-		local plan = { acts = acts, rumble = if rumble and b.rumble >= RumbleRules.FULL then true else nil }
-		local events =
-			RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press), mash = 0 })
-		expect(events ~= nil).toBe(true)
-		turns += 1
-		for _, u in b.team do
-			expect(u.hp >= 1).toBe(true) -- nobody can fall
-		end
-	end
-	return if b.phase == "cleared" then turns else nil
-end
-
-describe("StationIntro the Rumble Turns intro (decision 0167)", function()
-	it("is three scripted battles for the Professor's four, each with its own lessons in order", function()
-		expect(#StationIntro.RUMBLE).toBe(3)
-		expect(#StationIntro.FIGHTS).toBe(3) -- today's intro stays for everyone the switch keeps out
-		expect(StationConfig.RUMBLE_OPEN).toBe(false)
-		local taught = {}
-		for k, fight in StationIntro.RUMBLE do
-			expect(#fight.lessons >= 5).toBe(true)
-			for _, id in fight.lessons do
-				expect(taught[id]).toBeNil()
-				taught[id] = k
-			end
-			local b = StationIntro.rumble(k, 1) :: RumbleRules.Battle
-			expect(`{#b.team} {b.team[4].role} {#b.waves} {#b.foes} {b.locked}`).toBe("4 titan 1 3 true")
-			expect(b.scripted).toBe(fight.scripted)
-			local opts = StationIntro.options(k) :: RumbleRules.Options -- (what the server's Rumble.start is given)
-			expect(`{opts.scripted == fight.scripted} {opts.locked}`).toBe("true true")
-			for _, code in fight.scripted.foes do
-				expect(StationConfig.foe((string.gsub(code, "^[%*!]", ""))) ~= nil).toBe(true)
-			end
-		end
-		-- moves and each class's press, then cards and the chain, then dodges, Guard and RUMBLE!
-		for id, k in { tap = 1, stop = 1, combo = 1, mash = 1, card = 2, chain = 2, dodge = 3, guard = 3, rumble = 3 } do
-			expect(`{id} {taught[id]}`).toBe(`{id} {k}`)
-		end
-		expect(StationIntro.rumble(4, 1)).toBeNil()
-		expect(StationIntro.options(4)).toBeNil()
-	end)
-
-	it("deals no cards in the first battle, a fixed hand of three ★ and a ★★ in the second", function()
-		local first = StationIntro.rumble(1, 1) :: RumbleRules.Battle
-		expect(#first.hand).toBe(0)
-		local second = StationIntro.rumble(2, 1) :: RumbleRules.Battle
-		local hand = {}
-		for _, c in second.hand do
-			table.insert(hand, RumbleRules.kindOf(c))
-		end
-		expect(table.concat(hand, " ")).toBe("a1 d1 u1 a2")
-		expect(second.stamina).toBe(RumbleRules.STAMINA_START)
-		-- the Attack ★ on the Jackal fires on the chain of four light moves
-		local plan: RumbleRules.Plan = { acts = {} }
-		for i in second.team do
-			table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 2 })
-		end
-		plan.acts[1].card = second.hand[1].id
-		local reach = RumbleRules.reach(second, plan)
-		expect(`{reach.units[1].need} {reach.units[1].most} {reach.units[1].wasted}`).toBe("3 4 false")
-		-- and the ★★ is wasted on it: it needs 6
-		plan.acts[1].card = second.hand[4].id
-		reach = RumbleRules.reach(second, plan)
-		expect(`{reach.units[1].need} {reach.units[1].wasted}`).toBe("6 true")
-	end)
-
-	it("has no dodges before the third battle: the team blocks by itself", function()
-		for k = 1, 3 do
-			local b = StationIntro.rumble(k, 5) :: RumbleRules.Battle
-			local plan: RumbleRules.Plan = { acts = {} }
-			for i in b.team do
-				table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 2 })
-			end
-			RumbleRules.resolve(b, plan, { p = table.create(4, "miss") })
-			expect(`{k} {b.phase}`).toBe(`{k} {if k == 3 then "dodge" else "plan"}`)
-		end
-		-- the third's first Legion turn: the arrows of the knight and the drake, then the ogre's Stop
-		local b = StationIntro.rumble(3, 5) :: RumbleRules.Battle
-		local plan: RumbleRules.Plan = { acts = {} }
-		for i in b.team do
-			table.insert(plan.acts, { unit = i, kind = "guard" })
-		end
-		RumbleRules.resolve(b, plan, { p = {} })
-		local order = {}
-		for _, d in b.dodges do
-			table.insert(order, d.press.kind)
-		end
-		expect(table.concat(order, " ")).toBe("dir dir dir stop")
-		RumbleRules.dodge(b, table.create(4, "miss"))
-		expect(`{b.turn} {b.foes[2].next.name}`).toBe(`2 {RumbleRules.CARD.name}`) -- the card to Guard against
-	end)
-
-	it(
-		"plays the second battle as its lessons go: the ★ fells one foe, then the ★★ has a foe left to finish",
-		function()
-			for _, press in { "good", "great", "perfect" } do
-				for aim = 1, 3 do
-					local b = StationIntro.rumble(2, 99 + aim) :: RumbleRules.Battle
-					local function turn(move: number, target: number, card: number): any
-						local plan: RumbleRules.Plan = { acts = {} }
-						for i, u in b.team do
-							-- (the lesson gives a healer its first move, not Mend: QA sweep, PLAY-16)
-							local m = if RumbleRules.MOVES[u.role][move].heal then 1 else move
-							table.insert(plan.acts, { unit = i, kind = "move", move = m, target = target })
-						end
-						plan.acts[1].card = card
-						local n = RumbleRules.reach(b, plan).presses
-						for _, e in RumbleRules.resolve(b, plan, { p = table.create(n, press) }) :: { any } do
-							if e.t == "card" then
-								return e
-							end
-						end
-						return nil
-					end
-					-- four light moves on one foe do not fell it: the Attack ★ does, and nobody else is touched
-					expect(turn(1, aim, b.hand[1].id).fired).toBe(true)
-					local standing = {}
-					for j, f in b.foes do
-						expect(`{j} {f.hp}`).toBe(`{j} {if j == aim then 0 else f.maxHp}`)
-						if f.hp > 0 then
-							table.insert(standing, j)
-						end
-					end
-					expect(b.stamina).toBe(RumbleRules.COST[2]) -- just enough for the ★★
-					-- each animal's second move on the next foe (the healer's first: a chain of 7): the ★★ fires and ends
-					-- the battle, and nobody healed a team that was not hurt
-					expect(turn(2, standing[1], b.hand[3].id).fired).toBe(true)
-					expect(b.phase).toBe("cleared")
-				end
-			end
-		end
-	)
-
-	it("ends whatever is pressed: every press missed in 6 turns at most, all Good in about 3", function()
-		for k = 1, 3 do
-			for seed = 1, 5 do
-				-- the lightest moves; in the third battle RUMBLE! is let go when its lesson comes
-				local missed = played(k, seed * 311, "miss", "miss", 1, k == 3) :: number
-				local good = played(k, seed * 311, "good", "good", 1, k == 3) :: number
-				expect(`{k} {missed ~= nil and missed <= 6}`).toBe(`{k} true`)
-				-- (the second's sturdier knights take light moves alone six turns: its cards are what end it sooner)
-				expect(`{k} {good ~= nil and good >= 2 and good <= (if k == 2 then 6 else 3)}`).toBe(`{k} true`)
-				-- heavier moves end it sooner (the third lasts until RUMBLE! is ready, on its third turn)
-				expect(played(k, seed * 311, "miss", "miss", 4, k == 3) :: number <= 3).toBe(true)
-			end
-		end
-		-- the third, with RUMBLE! never pressed and only the lightest moves, still ends
-		expect(played(3, 311, "miss", "miss", 1) ~= nil).toBe(true)
-	end)
-
-	it(
-		"keeps RUMBLE! for the third battle's third turn, after the Doom Slam has landed on the guard (QA sweep, PLAY-18)",
-		function()
-			for _, press in { "miss", "perfect" } do
-				for seed = 1, 5 do
-					local b = StationIntro.rumble(3, seed) :: RumbleRules.Battle
-					expect(b.rumble < RumbleRules.FULL and b.rumble >= 0.8 * RumbleRules.FULL).toBe(true) -- nearly full
-					-- turn 1 as its lesson goes: everyone's lightest move on the Dark Drake, which stands through it
-					local plan: RumbleRules.Plan = { acts = {} }
-					for i in b.team do
-						table.insert(plan.acts, { unit = i, kind = "move", move = 1, target = 2 })
-					end
-					RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press) })
-					RumbleRules.dodge(b, table.create(#b.dodges, press))
-					-- turn 2: however well that was pressed RUMBLE! is not ready and every foe stands, so the turn is the
-					-- Guard's
-					local drake = b.foes[2]
-					local who = drake.target
-					expect(`{b.turn} {b.rumble < RumbleRules.FULL}`).toBe("2 true")
-					expect(drake.next.name).toBe(RumbleRules.CARD.name)
-					plan = { acts = {} }
-					for i in b.team do -- the guard, and the others' heaviest move on the Drake itself
-						local act = if i == who
-							then { unit = i, kind = "guard" }
-							else { unit = i, kind = "move", move = 4, target = 2 }
-						table.insert(plan.acts, act)
-					end
-					expect(select(2, RumbleRules.check(b, { acts = plan.acts, rumble = true }))).toBe("rumble")
-					RumbleRules.resolve(b, plan, { p = table.create(RumbleRules.reach(b, plan).presses, press) })
-					for _, f in b.foes do
-						expect(f.hp >= 1).toBe(true) -- nobody falls before RUMBLE! is ready
-					end
-					expect(b.phase).toBe("dodge") -- the Legion's turn comes: the battle is not over
-					local slams = 0
-					for k, e in RumbleRules.dodge(b, table.create(#b.dodges, "miss")) :: { any } do
-						if e.name == RumbleRules.CARD.name then
-							slams += 1
-							expect(`{e.unit} {e.guard} {e.dmg > 0}`).toBe(`{who} true true`)
-							expect(e.dmg <= RumbleRules.CARD.mult * drake.dmg * RumbleRules.GUARD_CUT).toBe(true)
-						end
-						expect(k > 0).toBe(true)
-					end
-					expect(slams).toBe(RumbleRules.CARD.hits)
-					-- turn 3: RUMBLE! is ready whatever was pressed, and ends the fight with no mash at all
-					expect(`{b.turn} {b.rumble >= RumbleRules.FULL}`).toBe("3 true")
-					plan = { acts = {}, rumble = true }
-					for i in b.team do
-						table.insert(plan.acts, { unit = i, kind = "guard" })
-					end
-					local events = RumbleRules.resolve(b, plan, { p = { "miss" }, mash = 0 }) :: { any }
-					expect(events[1].t).toBe("rumble")
-					expect(b.phase).toBe("cleared")
-				end
-			end
-		end
-	)
 end)

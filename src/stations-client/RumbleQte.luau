@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local RumbleRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleRules"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local RumbleFx = require(script.Parent:WaitForChild("RumbleFx"))
+local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 
 local N, C = Style.N, Style.C
 local WHITE = Color3.new(1, 1, 1)
@@ -338,8 +339,15 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		titleL.Text, titleL.Visible = text or "", text ~= nil
 	end
 
+	-- (the runner writes a keyboard's words: a pad and a touch screen read their own, QA sweep card 41)
 	function qte.hint(text: string?)
-		hintL.Text = text or ""
+		local s = text or ""
+		if Style.touch() then
+			s = string.gsub(string.gsub(s, "Press %(Space%)", "Tap"), "Press", "Tap")
+		elseif gamepad() then
+			s = string.gsub(s, "%(Space%)", "(A)")
+		end
+		hintL.Text = s
 	end
 
 	-- Tap, a dodge's arrow or BLOCK!: a ring closing on the mark over bands as wide as the judge's windows.
@@ -764,11 +772,11 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 				at = UDim2.new(0.5, 0, 0.5, -126),
 				top = N.gold:Lerp(WHITE, 0.4),
 				bottom = C.accent,
-				hold = 0.6,
+				hold = 0.35,
 			})
 			Style.sound("hatch_stat")
-			tween(card, 0.2, { Position = UDim2.new(0.5, 0, 0.5, -60) }, Enum.EasingStyle.Quad, 0.6)
-			task.delay(0.8, card.Destroy, card)
+			tween(card, 0.15, { Position = UDim2.new(0.5, 0, 0.5, -60) }, Enum.EasingStyle.Quad, 0.3)
+			task.delay(0.5, card.Destroy, card)
 			return
 		end
 		Style.sound("denied")
@@ -781,14 +789,14 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			stamp.Visible = true
 			RumbleFx.slam(stamp, 2, 0.2)
 		end)
-		task.delay(0.45, function()
+		task.delay(0.4, function()
 			if card.Parent then
 				RumbleFx.shatter(card, fx, { C.off, C.muted, WHITE }, 8)
 				Style.sound("hatch_land")
 				card:Destroy()
 			end
 		end)
-		task.delay(1, stamp.Destroy, stamp)
+		task.delay(0.65, stamp.Destroy, stamp)
 	end
 
 	function qte.words(text: string, colour: Color3, seconds: number?)
@@ -830,8 +838,9 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		RumbleFx.punch(ofPill, 1.25)
 	end
 
-	-- The dodges still to come, small, in a row right of the ring; the one being dodged is the ring itself.
-	function qte.queue(kinds: { string }, at: number)
+	-- The presses still to come (a turn's by kind, or the volley's dodges), small, in a row right of the ring; the
+	-- one being pressed is the ring itself. `far`: a turn's, smaller and further out, past the Stop's wide bar.
+	function qte.queue(kinds: { string }, at: number, far: boolean?)
 		local key = table.concat(kinds, ",")
 		local rebuilt = key ~= queued
 		if rebuilt then
@@ -839,11 +848,19 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 			queueRow:ClearAllChildren()
 			for i, kind in kinds do
 				local r = disc(queueRow, 70, N.glass, 1)
+				local press = RumbleArt.ICON[kind] ~= nil and kind ~= "block"
+				if press then
+					local shrink = Instance.new("UIScale")
+					shrink.Scale, shrink.Parent = 0.75, r
+				end
 				r.Name, r.BackgroundTransparency = `Dodge{i}`, 0.35
-				Style.stroke(r, C.bad, 5)
+				Style.stroke(r, if press then C.ink else C.bad, 5)
 				local face = disc(r, 50, C.sand, 2)
 				Style.stroke(face, C.ink, 2)
-				if kind == "block" then
+				if press then
+					local s = RumbleArt.icon(face, kind, 34)
+					s.AnchorPoint, s.Position = CENTRE, MID
+				elseif kind == "block" then
 					local s = Style.icon(face, "shield", 34)
 					s.AnchorPoint, s.Position = CENTRE, MID
 				else
@@ -854,8 +871,8 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		for i = 1, #kinds do
 			local r = queueRow:FindFirstChild(`Dodge{i}`) :: Frame
 			local place = i - at - 1
-			r.Visible = place >= 0 and place < 4
-			local to = UDim2.new(0.5, 212 + place * 82, 0.5, 0)
+			r.Visible = place >= 0 and place < (if far then 3 else 4)
+			local to = UDim2.new(0.5, if far then 318 + place * 60 else 212 + place * 82, 0.5, 0)
 			if rebuilt then
 				r.Position = to
 			elseif r.Visible then

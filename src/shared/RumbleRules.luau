@@ -29,7 +29,19 @@ local RumbleRules = {}
 type Owned = StationRules.Owned
 export type Grade = string -- "perfect" | "great" | "good" | "miss"
 export type Card = { id: number, suit: string, stars: number, move: string? } -- a move card: suit "move", stars 1
-export type Move = { name: string, weight: number, all: boolean?, heal: boolean? }
+export type Move = {
+	name: string,
+	weight: number,
+	cost: number, -- stamina
+	all: boolean?,
+	heal: boolean?,
+	finish: boolean?,
+	exposed: boolean?,
+	brace: boolean?,
+	taunt: boolean?,
+	hex: boolean?,
+	refund: boolean?,
+}
 export type Unit = {
 	name: string,
 	s: string,
@@ -43,6 +55,10 @@ export type Unit = {
 	wide: number, -- Speed: its dodge windows times this
 	mana: number, -- Mana: its cards' damage times this
 	guard: boolean?,
+	-- this turn's, from its move: takes more (Savage Rush), takes less (Ram), draws the hits (Bulwark Slam)
+	exposed: boolean?,
+	brace: boolean?,
+	taunt: boolean?,
 	spectral: boolean?, -- the Spectral coat: once a level a hit that would knock it out leaves 1 health (`spared`)
 	spared: boolean?,
 	charged: boolean?, -- a coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as a level begins
@@ -60,6 +76,7 @@ export type Foe = {
 	elite: boolean?,
 	target: number, -- the animal it attacks this turn (shown with an arrow)
 	next: Hit, -- what it does this turn
+	hexed: boolean?, -- Hex Bolt's mark, for the turn
 }
 export type Press = { kind: string, keys: { string }? } -- "tap" | "stop" | "combo" | "mash" | "dir"
 export type Act = {
@@ -140,6 +157,7 @@ export type Battle = {
 	stamina: number,
 	cap: number,
 	gain: number, -- stamina in at each turn's start: STAMINA_TURN and what the team's Stamina adds
+	guardBack: number, -- stamina a Guard brings back: GUARD_BACK and what the team's Stamina adds
 	set: number, -- this set's points (the turn's attacks): what the gauge rates, from 0 each turn (decision 0165)
 	points: number, -- every point of the stage so far: the overall rating's
 	sets: number, -- sets played this stage
@@ -162,15 +180,15 @@ RumbleRules.MASH_SECONDS, RumbleRules.MASH = 2, { perfect = 14, great = 10, good
 RumbleRules.COMBO_SECONDS = { perfect = 1.4, great = 1.9, good = 2.5 } -- three keys in order, a wrong one is a Miss
 RumbleRules.KEYS = { "up", "left", "down", "right" }
 -- When a timed press's mark comes, seconds after its ring opens: a Tap and a dodge's arrow, a Stop and BLOCK!.
-RumbleRules.MARK = { tap = 0.9, stop = 1.1 }
+RumbleRules.MARK = { tap = 0.65, stop = 0.8 }
 -- The server's judging of the presses (decision 0168, batch 3; every time in seconds):
--- `gap`: the least time from one ring's end to the next ring's start. The HUD shows a grade for 0.3 s, so an honest
--- client has 0.2 s to spare: a press the server took to be that much later than it was does not move the next ring.
+-- `gap`: the least time from one ring's end to the next ring's start. The HUD shows a grade for 0.15 s, so an honest
+-- client has 0.1 s to spare: a press the server took to be that much later than it was does not move the next ring.
 -- `early`: a timed ring drops a press in its first moment, so a hand still mashing the ring before does not score a
 -- Miss on it (QA sweep, RUM-6); never more than the time before its Good window opens.
 -- `jitter` and `lag`: how far back from its arrival a press's own timestamp is believed (`believed`): half the
 -- player's measured round trip plus `jitter`, and never more than `lag`.
-RumbleRules.TIMING = { gap = 0.1, early = 0.3, jitter = 0.15, lag = 0.45 }
+RumbleRules.TIMING = { gap = 0.05, early = 0.3, jitter = 0.15, lag = 0.36 }
 
 -- Cards (gp_numbers, gp_stam_costs, gp_sell_value, gp_power): the chain each needs, its stamina, what selling
 -- it gives back, and its damage as times the animal's own 4-press move.
@@ -184,10 +202,14 @@ RumbleRules.POWER_FLOOR = 0.3 -- a card that fired with every press missed still
 RumbleRules.DECK = { 1, 1, 2, 3 } -- the stars of each suit's cards
 RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_hand
 
--- Stamina (gp_stam_pool, gp_stam_flow): one team pool, 4 to start each battle, +2 a turn, kept up to CAP, and
--- one more room for every STAMINA_ROOM of the team's Stamina stat. Guard gives 1 back (gp_guard).
-RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 10
-RumbleRules.STAMINA_ROOM, RumbleRules.ROOM_MAX, RumbleRules.GUARD_BACK = 100, 4, 1
+-- Stamina (gp_stam_pool, gp_stam_flow; decision 0168, "Moves cost stamina"): one team pool that moves and cards
+-- both spend, +2 a turn, kept up to CAP and one more room for every STAMINA_ROOM of the team's Stamina stat, with
+-- no limit (SHANNON, 2026-12-13: the stat decides the pool). Each level starts with a third of the pool, STAMINA_START at
+-- least. Guard brings back GUARD_BACK, and one more for every GUARD_ROOM of the stat. A scripted battle starts
+-- full, with SCRIPT_ROOM of extra room, so no lesson's choice is ever out of reach.
+RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 8
+RumbleRules.STAMINA_ROOM, RumbleRules.SCRIPT_ROOM = 100, 6
+RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM = 2, 250
 -- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
 -- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
@@ -253,34 +275,42 @@ RumbleRules.COMBO_SHARE = 0.2
 
 -- Each class's moves (gp_moveset: one set a class; gp_weight: up to 4 presses). A move's presses are its
 -- class's press (gp_qtes: attack Tap, defence Stop, utility Combo, the Titan Mash; never the same two).
+-- `cost`: the stamina it takes (decision 0168, "Moves cost stamina": the owner, 2026-12-13): the free one is small,
+-- the rest buy more damage or a tradeoff. `finish`: FINISH times on a foe under half health. `exposed`: its animal
+-- takes EXPOSED times this turn; `brace`: BRACE times. `taunt`: the Legion's hits come to it. `hex`: every hit on its
+-- foe this turn does HEX times, if any of its presses lands. `refund`: 1 stamina back when no press misses.
 RumbleRules.MOVES = {
 	attack = {
-		{ name = "Swipe", weight = 1 },
-		{ name = "Pounce", weight = 2 },
-		{ name = "Maul", weight = 3 },
-		{ name = "Savage Rush", weight = 4 },
+		{ name = "Swipe", weight = 1, cost = 0 },
+		{ name = "Pounce", weight = 2, cost = 1 },
+		{ name = "Maul", weight = 3, cost = 2, finish = true },
+		{ name = "Savage Rush", weight = 4, cost = 4, exposed = true },
 	},
 	defense = {
-		{ name = "Shove", weight = 1 },
-		{ name = "Ram", weight = 2 },
-		{ name = "Bulwark Slam", weight = 3 },
-		{ name = "Quake", weight = 4, all = true },
+		{ name = "Shove", weight = 1, cost = 0 },
+		{ name = "Ram", weight = 2, cost = 1, brace = true },
+		{ name = "Bulwark Slam", weight = 3, cost = 2, taunt = true },
+		{ name = "Quake", weight = 4, cost = 4, all = true },
 	},
 	utility = {
-		{ name = "Peck", weight = 1 },
-		{ name = "Mend", weight = 2, heal = true },
-		{ name = "Hex Bolt", weight = 3 },
-		{ name = "Storm", weight = 4, all = true },
+		{ name = "Peck", weight = 1, cost = 0, refund = true },
+		{ name = "Hex Bolt", weight = 2, cost = 1, hex = true },
+		{ name = "Mend", weight = 3, cost = 2, heal = true },
+		{ name = "Storm", weight = 4, cost = 4, all = true },
 	},
 	titan = {
-		{ name = "Stomp", weight = 1 },
-		{ name = "Tusk Toss", weight = 2 },
-		{ name = "Trample", weight = 3 },
-		{ name = "Earthshaker", weight = 4, all = true },
+		{ name = "Stomp", weight = 1, cost = 0 },
+		{ name = "Tusk Toss", weight = 2, cost = 1 },
+		{ name = "Trample", weight = 3, cost = 2 },
+		{ name = "Earthshaker", weight = 4, cost = 4, all = true },
 	},
 } :: { [string]: { Move } }
+RumbleRules.FINISH, RumbleRules.EXPOSED, RumbleRules.BRACE, RumbleRules.HEX = 1.5, 1.5, 0.75, 1.25
 RumbleRules.PRESS = { attack = "tap", defense = "stop", utility = "combo", titan = "mash" } :: { [string]: string }
-RumbleRules.PER_PRESS, RumbleRules.HEAVY = 0.6, 0.1 -- a press is 0.6 of its animal's damage, +10% a step of weight
+-- A move's damage in its animal's damage, by its weight (1 to 4 presses), and what a card and the Titan joining
+-- are times. Moves cost stamina (decision 0168), so the free one is most of a team's damage and hits hard enough
+-- on its own; the dearer ones add to it.
+RumbleRules.MOVE_DAMAGE, RumbleRules.CARD_BASE = { 2.2, 2.8, 3.4, 4.6 }, 3.12
 RumbleRules.ALL_SHARE, RumbleRules.HEAL_MULT = 0.5, 1.5 -- a move on every foe hits each this hard; Mend heals
 
 -- Move cards (decision 0163): they ride in an act's card slot in place of a power card, change what the move does
@@ -651,9 +681,9 @@ function RumbleRules.unit(animal: Owned, titan: boolean?): Unit
 	}
 end
 
--- The damage of `u`'s move of weight `w` with every press Perfect.
+-- The damage of `u`'s move of weight `w` with every press Perfect: times its animal's damage, MOVE_DAMAGE.
 function RumbleRules.moveDamage(u: Unit, w: number): number
-	return u.dmg * w * RumbleRules.PER_PRESS * (1 + RumbleRules.HEAVY * (w - 1))
+	return u.dmg * RumbleRules.MOVE_DAMAGE[w]
 end
 
 -- How much a hit of `raw` hurts an animal with Defence `def` (BattleRules' cut: 100 Defence halves it).
@@ -776,7 +806,10 @@ local function begin(b: Battle)
 	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else b.gain))
 	b.sold, b.smoke, b.dodges, b.phase = false, false, {}, "plan"
 	for _, u in b.team do
-		u.guard = nil
+		u.guard, u.exposed, u.brace, u.taunt = nil, nil, nil, nil
+	end
+	for _, f in b.foes do
+		f.hexed = nil
 	end
 	local sc = b.scripted
 	if sc and sc.ready then
@@ -817,7 +850,8 @@ local function level(b: Battle, L: number)
 	b.level, b.wave, b.turn = L, 1, 0
 	b.waves = wavesOf(b, L)
 	b.foes = foesOf(b, 1)
-	b.stamina, b.pays, b.offer = RumbleRules.STAMINA_START, {}, {}
+	b.stamina = if b.scripted then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
+	b.pays, b.offer = {}, {}
 	b.mark = { points = b.points, sets = b.sets }
 	for _, it in b.items do
 		it.left = 1
@@ -912,7 +946,8 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 		deck = deck,
 		hand = {},
 		stamina = 0,
-		cap = RumbleRules.CAP + math.min(RumbleRules.ROOM_MAX, roomFrom // RumbleRules.STAMINA_ROOM),
+		cap = RumbleRules.CAP + (if sc then RumbleRules.SCRIPT_ROOM else roomFrom // RumbleRules.STAMINA_ROOM),
+		guardBack = RumbleRules.GUARD_BACK + (if sc then 0 else roomFrom // RumbleRules.GUARD_ROOM),
 		gain = RumbleRules.STAMINA_TURN
 			+ (if sc then 0 else math.min(RumbleRules.GAIN_MAX, roomFrom // RumbleRules.STAMINA_GAIN)),
 		set = 0,
@@ -1075,9 +1110,11 @@ function RumbleRules.check(b: Battle, plan: Plan, partial: boolean?): (number?, 
 		end
 		seen[act.unit], last = true, act.unit
 		if act.kind == "move" then
-			if RumbleRules.MOVES[u.role][act.move or 0] == nil then
+			local m = RumbleRules.MOVES[u.role][act.move or 0]
+			if m == nil then
 				return nil, "move"
 			end
+			cost += m.cost
 			local f = b.foes[act.target or 0]
 			if f == nil or f.hp <= 0 then
 				return nil, "target"
@@ -1270,7 +1307,7 @@ local function strike(b: Battle, j: number, raw: number, bonus: boolean?): Strik
 	local f, sc = b.foes[j], b.scripted
 	-- (the intro's third battle: no foe falls before the turn RUMBLE! is ready, `Script.ready`)
 	local most = if sc and sc.ready and b.turn < sc.ready then f.hp - 1 else f.hp
-	local dmg = math.min(most, math.max(1, math.floor(raw)))
+	local dmg = math.min(most, math.max(1, math.floor(raw * (if f.hexed then RumbleRules.HEX else 1))))
 	f.hp -= dmg
 	if f.hp <= 0 then
 		fill(b, RumbleRules.FILL.ko, bonus)
@@ -1333,6 +1370,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 	local segments = RumbleRules.presses(b, plan)
 	-- walk the grades once to check they fit the presses before anything changes
 	local chain, at = 0, 0
+	local hexes: { number } = {}
 	for _, seg in segments do
 		if seg.kind ~= "power" or chain >= (seg.need :: number) then
 			for _ = 1, #seg.presses do
@@ -1343,6 +1381,13 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				end
 				if seg.kind ~= "rumble" and g ~= "miss" then -- gp_miss_rule: a Miss adds nothing, breaks nothing
 					chain += 1
+					for _, a in plan.acts do
+						if seg.kind == "move" and a.unit == seg.unit and a.kind == "move" then
+							if RumbleRules.MOVES[b.team[a.unit].role][a.move :: number].hex then
+								table.insert(hexes, a.target :: number)
+							end
+						end
+					end
 				end
 			end
 		end
@@ -1362,6 +1407,16 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 		log(events, b, { t = "sell", card = c })
 	end
 	b.stamina -= cost
+	for _, j in hexes do
+		b.foes[j].hexed = true
+	end
+	for _, a in plan.acts do
+		if a.kind == "move" then
+			local u = b.team[a.unit]
+			local m = RumbleRules.MOVES[u.role][a.move :: number]
+			u.exposed, u.brace, u.taunt = m.exposed, m.brace, m.taunt
+		end
+	end
 	chain, at = 0, 0
 	local fired: { [number]: { { unit: number, dmg: number } } } = { {}, {}, {} }
 	for _, seg in segments do
@@ -1416,7 +1471,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				for i, x in b.team do
 					if x.role == "titan" and x.hp > 0 then
 						titan = i
-						raw += RumbleRules.moveDamage(x, 4) * RumbleRules.POWER[3] * x.mana
+						raw += x.dmg * RumbleRules.CARD_BASE * RumbleRules.POWER[3] * x.mana
 					end
 				end
 			end
@@ -1449,13 +1504,12 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			local gs = take(idle)
 			if a.kind == "guard" then
 				u.guard = true
-				b.stamina = math.min(b.cap, b.stamina + RumbleRules.GUARD_BACK)
+				b.stamina = math.min(b.cap, b.stamina + b.guardBack)
 				log(events, b, { t = "guard", unit = seg.unit })
 			elseif idle and mv then -- nothing to hit: a move card on it stays in the hand, its stamina back
 				local _, held = cardOf(b, a.card)
-				if held and held.suit == "move" then
-					b.stamina = math.min(b.cap, b.stamina + RumbleRules.cost(held))
-				end
+				local back = mv.cost + (if held and held.suit == "move" then RumbleRules.cost(held) else 0)
+				b.stamina = math.min(b.cap, b.stamina + back)
 				log(events, b, { t = "move", unit = seg.unit, name = mv.name, grades = gs, hits = {}, idle = true })
 			else
 				local m = RumbleRules.MOVES[u.role][a.move :: number]
@@ -1485,13 +1539,17 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				else
 					local all = m.all or (mc ~= nil and mc.move == "sweep")
 					local function blow(): { Strike }
+						local out: { Strike } = {}
 						if paid <= 0 then -- every press missed: nothing lands, on one foe or on all (QA sweep, ECO-13)
-							return {}
-						elseif all then
-							return sweep(b, paid * RumbleRules.ALL_SHARE)
+							return out
 						end
-						local j = nearest(b, a.target) -- run again for Double: a felled target passes it on
-						return if j and paid > 0 then { strike(b, j, paid) } else {}
+						-- (run again for Double: a felled target passes it on)
+						for _, j in if all then alive(b.foes) else { nearest(b, a.target) :: number } do
+							local f = b.foes[j]
+							local more = if m.finish and f.hp * 2 < f.maxHp then RumbleRules.FINISH else 1
+							table.insert(out, strike(b, j, paid * more * (if all then RumbleRules.ALL_SHARE else 1)))
+						end
+						return out
 					end
 					e.hits = blow()
 					if mc and mc.move == "double" and #alive(b.foes) > 0 then
@@ -1519,6 +1577,10 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				end
 				if mc then -- played, it is back in the deck next battle, like a power card
 					table.remove(b.hand, k :: number)
+				end
+				if m.refund and not table.find(gs, "miss") and b.stamina < b.cap then
+					b.stamina += 1
+					e.refund = 1
 				end
 				log(events, b, e)
 			end
@@ -1552,7 +1614,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				sum += RumbleRules.pay(g)
 			end
 			local quality = math.max(RumbleRules.POWER_FLOOR, sum / #gs)
-			local raw = RumbleRules.moveDamage(u, 4) * RumbleRules.POWER[c.stars] * u.mana * quality
+			local raw = u.dmg * RumbleRules.CARD_BASE * RumbleRules.POWER[c.stars] * u.mana * quality
 			local hits: { Strike }
 			if c.stars == 1 then -- gp_attack: one foe, then every foe, then every foe and harder
 				hits = { strike(b, j, raw) }
@@ -1592,7 +1654,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				for i, x in b.team do
 					if x.role == "titan" and x.hp > 0 then
 						titan = i
-						raw += RumbleRules.moveDamage(x, 4) * RumbleRules.POWER[stars] * x.mana
+						raw += x.dmg * RumbleRules.CARD_BASE * RumbleRules.POWER[stars] * x.mana
 					end
 				end
 			end
@@ -1672,15 +1734,16 @@ export type Forecast = { gain: number, damage: number, heal: number, rows: { Row
 -- The turn `plan` would play if every press were Perfect and RUMBLE!'s mash maxed (SHANNON 2026-12-07: "the
 -- predicted score and damage youll get"): resolved on a copy, so KOs, combos and fired cards all count, and `b`
 -- is never touched. Each scoring event is a row with the points it adds to the set; `gain` is their sum, the set's
--- predicted points. A part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing.
-function RumbleRules.forecast(b: Battle, plan: Plan): Forecast
+-- predicted points (`grade`: every press that grade instead). A part-planned turn counts its acts; a plan the rules refuse otherwise forecasts nothing.
+function RumbleRules.forecast(b: Battle, plan: Plan, grade: Grade?): Forecast
 	local out: Forecast = { gain = 0, damage = 0, heal = 0, rows = {} }
 	local cost = RumbleRules.check(b, plan, true)
 	if cost == nil then
 		return out
 	end
-	local p = table.create(RumbleRules.reach(b, plan).presses, "perfect")
-	local events = play(clone(b), plan, { p = p, mash = RumbleRules.RUMBLE_MASH }, cost) or {}
+	local p = table.create(RumbleRules.reach(b, plan).presses, grade or "perfect")
+	local mash = if grade then RumbleRules.MASH[grade] or 0 else RumbleRules.RUMBLE_MASH
+	local events = play(clone(b), plan, { p = p, mash = mash }, cost) or {}
 	local before = 0 -- (a set starts from nothing)
 	local hp = {} -- the team's health through the turn: an item's event says its ally's health after, not the amount
 	for i, u in b.team do
@@ -1747,7 +1810,7 @@ function RumbleRules.ready(b: Battle)
 	local r = seeded(b, 6)
 	local cover = nil
 	for i, u in b.team do
-		if u.guard and u.role == "defense" and u.hp > 0 then
+		if u.hp > 0 and (u.taunt or (u.guard and u.role == "defense" and not (cover and b.team[cover].taunt))) then
 			cover = i
 		end
 	end
@@ -1776,6 +1839,13 @@ function RumbleRules.ready(b: Battle)
 	b.phase = "dodge"
 end
 
+-- What a hit on `u` is multiplied by this turn: Guard, Ram's brace, Savage Rush's opening.
+local function stance(u: Unit): number
+	return (if u.guard then RumbleRules.GUARD_CUT else 1)
+		* (if u.brace then RumbleRules.BRACE else 1)
+		* (if u.exposed then RumbleRules.EXPOSED else 1)
+end
+
 -- Whether the Legion's queued hits are too small to be worth a dodge (QA sweep, PLAY-32): each one, landing in
 -- full, takes no more than SLIGHT of its animal's health, and all of them together leave every animal standing.
 -- Never in a scripted battle: the intro teaches the dodge on hits its blessed team hardly feels.
@@ -1786,7 +1856,7 @@ function RumbleRules.slight(b: Battle): boolean
 	local left: { [number]: number } = {}
 	for _, d in b.dodges do
 		local u = b.team[d.unit]
-		local dmg = cut(d.dmg * (if u.guard then RumbleRules.GUARD_CUT else 1), u.def)
+		local dmg = cut(d.dmg * stance(u), u.def)
 		left[d.unit] = (left[d.unit] or u.hp) - dmg
 		if dmg > u.maxHp * RumbleRules.SLIGHT or left[d.unit] <= 0 then
 			return false
@@ -1819,7 +1889,7 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		end
 		-- (the intro's own blocks let nothing through, as a Great did when they were written: QA sweep, ECO-2)
 		local let = if auto and b.scripted then 0 else RumbleRules.LET[g]
-		local raw = d.dmg * let * (if u.guard then RumbleRules.GUARD_CUT else 1)
+		local raw = d.dmg * let * stance(u)
 		-- (the intro's team cannot fall: a hit leaves its last point of health)
 		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
 		local dmg = if raw > 0 then math.min(most, cut(raw, u.def)) else 0

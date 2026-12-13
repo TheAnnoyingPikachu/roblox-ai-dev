@@ -21,7 +21,7 @@ Written at the end of a long session for the next one. Read this, then `CLAUDE.m
 | Task | What |
 |---|---|
 | 085 | Polish plan (`docs/game-design/game7-polish-plan.md`) |
-| 086 | `stations-staging` target in `.github/workflows/publish.yml` (not used yet) |
+| 086 | `stations-staging` target in `.github/workflows/publish.yml` (not used then; used since 24 November, see `release/stations-staging-playtest.md`) |
 | 087 | Player trading (decision 0084, `src/shared/StationTrade.luau`); the admin menu is SHANNON's account only (UserId 96807256) |
 | 088, 089 | Visual overhaul (decision 0085): lighting, terrain colours, grass blades (set on the place in `stations.project.json`), six faceted `scenery_*` tree/pine/bush models (uploaded), path edges, waterfall foam, rock clusters |
 | 090, 091 | Training grounds' look (decision 0086): frayed floors, a border round each, woods up the slopes, no blades through the track. Also fixed `calm` in `World.luau`, which threw "Region cannot be empty" and stopped the world build after ranch 1's valley (a bug from 089) |

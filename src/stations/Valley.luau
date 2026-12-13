@@ -20,6 +20,7 @@ local Valley = {}
 local M = Enum.Material
 local VOXEL, SIDE = 4, 16 -- a voxel's size, and how many columns a side are written at once
 local DEPTH = 44 -- how far under the homestead the land is solid
+Valley.DEPTH = DEPTH -- (World starts a ranch's unseen wall this far down)
 local MATERIAL: { [string]: Enum.Material } = {
 	grass = M.Grass,
 	path = M.Ground,

@@ -71,7 +71,11 @@ ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
 	Style.round(fill, 28)
 	local icon = Style.icon(pill, iconOf(prompt), 40)
 	icon.Position, icon.ZIndex = UDim2.fromOffset(10, 8), 3
-	local action = Style.text(pill, prompt.ActionText, 17, C.text, UDim2.new(1, -110, 0, 22))
+	local words = prompt.ActionText
+	if CollectionService:HasTag(prompt, "WaveGate") and App.Hud.rumbles() then
+		words = "Open the War Map" -- the gate's prompt is the server's, for wave players (QA sweep, PLAY-22)
+	end
+	local action = Style.text(pill, words, 17, C.text, UDim2.new(1, -110, 0, 22))
 	action.Position, action.TextTruncate, action.ZIndex = UDim2.fromOffset(58, 7), Enum.TextTruncate.AtEnd, 3
 	local object = Style.small(pill, prompt.ObjectText, 12, C.muted, UDim2.new(1, -110, 0, 16))
 	object.Position, object.TextTruncate, object.ZIndex = UDim2.fromOffset(58, 30), Enum.TextTruncate.AtEnd, 3

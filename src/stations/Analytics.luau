@@ -74,15 +74,18 @@ end
 -- battles before the first boss no step at all. A battle's number is the same in the campaign and the waves.
 Analytics.STEPS = {
 	"Joined",
-	"Intro battle 1 started",
-	"Intro battle 1 won",
-	"Intro battle 2 won",
-	"Intro done", -- its third battle won, or skipped
+	"Intro battle started",
+	"Intro battle won",
+	"Starter eggs bought",
 	"First animal", -- a starter egg opened
+	"Intro done", -- the tutorial's last step (decision 0170)
 	"Started a battle",
 }
-Analytics.INTRO = 2 -- battle 1 started; step INTRO + k is the intro's battle k won
-Analytics.ANIMAL = 6
+Analytics.INTRO = 2
+Analytics.INTRO_WON = 3
+Analytics.INTRO_EGGS = 4
+Analytics.ANIMAL = 5
+Analytics.INTRO_DONE = 6
 Analytics.BATTLE = 7 -- step BATTLE + n is "Won battle n", for the battles before the first boss
 for n = 1, RumbleRules.LEVELS - 1 do
 	table.insert(Analytics.STEPS, `Won battle {n}`)

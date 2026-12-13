@@ -73,12 +73,16 @@ local function shown(g: GuiObject): boolean
 	return x == screen and g.AbsoluteSize.X > 0
 end
 
--- what the ring is on now: nil outside the first steps, in the intro or a fight
+-- what the ring is on now: what the tutorial's card is about (`S.tourWay`, HudTour), else the goal's next press;
+-- nil outside the first steps, in the intro or a fight
 local function target(): GuiObject?
 	local p = S.profile
-	local goal = if p and not S.intro and not S.fighting then StationGoals.next(p) else nil
-	local way = if goal then wayFor(p, goal.id) else nil
-	if way == nil or goal == nil then
+	local way: { string }? = S.tourWay
+	if way == nil then
+		local goal = if p and not S.intro and not S.fighting then StationGoals.next(p) else nil
+		way = if goal then wayFor(p, goal.id) else nil
+	end
+	if way == nil then
 		return nil
 	end
 	local all = screen:GetDescendants()

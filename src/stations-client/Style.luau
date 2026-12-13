@@ -97,6 +97,11 @@ Style.SOUNDS = {
 	hatch_stat = "rbxassetid://95232497173451",
 	hatch_high = "rbxassetid://94928268097251",
 	hatch_jackpot = "rbxassetid://77777221998231",
+	-- the takes the owner picked (STATION-297)
+	hatch_egg = "rbxassetid://119308253520326", -- the egg cracks as the hatch scene opens
+	train_done = "rbxassetid://127093208609371", -- a training point lands
+	power = "rbxassetid://109488062272789", -- a power card fires
+	heavy_hit = "rbxassetid://74568230751819", -- a blow lands in a turn-based battle
 }
 local VOLUME = {
 	buy = 0.55,
@@ -116,11 +121,16 @@ local VOLUME = {
 	hatch_stat = 3,
 	hatch_high = 0.3,
 	hatch_jackpot = 0.5,
+	-- not yet set by ear in Studio: the egg take is quiet (-26 dBFS), the training one loud (-12)
+	hatch_egg = 1.6,
+	train_done = 0.35,
+	power = 0.6,
+	heavy_hit = 0.45,
 }
 local sounds: { [string]: Sound } = {}
 
 -- The two sound groups the player's volumes set (decision 0122): "Music" (the fight tracks) and "Effects"
--- (everything else: the UI, hits, the fight's stings).
+-- (everything else: the UI, hits, the fight's stings). Music is also the ranch's and the hub's tracks (STATION-297).
 local groups: { [string]: SoundGroup } = {}
 function Style.group(name: string): SoundGroup
 	local g = groups[name]
@@ -1097,10 +1107,19 @@ end
 
 local inputWatchers: { () -> () } = {}
 local keyCaps: { [GuiObject]: boolean } = {} -- until each is destroyed
+-- a cap's words for the thing in hand: a pad's A where a keyboard says Space or Enter
+local function capText(key: string): string
+	local pad = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	return if pad and (key == "Space" or key == "Enter") then "A" else key
+end
 local function inputChanged()
 	local touch = Style.touch()
 	for cap in keyCaps do
 		cap.Visible = not touch
+		local key = cap:GetAttribute("Key")
+		if key and cap:IsA("TextLabel") then
+			cap.Text = capText(key :: string)
+		end
 	end
 	for _, fn in inputWatchers do
 		fn()
@@ -1130,6 +1149,9 @@ function Style.key(parent: Instance, text: string, night: boolean?): TextLabel
 	k.BorderSizePixel = 0
 	k.Font = Ui.theme.font
 	k.Text = text
+	if text == "Space" or text == "Enter" then
+		k:SetAttribute("Key", text)
+	end
 	k.TextSize = 14
 	k.TextColor3 = if night then N.text else INK
 	k.ZIndex = 5
@@ -1139,6 +1161,10 @@ function Style.key(parent: Instance, text: string, night: boolean?): TextLabel
 	p.PaddingLeft, p.PaddingRight = UDim.new(0, 5), UDim.new(0, 5)
 	p.Parent = k
 	k.Visible = not Style.touch()
+	local key = k:GetAttribute("Key")
+	if key then
+		k.Text = capText(key :: string)
+	end
 	keyCaps[k] = true
 	k.Destroying:Connect(function()
 		keyCaps[k] = nil

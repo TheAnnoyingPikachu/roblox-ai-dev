@@ -195,7 +195,8 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local words = if share then `{what} {said(now)}.` else `{now} {what}.`
 	if u.id == "windmill" and u.share and level > 0 then -- decision 0124: or its share of the next wave
 		local rate = Format.commas(StationProgress.millRate(S.profile))
-		words = `{rate} coins an hour now: {u.share[level]}% of your next wave's pay, or {now} if more.`
+		local fight = if Hud.rumbles() then "battle" else "wave"
+		words = `{rate} coins an hour now: {u.share[level]}% of your next {fight}'s pay, or {now} if more.`
 		if cost then
 			words ..= ` Next: {u.share[level + 1]}%.`
 		end
@@ -228,6 +229,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 		send("upgrade", u.id)
 	end, if can then "primary" else "off", UDim2.fromOffset(112, 40))
 	b.AnchorPoint, b.Position, b.TextSize = Vector2.new(1, 1), UDim2.new(1, -12, 1, -10), 16
+	b:SetAttribute("Guide", `Upgrade:{u.id}`) -- (the tutorial rings the Hatchery's: HudTour)
 end
 
 redraw.ranch = function()

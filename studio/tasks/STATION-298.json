@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-298",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Make the turn-based battle screen livelier, fit it to phones and make it work with a gamepad.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "dependencies": [
+    "STATION-297"
+  ],
+  "files": [
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/Style.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/FoeTags.luau",
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleRules.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md"
+  ],
+  "tests": [
+    "Compile.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "On a phone every foe and animal is visible on the planning screen and the battle's buttons are at least 44 px.",
+    "LEAVE, x2 and SKIP each have a gamepad button and show its picture while a pad is in hand.",
+    "The stamina bar is the same width for any pool size.",
+    "While a turn is planned, each foe's projected damage and KO are shown outside the target picker too."
+  ],
+  "verification": "Checks: stylua, selene, lune tests, validate-tasks, check-scope. Planning, a full turn and the phone layout seen in Studio (iPhone 17 Pro and desktop). No real gamepad or phone.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Pad pictures were switched on by hand to check their place; a campaign battle's region tint was previewed, not played."
+}

@@ -1,11 +1,10 @@
 --!strict
--- The intro (decisions 0116 and 0158): a new player's first fights are three battles with the Professor's team on
--- loan, on the real field, that cannot be lost; each teaches part of the controls. Then the legends go home and the
--- Professor gives three starter eggs that hatch at once, any animal at all (decision 0154). Pure rules, no Roblox
--- APIs: who is lent, which battles, what each one's setup is, and what finishing (or skipping) gives. The save only
--- records that it is done.
+-- The intro (decisions 0116, 0158 and 0170): a new player borrows the Professor's team for one short turn-based
+-- battle that cannot be lost, then is walked through the ranch: buy three starter eggs, hatch them, train one, see
+-- the menus, upgrade the Hatchery, open the War Map. Pure rules, no Roblox APIs: who is lent, the battle, the
+-- steps, what each one needs and what it pays. The save records `intro` (the battle is won) and `tour` (the step
+-- after it, 0 when there is none left).
 
-local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
 local Rng = require("./Rng")
 local RumbleRules = require("./RumbleRules")
@@ -26,109 +25,55 @@ StationIntro.TEAM = {
 	{ s = "flamingo", v = "phoenix_flamingo" },
 	{ s = "elephant", v = "war_elephant" },
 }
--- The three battles (decision 0158; SHANNON, 2026-12-03: "the professor will give you his team for a few fights"):
--- the second to fourth bosses' waves, each teaching its own `lessons` (the fight stands still for each until it is
--- done: SHANNON, 2026-12-03, "freezing the fight to let them learn"): the click, then each class's press, then the
--- shield against the Shadow Dragon. With the Professor's blessing (four times their health) and `immortal` under
--- it, each is won whatever the player does or does not press.
-local function blessed(lessons: { [string]: boolean }, gain: number?): BattleRules.Setup
-	-- `patient`: a press bubble stays until the player does it or the fight ends (SHANNON, 2026-11-24)
-	return { clicks = true, maxHp = 4, immortal = true, patient = true, lessons = lessons, gain = gain }
-end
-StationIntro.FIGHTS = {
-	-- the first only clicks: its meters stand still, so no press comes up before it is taught
-	{ wave = 20, setup = blessed({ tap = true }, 0), teaches = "Clicking" },
-	{
-		wave = 30,
-		setup = blessed({ ring = true, needle = true, chain = true, mash = true }),
-		teaches = "Power attacks",
-	},
-	{ wave = 40, setup = blessed({ shield = true }), teaches = "The shield, against the Shadow Dragon" },
-} :: { { wave: number, setup: BattleRules.Setup, teaches: string } }
--- The Rumble Turns intro (decision 0167 J; shown in place of FIGHTS to whoever StationConfig.RUMBLE_OPEN lets in):
--- the Professor's four again, three scripted battles of one wave each that cannot be lost, each teaching its
--- `lessons` in order (the HUD walks through them; each waits until it is done):
--- 1. three Shadow Knights. "moves": an animal's lightest move; "tap", "stop", "combo", "mash": each class's press,
---    one at a time (turn 1 is every animal's lightest move); "heavy": a heavier move has more presses. No cards (the
---    hand is empty), and the team blocks every hit by itself.
--- 2. two Shadow Knights and a Heavy Knight. "hand": the cards held; "stamina": what a card costs; "card": the
---    Attack ★ on the Jackal; "chain": every press that lands adds 1 and this card needs 3; "stars": the ★★ needs 6,
---    so heavy moves are picked to reach it; "wasted": the review shows a card whose number is not reached. The team
---    still blocks by itself.
--- 3. the Dark Drake between a Shadow Knight and an Ogre Enforcer. "dodge": the arrows of the knight's and the
---    drake's hits; "dodge_stop": the ogre's Smash, a Stop; "guard": the drake shows its Doom Slam on turn 2, so
---    Guard; "charge": RUMBLE!'s charge starts nearly full and is full from turn 2 whatever was pressed; "rumble": let
---    it go.
--- `scripted` is RumbleRules.new's (`StationIntro.rumble` makes the battle). In all three a Miss press still lands at
--- `floor` of its damage and no animal can fall, so each ends whatever is pressed (the spec plays them with every
--- press missed). Its numbers were set with a bot (decision 0167, Built).
--- The second battle's knights are sturdier and its floor higher (decision 0167, "Built: the intro"): played as its
--- lessons go (four light moves on one foe and the Attack ★, then each animal's second move on the next foe and the
--- ★★), one foe falls a turn and a third is left standing for the ★★ to finish. At 0.45 the moves cleared the field
--- first and the ★★ went back to the hand unplayed.
-local function blessing(s: RumbleRules.Script): RumbleRules.Script
-	s.immortal, s.health, s.floor = true, 4, s.floor or 0.4
-	return s
-end
-StationIntro.RUMBLE = {
-	{
-		teaches = "Moves and presses",
-		lessons = { "moves", "tap", "stop", "combo", "mash", "heavy" },
-		scripted = blessing({
-			foes = { "shadow_knight", "shadow_knight", "shadow_knight" },
-			hand = {},
-			block = true,
-			hp = 0.45,
-		}),
-	},
-	{
-		teaches = "Cards and the chain",
-		lessons = { "hand", "stamina", "card", "chain", "stars", "wasted" },
-		scripted = blessing({
-			foes = { "shadow_knight", "heavy_knight", "shadow_knight" },
-			hand = { "a1", "d1", "u1", "a2" },
-			block = true,
-			hp = 0.78, -- knights of 105 health: four light moves (97 at best) leave one standing for the card
-			floor = 0.6, -- so that every press missed still ends it in six turns
-		}),
-	},
-	{
-		teaches = "Dodges, Guard and RUMBLE!",
-		lessons = { "dodge", "dodge_stop", "guard", "charge", "rumble" },
-		scripted = blessing({
-			foes = { "shadow_knight", "*dark_drake", "ogre_enforcer" },
-			hand = {},
-			charge = 90,
-			ready = 3,
-			hp = 0.3, -- RUMBLE! with no mash at all fells the drake from full health
-		}),
-	},
-} :: { { teaches: string, lessons: { string }, scripted: RumbleRules.Script } }
+-- The one battle: moves and each class's press, the dodge when the Legion hits back, then a power card and its
+-- chain. `lessons` are taught in order (the HUD walks through them; each waits until it is done). It cannot be lost
+-- (`immortal`), and a Miss press still lands at `floor` of its damage, so it ends whatever is pressed.
+StationIntro.LESSONS =
+	{ "moves", "tap", "stop", "combo", "mash", "dodge", "hand", "card", "chain", "guard", "item", "heavy", "rumble" }
+StationIntro.ITEMS = { "pods" } -- the item lesson's
+StationIntro.SCRIPT = {
+	foes = { "shadow_knight", "shadow_knight" },
+	hand = { "a1", "d1", "u1" },
+	immortal = true,
+	health = 4,
+	floor = 0.6,
+	ready = 3, -- RUMBLE! is full on the third turn, and no knight falls before it
+	hp = 3.3, -- a knight's health is over what four free moves on turn 1 deal: the card on turn 2 has a foe
+} :: RumbleRules.Script
 
--- What RumbleRules.new takes for battle `k` of RUMBLE (the server's Rumble.start makes the battle from these with
--- its own seed); nil when there is no such battle. Locked: no sale, no items, no combos.
-function StationIntro.options(k: number): RumbleRules.Options?
-	local fight = StationIntro.RUMBLE[k]
-	return if fight then { scripted = fight.scripted, locked = true } else nil
+-- What RumbleRules.new takes for the battle (the server's Rumble.start makes it from these with its own seed).
+function StationIntro.options(): RumbleRules.Options
+	return { scripted = StationIntro.SCRIPT }
 end
 
--- Battle `k` of RUMBLE for the Professor's team (the Titan last), from `seed` (it only draws who each foe attacks
--- and the presses' keys); nil when there is no such battle.
-function StationIntro.rumble(k: number, seed: number): RumbleRules.Battle?
-	local opts = StationIntro.options(k)
-	if opts == nil then
-		return nil
-	end
+-- The battle for the Professor's team (the Titan last), from `seed` (it only draws who each foe attacks and the
+-- presses' keys).
+function StationIntro.rumble(seed: number): RumbleRules.Battle
 	local team = StationIntro.team()
-	return RumbleRules.new(team, #team, {}, seed, opts)
+	return RumbleRules.new(team, #team, StationIntro.ITEMS, seed, StationIntro.options())
 end
 
--- The starter eggs (decision 0154): Meadow Eggs, already hatching when they are given, whose animals are rolled
--- from StationConfig.STARTER_EGG (every animal); at least one of the three is AT_LEAST or rarer.
+-- Where the camera stands and looks while the Professor talks about the castle: the first arena (World.FIELD,
+-- 970 studs north of the hub) and Battlefield's castle on its rock shelf, 205 studs further.
+StationIntro.CASTLE_FROM = { 60, 62, -1000 }
+StationIntro.CASTLE_AT = { 0, 62, -1250 }
+
+-- The starter eggs (decisions 0154 and 0170): Meadow Eggs the new player buys, hatching in a few seconds, whose
+-- animals are rolled from StationConfig.STARTER_EGG (every animal): an Attack, then a Defence, then a Utility one,
+-- and that last is AT_LEAST or rarer when neither of the others is.
 StationIntro.EGG = "meadow"
 StationIntro.EGGS = 3
 StationIntro.AT_LEAST = "rare"
-StationIntro.COINS = 300 -- with the eggs, so the first Meadow Egg can be bought at once (decision 0116, amended)
+StationIntro.ROLES = { "attack", "defense", "utility" }
+StationIntro.COINS = 300 -- for winning the battle: the three eggs (decision 0170)
+StationIntro.UPGRADE_GIFT = 400 -- the Professor's, for the Hatchery's first level
+StationIntro.END_COINS = 300 -- at the end: a new player finishes with what the old intro gave
+StationIntro.TRAIN_SECONDS = 20 -- the tutorial's first training level lands in this
+
+-- The steps after the battle, in order; the save's `tour` is the one the player is at.
+StationIntro.STEPS = { "welcome", "buy", "hatch", "team", "train", "menus", "collect", "upgrade", "map" }
+-- How long a player must have been at a step before the server lets them past it undone (nobody is trapped).
+StationIntro.PASS_AFTER = 60
 
 -- The loan team as fighters, each at level 1.
 function StationIntro.team(): { StationRules.Owned }
@@ -220,74 +165,201 @@ local function rank(a: StationRules.Owned): number
 	return table.find(StationConfig.RARITIES, StationRules.rarity(a)) or 0
 end
 
--- Three rolls of the starter egg. When none of the three is AT_LEAST or rarer, the last is rolled again until it is
--- (about one roll in four is).
-local function rolled(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
+-- The animals a new player holds: hatched, and still in their eggs.
+local function held(p: Profile): { StationRules.Owned }
 	local out: { StationRules.Owned } = {}
+	for _, a in p.animals do
+		table.insert(out, a :: any)
+	end
+	for _, e in p.eggs do
+		table.insert(out, (e :: any).animal)
+	end
+	return out
+end
+
+-- What the next starter egg holds, for a player who has `have`: the first class of ROLES they lack, and for the
+-- last of them AT_LEAST or rarer when they have none so rare. Rolled with `rng` (the server's).
+function StationIntro.starterFor(rng: Rng.State, have: { StationRules.Owned }): (StationRules.Owned, Rng.State)
+	local has: { [string]: boolean } = {}
 	local best = 0
-	for k = 1, StationIntro.EGGS do
+	for _, a in have do
+		has[StationRules.role(a)] = true
+		best = math.max(best, rank(a))
+	end
+	local want = StationIntro.ROLES[#StationIntro.ROLES]
+	local missing = 0
+	for i = #StationIntro.ROLES, 1, -1 do
+		if not has[StationIntro.ROLES[i]] then
+			want, missing = StationIntro.ROLES[i], missing + 1
+		end
+	end
+	local least = table.find(StationConfig.RARITIES, StationIntro.AT_LEAST) :: number
+	local need = if missing <= 1 and best < least then least else 0
+	local out: StationRules.Owned
+	for _ = 1, 4000 do -- (a cap only so a changed table can never hang the server; the spec checks it)
 		local a
 		a, rng = StationRules.hatchFrom(StationConfig.STARTER_EGG, rng)
-		out[k] = a :: StationRules.Owned
-		best = math.max(best, rank(out[k]))
-	end
-	local need = table.find(StationConfig.RARITIES, StationIntro.AT_LEAST) :: number
-	for _ = 1, 1000 do -- (a cap only so a changed table can never hang the server; the spec checks it)
-		if best >= need then
+		out = a :: StationRules.Owned
+		if StationRules.role(out) == want and rank(out) >= need then
 			break
 		end
-		local a
-		a, rng = StationRules.hatchFrom(StationConfig.STARTER_EGG, rng)
-		out[StationIntro.EGGS] = a :: StationRules.Owned
-		best = rank(out[StationIntro.EGGS])
 	end
 	return out, rng
 end
 
--- The animals inside the starter eggs, rolled with `rng` (the server's): the three are rolled again until they are
--- one Attack, one Defence and one Utility animal, so each of the nine starter cards has an animal to play it (QA
--- sweep, CMP-1: 81 new players in 100 missed a class, 14 had three of one). So no starter egg holds a Titan.
+-- All three, as the three buys roll them.
 function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.State)
 	local out: { StationRules.Owned } = {}
-	for _ = 1, 1000 do -- (a cap only so a changed table can never hang the server; the spec checks it)
-		out, rng = rolled(rng)
-		local has: { [string]: boolean } = {}
-		for _, a in out do
-			has[StationRules.role(a)] = true
-		end
-		if has.attack and has.defense and has.utility then
-			break
-		end
+	for k = 1, StationIntro.EGGS do
+		out[k], rng = StationIntro.starterFor(rng, out)
 	end
 	return out, rng
 end
 
--- The intro ends for `p` at `now` (won, or skipped): it is marked done and the starter eggs, holding `animals`
--- (StationIntro.starters), go into the nests, hatching (into the storage when the nests are taken; dropped only
--- when that is full too). With them come the nine starter cards (decision 0167 F).
-function StationIntro.finish(p: Profile, now: number, animals: { StationRules.Owned }): (Profile, boolean, string?)
+-- The battle is won: the intro is marked done, the tour starts, the coins for the eggs and the nine starter cards
+-- (decision 0167 F) are given. Once.
+function StationIntro.finish(p: Profile): (Profile, boolean, string?)
 	if p.intro then
 		return p, false, "intro_done"
 	end
-	p.intro = true
+	p.intro, p.tour = true, 1
 	p.coins += StationIntro.COINS
 	StationProgress.addCards(p, StationProgress.STARTER_CARDS)
-	p.eggs = table.clone(p.eggs)
-	local nests = StationProgress.value(p, "hatchery") - StationProgress.hatching(p)
-	local room = StationProgress.value(p, "hatchery") + StationProgress.value(p, "cellar") - #p.eggs
-	for _, animal in animals do
-		if room > 0 then
-			table.insert(p.eggs, {
-				egg = StationIntro.EGG,
-				since = if nests > 0 then now else nil,
-				animal = animal,
-				quick = true,
-			})
-			nests -= 1
-			room -= 1
+	return p, true, nil
+end
+
+-- Where `p` is: "battle", one of STEPS, or nil when the intro is finished.
+function StationIntro.step(p: Profile): string?
+	if not p.intro then
+		return "battle"
+	end
+	return StationIntro.STEPS[p.tour]
+end
+
+-- A battle that cannot start must not hold a new player: once it has been refused (`code`) for GIVE_UP seconds,
+-- counted from `since`, the next refusal passes it over (it counts as won). Not for a player in a wave run, whose
+-- refusal is their own doing.
+StationIntro.GIVE_UP = 30
+function StationIntro.passOver(code: string?, since: number?, now: number): boolean
+	return since ~= nil and now - since >= StationIntro.GIVE_UP and code ~= "in_run"
+end
+
+-- The starter egg the walk leads to, its place in `p.eggs`; nil when none can be opened (all hatched, none in a
+-- nest, or the barn is full).
+function StationIntro.starterEgg(p: Profile): number?
+	if #p.animals >= math.min(StationProgress.value(p, "barn"), StationProgress.MAX_ANIMALS) then
+		return nil
+	end
+	for k, e in p.eggs do
+		if e.quick and e.since then
+			return k
 		end
 	end
+	return nil
+end
+
+local function training(p: Profile): boolean
+	for _, a in p.animals do
+		if a.at then
+			return true
+		end
+	end
+	return false
+end
+
+-- Whether the save shows a doing step done. The other steps only show something: the client says "next".
+local DONE: { [string]: (p: Profile) -> boolean } = {
+	buy = function(p)
+		return #held(p) >= StationIntro.EGGS
+	end,
+	hatch = function(p)
+		return StationIntro.starterEgg(p) == nil
+	end,
+	train = training,
+	collect = function(p)
+		return not training(p)
+	end,
+	upgrade = function(p)
+		return (p.upgrades.hatchery or 0) >= 1
+	end,
+}
+
+-- On to the next step, with what entering it (or finishing) pays. Each step is entered once, so each gift is once.
+local function enter(p: Profile)
+	p.tour += 1
+	if StationIntro.STEPS[p.tour] == nil then
+		p.tour = 0
+		p.coins += StationIntro.END_COINS
+	elseif StationIntro.STEPS[p.tour] == "upgrade" then
+		p.coins += StationIntro.UPGRADE_GIFT
+	end
+end
+
+-- Moves `p` past every doing step it has done. Called after each accepted change.
+function StationIntro.settle(p: Profile): Profile
+	while p.intro do
+		local done = DONE[StationIntro.STEPS[p.tour] or ""]
+		if done == nil or not done(p) then
+			break
+		end
+		enter(p)
+	end
+	return p
+end
+
+-- The client is past the step it shows. A doing step must be done, unless `pass` (PASS_AFTER at it).
+function StationIntro.advance(p: Profile, pass: boolean?): (Profile, boolean, string?)
+	local at = StationIntro.step(p)
+	if at == nil or at == "battle" then
+		return p, false, "tour"
+	end
+	local done = DONE[at]
+	if done and not done(p) and not pass then
+		return p, false, "not_yet"
+	end
+	enter(p)
+	return StationIntro.settle(p), true, nil
+end
+
+-- The tutorial's egg: a Meadow Egg straight into a nest, hatching in seconds, holding `animal` (starterFor). The
+-- Professor covers what a player cannot pay, so nobody is stuck short of coins.
+function StationIntro.buy(
+	p: Profile,
+	eggId: string,
+	animal: StationRules.Owned,
+	now: number
+): (Profile, boolean, string?)
+	if StationIntro.step(p) ~= "buy" then
+		return p, false, "tour"
+	elseif eggId ~= StationIntro.EGG or #held(p) >= StationIntro.EGGS then
+		return p, false, "tutorial"
+	elseif StationProgress.hatching(p) >= StationProgress.value(p, "hatchery") then
+		return p, false, "nests_full"
+	end
+	local egg = StationConfig.egg(eggId) :: StationConfig.Egg
+	p.coins -= math.min(p.coins, egg.price)
+	p.xp = math.min(p.xp + egg.xp, StationProgress.MAX_XP)
+	p.eggs = table.clone(p.eggs)
+	table.insert(p.eggs, { egg = eggId, since = now, animal = animal, quick = true })
 	return p, true, nil
+end
+
+-- The animals in `p`'s nests and barn, for the next starter roll.
+StationIntro.held = held
+
+-- The tutorial's training: the level under way lands TRAIN_SECONDS from `now`. For animal `id`, just sent to train.
+function StationIntro.hurry(p: Profile, id: number, now: number): Profile
+	local i, a = StationProgress.find(p, id)
+	if i == nil or a == nil or a.at == nil then
+		return p
+	end
+	local stat = (StationConfig.station(a.at) :: StationConfig.Station).stat
+	local lv = if a.trained then (a.trained :: any)[stat] :: number else 0
+	local need = (math.floor(lv) + 1 - lv) * StationRules.levelSeconds(math.floor(lv) + 1)
+	local copy = table.clone(a)
+	copy.since = now - math.max(0, math.floor(need) - StationIntro.TRAIN_SECONDS)
+	p.animals[i] = copy
+	return p
 end
 
 return StationIntro

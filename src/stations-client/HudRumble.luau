@@ -51,6 +51,7 @@ local RumbleMeter = require(script.Parent:WaitForChild("RumbleMeter"))
 local RumbleQte = require(script.Parent:WaitForChild("RumbleQte"))
 local RumblePlan = require(script.Parent:WaitForChild("RumblePlan"))
 local RumbleMenu = require(script.Parent:WaitForChild("RumbleMenu"))
+local FoeTags = require(script.Parent:WaitForChild("FoeTags"))
 local RumbleArt = require(script.Parent:WaitForChild("RumbleArt"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
@@ -128,6 +129,8 @@ local R = {
 	busy = false,
 	centre = nil :: CFrame?,
 	camTween = nil :: Tween?, -- the camera's move under way (camHome)
+	base = nil :: CFrame?, -- where camHome sent it, and when the sway about it may start
+	still = 0,
 	folder = "",
 	plan = { acts = {} } :: RumbleRules.Plan, -- its acts always in ascending unit order (act() inserts sorted)
 	step = "plan", -- unleash, plan, pressing, dodging, watching, over
@@ -265,18 +268,38 @@ feed.Name, feed.AnchorPoint, feed.Position = "RumbleFeed", Vector2.new(0.5, 1), 
 local feedText = label(feed, "", 15, C.ink, UDim2.fromOffset(20, 10), UDim2.new(1, -152, 1, -20))
 feedText.TextYAlignment, feedText.RichText = Enum.TextYAlignment.Bottom, true
 local fastBtn: TextButton
-fastBtn = RumbleArt.button(feed, "x2", function()
+local function toggleFast()
 	local to = if R.speed == 1 then 2 else 1
 	if asked("rumble_speed", to) then -- gold only once the server plays at that speed
 		R.speed = to
 		RumbleArt.set(fastBtn, if to == 2 then "tabon" else "tab")
 	end
-end, "tab", UDim2.fromOffset(110, 44))
+end
+fastBtn = RumbleArt.button(feed, "x2", toggleFast, "tab", UDim2.fromOffset(110, 44))
 fastBtn.AnchorPoint = Vector2.new(1, 0)
 local skipBtn = RumbleArt.button(feed, "SKIP", function()
 	asked("rumble_speed", 3)
 end, "tab", UDim2.fromOffset(110, 44))
 skipBtn.AnchorPoint = Vector2.new(1, 1)
+do -- LEAVE, x2 and SKIP wear their pad button's picture while a pad is in hand (QA sweep, card 41)
+	local input = game:GetService("UserInputService")
+	for b, key in
+		{ [leaveBtn] = Enum.KeyCode.ButtonSelect, [fastBtn] = Enum.KeyCode.ButtonY, [skipBtn] = Enum.KeyCode.ButtonX }
+	do
+		local g = Instance.new("ImageLabel")
+		g.Name, g.BackgroundTransparency, g.ZIndex = "Pad", 1, 8
+		g.Size, g.AnchorPoint, g.Position = UDim2.fromOffset(28, 28), Vector2.new(0.5, 0.5), UDim2.fromScale(0, 0.5)
+		g.Image = input:GetImageForKeyCode(key)
+		g.BackgroundColor3, g.BackgroundTransparency = C.ink, 0 -- (the picture is white: unseen on cream)
+		Style.round(g, 14)
+		local function show()
+			g.Visible = input.PreferredInput == Enum.PreferredInput.Gamepad
+		end
+		show()
+		Style.onInput(show)
+		g.Parent = b
+	end
+end
 
 -- the presses (RumbleQte: the Forge concepts' ring, fire bar, combo and RUMBLE! button; its touch pad queues here)
 -- (stamped as the key goes down, on the clock the server shares: Workspace:GetServerTimeNow())
@@ -316,14 +339,17 @@ local blur = Instance.new("BlurEffect") -- a whip's blur, on this client's camer
 blur.Name, blur.Size = "RumbleWhip", 0
 
 -- The camera's home (SHANNON, 2026-12-07: "adjust the base camera position as it doesnt frame the fight very
--- well"; straight behind the team before): over the team's shoulder from the battle's +Z side, HOME_YAW off the line
--- to the Legion and HOME_PITCH down, as close as it can stand with every Hit of both sides inside HOME_RECT, the
--- screen the HUD leaves free (under the stage pill, over the hint bar and the panels, left of the meter's column), so
--- a tall team, a long Legion or another screen shape fits by itself: tune those, not the fit. FOV 48 (SHANNON,
+-- well"; 2026-12-13: "much of the battle if framed very far to the left"): from the side of the line to the Legion,
+-- HOME_YAW round and HOME_PITCH down, so the Legion stands on the left and the team on the right with nobody behind
+-- anybody (from the -Z side the slanted team steps back in a row, its Titan last; from +Z it stacked up). As close as
+-- it can stand with every Hit of both sides inside HOME_RECT, the screen the HUD leaves free (under the stage pill,
+-- over the hint bar and the panels, left of the meter's column), and in the screen's middle as far as that allows.
+-- A tall team, a long Legion or another screen shape fits by itself: tune these, not the fit. FOV 48 (SHANNON,
 -- 2026-12-06: "zoom out from the animals slightly"). Rumble.luau stands the player's character out of it.
-local HOME_YAW, HOME_PITCH = math.rad(24), math.rad(24)
-local HOME_RECT = { 0.04, 0.8, 0.2, 0.62 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
--- shortcut: one rect for every screen, measured at 1736x753 and 1920x1080; a phone's own panels may want their own.
+local HOME_YAW, HOME_PITCH = -math.rad(64), math.rad(26)
+local HOME_RECT = { 0.04, 0.84, 0.17, 0.65 } -- x from, x to, y from, y to (down), of the screen; it holds the middle
+-- (measured at 1736x764; a phone's has the team's chips up its left side and a short box below)
+local PHONE_RECT = { 0.17, 0.82, 0.27, 0.69 }
 local function view(): CFrame?
 	local c, cam = R.centre, Workspace.CurrentCamera
 	if c == nil or cam == nil then
@@ -341,6 +367,7 @@ local function view(): CFrame?
 		end
 	end
 	local yaw, pitch = HOME_YAW, HOME_PITCH
+	local rect = if R.phone then PHONE_RECT else HOME_RECT
 	local look = c:VectorToWorldSpace(
 		Vector3.new(math.cos(yaw) * math.cos(pitch), -math.sin(pitch), -math.sin(yaw) * math.cos(pitch))
 	)
@@ -348,13 +375,15 @@ local function view(): CFrame?
 	local right, up = rot.RightVector, rot.UpVector
 	local tanV = math.tan(math.rad(48) / 2)
 	local tanH = tanV * cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y)
-	local x0, x1 = (2 * HOME_RECT[1] - 1) * tanH, (2 * HOME_RECT[2] - 1) * tanH
-	local y0, y1 = (1 - 2 * HOME_RECT[4]) * tanV, (1 - 2 * HOME_RECT[3]) * tanV
+	local x0, x1 = (2 * rect[1] - 1) * tanH, (2 * rect[2] - 1) * tanH
+	local y0, y1 = (1 - 2 * rect[4]) * tanV, (1 - 2 * rect[3]) * tanV
 	-- standing w back, each point allows the eye's right and up shifts an interval: the least w where they all meet
-	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye in what is left's middle
+	-- (halved for, as the rect holds the middle, a fit only gets easier further back), the eye as near as that lets it
+	-- to where the fight is in the screen's middle (`slo`, `shi`: the same interval for the whole width)
 	local function fit(w: number): Vector3?
 		local ulo, uhi, vlo, vhi = -math.huge, math.huge, -math.huge, math.huge
-		for _, p in pts do
+		local slo, shi = -math.huge, math.huge
+		for k, p in pts do
 			local q = p - pts[1]
 			local x, y, z = q:Dot(right), q:Dot(up), q:Dot(look) + w
 			if z < 1 then
@@ -362,11 +391,14 @@ local function view(): CFrame?
 			end
 			ulo, uhi = math.max(ulo, x - x1 * z), math.min(uhi, x - x0 * z)
 			vlo, vhi = math.max(vlo, y - y1 * z), math.min(vhi, y - y0 * z)
+			if k > 1 then -- (the first is the battle's centre, not a body)
+				slo, shi = math.max(slo, x - tanH * z), math.min(shi, x + tanH * z)
+			end
 		end
 		if ulo > uhi or vlo > vhi then
 			return nil
 		end
-		return pts[1] + right * (ulo + uhi) / 2 + up * (vlo + vhi) / 2 - look * w
+		return pts[1] + right * math.clamp((slo + shi) / 2, ulo, uhi) + up * (vlo + vhi) / 2 - look * w
 	end
 	local near, far = 0, 4000
 	for _ = 1, 30 do
@@ -430,6 +462,7 @@ end
 local function camHome(seconds: number?, to: CFrame?)
 	local cam = Workspace.CurrentCamera
 	R.shot = to
+	FoeTags.away(to ~= nil) -- (the foes' row stands in for their tags while the camera is on an animal)
 	if to == nil then
 		R.aimed = ""
 		light(nil)
@@ -438,6 +471,7 @@ local function camHome(seconds: number?, to: CFrame?)
 	if cam == nil or want == nil then
 		return
 	end
+	R.base, R.still = want, os.clock() + (seconds or 0) + 0.6 -- (the drift waits for the move to land)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 48
 	-- a move still under way is dropped first: a cut made under it was carried off to that move's end (seen in
@@ -460,6 +494,61 @@ local function camHome(seconds: number?, to: CFrame?)
 	end
 	R.camTween = TweenService:Create(cam, TweenInfo.new(seconds, Enum.EasingStyle.Quad), { CFrame = want })
 	R.camTween:Play()
+end
+
+-- While nothing moves the camera, it sways a little round what it looks at, so a battle waiting on the player is
+-- not a still picture (off with reduced motion). It eases in, and any camHome starts it over.
+game:GetService("RunService").RenderStepped:Connect(function()
+	local cam, base = Workspace.CurrentCamera, R.base
+	if cam == nil or base == nil or R.centre == nil or not S.fighting or GuiService.ReducedMotionEnabled then
+		return
+	end
+	local t = os.clock() - R.still
+	if t <= 0 then
+		return
+	end
+	local much = math.min(1, t / 3)
+	local pivot = base.Position + base.LookVector * ((R.centre :: CFrame).Position - base.Position).Magnitude
+	local turn = math.sin(t * 0.32) * math.rad(2.2) * much
+	cam.CFrame = CFrame.new(pivot + Vector3.new(0, math.sin(t * 0.55) * 0.25 * much, 0))
+		* CFrame.Angles(0, turn, 0)
+		* CFrame.new(-pivot)
+		* base
+end)
+
+-- The place itself: embers drifting over the arena, and in a campaign battle the light tinted to the region's
+-- land (`colour`; qa_cmp_lands, the owner's "tint"). Both are this client's alone. `nil, false` takes them down.
+do
+	local tint = Instance.new("ColorCorrectionEffect")
+	tint.Name = "RumbleLand"
+	local air = Instance.new("Part")
+	air.Name, air.Anchored, air.Transparency, air.Size = "RumbleAir", true, 1, Vector3.new(80, 10, 80)
+	air.CanCollide, air.CanQuery, air.CanTouch = false, false, false
+	local embers = Instance.new("ParticleEmitter")
+	embers.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	embers.Rate, embers.LightEmission = 14, 0.9
+	embers.Lifetime, embers.Speed = NumberRange.new(4, 7), NumberRange.new(0.5, 2)
+	embers.SpreadAngle, embers.Acceleration = Vector2.new(35, 35), Vector3.new(0, 0.5, 0)
+	embers.Size = NumberSequence.new(0.7, 0.1)
+	embers.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.2, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	embers.Parent = air
+	App.dress = function(colour: Color3?, on: boolean)
+		local cam, c = Workspace.CurrentCamera, R.centre
+		if not on or cam == nil or c == nil then
+			tint.Parent, air.Parent = nil, nil
+			return
+		end
+		tint.TintColor = if colour then Color3.new(1, 1, 1):Lerp(colour, 0.35) else Color3.new(1, 1, 1)
+		tint.Parent = if colour then cam else nil
+		embers.Color = ColorSequence.new(colour or Color3.fromRGB(255, 190, 90))
+		embers.Enabled = not GuiService.ReducedMotionEnabled
+		air.Position = c.Position + Vector3.new(0, 4, 0)
+		air.Parent = cam
+	end
 end
 
 -- The character stands still for a battle's length, whatever the input (QA sweep, HUD-27: only the touch stick was
@@ -975,10 +1064,14 @@ local function film(
 	return at + after
 end
 
--- What the plan holds so far: its cards' cost, what a sale gives back, the stamina left.
+-- What the plan holds so far: its moves' and cards' cost, what a sale gives back, the stamina left.
 local function costs(): (number, number, number)
 	local b, cost, sold = R.b, 0, 0
 	for _, a in R.plan.acts do
+		local u = b.team[a.unit]
+		if u and a.kind == "move" and a.move then
+			cost += RumbleRules.MOVES[u.role][a.move].cost
+		end
 		for _, c in b.hand do
 			if c.id == a.card then
 				cost += RumbleRules.cost(c)
@@ -1011,9 +1104,23 @@ local function cardById(id: number?): RumbleRules.Card?
 	return nil
 end
 
+-- Who draws the Legion's hits under `plan` (RumbleRules.ready): a Bulwark Slam, else a Defence animal on Guard.
+local function drawer(plan: any): number?
+	local guard: number?, slam: number? = nil, nil
+	for _, x in plan.acts do
+		local u = R.b.team[x.unit]
+		if u and x.kind == "guard" and u.role == "defense" then
+			guard = x.unit
+		elseif u and x.kind == "move" and x.move and RumbleRules.MOVES[u.role][x.move].taunt then
+			slam = x.unit
+		end
+	end
+	return slam or guard
+end
+
 -- What a foe does next: "Slash ×2 → Sun Lion".
 local function intent(f: RumbleRules.Foe): string
-	local t = R.b.team[f.target]
+	local t = R.b.team[drawer(R.plan) or f.target]
 	return `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {if t then t.name else "?"}`
 end
 
@@ -1287,17 +1394,35 @@ local function options(): string?
 		end
 		return nil
 	end
-	local function choose(at: string) -- a choice made: the cursor stays on it (nothing jumps on)
-		R.at = at
-		Style.sound("claim")
-		App.rumbleDraw()
-	end
-
 	local stand = {} -- the standing animals: a dot each, and ‹ › go round them
 	for i, x in b.team do
 		if x.hp > 0 then
 			table.insert(stand, i)
 		end
+	end
+	-- A choice made. A move with its target, or Guard, finishes this animal: on to the next without a plan, and to
+	-- GO once all have one (QA sweep, card 44). Else, and in a lesson, the cursor stays where it was.
+	local function choose(at: string)
+		R.at = at
+		Style.sound("claim")
+		local finished = at == "guard" or string.match(at, "^move:") ~= nil
+		if not S.teach and finished and complete(actOf(R.unit)) then
+			local from = table.find(stand, R.unit) or 1
+			local nextUp: number? = nil
+			for d = 1, #stand - 1 do
+				local i = stand[(from - 1 + d) % #stand + 1]
+				if not complete(actOf(i)) then
+					nextUp = i
+					break
+				end
+			end
+			if nextUp then
+				R.unit, R.tab, R.at = nextUp, "moves", ""
+			else
+				R.tab, R.at = "home", "go"
+			end
+		end
+		App.rumbleDraw()
 	end
 	if not table.find(stand, R.unit) then
 		R.unit = stand[1] or 0
@@ -1447,6 +1572,42 @@ local function options(): string?
 	}
 	meter.forecast(fc.gain)
 
+	-- over each foe: what the plan takes off it, whether that fells it, and what it is about to do
+	local sure = RumbleRules.forecast(b, prov, "good")
+	local drawn = drawer(prov)
+	local function taken(from: RumbleRules.Forecast, j: number): (number, boolean)
+		local n, ko = 0, false
+		for _, x in from.rows do
+			for _, h in x.hits do
+				if h.foe == j then
+					n, ko = n + h.dmg, ko or h.ko == true
+				end
+			end
+		end
+		return n, ko
+	end
+	local tags: { FoeTags.Tag } = {}
+	for j, f in b.foes do
+		local model = if f.hp > 0 then modelOf(2, j) else nil
+		if model then
+			local damage, ko = taken(fc, j)
+			local _, koGood = taken(sure, j)
+			local who = b.team[drawn or f.target]
+			table.insert(tags, {
+				name = f.name,
+				model = model,
+				hp = f.hp,
+				maxHp = f.maxHp,
+				damage = damage,
+				ko = if koGood then "sure" elseif ko then "perfect" else nil,
+				next = if R.phone or who == nil
+					then nil
+					else `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {who.name}`,
+			})
+		end
+	end
+	FoeTags.show(tags, R.phone, layer, pickMove ~= nil)
+
 	-- the cards: what can be sold, and when the cards tab is off
 	local free = {} -- cards on no act and not sold: the ones that can be sold
 	for _, c in b.hand do
@@ -1533,7 +1694,7 @@ local function options(): string?
 		local y = actOf(i)
 		local plan: string?, to: string? = nil, nil
 		if y and y.kind == "guard" then
-			plan, to = "Guard", `+{RumbleRules.GUARD_BACK} stamina`
+			plan, to = "Guard", `+{b.guardBack} stamina`
 		elseif y and complete(y) then
 			local m = RumbleRules.MOVES[x.role][y.move :: number]
 			local f = b.foes[y.target or 0]
@@ -1573,7 +1734,11 @@ local function options(): string?
 		local c = cardById(temp.card)
 		local cm = if c then c.move else nil
 		local mc = if cm then RumbleRules.MOVE_CARDS[cm] else nil
+		-- what this animal's move may cost: the stamina left, with what it holds now given back
+		local purse = select(3, costs())
+		local had = if a and a.kind == "move" and a.move then RumbleRules.MOVES[role][a.move].cost else 0
 		for k, m in RumbleRules.MOVES[role] do
+			local short = m.cost > purse + had
 			-- a move card rides on every tile it fits (choosing that tile keeps it), on none it does not
 			local fit = c ~= nil
 				and mc ~= nil
@@ -1601,7 +1766,22 @@ local function options(): string?
 					elseif hits == "all" then `{math.floor(raw * RumbleRules.ALL_SHARE)} each`
 					else `{math.floor(raw)} dmg`) .. (if fit and cm == "double" then " ×2" else ""),
 				chosen = chosen,
+				cost = m.cost,
+				note = if m.finish
+					then "+50% on hurt foes"
+					elseif m.exposed then "You take +50%"
+					elseif m.brace then "You take -25%"
+					elseif m.taunt then "Hits come to you"
+					elseif m.hex then "Foe takes +25%"
+					elseif m.refund then "No miss: +1 stamina"
+					else nil,
+				off = if short then "NOT ENOUGH STAMINA" else nil,
+				stam = if not chosen and not short and m.cost ~= had then had - m.cost else nil,
 				fn = function()
+					if short then
+						say(cap(WHY.stamina))
+						return
+					end
 					if m.all or m.heal or #foes <= 1 then
 						local x = act()
 						x.kind, x.move, x.target = "move", k, foes[1] -- (the rules want a standing foe even for all)
@@ -1686,10 +1866,10 @@ local function options(): string?
 			id = "guard",
 			kind = "guard",
 			text = `Takes {math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)}% less from every hit`,
-			tag = `+{RumbleRules.GUARD_BACK}`,
+			tag = `+{b.guardBack}`,
 			sub = "In place of its attack. Choose it again to attack instead.",
 			chosen = guarding,
-			stam = if guarding then nil else RumbleRules.GUARD_BACK,
+			stam = if guarding then nil else b.guardBack,
 			fn = function()
 				local x = act()
 				if x.kind == "guard" then
@@ -1707,7 +1887,7 @@ local function options(): string?
 		for _, j in foes do
 			local f = b.foes[j]
 			every += f.next.hits
-			if f.target == R.unit then
+			if (drawer(R.plan) or f.target) == R.unit then
 				table.insert(coming, f.next.name .. (if f.next.hits > 1 then ` ×{f.next.hits}` else ""))
 			end
 		end
@@ -2098,7 +2278,13 @@ App.rumbleDraw = function()
 	end
 	local s = R.step
 	local planning = s == "plan" or s == "unleash"
+	if s ~= "plan" then
+		FoeTags.hide()
+	end
+	local land = if b.campaign and S.lands then S.lands[b.stage] else nil
+	App.dress(if land then land[2] else nil, true)
 	board.stage({
+		land = if land then land[1] else nil,
 		level = b.level,
 		levels = RumbleRules.LEVELS,
 		wave = b.wave,
@@ -2388,7 +2574,7 @@ local function taught(kind: string, n: number, run: (lesson: boolean) -> string)
 	while true do
 		g = run(true)
 		local J = R.J
-		if R.b ~= b or S.teach ~= T or J == nil or not RumbleRules.again(J, n) then
+		if R.b ~= b or S.teach ~= T or T.pressing ~= kind or J == nil or not RumbleRules.again(J, n) then
 			break
 		elseif J.idle ~= n then -- missed: its word, then once more
 			qte.grade(g)
@@ -2401,7 +2587,7 @@ end
 
 local function graded(g: string)
 	qte.grade(g)
-	task.wait(0.3)
+	task.wait(0.15)
 end
 
 -- The phase is over here: `rumble_done` with how many messages the press channel carried. The server answers
@@ -2455,6 +2641,12 @@ runTurn = function()
 	local J, n = R.J :: RumbleRules.Judging, 0
 	loadBooks(b, plan)
 	qte.chain(0)
+	local kinds = {} -- every ring's kind, for the strip of what comes next
+	for _, seg in segs do
+		for _, p in seg.presses do
+			table.insert(kinds, p.kind)
+		end
+	end
 	for i, seg in segs do
 		if R.b ~= b then -- closed or replaced mid-turn: the new battle is not this turn's
 			return
@@ -2494,11 +2686,11 @@ runTurn = function()
 					wasted = `{J.chain}/{seg.need}`,
 				})
 				n += #seg.presses
-				task.wait(1)
+				task.wait(0.6)
 				continue
 			end
 			qte.intro({ title = title, colour = SUIT[card.suit].colour, stars = card.stars })
-			task.wait(0.8)
+			task.wait(0.45)
 		end
 		for k, p in seg.presses do
 			if R.b ~= b then
@@ -2506,6 +2698,7 @@ runTurn = function()
 			end
 			n += 1
 			local ringN = n
+			qte.queue(kinds, n, true)
 			local g
 			if seg.kind == "rumble" then
 				local step, power, joins = RumbleRules.charge(b.rumble)
@@ -2536,6 +2729,7 @@ runTurn = function()
 	if R.b ~= b then
 		return
 	end
+	qte.queue({}, 0)
 	R.active = 0
 	camHome(0.4)
 	R.step = "watching"
@@ -2572,7 +2766,7 @@ runDodges = function()
 		if k == 1 then
 			qte.hint(nil)
 			qte.queue(kinds, 0) -- the whole volley first, and a beat to read it
-			task.wait(1.1)
+			task.wait(0.6)
 		end
 		qte.queue(kinds, k)
 		graded(taught(if d.press.kind == "stop" then "dodge_stop" else "dodge", k, function()
@@ -2660,6 +2854,13 @@ local function narrate(events: { any })
 		local name = if u then u.name else ""
 		local lasts = TAKES[e.t] or 0.15 -- how long the server takes over it
 		local at = IMPACT[e.t] or 0.15
+		local thud = e.t == "combo"
+			or e.t == "rumble"
+			or (e.t == "move" and not (e.heal or e.idle))
+			or (e.t == "hit" and e.dmg > 0)
+		if e.t == "card" and e.fired then
+			Style.sound("power")
+		end
 		if e.t == "sell" then
 			say(`Sold the {cardText(e.card)} card: +{RumbleRules.SELL[e.card.stars]} stamina`)
 		elseif e.t == "rumble" then
@@ -2685,7 +2886,7 @@ local function narrate(events: { any })
 					.. (if drained > 0 then `, drains +{drained} to the team` else "")
 			)
 		elseif e.t == "guard" then
-			say(`{name} guards: half damage this turn, +1 stamina`)
+			say(`{name} guards: half damage this turn, +{R.b.guardBack} stamina`)
 		elseif e.t == "item" then
 			say(`{name} uses the {RumbleRules.ITEMS[e.item].name}`)
 		elseif e.t == "card" then
@@ -2733,12 +2934,14 @@ local function narrate(events: { any })
 		elseif e.t == "wave" then
 			say(`Wave {e.wave} comes on!`)
 		elseif e.t == "won" then
+			S.sting("win", 0.7)
 			say(
 				if b.scripted
 					then "The battle is won!"
 					else `Level {e.level} won! Overall {e.overall.rank}, {math.floor(e.overall.points + 0.5)} points`
 			)
 		elseif e.t == "lost" then
+			S.sting("lose", 0.7)
 			say("Your team is down.")
 		end
 		local tag = if e.t == "move" or e.t == "hit"
@@ -2767,6 +2970,10 @@ local function narrate(events: { any })
 				if tag then -- (a loss floats in berry; under 1 floats nothing)
 					meter.score(tag, d, tint)
 				end
+			end
+			if thud and t >= math.min(at, lasts) then
+				thud = false
+				Style.sound("heavy_hit")
 			end
 			if t >= lasts then
 				break
@@ -2815,7 +3022,7 @@ local function drawPanel()
 	local function banked(p: any): string
 		return if p.already
 			then `Already banked today: it pays again in {Format.left(86400 - Workspace:GetServerTimeNow() % 86400)}`
-			else `Banked: {paid(p)}`
+			else `Banked: {paid(p)}` .. (if p.train then `  ·  training {p.train // 60} min sooner` else "")
 	end
 	if b.phase == "pick" then
 		local free = #b.offer == 0 -- the hand holds the whole deck: nothing to pick, Next goes on (decision 0163)
@@ -2991,6 +3198,9 @@ local KEYS = {
 	[Enum.KeyCode.E] = "next",
 	[Enum.KeyCode.ButtonL1] = "prev",
 	[Enum.KeyCode.ButtonR1] = "next",
+	[Enum.KeyCode.ButtonSelect] = "leave",
+	[Enum.KeyCode.ButtonY] = "fast",
+	[Enum.KeyCode.ButtonX] = "skip",
 } :: { [Enum.KeyCode]: string }
 local function bindKeys(on: boolean)
 	if not on then
@@ -3020,7 +3230,15 @@ local function bindKeys(on: boolean)
 		elseif state ~= Enum.UserInputState.Begin then
 			k = nil
 		end
-		if k and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or the won panel
+		if k == "leave" or k == "fast" or k == "skip" then -- (the three buttons: never a press)
+			if k == "leave" and leaveBtn.Visible then
+				task.spawn(leave) -- (asks the server: it must not hold the key)
+			elseif feed.Visible and k == "fast" then
+				task.spawn(toggleFast)
+			elseif feed.Visible and k == "skip" then
+				task.spawn(asked, "rumble_speed", 3)
+			end
+		elseif k and (menu.Visible or ui.over.Visible) then -- planning (the UNLEASH screen too) or the won panel
 			nav(k)
 		elseif k and k ~= "back" and k ~= "prev" and k ~= "next" then -- (they would grade as nothing: kept out)
 			push(k)
@@ -3052,11 +3270,11 @@ local function relayout()
 	if ic then -- the medallion follows the meter's own layout
 		ic.Size = if small then UDim2.fromOffset(18, 18) else UDim2.fromOffset(26, 26)
 	end
-	leaveBtn.Size = if small then UDim2.fromOffset(80, 36) else UDim2.fromOffset(96, 40)
+	leaveBtn.Size = if small then UDim2.fromOffset(92, 49) else UDim2.fromOffset(96, 40) -- (49 units: 44 px)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
 	feed.Size = if small then UDim2.fromOffset(600, 104) else UDim2.fromOffset(760, 120)
 	feedText.TextSize = if small then 12 else 14 -- the older lines; the newest is 4 bigger
-	local size = if small then UDim2.fromOffset(96, 44) else UDim2.fromOffset(110, 44) -- 44: the touch rule
+	local size = if small then UDim2.fromOffset(100, 49) else UDim2.fromOffset(110, 44) -- 49 units: 44 px
 	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -12, 0, if small then 6 else 12)
 	skipBtn.Size, skipBtn.Position = size, UDim2.new(1, -12, 1, if small then -6 else -12)
 	if layer.Visible then -- (card faces take their phone details at a draw)
@@ -3135,6 +3353,7 @@ local function close()
 		pills.Visible = not S.intro
 	end
 	R.note, R.sure, leaveBtn.Text = nil, false, "LEAVE"
+	S.music(nil)
 	if R.after then -- the region's boss fell and WAR MAP was pressed: its map, with the stars just won
 		task.defer(App.warMap, R.after)
 		R.after = nil
@@ -3147,7 +3366,9 @@ local function close()
 	ui.panel(nil, opt)
 	freeBooks()
 	light(nil)
-	R.shot, R.aimed, blur.Size = nil, "", 0
+	R.shot, R.base, R.aimed, blur.Size = nil, nil, "", 0
+	App.dress(nil, false)
+	FoeTags.hide()
 	bindKeys(false)
 	S.fighting = false
 	screen:SetAttribute("Night", false)
@@ -3254,8 +3475,21 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 			task.wait(0.1) -- (a frame or two for the cut to be drawn)
 			uncover()
 		end
+		task.wait(0.2) -- (the health bars come just after their models)
+		if R.b == b and R.step == "plan" then
+			App.rumbleDraw() -- (the foes' tags stand on models and bars that may not have been here at the first draw)
+		end
 	end)
 	local phase = R.b.phase
+	if phase == "plan" or phase == "dodge" or phase == "pick" then
+		local boss = false
+		for _, f in R.b.foes do
+			boss = boss or f.boss == true
+		end
+		S.music(if boss then "boss" else "fight")
+	else
+		S.music(nil)
+	end
 	if phase == "plan" then
 		-- at a full charge the plan opens on the UNLEASH screen, once each time the charge gets there
 		local full = RumbleRules.charge(R.b.rumble) == #RumbleRules.CHARGE

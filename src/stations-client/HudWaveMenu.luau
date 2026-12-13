@@ -453,6 +453,7 @@ local LANDS = { -- each region's land, and its colour while its picture loads (F
 	{ "Golem Canyon", Color3.fromRGB(200, 160, 110) },
 	{ "Burning Fields", Color3.fromRGB(150, 70, 90) },
 }
+S.lands = LANDS -- (a battle wears its region's name and colour: HudRumble)
 -- Where things stand on a 16:9 map, as fractions of its width and height.
 local ROAD = { -- a region's ten battles, bottom left to the boss's fort at top right
 	{ 0.08, 0.84 },
@@ -986,7 +987,7 @@ local function events()
 		{
 			{
 				"The Breach",
-				`Every hour on the hour a boss comes through the Wave Portal: stand in the hub and your Titan fights it. Next in {math.ceil(
+				`Every hour on the hour a boss comes through the War Portal: stand in the hub and your Titan fights it. Next in {math.ceil(
 					left / 60
 				)} min.`,
 				true,
@@ -1010,7 +1011,11 @@ redraw.waves = function()
 	Style.clear(waves.tabs)
 	S.wave = math.clamp(S.wave, 1, math.min(S.profile.best + 1, LevelRules.LAST))
 	local total = StationProgress.starTotal(S.profile)
-	Style.chip(waves.chips, `Best: wave {S.profile.best}`)
+	-- Rumble Turns counts regions and levels, not waves: only its Rift Dive tab is the old climb (QA sweep, PLAY-22)
+	waves.title.Text = if rumbles() then "War Map" else "Wave Portal"
+	if not rumbles() or tab == "rift" then
+		Style.chip(waves.chips, `Best: wave {S.profile.best}`)
+	end
 	Style.chip(
 		waves.chips,
 		`{total} stars · next chest at {(S.profile.chests + 1) * StationProgress.CHEST_STARS}`,
@@ -1106,7 +1111,8 @@ end
 -- before is one ‹ away, to replay.
 App.warMap = function(n: number)
 	local first = S.profile ~= nil and S.profile.best == n * LevelRules.STAGE and n < CAMPAIGN
-	S.wave = n * LevelRules.STAGE + (if first then 1 else 0)
+	local at = (if S.profile then S.profile.best else 0) + 1 -- a region not yet cleared (HudTour): its next battle
+	S.wave = if at <= n * LevelRules.STAGE then at else n * LevelRules.STAGE + (if first then 1 else 0)
 	waveDetail, tab, view = false, "campaign", "region"
 	show("waves")
 end

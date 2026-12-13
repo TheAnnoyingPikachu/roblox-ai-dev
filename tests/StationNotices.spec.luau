@@ -35,6 +35,19 @@ describe("StationNotices", function()
 		end
 	end)
 
+	it("welcomes without a word of the beta once BETA_GIFT is nil (QA sweep, REL-18)", function()
+		local after = StationNotices.welcome(false)
+		expect(after.id).toBe("welcome")
+		expect(string.find(string.lower(after.sub), "beta", 1, true)).toBe(nil)
+		for _, page in after.pages do
+			expect(string.find(string.lower(`{page.title} {page.text}`), "beta", 1, true)).toBe(nil)
+			expect(page.art == "guardian").toBe(false)
+		end
+		expect(#StationNotices.welcome(true).pages > #after.pages).toBe(true)
+		local on = StationNotices.welcome(StationConfig.BETA_GIFT ~= nil)
+		expect((StationNotices.find("welcome") :: StationNotices.Notice).sub).toBe(on.sub)
+	end)
+
 	it("is unread until the save says it was read, once, and the save keeps that", function()
 		local p = StationProgress.defaults(0)
 		expect(#StationNotices.unread(p.notices)).toBe(#StationNotices.LIST)

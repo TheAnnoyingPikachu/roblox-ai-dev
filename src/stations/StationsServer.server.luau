@@ -160,7 +160,7 @@ local function join(player: Player): boolean
 	-- the best wave and the player level in Roblox's player list (decisions 0128, 0132); set from the save in onChanged
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Best wave", "Level" } do
+	for _, name in { "Best battle", "Level" } do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -256,6 +256,8 @@ local remotes: Remotes.Handle
 -- onChanged marks it due and `sendProfile` sends it, at the frame's end or sooner: just before the next message to
 -- that player and before a request's answer, so the client never reads either against an older save than before.
 local profileDue: { [Player]: boolean } = {}
+-- when each player came to the tutorial step they are at (StationIntro.PASS_AFTER counts from it)
+local stepAt: { [Player]: { tour: number, at: number } } = {}
 local sendProfile: (player: Player) -> ()
 
 local function ids(list: { { id: string } }): { string }
@@ -280,7 +282,7 @@ local function apply(
 		return false, code
 	end
 	saves.apply(player, function(q)
-		return (change(q))
+		return (StationIntro.settle((change(q))))
 	end)
 	return true, nil
 end
@@ -506,6 +508,20 @@ local function buy(player: Player, eggId: string): (boolean, string?)
 	if p == nil then
 		return false, "loading"
 	end
+	local now = os.time()
+	local copy = StationProgress.sanitize(p, now)
+	if StationIntro.step(copy) == "buy" then -- the tutorial's eggs (decision 0170): rolled by class, into the nests
+		local starter
+		starter, rng = StationIntro.starterFor(rng, StationIntro.held(copy))
+		Analytics.because(player, "intro")
+		local done, why = apply(player, function(q)
+			return StationIntro.buy(q, eggId, starter, now)
+		end)
+		if done then
+			remotes.fx(player, "bought", eggId)
+		end
+		return done, why
+	end
 	local ok, code = StationProgress.canBuy(p, eggId)
 	if not ok then
 		return false, code
@@ -641,6 +657,8 @@ local partyOf: { [Player]: Party } = {}
 -- party they are in or have left (QA sweep, SRV-3: kept on the party it was thrown away with it, and a wave started
 -- and left at once paid about twice a second). Cleared when the player leaves the game.
 local waitOf: { [Player]: number } = {}
+-- Who has begun to leave: nothing new is stood or started for them (QA sweep, SRV-13)
+local leaving: { [Player]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 -- The Professor's loan each player has taken for their next wave (decision 0119): legend `k` of StationIntro.TEAM
 -- in place of their animal `replaces`. Kept here, not in the save: the save only records a loan once it is used.
 local loans: { [Player]: { k: number, replaces: number } } = {}
@@ -916,7 +934,12 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	if save == nil then
 		return false, "loading"
 	end
-	local ok, why = RumbleCampaign.canStart(StationProgress.sanitize(save, now), stage)
+	local copy = StationProgress.sanitize(save, now)
+	local at = StationIntro.step(copy)
+	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
+		return false, "tutorial"
+	end
+	local ok, why = RumbleCampaign.canStart(copy, stage)
 	if not ok then
 		return false, why
 	end
@@ -944,20 +967,23 @@ local function campaignStart(player: Player, stage: number, items: { string }): 
 	end, opts, campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
 	if started then
 		campaignKeep(player)
+		if at == "map" then
+			Analytics.because(player, "intro")
+			apply(player, StationIntro.advance)
+		end
 		Analytics.step(player, Analytics.BATTLE)
 	end
 	return started, no
 end
 
--- The new intro's battle `k` (decision 0167 J), for whoever plays Rumble Turns: a scripted battle with the
--- Professor's four that cannot be lost (StationIntro.RUMBLE). Nothing is saved or paid in it and it has no card pick;
--- `cleared` is called when its foes have fallen. The "intro" message goes out as in today's intro, once the
--- battle's last turn has played out.
-local function introRumble(player: Player, k: number, cleared: () -> ()): (boolean, string?)
+-- The intro's battle (decisions 0167 J and 0170): a scripted Rumble battle with the Professor's four that cannot be
+-- lost (StationIntro.SCRIPT). Nothing is saved or paid in it and it has no card pick; `cleared` is called when its
+-- foes have fallen. The "intro" message goes out once the battle's last turn has played out.
+local function introRumble(player: Player, cleared: () -> ()): (boolean, string?)
 	if partyOf[player] then
 		return false, "in_run"
 	end
-	rumbleOut(player) -- (the battle before makes way, and gives its arena back)
+	rumbleOut(player) -- (a battle they are in makes way, and gives its arena back)
 	WaveShow.clear(player)
 	local arena = freeArena(nil)
 	if arena == nil then
@@ -969,16 +995,16 @@ local function introRumble(player: Player, k: number, cleared: () -> ()): (boole
 		player,
 		team,
 		#team,
-		{},
+		StationIntro.ITEMS,
 		arena,
 		function(payload)
 			remotes.fx(player, "rumble", payload)
 			local b = payload.battle
 			if b and b.phase == "cleared" and not payload.busy and payload.events == nil then
-				remotes.fx(player, "intro", { k = k })
+				remotes.fx(player, "intro")
 			end
 		end,
-		StationIntro.options(k),
+		StationIntro.options(),
 		function(_, b)
 			if b.phase == "cleared" then
 				cleared()
@@ -1831,7 +1857,11 @@ local router = Router.new({
 					if battling and (table.find(p.team, id) or p.titan == id) then -- (it would leave the team)
 						return p, false, "in_battle"
 					end
-					return StationProgress.train(p, id, stationId, now)
+					local q, ok, code = StationProgress.train(p, id, stationId, now)
+					if ok and StationIntro.step(q) == "train" then
+						q = StationIntro.hurry(q, id, now)
+					end
+					return q, ok, code
 				end)
 			end,
 		},
@@ -1883,7 +1913,7 @@ local router = Router.new({
 					table.remove(nestList(i, hatching), nth)
 				end
 				saves.apply(player, function(q)
-					return (StationProgress.crack(q, k, now))
+					return (StationIntro.settle((StationProgress.crack(q, k, now))))
 				end)
 				remotes.fx(player, "hatched", {
 					s = born.s,
@@ -2232,39 +2262,54 @@ local router = Router.new({
 				return true, nil
 			end,
 		},
-		-- the intro (decisions 0116 and 0158): "fight" starts the Professor's battle `k` (StationIntro.FIGHTS), which
-		-- cannot be lost and pays nothing; winning the last ends the intro. "skip" ends it at once. Either way the
-		-- starter eggs are given, once. Whoever plays Rumble Turns (decision 0167 A) fights the three battles of
-		-- StationIntro.RUMBLE instead, through the same request and the same message. An admin may see it again
-		-- once it is done: the battles and the goodbye, and nothing is given a second time.
+		-- the intro (decisions 0116, 0158 and 0170). "fight" starts the Professor's battle, which cannot be lost;
+		-- winning it pays for the eggs and starts the tutorial. "next" moves past tutorial step `k` (the save's `tour`:
+		-- a doing step only when done, or after PASS_AFTER at it). "look" streams the castle in for the Professor's
+		-- words. "skip" leaves a replay: only a player who has finished may, and a replay gives nothing.
 		intro = {
-			args = { Payload.enum({ "fight", "skip" }), Payload.int({ min = 1, max = #StationIntro.FIGHTS }) },
+			args = { Payload.enum({ "fight", "next", "skip", "look" }), Payload.int({ min = 0, max = 100 }) },
 			handler = function(player, what: string, k: number)
 				local p = saves.get(player)
 				if p == nil then
 					return false, "loading"
 				end
-				local done = StationProgress.sanitize(p, os.time()).intro
-				-- A save that has done the intro may play it again (every player's "Replay the intro"; QA sweep, RUM-7:
-				-- it was an admin's alone): `finish` below gives nothing then, and StationIntro.finish itself refuses a
-				-- done save (under spec). Not from a wave run: its fight has the arena.
-				if done and partyOf[player] then
-					return false, "in_run"
-				end
-				local function finish(): (boolean, string?)
-					if done then -- a replay
-						return true, nil
+				local copy = StationProgress.sanitize(p, os.time())
+				local finished = StationIntro.step(copy) == nil
+				if what == "look" then
+					local at = StationIntro.CASTLE_AT
+					pcall(player.RequestStreamAroundAsync, player, Vector3.new(at[1], at[2], at[3]), 5)
+					return true, nil
+				elseif what == "next" then
+					if copy.tour ~= k then -- (a second press of the same step moves nothing)
+						return false, "tour"
 					end
-					local now = os.time()
-					local animals
-					animals, rng = StationIntro.starters(rng) -- three starter eggs, one at least rare (decision 0154)
+					local since = stepAt[player]
+					local pass = since ~= nil and since.tour == k and os.clock() - since.at >= StationIntro.PASS_AFTER
 					Analytics.because(player, "intro")
 					return apply(player, function(q)
-						return StationIntro.finish(q, now, animals)
+						return StationIntro.advance(q, pass)
 					end)
+				elseif what == "skip" then
+					if not finished then
+						return false, "first_time"
+					end
+					rumbleOut(player)
+					return true, nil
+				elseif copy.intro and not finished then
+					return false, "intro_done" -- (the battle is won: the tutorial goes on from its step)
+				elseif finished and partyOf[player] then
+					return false, "in_run"
 				end
-				local function won() -- the last battle: the intro ends, and the borrowed legends are met (decision 0118)
-					finish()
+				-- The battle is won: the coins for the eggs and the cards, once, and the borrowed legends are met
+				-- (decision 0118). A replay (every player's "Replay the intro"; QA sweep, RUM-7) gives nothing:
+				-- StationIntro.finish itself refuses a done save (under spec).
+				local function won()
+					if copy.intro then
+						return
+					end
+					Analytics.step(player, Analytics.INTRO_WON)
+					Analytics.because(player, "intro")
+					apply(player, StationIntro.finish)
 					saves.apply(player, function(q)
 						for _, a in StationIntro.team() do
 							q = StationProgress.meet(q, a.s, a.v)
@@ -2272,40 +2317,23 @@ local router = Router.new({
 						return q
 					end)
 				end
-				local rumbles = StationConfig.RUMBLE_OPEN or isAdmin(player)
-				if what == "skip" then
-					if rumbles then
-						rumbleOut(player)
+				local ok, why = introRumble(player, won)
+				if ok then
+					player:SetAttribute("IntroStuck", nil)
+					if not copy.intro then
+						Analytics.step(player, Analytics.INTRO)
 					end
-					if not done then
-						Analytics.event(player, "IntroSkipped", 1)
-					end
-					return finish()
+					return true, nil
 				end
-				-- Battle `k` is won: a step of the funnel on a first go (QA sweep, REL-11: a player who left in
-				-- battle 1, 2 or 3 looked like one who never pressed anything), and the last one ends the intro.
-				local function cleared()
-					if not done then
-						Analytics.step(player, Analytics.INTRO + k)
-					end
-					if k == (if rumbles then #StationIntro.RUMBLE else #StationIntro.FIGHTS) then
-						won()
-					end
+				-- no free arena or another refusal that lasts must not hold a first-time player (decision 0170)
+				local since = player:GetAttribute("IntroStuck") :: number?
+				if not copy.intro and StationIntro.passOver(why, since, os.clock()) then
+					player:SetAttribute("IntroStuck", nil)
+					won()
+					return false, "passed"
 				end
-				local ok, why
-				if rumbles then
-					ok, why = introRumble(player, k, cleared)
-				else
-					local battle = StationIntro.FIGHTS[k]
-					ok, why = soloShow(player, battle.wave, StationIntro.team() :: any, function(result)
-						cleared()
-						remotes.fx(player, "intro", { seconds = result.seconds, k = k })
-					end, battle.setup)
-				end
-				if ok and k == 1 and not done then
-					Analytics.step(player, Analytics.INTRO)
-				end
-				return ok, why
+				player:SetAttribute("IntroStuck", since or os.clock())
+				return false, why
 			end,
 		},
 		-- the Professor's loan (decision 0119): legend `k` (1 to 4, StationIntro.TEAM) stands in for the player's animal
@@ -2357,6 +2385,10 @@ local router = Router.new({
 			handler = function(player, id: string)
 				local now = os.time()
 				local ok, code = apply(player, function(p)
+					local u = StationConfig.upgrade(id)
+					if StationIntro.step(p) == "upgrade" and id == "hatchery" and u then
+						p.coins = math.max(p.coins, u.levels[1].coins) -- (decision 0170: nobody is stuck short)
+					end
 					return StationProgress.upgrade(p, id, now)
 				end)
 				if ok then
@@ -2569,15 +2601,22 @@ saves = Saves.start({
 	snapshot = StationProgress.snapshot,
 	onChanged = function(player, profile)
 		player:SetAttribute("Coins", profile.coins)
-		do -- the team's first animal follows its owner (decision 0128)
-			local _, first = StationProgress.find(profile, profile.team[1] or 0)
-			Follower.sync(player, first)
+		player:SetAttribute("NewPlayer", not profile.intro or nil) -- the loading cover waits for Begin (LoadCover)
+		local since = stepAt[player]
+		if since == nil or since.tour ~= profile.tour then
+			stepAt[player] = { tour = profile.tour, at = os.clock() }
 		end
-		BestBoard.report(player, profile.best)
+		-- A save changes while its player leaves too (a kept run, a banked pot, a timed write): a pet stood then
+		-- was never removed and its loop ran on for the server's life (QA sweep, SRV-13)
+		if player.Parent ~= nil and not leaving[player] then
+			local _, first = StationProgress.find(profile, profile.team[1] or 0)
+			Follower.sync(player, first) -- the team's first animal follows its owner (decision 0128)
+			BestBoard.report(player, profile.best)
+		end
 		local level = StationProgress.playerLevel(profile)
 		player:SetAttribute("Level", level) -- on others' cards under the cursor
 		local board = player:FindFirstChild("leaderstats")
-		for name, value in { ["Best wave"] = profile.best, Level = level } do
+		for name, value in { ["Best battle"] = profile.best, Level = level } do
 			local stat = if board then board:FindFirstChild(name) else nil
 			if stat and stat:IsA("IntValue") then
 				stat.Value = value
@@ -2590,8 +2629,10 @@ saves = Saves.start({
 		local step = if profile.best >= RumbleRules.LEVELS
 			then Analytics.BOSS + math.min(profile.best // RumbleRules.LEVELS, #RumbleRules.STAGES)
 			elseif profile.best >= 1 then Analytics.BATTLE + profile.best
+			elseif profile.intro and profile.tour == 0 then Analytics.INTRO_DONE
 			elseif #profile.animals > 0 then Analytics.ANIMAL
-			elseif profile.intro then Analytics.INTRO + #StationIntro.FIGHTS
+			elseif profile.intro and #profile.eggs >= StationIntro.EGGS then Analytics.INTRO_EGGS
+			elseif profile.intro then Analytics.INTRO_WON
 			else nil
 		if step then
 			Analytics.step(player, step)
@@ -2673,10 +2714,12 @@ for _, p in Players:GetPlayers() do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	leaving[player] = true
 	Follower.remove(player)
 	campaignKeep(player) -- (the save's own PlayerRemoving may come first or after: beforeFinish does the same)
 	Rumble.stop(player)
 	waitOf[player] = nil
+	stepAt[player] = nil
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
 	casts[player] = nil
