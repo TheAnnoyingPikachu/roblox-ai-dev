@@ -489,3 +489,134 @@ Studio check must look at.
 - No "Play anyway" on the loading cover; it lifts by itself after `HOLD` seconds.
 - A gamepad's way through "Who leaves?" was not looked at (card 41, `qa_gamepad`, is the gamepad pass).
 - The ring does not say how to earn coins when nothing at the ranch can be paid for: it only points at To battle.
+
+## Batch 5 (STATION-289): in a battle
+
+Six cards of the sweep's third set: 26 (what the battle never says), 27 (a turn's end), 29 (other screens showing
+through, what batch 3 left of it), 32 (three things players pay for that did nothing in Rumble Turns: SHANNON,
+"Give each a meaning in Rumble Turns"), 35 (the deck) and 36 (the save sent once a frame, what batch 3 left of it).
+Nothing in this batch was run in Roblox Studio: the rules have specs, the server and the HUD around them were
+reasoned from the code, and the task file lists what a Studio check must look at.
+
+### Built
+
+- Card 26, the third star (ECO-14). `RumbleRules.starTier(stage)`: a level's third star asks rank A in regions 1
+  and 2 and S from region 3 on. `onward` uses it.
+- Card 26, the stars (RUM-12, PLAY-34). The won panel's second line names what three stars would have needed, by
+  the rules' own two tests: "For ★★★: nobody knocked out and rank A or better". The region's last panel has the
+  same line for its last level. With three stars there is no line.
+- Card 26, the offer (PLAY-34). A card no animal of the team can play (`RumbleRules.fits` on every team animal) is
+  greyed in the card pick with "NO DEFENCE ANIMAL". It can still be picked.
+- Card 26, what a card does (RUM-20). A power card's line at a desk starts with whom it hits: "Hits one foe.",
+  "One foe, the rest at half.", "Hits every foe.", then the chain ("Chain 4/6: wasted.").
+- Card 26, the combo (RUM-11). When two or more cards of the same stars would fire, each wears a gold ribbon
+  "COMBO ×2" in the hand (with three and a standing Titan, "COMBO ×3 + TITAN"; a card not yet chosen wears it too
+  when choosing it would make the combo), its line says "COMBO: plus a hit on all foes." and its row in YOUR CHAIN
+  shows the combo icon in place of the card icon. Never in a locked battle, where the rules make no combo.
+- Card 26, who is hit next (RUM-8), in part. The Guard menu's header says what is aimed at the animal ("Next on it:
+  Doom Slam ×2", "Nothing aimed at it", and for a Defence animal "On Guard it draws all 3 hits"), at a desk. With a
+  mouse, resting on a foe while planning shows "Next: Doom Slam → Tortoise" (card 29's hover card), also when one
+  foe is left.
+- Card 27, presses for nothing (PLAY-11). An attack already passed to the nearest standing foe. Now an attack that
+  comes up with no foe left is `idle`: its presses add nothing to the set, a Miss in them takes nothing off, they
+  are left out of the level's letter, a move card on it stays in the hand with its stamina back, and neither the
+  server nor the play-by-play spends time on a swing at nothing ("no foe left to hit, so nothing scored and
+  nothing lost"). They still count in the chain, so a card after them behaves as before. A power card that comes
+  up with the field clear scored its presses before; now it does not. `forecast` marks the row, and YOUR CHAIN
+  says "no foe left" on it.
+- Card 27, the damage preview (PLAY-13). `forecast`'s rows carry their strikes (`hits`), and a foe's box takes
+  what the acts planned before this one leave of it: "3 dmg" on a foe with 49 health that an earlier Pounce leaves
+  on 3 now reads KNOCKS IT OUT.
+- Card 27, old words (PLAY-14). The play-out box is emptied when it is hidden; the press header and the dodge bar
+  are cleared as a turn's presses start, and the dodge bar is hidden, not only slid away.
+- Card 27, long names (PLAY-7). A row's name in YOUR CHAIN shrinks to fit (9 px at least), as the name between the
+  chevrons does.
+- Card 27, two labels (RUM-26). The lit tile no longer adds " (active)"; a combo's line prints "COMBO ★★ ×2".
+- Card 29, the Breach (HUD-28). STRIKE! is hidden whenever the ranch's HUD is (a battle, the intro, an open menu).
+  The result card does not open during a battle or the intro; the notice with the chest still comes.
+- Card 29, the pills (PLAY-33). The level and purse pills are hidden while a Rumble battle is on screen.
+- Card 29, the hover card (RUM-9). In a Rumble battle the card under the mouse is the name and the health; no
+  "hits for", no power meter. A foe's adds its next move and target while planning.
+- Card 32, War Drums (ECO-11). A region starts with part of RUMBLE!'s charge: `RumbleRules.headStart(value)`, read
+  from the team's War Camp in `new` and kept on the battle (`drums`), given each time the stage starts (AGAIN too).
+  A resumed run keeps the charge it had, and the intro's battles keep their script's. The ranch card and the
+  upgrade notice print that number under "RUMBLE! charge at a region's start".
+- Card 32, the Spectral coat (ECO-11). Once a level, a hit that would knock the animal out leaves it on 1 health
+  (not when it already stands on 1), and the play-by-play says so. It then counts as not knocked out for the
+  second star.
+- Card 32, "starts charged" (ECO-11). Each animal in such a coat (Galaxy) gives the team 1 more stamina as each
+  level begins, never past the cap. The hatch scene's words are "+1 stamina in battles".
+- Card 32, the words (ECO-11). The lodge, the den, the armory and the banners say "battles", not "waves"; a spec
+  keeps "in waves" and "from waves" out of every upgrade's text.
+- Card 35, the deck (ECO-10). `RumbleCampaign.deck` fields the best `DECK_SUIT` (12) power cards of each suit,
+  most stars first, and at most 4 of each move card. The save keeps every card, and a small save's deck is what it
+  was.
+- Card 36, the save (SRV-14). `onChanged` marks the profile due; it is sent at the frame's end, or sooner: just
+  before the next message to that player, before a message to everyone, and before a request's answer. So several
+  changes in one frame send one save, and the client never reads a message or an answer against an older save
+  than it did before.
+
+### Remote contract
+
+- No new request. The "rumble" message's events may hold `idle` on a `move` (no foe was left) and `spared` on a
+  `hit` (the Spectral coat held). The battle sent to the client has `drums`, and its team's units may have
+  `spectral`, `spared` and `charged`.
+- The "profile" message can come later in a frame than it did, never later than the next message or answer to
+  that player.
+- The save is unchanged.
+
+### Changes to the numbers
+
+All drafts, each under spec.
+
+- `RumbleRules.STAR_EASY` = 2: the third star asks rank A in regions 1 and 2.
+- `RumbleRules.DRUMS` = 0.5 a percent over 100: War Drums' five levels start a region with 5, 10, 15, 20 and 25
+  of the 100 RUMBLE! needs. Once a region (ten levels), so it is worth about a quarter of one RUMBLE! at the top
+  level for 651,000 coins. Low on purpose; raise `DRUMS` if it should be felt.
+- The Spectral coat holds once a level, where the wave fights said once a fight.
+- `RumbleRules.CHARGED_STAMINA` = 1 for each Galaxy animal, each level: a team with three of them starts a level
+  on 7 stamina, not 4.
+- `RumbleCampaign.DECK_SUIT` = 12, and 12 // 3 = 4 of each move card: a deck is 48 cards at most.
+- An attack with no foe left scores nothing. A turn that clears the field early now rates a little higher when its
+  late presses were poor and a little lower when they were Perfect.
+
+### Readings of a suggestion
+
+- Card 26, "show each foe's next move and target on the main screen": not built as a list on HOME. No place there
+  could be checked for room without Studio, so it is said where Guard is chosen and on the hover card. A phone
+  gets neither, unless a long press on a foe opens the docked card there (not checked).
+- Card 26, "show the lined-up combo while planning": on the cards (a ribbon and a line) and as an icon in YOUR
+  CHAIN, not as a new line of words on HOME, for the same reason. The combo keeps its name; RUM-11's note that
+  "COMBO!" is also a press's name is SHANNON's to settle.
+- Card 26, "add one line to each card for what it does": at a desk. A phone's card line has room for the chain
+  only.
+- Card 27, "score nothing for presses that were never played": the presses are still asked for, because every
+  press of a turn is made before any blow lands. They now cost and pay nothing and their swing is not shown.
+- Card 29, "give the card a Great button": not added; the card is not shown over a battle.
+- Card 32, War Drums: "starts the RUMBLE! meter part full" is read as once a region's run, not every level.
+- Card 35, "best 12 cards of each kind": 12 of each of the three suits; the three move cards have no stars, so
+  each gets an equal share of 12.
+
+### Reasoned, not tested
+
+- The server's once-a-frame save (card 36): server script, no Lune test. It was read against every caller of
+  `remotes.fx` and the kit's `Saves` and `Remotes`.
+- Everything in `HudRumble`, `RumbleMenu`, `RumblePlan`, `RumbleQte`, `HudHover`, `HudBreach`, `HudIntro`,
+  `HudRanch`, `HatchSpin` and `Hud.client`: HUD code that cannot run under Lune. It compiles (Compile.spec) and was
+  read against the code around it. The new words were sized by counting letters against lines already there, not
+  seen: the Guard header's hint (a field `RumbleMenu` had and nobody set), the fifth line on a region's last
+  panel, the ribbon "COMBO ×3 + TITAN", the card line at a desk, the smaller hover card.
+- The server skipping an idle move's swing and the client's clock skipping it too (0.15 s each side).
+- `starTier`, `headStart`, the coats, `idle`, the rows' `hits` and `deck` are rules with specs.
+
+### Not done
+
+- PLAY-10 (card 27): foes felled in a battle's last turn still standing on the won screen. The cause was not found
+  by reading: the server sets `Hp = 0` and `Anim = "die"` and leaves them, and nothing in the client's posing was
+  seen to stop at the battle's end. It needs to be watched in Studio with one two-foe level.
+- PLAY-8 (card 29): a notice over the score gauge. Notices stack in screen pixels at the top right; the stage pill
+  is in the battle's scaled units, and the room under it is also the lesson card's and the press header's. Not
+  placed blind.
+- RUM-8 on a phone and on HOME, RUM-20 on a phone: see the readings.
+- The wave fights' own meaning of War Drums (charge speed) is still in `BattleRules`; only the words moved.
+- Nothing was seen in Studio. Batches 1 to 5 are one Studio check away from their pull requests.
