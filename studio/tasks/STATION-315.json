@@ -1,0 +1,27 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-315",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Nothing on the ranch screen sits on anything else: a tablet's jump button stays off the dock, and a small phone's invite row stays off To battle.",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-305"
+  ],
+  "files": [
+    "src/stations-client/Hud.client.luau",
+    "studio/tasks/STATION-315.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "On a touch screen over 500 pixels across the dock stands above the jump button",
+    "On a phone with the Breach note and the egg note both up, the invite row is hidden until one goes"
+  ],
+  "verification": "Looked at in Studio's Device Simulator (Galaxy A06 and iPad 6th generation).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

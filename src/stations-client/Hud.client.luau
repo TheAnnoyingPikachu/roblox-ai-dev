@@ -630,11 +630,13 @@ table.insert(layouts, function(small)
 	dockList.FillDirection = if small then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	dockList.Wraps = small
 	dock.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.zero
-	dock.Position = if small then UDim2.new(1, -14, 1, -112) else UDim2.fromOffset(16, 96)
+	-- Roblox's jump button is bigger and higher on a touch screen over 500 pixels across (a tablet): stand over it
+	local lift = if Style.touch() and math.min(screen.AbsoluteSize.X, screen.AbsoluteSize.Y) > 500 then -220 else -112
+	dock.Position = if small then UDim2.new(1, -14, 1, lift) else UDim2.fromOffset(16, 96)
 	dock.Size = if small then UDim2.fromOffset(156, 128) else UDim2.fromOffset(84, 480)
 	travel.Size = UDim2.fromOffset(236, if small then 268 else 214) -- room for Visit and Sound by the title
 	travel.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.new(0, 1)
-	travel.Position = if small then UDim2.new(1, -182, 1, -112) else UDim2.fromOffset(114, 488)
+	travel.Position = if small then UDim2.new(1, -182, 1, lift) else UDim2.fromOffset(114, 488)
 end)
 
 -- To battle (key B): the biggest button on the screen says which wave is next.
@@ -970,6 +972,12 @@ do
 	end)
 	-- messages always stack under the notes and move down when a note shows (STATION-160): Style.toast's stack
 	game:GetService("RunService").Heartbeat:Connect(function()
+		local notes = 0
+		for _, note in side:GetChildren() do
+			notes += if note ~= mates and note:IsA("GuiObject") and note.Visible then 1 else 0
+		end
+		-- a phone has room for two of these above the battle button: the invite row steps aside for two notes
+		mates.Visible = notes < 2 or not Style.compact(root.Size.Y.Offset)
 		local stack = screen:FindFirstChild("Messages") :: Frame?
 		if stack == nil then
 			return
