@@ -4,6 +4,7 @@
 -- with the count on it; a notice is a few pages (StationNotices), and reading its last page tells the server.
 -- Display only. One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -168,12 +169,39 @@ letter.Activated:Connect(function()
 	note.Visible = true
 end)
 
+-- "Your animals are ready" (decision 0178): Roblox's own opt-in prompt, once a session, right after the player
+-- starts a training or an egg; only when the server says alerts are set up, and not during the lesson.
+local asked, waiting = false, nil :: number?
+local function offerAlerts()
+	if asked or not S.profile then
+		return
+	end
+	local n = 0
+	for _, a in S.profile.animals do
+		n += if a.at then 1 else 0
+	end
+	for _, e in S.profile.eggs do
+		n += if e.since then 1 else 0
+	end
+	local started = waiting ~= nil and n > waiting
+	waiting = n
+	if started and S.profile.tour == 0 and ReplicatedStorage:GetAttribute("ReadyAlerts") then
+		asked = true
+		task.spawn(pcall, function()
+			if ExperienceNotificationService:CanPromptOptInAsync() then
+				ExperienceNotificationService:PromptOptIn()
+			end
+		end)
+	end
+end
+
 -- The letter calls while something is unread: it bobs, flaps like its wings and rings out in gold.
 local unread, checked = 0, 0
 RunService.RenderStepped:Connect(function()
 	local t = os.clock()
 	if t - checked > 0.25 then
 		checked = t
+		offerAlerts()
 		unread = if S.profile then #StationNotices.unread(read()) else 0
 		dot.Visible, dot.Text = unread > 0, tostring(unread)
 	end

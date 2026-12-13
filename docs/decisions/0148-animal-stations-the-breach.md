@@ -1,6 +1,6 @@
 # 0148: The Breach, the hourly boss at the Wave Portal
 
-Date: 2026-12-02. Status: proposed; the numbers are drafts awaiting SHANNON. Task: STATION-225.
+Date: 2026-12-02. Status: proposed; the numbers are drafts awaiting SHANNON. Task: STATION-225. Since decision 0178 a player with no Titan joins too.
 
 ## Context
 
@@ -46,7 +46,7 @@ extra prize for the top three. The boss is the Eclipse Hydra (`boss_hydra_forge`
 | `TARGET` | 120 s | the fight's length when everyone taps twice a second |
 | `EXPECT_CLICKS` | 2 a second | the tapping the health is sized for |
 | `LEAVES` | 150 s | it leaves unbeaten after this |
-| `MIN_HEALTH` | 1,000 | its least health |
+| `MIN_HEALTH` | 100 (was 1,000; decision 0178) | its least health |
 | Hydra `swing`, `bite`, `breath`, `breathEvery` | 3 s, 35 %, 20 %, every 4th | its attacks, as shares of a Titan's max HP |
 | `DOWN` | 6 s | a knocked-out Titan's time down |
 | `HELPER_PCT` | 0.2 % of its health | the least damage for a chest |

@@ -97,6 +97,10 @@ local RAINBOW = ColorSequence.new({ -- the chip of an animal in a rainbow coat (
 
 local REFUSED: { [string]: string } = {
 	claimed = "You've already claimed that one",
+	family = "Get every animal of that family first",
+	code_unknown = "That code does not work",
+	code_used = "You've already used that code",
+	code_limit = "You can't use any more codes",
 	not_yet = "Log in on more days to claim that",
 	spun = "You've had today's gift: come back tomorrow",
 	reward = "That reward does not exist",

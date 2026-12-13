@@ -20,7 +20,11 @@ local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Sh
 local Follower = require(script.Parent:WaitForChild("Follower"))
 local Rumble = require(script.Parent:WaitForChild("Rumble"))
 
-require(script.Parent:WaitForChild("LiveConfig")).start() -- live tuning (decision 0131), before anything pays
+local LiveConfig = require(script.Parent:WaitForChild("LiveConfig"))
+LiveConfig.start() -- live tuning (decision 0131), before anything pays
+local Badges = require(script.Parent:WaitForChild("Badges"))
+local Codes = require(script.Parent:WaitForChild("Codes"))
+local Notify = require(script.Parent:WaitForChild("Notify"))
 World.build()
 local BestBoard = require(script.Parent:WaitForChild("BestBoard"))
 BestBoard.start() -- the hub's top-100 board (decision 0129)
@@ -363,6 +367,31 @@ local function rewardWeek(player: Player): (boolean, string?)
 	local ok, why = apply(player, function(q)
 		StationRewards.visit(q, now)
 		return StationRewards.claimWeek(q, items, animals, now)
+	end)
+	if ok then
+		remotes.fx(player, "reward", { items = items })
+	end
+	return ok, why
+end
+
+-- A reward given by one of StationRewards' claim rules (decision 0178): what `spec` is for `p`, the eggs' animals
+-- rolled here, then `rule` changes the save and the player is shown what came.
+local function claimReward(
+	player: Player,
+	p: StationProgress.Profile,
+	spec: StationRewards.Spec,
+	rule: (
+		StationProgress.Profile,
+		StationRewards.Items,
+		{ StationRules.Owned },
+		number
+	) -> (any, boolean, string?)
+): (boolean, string?)
+	local items = StationRewards.resolve(p, spec)
+	local animals, now = rollEggs(items), os.time()
+	local ok, why = apply(player, function(q)
+		StationRewards.visit(q, now)
+		return rule(q, items, animals, now)
 	end)
 	if ok then
 		remotes.fx(player, "reward", { items = items })
@@ -1934,6 +1963,37 @@ local router = Router.new({
 				end)
 			end,
 		},
+		-- an animal family finished (decision 0178): `s` is its species
+		claim_family = {
+			args = { Payload.string({ max = 24 }) },
+			handler = function(player, s: string)
+				local p = today(player)
+				if p == nil then
+					return false, "loading"
+				end
+				return claimReward(player, p, StationRewards.FAMILY, function(q, items, animals, now)
+					return StationRewards.claimFamily(q, s, items, animals, now)
+				end)
+			end,
+		},
+		redeem = {
+			args = { Payload.string({ max = 64 }) },
+			cost = 4, -- guessing is slow: about a try a second
+			handler = function(player, text: string)
+				local p = today(player)
+				if p == nil then
+					return false, "loading"
+				end
+				local key = StationRewards.codeKey(text)
+				local gift = if key then Codes.find(key, LiveConfig.latest("codes")) else nil
+				if key == nil or gift == nil then
+					return false, "code_unknown"
+				end
+				return claimReward(player, p, gift :: any, function(q, items, animals, now)
+					return StationRewards.redeem(q, key, items, animals, now)
+				end)
+			end,
+		},
 		-- start hatching the egg at this place in the player's list, or open it when it is done
 		hatch = {
 			args = { Payload.int({ min = 1, max = 100 }) },
@@ -2671,6 +2731,9 @@ saves = Saves.start({
 		campaignKeep(player) -- a campaign run is kept for an hour (decision 0167)
 		Rumble.stop(player)
 		bankRun(player, false)
+		if saves.isOnline(player) then
+			Notify.left(player, saves.get(player)) -- decision 0178
+		end
 	end,
 	defaults = StationProgress.defaults,
 	sanitize = StationProgress.sanitize,
@@ -2688,6 +2751,7 @@ saves = Saves.start({
 			local _, first = StationProgress.find(profile, profile.team[1] or 0)
 			Follower.sync(player, first) -- the team's first animal follows its owner (decision 0128)
 			BestBoard.report(player, profile.best)
+			Badges.update(player, profile) -- (at join too: decision 0178)
 		end
 		local level = StationProgress.playerLevel(profile)
 		player:SetAttribute("Level", level) -- on others' cards under the cursor
@@ -2777,6 +2841,7 @@ local function load(player: Player)
 	saves.load(player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
+	Notify.joined(player)
 end
 -- Who has a Roblox friend in this server (decision 0175): the "Friend" attribute, which the pay reads and the HUD's
 -- invite row shows. Asked again when anyone comes or goes; only the newest asking writes (the call yields).
@@ -2800,6 +2865,7 @@ local function seekFriends()
 	end
 end
 
+Notify.start()
 Players.PlayerAdded:Connect(function(player)
 	task.spawn(seekFriends)
 	if join(player) then
@@ -2824,6 +2890,7 @@ Players.PlayerRemoving:Connect(function(player)
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
 	casts[player] = nil
+	Badges.forget(player)
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)
 	local t = trades[player]
@@ -3075,12 +3142,7 @@ end
 Breach.start({
 	titan = function(player: Player): StationRules.Owned?
 		local p = saves.get(player)
-		for _, a in if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {} do
-			if StationProgress.isTitan(a) then
-				return a :: any
-			end
-		end
-		return nil
+		return if p then BreachRules.entrant(StationProgress.sanitize(p, os.time())) else nil
 	end,
 	pay = function(player: Player, rank: number?, beaten: boolean): StationRewards.Items?
 		local p = saves.get(player)

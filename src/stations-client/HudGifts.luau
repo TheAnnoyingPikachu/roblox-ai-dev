@@ -13,6 +13,7 @@ local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local Ui = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Ui"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
@@ -370,12 +371,47 @@ function Hud.wheelView()
 	return disc
 end
 
+-- Reward codes (decision 0178), under the wheel. Made once and kept through redraws, so typing is never cut off;
+-- the codes are the server's, this only sends what is typed.
+local function codeView(): Frame
+	local card = Style.card(gifts.body, UDim2.new(1, -12, 0, 72))
+	card.LayoutOrder = 6
+	local box = Instance.new("TextBox")
+	box.Name = "Code"
+	box.Position, box.Size = UDim2.fromOffset(14, 14), UDim2.new(1, -178, 0, 44)
+	box.BackgroundColor3, box.BorderSizePixel = Color3.new(1, 1, 1), 0
+	box.Font, box.TextSize, box.TextColor3 = Ui.theme.font, 18, C.text
+	box.PlaceholderText, box.PlaceholderColor3 = "Got a code? Type it here", C.muted
+	box.Text, box.ClearTextOnFocus, box.ZIndex = "", false, 3
+	Style.round(box, 12)
+	Style.stroke(box, C.ink, 2)
+	box.Parent = card
+	local function redeem()
+		if string.match(box.Text, "%S") and send("redeem", string.sub(box.Text, 1, 64)) then
+			box.Text = ""
+		end
+	end
+	local b = Style.button(card, "Redeem", redeem, "good", UDim2.fromOffset(136, 44))
+	b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 14), 3
+	box.FocusLost:Connect(function(enter)
+		if enter then
+			redeem()
+		end
+	end)
+	return card
+end
+
+local codeCard: Frame? = nil
 local wheelDisc: Frame? = nil
 redraw.gifts = function()
 	if spinning then
 		return -- the wheel is turning: it redraws when it stops
 	end
-	Style.clear(gifts.body)
+	for _, child in gifts.body:GetChildren() do
+		if child:IsA("GuiObject") and child ~= codeCard then
+			child:Destroy()
+		end
+	end
 	Style.clear(gifts.chips)
 	Style.clear(gifts.count)
 	local now = Workspace:GetServerTimeNow()
@@ -396,6 +432,7 @@ redraw.gifts = function()
 	Hud.weekView()
 	Hud.monthView()
 	wheelDisc = Hud.wheelView()
+	codeCard = codeCard or codeView()
 end
 
 -- The wheel stops on the prize the server rolled, then says what it was.

@@ -1029,7 +1029,7 @@ local function events()
 		{
 			{
 				"The Breach",
-				`Every hour on the hour a boss comes through the War Portal: stand in the hub and your Titan fights it. Next in {math.ceil(
+				`Every hour on the hour a boss comes through the War Portal: stand in the hub and your Titan, or your best animal, fights it. Next in {math.ceil(
 					left / 60
 				)} min.`,
 				true,
