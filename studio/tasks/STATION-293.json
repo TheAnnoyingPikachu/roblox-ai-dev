@@ -1,0 +1,26 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-293",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Eggs stay in the Hatchery's nests and on the Egg Storage's trays after an upgrade rebuilds the ranch.",
+  "inputs": [
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/StationsServer.server.luau"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "After any upgrade that rebuilds the ranch, every hatching or ready egg stands in a nest of the new Hatchery and every stored egg on the new trays, with its prompt."
+  ],
+  "verification": "Reasoned from the code: `show` re-renders the ranch, `showEggs` skips an unchanged egg list, so the eggs stayed at the old build's spots. Checks: stylua, selene, lune tests, validate-tasks, check-scope. Not run in Roblox Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Reported by the owner: eggs ready in the Eggs menu did not show in the hatchery. To check in Play: buy eggs, upgrade the Hatchery while one is ready, see it stand in a nest and open."
+}
