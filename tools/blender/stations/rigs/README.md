@@ -61,3 +61,24 @@ a second, which is a walk, not a trot.
 
 Stretch is the share of the surface whose faces have an edge a quarter longer than at rest. Look at the renders as
 well as the number: a tear can move without the number changing.
+
+## A variant of a rigged animal
+
+A new animal (a dinosaur rhino, say) from one already rigged, on the same skeleton, so it keeps that animal's clips.
+No generator and no credits: Blender only, about a minute a build.
+
+```
+blender -b <base>/rig/rig_full.blend -P variant.py -- <recipe> <dir>     # <dir>/rig/rig_full.blend, texture.png
+blender -b <dir>/rig/rig_full.blend -P preview.py -- <dir> <clip set> idle=<clip> attack=<clip> ...
+uv run --with pillow python loops.py <dir>                               # <dir>/loops/*.webp
+blender -b <dir>/rig/rig_full.blend -P export_game.py -- ...             # as for any animal, once it is picked
+```
+
+A recipe (`variants/<name>.py`, `rhino_ankylo` to copy) says how the hide is painted, what is built on it (spikes,
+plates, lumps, a tail; each rides the skin under it or a named bone) and where a longer tail's joints go. Its clip
+set (`clipsets/<name>.py`) starts from the base animal's and adds what shows off the new parts.
+
+`variant.py` first closes the skin (`close_skin.py`): generated models are full of small holes, so the shape is
+filled as voxels and skinned again, faceted, and weighted like the skin it replaces. Small painted detail is lost on
+the way (eyes, nails): a recipe builds those as pieces. Look at the renders for pieces that float or leave the body
+in a clip, and give armour on the trunk a trunk bone, or it swings with whichever leg is nearest.

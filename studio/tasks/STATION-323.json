@@ -1,0 +1,33 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-323",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A repeatable way to make a new animal from a rigged one with no generator credits (closed skin, new paint, new pieces, longer tail, its own clips), with the Ankylo Rhino as the first: the rhino's dinosaur variant. Concept only: nothing is uploaded or in the game.",
+  "inputs": [
+    "docs/decisions/0133-stations-rig-pipeline.md",
+    "tools/blender/stations/rigs/README.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "tools/blender/stations/rigs/variant.py",
+    "tools/blender/stations/rigs/close_skin.py",
+    "tools/blender/stations/rigs/preview.py",
+    "tools/blender/stations/rigs/loops.py",
+    "tools/blender/stations/rigs/variants/**",
+    "tools/blender/stations/rigs/clipsets/rhino_ankylo.py",
+    "tools/blender/stations/rigs/README.md",
+    "studio/tasks/STATION-323.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "variant.py builds the Ankylo Rhino from the rhino's rig under Roblox's 20,000 triangles",
+    "preview.py and loops.py show it moving, and export_game.py takes it",
+    "close_skin.py's self-check passes"
+  ],
+  "verification": "Built, rendered and exported into a scratch folder on the PC; close_skin.py's self-check run.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
