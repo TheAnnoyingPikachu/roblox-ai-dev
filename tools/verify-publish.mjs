@@ -1,24 +1,49 @@
 #!/usr/bin/env node
-// Post-publish gate (SPIRE-002). After publish.yml uploads a place version, this runs
-// tools/place-check/checker.luau against THAT version through Open Cloud Luau execution and fails
-// unless the published place holds this commit's build stamp and every scripted node of the
-// project. A green publish run then means the right build is live in the place file.
+// Publish gate (SPIRE-002, STATION-285). publish.yml runs this twice: on the version it uploaded
+// as Saved, before anything is published, and again on the version it then published. It runs
+// tools/place-check/checker.luau against THAT version through Open Cloud Luau execution, then
+// requires every ModuleScript under ReplicatedStorage.Shared and ReplicatedStorage.Kit there, and
+// fails unless the version holds this commit's build stamp and every scripted node of the project
+// and every one of those modules loads on Roblox. A build whose rules do not load is never
+// published, and a green run means the right build is live in the place file.
+// It does not start the game: Luau execution runs no Script or LocalScript (studio/gates.md).
 //
-// Env: ROBLOX_API_KEY (secret), UNIVERSE_ID, PLACE_ID, VERSION (from the publish step),
+// Env: ROBLOX_API_KEY (secret), UNIVERSE_ID, PLACE_ID, VERSION (from the upload step),
 //      PROJECT (the .project.json that was built), GITHUB_SHA.
-// The key needs the Luau execution scope on the staging universe:
+// The key needs the Luau execution scope on the target's universe:
 //   universe.place.luau-execution-session:write  (created by SHANNON only, CLAUDE.md rule 7)
 //
-// Writes build/verify-result.json. Exit codes: 0 verified, 1 mismatch or task failure,
-// 3 key lacks the scope (the publish itself succeeded; the run still fails so nobody trusts it).
+// Writes build/verify-result-<VERSION>.json. Exit codes: 0 verified, 1 mismatch or task failure,
+// 3 key lacks the scope (the run fails so nobody trusts the version).
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { expectations } from "./place-check/expectations.mjs";
 
 const API = "https://apis.roblox.com/cloud/v2";
 
-// The Luau sent to Roblox: the checker inlined, the expectations as a JSON string, the result
-// returned as one JSON string (Luau execution returns the script's return values).
+// Appended to the checker's result on Roblox: every rules module must load in the real engine.
+const LOAD = `result.loaded = 0
+for _, name in { "Shared", "Kit" } do
+	local folder = game:GetService("ReplicatedStorage"):FindFirstChild(name)
+	for _, m in if folder then folder:GetDescendants() else {} do
+		if m.ClassName == "ModuleScript" then
+			local ok, err = pcall(require, m)
+			if ok then
+				result.loaded += 1
+			else
+				table.insert(result.problems, m:GetFullName() .. " does not load: " .. tostring(err))
+			end
+		end
+	end
+end
+result.ok = #result.problems == 0`;
+
+// The Luau sent to Roblox: the checker inlined, the expectations as a JSON string, then a require
+// of every ModuleScript under ReplicatedStorage.Shared and .Kit (only the engine can do that, so it
+// is here and not in the checker, which also runs under Lune), the result returned as one JSON
+// string (Luau execution returns the script's return values).
+// shortcut: a module that fails to load is named, but its error text stays in the task's logs,
+// which this tool does not fetch; read it with `lune run tests/run` or fetch the logs when needed.
 export function buildScript(checkerSource, spec, sha) {
   const body = checkerSource.replace(/^--!nocheck\s*/m, "");
   const json = JSON.stringify(spec);
@@ -27,7 +52,9 @@ export function buildScript(checkerSource, spec, sha) {
     'local HttpService = game:GetService("HttpService")',
     `local check = (function()\n${body}\nend)()`,
     `local spec = HttpService:JSONDecode(${JSON.stringify(json)})`,
-    `return HttpService:JSONEncode(check(game, spec, ${shaArg}))`,
+    `local result = check(game, spec, ${shaArg})`,
+    LOAD,
+    "return HttpService:JSONEncode(result)",
   ].join("\n");
 }
 
@@ -92,7 +119,7 @@ async function main() {
   if (created.status === 401 || created.status === 403) {
     console.error(
       `::error title=Verify publish::Open Cloud refused Luau execution (HTTP ${created.status}). ` +
-        "The publish went through, but it is NOT verified. SHANNON: add the scope " +
+        `Version ${env.VERSION} is NOT verified. SHANNON: add the scope ` +
         "universe.place.luau-execution-session:write for this universe to the environment's ROBLOX_API_KEY.",
     );
     process.exit(3);
@@ -114,7 +141,7 @@ async function main() {
     else if ([401, 403, 404].includes(polled.status)) {
       console.error(
         `::error title=Verify publish::Open Cloud refused reading the Luau execution task (HTTP ${polled.status}). ` +
-          "The publish went through, but it is NOT verified. SHANNON: the environment's ROBLOX_API_KEY needs " +
+          `Version ${env.VERSION} is NOT verified. SHANNON: the environment's ROBLOX_API_KEY needs ` +
           "universe.place.luau-execution-session:write (it covers creating and reading tasks) for this universe.",
       );
       process.exit(polled.status === 404 ? 1 : 3);
@@ -124,20 +151,22 @@ async function main() {
 
   const record = {
     verified: outcome.ok,
-    published_version: Number(env.VERSION),
+    version: Number(env.VERSION),
     expected_sha: env.GITHUB_SHA,
     project: env.PROJECT,
     ...(outcome.result ?? {}),
     ...(outcome.error ? { error: outcome.error } : {}),
   };
-  writeFileSync("build/verify-result.json", JSON.stringify(record, null, 2));
+  writeFileSync(`build/verify-result-${env.VERSION}.json`, JSON.stringify(record, null, 2));
   console.log(JSON.stringify(record, null, 2));
   if (!outcome.ok) {
     const why = outcome.error ?? (outcome.result?.problems ?? []).join("; ");
-    console.error(`::error title=Verify publish::version ${env.VERSION} does not match ${env.GITHUB_SHA.slice(0, 7)}: ${why}`);
+    console.error(`::error title=Verify publish::version ${env.VERSION} failed the check for build ${env.GITHUB_SHA.slice(0, 7)}: ${why}`);
     process.exit(1);
   }
-  console.log(`Verified: version ${env.VERSION} carries build ${env.GITHUB_SHA.slice(0, 7)} and every scripted node.`);
+  console.log(
+    `Verified: version ${env.VERSION} carries build ${env.GITHUB_SHA.slice(0, 7)} and every scripted node, and its ${outcome.result.loaded} Shared and Kit modules load.`,
+  );
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

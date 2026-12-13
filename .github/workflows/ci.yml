@@ -18,11 +18,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install toolchain (versions pinned in rokit.toml)
+      - name: Install toolchain (versions pinned in rokit.toml; the installer pinned to rokit v1.2.0's commit)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/3b803035635c29c752f6ea1d2befc1473b96c51a/scripts/install.sh | bash -s -- 1.2.0
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
           "$HOME/.rokit/bin/rokit" install --no-trust-check
 
@@ -60,7 +60,7 @@ jobs:
           rojo build night.project.json --output build/night.rbxl
           rojo build garden.project.json --output build/garden.rbxl
           rojo build stations.project.json --output build/stations.rbxl
-          sha256sum build/place.rbxl build/relay.rbxl build/night.rbxl build/garden.rbxl | tee build/place.rbxl.sha256
+          sha256sum build/place.rbxl build/relay.rbxl build/night.rbxl build/garden.rbxl build/stations.rbxl | tee build/place.rbxl.sha256
 
       - name: Check built places (every project node, its scripts and this commit's stamp)
         run: |

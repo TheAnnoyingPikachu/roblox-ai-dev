@@ -23,9 +23,16 @@ SHANNON's approval (CLAUDE.md rule 7); this says what to publish.
    valid, and hide them instead.
 4. **Check.** `lune run tests/run` (the content-version test fails if VERSION and content disagree), a pull
    request, CI green.
-5. **Publish** with the Publish workflow to the same environment, after SHANNON approves.
-6. **Restart servers** so nobody stays on the bad build: the workflow does it when `ROBLOX_RESTART_SERVERS` is
-   `true`, otherwise Creator Hub > Servers > restart.
+5. **Publish** with the Publish workflow to the same environment, after SHANNON approves. For the public place
+   (`stations-production`) the fix must be merged to main and carry a new `v*` tag: the workflow refuses anything
+   else. The run uploads the build as a saved version, checks it on Roblox and only then publishes it (decision
+   0169), so a fix that does not load never replaces the bad build; if the run fails before "Publish via Open
+   Cloud", players still have the bad build and nothing else changed.
+6. **Restart servers** so nobody stays on the bad build: a `stations-production` run does it itself, and Roblox
+   moves the players of each old server, together, to a new one. `stations-staging` does it only when its variable
+   `ROBLOX_RESTART_SERVERS` is `true`; otherwise Creator Hub > the experience > Configurations > Server management >
+   Restart Servers. If the run's "Restart running servers" step failed, the new build is live and the restart is
+   still to do by hand.
 7. **Write it down** in the task of the fix: what broke, the build stamps before and after, and whether any save
    needs repair.
 

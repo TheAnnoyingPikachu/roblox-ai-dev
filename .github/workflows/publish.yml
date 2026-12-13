@@ -1,17 +1,28 @@
-# Release gate. Manual only. Rebuilds and retests the exact commit, then publishes that
-# artifact to the chosen environment through Roblox Open Cloud.
+# Release gate. Manual only. Rebuilds and retests the exact commit, uploads that file to the chosen
+# environment through Roblox Open Cloud as a saved version, checks it on Roblox, and only then
+# publishes it (STATION-285, decision 0169).
+#
+# Targets are listed twice: in `options` below and in tools/publish-target.mjs, which says which
+# game each one publishes and whether a publish restarts the running servers. A target whose name
+# ends in "production" is public: it publishes only a v* tag that is on main.
 #
 # Repo setup (done by a human, never by an agent):
-#   Environments "staging", "production", "relay-staging", "night-staging", "garden-staging" and
-#   "stations-staging", each with:
+#   Environments "staging", "production", "relay-staging", "night-staging", "garden-staging",
+#   "stations-staging" and "stations-production", each with:
 #     variables  ROBLOX_UNIVERSE_ID, ROBLOX_PLACE_ID
-#     secret     ROBLOX_API_KEY  (Open Cloud key scoped to that experience, universe-places:write)
-#   "production" must have required reviewers (SHANNON) and be limited to tags v*.
-#   Post-publish verification (SPIRE-002) needs the key to also carry
+#     secret     ROBLOX_API_KEY  (Open Cloud key allowed on that experience only, universe-places:write)
+#   "production" and "stations-production" must have required reviewers (SHANNON), be limited to
+#   tags v*, and set the variable ROBLOX_PROJECT to the name of the game they publish (the "name" in
+#   its project file: animal-stations for stations-production). The run stops before building if that
+#   name is not the game the target builds. Other environments may set it too.
+#   Repository variable ROBLOX_PUBLIC_PLACE_IDS: the place ids of the public places, comma separated.
+#   A public target runs only if its place is on that list, and no other target can publish to a
+#   place on it, so a staging environment given a public place's ids publishes nothing.
+#   The check on Roblox (SPIRE-002) needs the key to also carry
 #     universe.place.luau-execution-session:write   for that universe (SHANNON adds it, rule 7).
-#   Optional: variable ROBLOX_RESTART_SERVERS = true and scope universe:write restarts running
-#   servers after a verified publish, so nobody joins an old server. Otherwise restart them by hand:
-#   Creator Hub > the experience > Servers > restart.
+#   Restarting servers needs the scope universe:write. stations-production always restarts them. Any
+#   other environment restarts them when its variable ROBLOX_RESTART_SERVERS is true; otherwise
+#   restart them by hand: Creator Hub > the experience > Configurations > Server management.
 #   Garden places: set Max Players to 6 in the place settings (a place file cannot carry it;
 #   docs/architecture/garden.md section 7). Animal Stations places (stations-*): Max Players 3, one a ranch.
 name: Publish
@@ -22,7 +33,7 @@ on:
       environment:
         description: "Target environment"
         type: choice
-        options: [staging, production, relay-staging, night-staging, garden-staging, stations-staging]
+        options: [staging, production, relay-staging, night-staging, garden-staging, stations-staging, stations-production]
         required: true
 
 permissions:
@@ -38,11 +49,21 @@ jobs:
     timeout-minutes: 20
     environment: ${{ inputs.environment }}
     steps:
-      - name: Production only publishes release tags
-        if: inputs.environment == 'production' && !startsWith(github.ref, 'refs/tags/v')
+      - name: Public targets only publish release tags that are on main
+        if: endsWith(inputs.environment, 'production')
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Production publishes require a v* tag (got ${GITHUB_REF})."
-          exit 1
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::error title=Publish::${{ inputs.environment }} publishes only a v* tag (got ${GITHUB_REF})."
+            exit 1
+          fi
+          # Commits this tag has that main does not have: there must be none (gate 2).
+          extra=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${GITHUB_SHA}...main" --jq .behind_by)
+          if [[ "$extra" != "0" ]]; then
+            echo "::error title=Publish::${GITHUB_REF} is not on main (${extra} commits of its own). Merge first, then tag main."
+            exit 1
+          fi
 
       - name: Check target configuration
         env:
@@ -74,11 +95,18 @@ jobs:
 
       - uses: actions/checkout@v4
 
-      - name: Install toolchain
+      - name: Target (the game it publishes, whether its place is public, whether servers restart)
+        env:
+          TARGET: ${{ inputs.environment }}
+          DECLARED: ${{ vars.ROBLOX_PROJECT }}
+          PUBLIC_PLACE_IDS: ${{ vars.ROBLOX_PUBLIC_PLACE_IDS }}
+        run: node tools/publish-target.mjs >> "$GITHUB_ENV"
+
+      - name: Install toolchain (versions pinned in rokit.toml; the installer pinned to rokit v1.2.0's commit)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/main/scripts/install.sh | bash
+          curl -sSf https://raw.githubusercontent.com/rojo-rbx/rokit/3b803035635c29c752f6ea1d2befc1473b96c51a/scripts/install.sh | bash -s -- 1.2.0
           echo "$HOME/.rokit/bin" >> "$GITHUB_PATH"
           "$HOME/.rokit/bin/rokit" install --no-trust-check
 
@@ -96,20 +124,43 @@ jobs:
       - name: Build release candidate
         run: |
           mkdir -p build
-          # <game>-* environments publish <game>.project.json (relay-*, night-*, garden-*); the others publish Bake Rush.
-          case "${{ inputs.environment }}" in
-            relay-*) project=relay.project.json ;;
-            night-*) project=night.project.json ;;
-            garden-*) project=garden.project.json ;;
-            stations-*) project=stations.project.json ;;
-            *) project=default.project.json ;;
-          esac
-          rojo build "$project" --output build/place.rbxl
-          echo "PROJECT=${project}" >> "$GITHUB_ENV"
+          rojo build "$PROJECT" --output build/place.rbxl
 
       - name: Check the file about to be uploaded
         run: node tools/check-place.mjs "$PROJECT" build/place.rbxl --sha "$GITHUB_SHA"
 
+      - name: Tool tests (and the script the check on Roblox sends, run on this file)
+        env:
+          CHECK_PLACE: build/place.rbxl
+        run: node --test tools/place-check/place-check.test.mjs
+
+      # Saved, not published: no player gets this version until the check on Roblox has passed.
+      - name: Upload as a saved version via Open Cloud
+        id: save
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+        run: |
+          status=$(curl -sS -o build/save-response.json -w "%{http_code}" \
+            -X POST "https://apis.roblox.com/universes/v1/${UNIVERSE_ID}/places/${PLACE_ID}/versions?versionType=Saved" \
+            -H "x-api-key: ${ROBLOX_API_KEY}" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @build/place.rbxl)
+          echo "HTTP ${status}"
+          cat build/save-response.json
+          [[ "$status" == "200" ]] || exit 1
+          version=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("build/save-response.json","utf8")).versionNumber ?? "")')
+          [[ -n "$version" ]] || { echo "No versionNumber in response"; exit 1; }
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Check the saved version on Roblox (stamp, scripts, every Shared and Kit module loads)
+        id: verify
+        env:
+          ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          VERSION: ${{ steps.save.outputs.version }}
+        run: node tools/verify-publish.mjs
+
+      # The same file again, now published. Open Cloud's own "publish this saved version" call
+      # (assets/v1 ...:changeState) needs a scope the keys do not carry and is not documented for places.
       - name: Publish via Open Cloud
         id: publish
         env:
@@ -127,15 +178,18 @@ jobs:
           [[ -n "$version" ]] || { echo "No versionNumber in response"; exit 1; }
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: Verify the published version (stamp and scripts, via Open Cloud Luau execution)
-        id: verify
+      - name: Check the published version on Roblox (the same check, on what players now get)
+        id: confirm
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           VERSION: ${{ steps.publish.outputs.version }}
         run: node tools/verify-publish.mjs
 
+      # {} restarts only servers on an older version, at once: Roblox stops sending players to them
+      # and teleports the players in each one, together, to a server on the new version.
       - name: Restart running servers
-        if: success() && vars.ROBLOX_RESTART_SERVERS == 'true'
+        id: restart
+        if: success() && (env.RESTART == 'true' || vars.ROBLOX_RESTART_SERVERS == 'true')
         env:
           ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: |
@@ -144,35 +198,46 @@ jobs:
             -H "x-api-key: ${ROBLOX_API_KEY}" -H "Content-Type: application/json" --data '{}')
           echo "HTTP ${status}"
           if [[ "$status" != "200" ]]; then
-            echo "::warning title=Restart servers::HTTP ${status}. Restart servers by hand: Creator Hub > Servers."
+            echo "::error title=Restart servers::HTTP ${status}. The new version is live, but old servers are still running. Restart them by hand: Creator Hub > the experience > Configurations > Server management."
+            exit 1
           fi
 
       - name: Publish checklist
         if: always()
         env:
-          VERSION: ${{ steps.publish.outputs.version }}
+          SAVED: ${{ steps.save.outputs.version }}
           VERIFIED: ${{ steps.verify.outcome }}
-          AUTO_RESTART: ${{ vars.ROBLOX_RESTART_SERVERS }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          CONFIRMED: ${{ steps.confirm.outcome }}
+          RESTARTED: ${{ steps.restart.outcome }}
         run: |
           short="${GITHUB_SHA:0:7}"
           {
             echo "### Publish ${{ inputs.environment }}: version ${VERSION:-none}, build ${short}"
-            echo "- Post-publish verification: **${VERIFIED}**"
-            if [[ "$AUTO_RESTART" == "true" ]]; then
-              echo "- Servers restarted by this run (see the Restart step)."
+            echo "- Checked on Roblox before publishing (saved version ${SAVED:-none}: stamp, scripts, every Shared and Kit module loads): **${VERIFIED:-not run}**"
+            if [[ -z "$VERSION" ]]; then
+              echo "- **Nothing was published.** Players still get the version they had. A saved version stays in the place's version history, unpublished."
             else
-              echo "- [ ] Restart running servers: Creator Hub > the experience > Servers > restart all."
+              echo "- The published version checked again: **${CONFIRMED:-not run}**"
+              if [[ "$RESTARTED" == "success" ]]; then
+                echo "- Servers on the old version were restarted by this run: Roblox moves the players of each one, together, to a new server."
+              else
+                echo "- [ ] Restart running servers: Creator Hub > the experience > Configurations > Server management > Restart Servers, \"only servers with outdated versions\". Until then, players in old servers stay on the old build."
+              fi
+              echo "- [ ] Join and check the corner label reads \`build ${short}\` and the F9 server log has \`[Build] ${short}\`."
+              echo "- A playtest note only counts if it records the build it saw."
             fi
-            echo "- [ ] Join and check the corner label reads \`build ${short}\` and the F9 server log has \`[Build] ${short}\`."
-            echo "- A playtest note only counts if it records the build it saw."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Write release manifest
         if: always() && steps.publish.outputs.version != ''
         env:
           TARGET: ${{ inputs.environment }}
-          VERSION: ${{ steps.publish.outputs.version }}
+          SAVED: ${{ steps.save.outputs.version }}
           VERIFIED: ${{ steps.verify.outcome }}
+          VERSION: ${{ steps.publish.outputs.version }}
+          CONFIRMED: ${{ steps.confirm.outcome }}
+          RESTARTED: ${{ steps.restart.outcome }}
         run: node tools/write-manifest.mjs > build/release-manifest.json && cat build/release-manifest.json
 
       - name: Upload release evidence
