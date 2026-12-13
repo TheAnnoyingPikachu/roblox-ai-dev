@@ -6,7 +6,7 @@ Date: 2026-12-13. Status: accepted (the owner asked for both). Task: STATION-304
   rounded up: campaign levels, the region's boss, the daily bounty and Rift Dive waves. Samples, cards, ranch
   income, goals, gifts and the Breach are not changed. One friend or eight, it is the same bonus. The server
   decides (`Player:IsFriendsWithAsync`) and puts it in the player's `Friend` attribute. The invite row says
-  "Friends: +10%", or "Friend +10%" with a tick once one is there.
+  "Friends: +10%", or "Friend +10%" with a tick once one is there; on a phone the button says "Invite +10%".
 - **Next reward.** A bar over To battle says how many wins to the region's boss and how many cards its chest
   holds, once the tutorial is done. The panel between levels says the same.
 

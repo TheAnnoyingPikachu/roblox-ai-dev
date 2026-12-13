@@ -928,6 +928,12 @@ do
 		matesText.Text = if player:GetAttribute("Friend") then "✓ Friend +10%" else "Friends: +10%"
 		local small = Style.compact(root.Size.Y.Offset)
 		matesText.Visible = not small
+		-- a phone has no room for that line: the button says it
+		invite.Text = if not small
+			then "+ Invite"
+			elseif player:GetAttribute("Friend") then "✓ +10%"
+			else "Invite +10%"
+		invite.TextSize = if small then 13 else 15
 		mates.Size = UDim2.fromOffset((if small then 104 else 202) + others * 38, 44)
 	end
 	game:GetService("Players").PlayerAdded:Connect(showMates)
