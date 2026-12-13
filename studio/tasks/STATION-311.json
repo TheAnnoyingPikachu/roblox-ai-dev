@@ -1,0 +1,39 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-311",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A box in Gifts that redeems reward codes, checked on the server.",
+  "inputs": [
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationProgress.luau",
+    "src/shared/StationRewards.luau",
+    "src/stations/Codes.luau",
+    "src/stations/LiveConfig.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudGifts.luau",
+    "src/stations-client/Hud.client.luau",
+    "tests/StationProgress.spec.luau",
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "tests/StationReasons.spec.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-311.json"
+  ],
+  "tests": [
+    "StationReasons.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "One redemption per save per code, whatever its case, and the code list never reaches a client",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Lune tests of the pure rules and the checks. Not yet looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "The owner can add codes with the codes config."
+}

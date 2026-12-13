@@ -8,6 +8,7 @@
 -- animals inside won eggs (rolled with StationRules.hatch), so a save change can run twice.
 
 local LevelRules = require("./LevelRules")
+local RumbleRules = require("./RumbleRules")
 local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRules = require("./StationRules")
@@ -424,6 +425,127 @@ end
 function StationRewards.bossChest(wave: number): Spec
 	local n = math.max(1, wave // 10)
 	return StationRewards.BOSS_CHESTS[(n - 1) % #StationRewards.BOSS_CHESTS + 1]
+end
+
+-- Families (decision 0178): a species is finished when the player has, all at once, its plain animal and every
+-- variant an egg can give (not the Robux and beta ones, not the retired). Claimed once per save and species. What
+-- counts is what is owned now: `met` also lists animals only seen, so releasing and fusing can only set you back.
+StationRewards.FAMILY = { pays = 40, samples = 20, egg = "best", eggs = 2 } :: Spec
+
+function StationRewards.family(s: string): { string }
+	local sp = StationConfig.species(s)
+	local out = {}
+	if sp then
+		table.insert(out, StationProgress.metKey(s))
+		for _, v in sp.variants do
+			local key = StationProgress.metKey(s, v.id)
+			if not v.exclusive and not StationConfig.RETIRED[key] then
+				table.insert(out, key)
+			end
+		end
+	end
+	return out
+end
+
+-- How many animals of family `s` `p` has now, of how many.
+function StationRewards.familyCount(p: Profile, s: string): (number, number)
+	local have: { [string]: boolean } = {}
+	for _, a in p.animals do
+		have[StationProgress.metKey(a.s, a.v)] = true
+	end
+	local keys, n = StationRewards.family(s), 0
+	for _, key in keys do
+		n += if have[key] then 1 else 0
+	end
+	return n, #keys
+end
+
+function StationRewards.canClaimFamily(p: Profile, s: string): (boolean, string?)
+	local n, of = StationRewards.familyCount(p, s)
+	if table.find(p.families, s) then
+		return false, "claimed"
+	elseif of == 0 or n < of then
+		return false, "family"
+	end
+	return true, nil
+end
+
+function StationRewards.claimFamily(
+	p: Profile,
+	s: string,
+	items: Items,
+	animals: { StationRules.Owned },
+	now: number
+): (Profile, boolean, string?)
+	local can, code = StationRewards.canClaimFamily(p, s)
+	if not can then
+		return p, false, code
+	end
+	local _, ok, why = StationRewards.grant(p, items, animals, nil, now)
+	if not ok then
+		return p, false, why
+	end
+	p.families = table.clone(p.families)
+	table.insert(p.families, s)
+	return p, true, nil
+end
+
+-- Reward codes (decision 0178). The codes themselves are the server's alone (stations/Codes). A code as typed:
+-- spaces round it and its case do not matter; nil when it cannot be a code.
+function StationRewards.codeKey(text: string): string?
+	local key = string.upper(string.match(text, "^%s*(.-)%s*$") :: string)
+	if #key > StationProgress.CODE_LENGTH or not string.match(key, "^[%u%d_%-]+$") then
+		return nil
+	end
+	return key
+end
+
+function StationRewards.canRedeem(p: Profile, key: string): (boolean, string?)
+	if table.find(p.codes, key) then
+		return false, "code_used"
+	elseif #p.codes >= StationProgress.MAX_CODES then
+		return false, "code_limit" -- dropping the oldest would let it be redeemed again
+	end
+	return true, nil
+end
+
+function StationRewards.redeem(
+	p: Profile,
+	key: string,
+	items: Items,
+	animals: { StationRules.Owned },
+	now: number
+): (Profile, boolean, string?)
+	local can, code = StationRewards.canRedeem(p, key)
+	if not can then
+		return p, false, code
+	end
+	local _, ok, why = StationRewards.grant(p, items, animals, nil, now)
+	if not ok then
+		return p, false, why
+	end
+	p.codes = table.clone(p.codes)
+	table.insert(p.codes, key)
+	return p, true, nil
+end
+
+-- The badges `p` has earned (decision 0178), as StationConfig.BADGES names them. A region's boss is its tenth
+-- battle, so a best battle past it says it fell.
+function StationRewards.badges(p: Profile): { string }
+	local out = {}
+	if #p.animals > 0 then
+		table.insert(out, "hatch")
+	end
+	for _, a in p.animals do
+		if StationProgress.isTitan(a) then
+			table.insert(out, "titan")
+			break
+		end
+	end
+	for region = 1, math.min(p.best // RumbleRules.LEVELS, #RumbleRules.STAGES) do
+		table.insert(out, `region{region}`)
+	end
+	return out
 end
 
 return StationRewards

@@ -20,10 +20,16 @@ local LobbyRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Sh
 local Follower = require(script.Parent:WaitForChild("Follower"))
 local Rumble = require(script.Parent:WaitForChild("Rumble"))
 
-require(script.Parent:WaitForChild("LiveConfig")).start() -- live tuning (decision 0131), before anything pays
+local LiveConfig = require(script.Parent:WaitForChild("LiveConfig"))
+LiveConfig.start() -- live tuning (decision 0131), before anything pays
+local Badges = require(script.Parent:WaitForChild("Badges"))
+local Codes = require(script.Parent:WaitForChild("Codes"))
+local Notify = require(script.Parent:WaitForChild("Notify"))
 World.build()
 local BestBoard = require(script.Parent:WaitForChild("BestBoard"))
 BestBoard.start() -- the hub's top-100 board (decision 0129)
+local TowerBoard = require(script.Parent:WaitForChild("TowerBoard"))
+TowerBoard.start() -- the weekly tower's top floors (decision 0179)
 Creatures.publishPortraits()
 
 -- What stands on each ranch follows its owner's upgrades (a free ranch shows a new one).
@@ -363,6 +369,31 @@ local function rewardWeek(player: Player): (boolean, string?)
 	local ok, why = apply(player, function(q)
 		StationRewards.visit(q, now)
 		return StationRewards.claimWeek(q, items, animals, now)
+	end)
+	if ok then
+		remotes.fx(player, "reward", { items = items })
+	end
+	return ok, why
+end
+
+-- A reward given by one of StationRewards' claim rules (decision 0178): what `spec` is for `p`, the eggs' animals
+-- rolled here, then `rule` changes the save and the player is shown what came.
+local function claimReward(
+	player: Player,
+	p: StationProgress.Profile,
+	spec: StationRewards.Spec,
+	rule: (
+		StationProgress.Profile,
+		StationRewards.Items,
+		{ StationRules.Owned },
+		number
+	) -> (any, boolean, string?)
+): (boolean, string?)
+	local items = StationRewards.resolve(p, spec)
+	local animals, now = rollEggs(items), os.time()
+	local ok, why = apply(player, function(q)
+		StationRewards.visit(q, now)
+		return rule(q, items, animals, now)
 	end)
 	if ok then
 		remotes.fx(player, "reward", { items = items })
@@ -835,7 +866,7 @@ end
 -- or the place closes (a card pick still open is made first: RumbleCampaign.left).
 local function campaignKeep(player: Player)
 	local b = Rumble.battle(player)
-	local snap, now = if b and b.campaign and not b.bounty then RumbleCampaign.left(b) else nil, os.time()
+	local snap, now = if b and b.campaign and not RumbleRules.aside(b) then RumbleCampaign.left(b) else nil, os.time()
 	if snap then
 		saves.apply(player, function(q)
 			return RumbleCampaign.keep(q, snap, now)
@@ -848,7 +879,7 @@ end
 -- more go (RumbleCampaign.lost), which AGAIN and the War Map then resume.
 local function rumbleOut(player: Player)
 	local b = Rumble.battle(player)
-	if b and b.campaign and not b.bounty and b.phase ~= "lost" then -- (a bounty's battle has no run)
+	if b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" then -- (a bounty or climb has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
 	Rumble.stop(player)
@@ -943,6 +974,35 @@ local function bountyStep(player: Player, b: RumbleRules.Battle): any?
 	return { bounty = prize, friend = friend }
 end
 
+-- The weekly tower (decision 0179): each floor won counts for the week and pays its reward floors; nothing else of
+-- the battle is kept or banked.
+local towerPaid: { [RumbleRules.Battle]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function towerStep(player: Player, b: RumbleRules.Battle): any?
+	if b.phase ~= "pick" and b.phase ~= "cleared" and b.phase ~= "lost" then
+		return nil
+	end
+	local week = RumbleCampaign.week(StationRewards.day(os.time()))
+	if b.phase ~= "lost" then
+		local floor, coins, first = RumbleRules.number(b.stage, b.level), 0, true
+		local friend = player:GetAttribute("Friend") == true
+		Analytics.because(player, "rumble_pay")
+		saves.apply(player, function(q)
+			local got = RumbleCampaign.climbed(q, floor, week, friend)
+			if first then
+				first, coins = false, got
+			end
+			return q
+		end)
+		towerPaid[b] = (towerPaid[b] or 0) + coins
+		if saves.isOnline(player) then
+			TowerBoard.report(player.UserId, floor)
+		end
+	end
+	local p = saves.get(player)
+	local t = if p then p.tower else nil
+	return { tower = { best = if t and t.week == week then t.best else 0, coins = towerPaid[b] or 0 } }
+end
+
 -- The two items a request names for a battle's slots ("pods,horn").
 local function rumbleItems(text: string): { string }
 	local picked = {}
@@ -956,8 +1016,14 @@ end
 
 -- Start region `stage` for `player` with their own team, or resume the run kept for it. `items` fill the slots once
 -- the save's items are open (RumbleCampaign.unlocks). `day`: the daily bounty of that day instead (decision 0174),
--- at the region it is in whatever `stage` says.
-local function campaignStart(player: Player, stage: number, items: { string }, day: number?): (boolean, string?)
+-- at the region it is in whatever `stage` says. `tower`: the weekly tower instead (decision 0179), likewise.
+local function campaignStart(
+	player: Player,
+	stage: number,
+	items: { string },
+	day: number?,
+	tower: boolean?
+): (boolean, string?)
 	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
 		return false, "admin"
 	elseif partyOf[player] then
@@ -972,14 +1038,17 @@ local function campaignStart(player: Player, stage: number, items: { string }, d
 	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
 		return false, "tutorial"
 	end
-	if day then
+	if day or tower then
 		local b = Rumble.battle(player) -- a campaign level still on is finished or left first: its run is not touched
-		if RumbleCampaign.claimed(copy, day) then
+		if day and RumbleCampaign.claimed(copy, day) then
 			return false, "claimed"
-		elseif b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared" then
+		elseif tower and not RumbleCampaign.towerOpen(copy) then
+			return false, "tower"
+		elseif b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared" then
 			return false, "in_battle"
 		end
-		stage = RumbleCampaign.bounty(copy, day).stage :: number
+		local aside = if day then RumbleCampaign.bounty(copy, day) else RumbleCampaign.tower(copy)
+		stage = aside.stage :: number
 	end
 	local ok, why = RumbleCampaign.canStart(copy, stage)
 	if not ok then
@@ -997,16 +1066,29 @@ local function campaignStart(player: Player, stage: number, items: { string }, d
 			titan = i
 		end
 	end
-	local opts = if day then RumbleCampaign.bounty(p, day) else RumbleCampaign.options(p, stage, #team, now)
+	local opts = if day
+		then RumbleCampaign.bounty(p, day)
+		elseif tower then RumbleCampaign.tower(p)
+		else RumbleCampaign.options(p, stage, #team, now)
 	WaveShow.clear(player)
 	local arena = freeArena(nil)
 	if arena == nil then
 		return false, "busy"
 	end
 	makeWay(arena, { player })
-	local started, no = Rumble.start(player, team, titan, if opts.locked then {} else items, arena, function(payload)
-		remotes.fx(player, "rumble", payload)
-	end, opts, if day then bountyStep else campaignStep, if opts.resume then { resumed = opts.resume.level } else nil)
+	local started, no = Rumble.start(
+		player,
+		team,
+		titan,
+		if opts.locked then {} else items,
+		arena,
+		function(payload)
+			remotes.fx(player, "rumble", payload)
+		end,
+		opts,
+		if day then bountyStep elseif tower then towerStep else campaignStep,
+		if opts.resume then { resumed = opts.resume.level } else nil
+	)
 	if started then
 		campaignKeep(player)
 		if at == "map" then
@@ -1934,6 +2016,37 @@ local router = Router.new({
 				end)
 			end,
 		},
+		-- an animal family finished (decision 0178): `s` is its species
+		claim_family = {
+			args = { Payload.string({ max = 24 }) },
+			handler = function(player, s: string)
+				local p = today(player)
+				if p == nil then
+					return false, "loading"
+				end
+				return claimReward(player, p, StationRewards.FAMILY, function(q, items, animals, now)
+					return StationRewards.claimFamily(q, s, items, animals, now)
+				end)
+			end,
+		},
+		redeem = {
+			args = { Payload.string({ max = 64 }) },
+			cost = 4, -- guessing is slow: about a try a second
+			handler = function(player, text: string)
+				local p = today(player)
+				if p == nil then
+					return false, "loading"
+				end
+				local key = StationRewards.codeKey(text)
+				local gift = if key then Codes.find(key, LiveConfig.latest("codes")) else nil
+				if key == nil or gift == nil then
+					return false, "code_unknown"
+				end
+				return claimReward(player, p, gift :: any, function(q, items, animals, now)
+					return StationRewards.redeem(q, key, items, animals, now)
+				end)
+			end,
+		},
 		-- start hatching the egg at this place in the player's list, or open it when it is done
 		hatch = {
 			args = { Payload.int({ min = 1, max = 100 }) },
@@ -2188,6 +2301,13 @@ local router = Router.new({
 				return campaignStart(player, 0, {}, StationRewards.day(os.time()))
 			end,
 		},
+		-- The weekly tower (decision 0179): every region in one run with the player's own team and no items.
+		rumble_tower = {
+			args = {},
+			handler = function(player)
+				return campaignStart(player, 0, {}, nil, true)
+			end,
+		},
 		-- The server judges the presses (decision 0168, batch 3; rule 4): `rumble_turn` brings only the plan and opens
 		-- the turn's press phase, the Press event below brings each ring's opening and each key with its time, and
 		-- `rumble_done` closes the phase open now (the turn's presses or the Legion's dodges) once the client has sent
@@ -2229,6 +2349,8 @@ local router = Router.new({
 					return false, "phase"
 				elseif b.bounty then -- (today's bounty, which a new day may have changed)
 					return campaignStart(player, 0, {}, StationRewards.day(os.time()))
+				elseif b.tower then
+					return campaignStart(player, 0, {}, nil, true)
 				end
 				-- a campaign run starts again through Start: the save's cards and locks as they are now
 				local items = {}
@@ -2671,6 +2793,9 @@ saves = Saves.start({
 		campaignKeep(player) -- a campaign run is kept for an hour (decision 0167)
 		Rumble.stop(player)
 		bankRun(player, false)
+		if saves.isOnline(player) then
+			Notify.left(player, saves.get(player)) -- decision 0178
+		end
 	end,
 	defaults = StationProgress.defaults,
 	sanitize = StationProgress.sanitize,
@@ -2688,6 +2813,7 @@ saves = Saves.start({
 			local _, first = StationProgress.find(profile, profile.team[1] or 0)
 			Follower.sync(player, first) -- the team's first animal follows its owner (decision 0128)
 			BestBoard.report(player, profile.best)
+			Badges.update(player, profile) -- (at join too: decision 0178)
 		end
 		local level = StationProgress.playerLevel(profile)
 		player:SetAttribute("Level", level) -- on others' cards under the cursor
@@ -2777,6 +2903,7 @@ local function load(player: Player)
 	saves.load(player)
 	healTrades(player) -- a trade a crash cut short (decision 0099)
 	betaGift(player)
+	Notify.joined(player)
 end
 -- Who has a Roblox friend in this server (decision 0175): the "Friend" attribute, which the pay reads and the HUD's
 -- invite row shows. Asked again when anyone comes or goes; only the newest asking writes (the call yields).
@@ -2800,6 +2927,7 @@ local function seekFriends()
 	end
 end
 
+Notify.start()
 Players.PlayerAdded:Connect(function(player)
 	task.spawn(seekFriends)
 	if join(player) then
@@ -2824,6 +2952,7 @@ Players.PlayerRemoving:Connect(function(player)
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
 	casts[player] = nil
+	Badges.forget(player)
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)
 	local t = trades[player]
@@ -3075,12 +3204,7 @@ end
 Breach.start({
 	titan = function(player: Player): StationRules.Owned?
 		local p = saves.get(player)
-		for _, a in if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {} do
-			if StationProgress.isTitan(a) then
-				return a :: any
-			end
-		end
-		return nil
+		return if p then BreachRules.entrant(StationProgress.sanitize(p, os.time())) else nil
 	end,
 	pay = function(player: Player, rank: number?, beaten: boolean): StationRewards.Items?
 		local p = saves.get(player)

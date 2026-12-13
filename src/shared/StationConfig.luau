@@ -1198,6 +1198,22 @@ function StationConfig.store(name: string): string
 	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET
 end
 
+-- Badges (decision 0178): each badge's id from the Creator Dashboard. 0 = not created yet, skipped without a word.
+StationConfig.BADGES = {
+	hatch = 0, -- first hatch
+	titan = 0, -- first Titan
+	region1 = 0, -- the region's boss beaten
+	region2 = 0,
+	region3 = 0,
+	region4 = 0,
+	region5 = 0,
+	region6 = 0,
+	region7 = 0,
+	region8 = 0,
+	region9 = 0,
+	region10 = 0,
+} :: { [string]: number }
+
 -- The beta reward (decision 0155): while this is set, a save that claims every gift of a month's planner gets this
 -- animal once (`Profile.beta`), and the Beta Shop sells it. Set it to nil when the beta ends: both stop.
 StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: string }?

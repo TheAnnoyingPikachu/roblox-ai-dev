@@ -1,7 +1,8 @@
 --!strict
 -- Pure rules of the Breach (decision 0148): every hour on the hour (UTC) a boss comes out of the huge Wave
--- Portal, every player in the hub sends their Titan, and the server fights it here in real time: `start`,
--- then `advance` to each moment and `strike` for a player's taps. Its health is sized from the Titans that
+-- Portal, every player in the hub sends their Titan, or without one their best animal (`entrant`, decision 0178),
+-- and the server fights it here in real time: `start`,
+-- then `advance` to each moment and `strike` for a player's taps. Its health is sized from the animals that
 -- joined (`health`), so a full lobby and a pair both win in about TARGET seconds; it leaves unbeaten after
 -- LEAVES. Then `results` gives each player's damage, who helped and the top three, and `prize` what each gets.
 -- Not BattleRules.battle: that fights a wave's crowd from StationConfig.FOES and ends when side 1 is all down,
@@ -10,6 +11,8 @@
 -- Deterministic: the same Titans and taps give the same fight. No Roblox APIs: the server passes the clock.
 
 local BattleRules = require("./BattleRules")
+local StationConfig = require("./StationConfig")
+local StationProgress = require("./StationProgress")
 local StationRewards = require("./StationRewards")
 local StationRules = require("./StationRules")
 
@@ -18,7 +21,7 @@ local BreachRules = {}
 type Owned = StationRules.Owned
 
 -- When it comes: on the hour by the server's UTC clock, with a countdown on every screen for the last WARN
--- seconds. It does not come when fewer than MIN_TITANS Titans are in the hub (the plan's recommendation).
+-- seconds. It does not come when fewer than MIN_TITANS animals can join from the hub (the plan's recommendation).
 BreachRules.EVERY, BreachRules.WARN, BreachRules.MIN_TITANS = 3600, 300, 1
 
 -- The bosses (SHANNON: several to pick from later; the Hydra is the only one yet). Every `swing` seconds it
@@ -57,10 +60,11 @@ end
 -- player tapping EXPECT_CLICKS times a second; a lobby that does not tap is about a third slower and runs out
 -- of time at LEAVES. A Titan knocked out is up again DOWN seconds later at full HP.
 BreachRules.TARGET, BreachRules.LEAVES, BreachRules.EXPECT_CLICKS = 120, 150, 2
-BreachRules.MIN_HEALTH = 1000
+BreachRules.MIN_HEALTH = 100 -- low enough that one young animal alone can still win (decision 0178)
 BreachRules.DOWN = 6
 
--- DRAFT, awaiting SHANNON: a helper did at least HELPER_PCT % of the boss's health. Every helper gets the
+-- DRAFT, awaiting SHANNON: a helper did at least HELPER_PCT % of the boss's health; an animal that is not a
+-- Titan only has to land a blow, as beside Titans it could not reach that share (decision 0178). Every helper gets the
 -- chest (CHEST pays are counted in the player's own wave pays, StationRewards.wavePay, and EGG_PPM in a
 -- million is the chance of an egg); the top three by damage also get TOP, if it was beaten. An egg here is the
 -- one below the player's best (QA sweep, ECO-4: first place was the best egg every hour, alone in a server too).
@@ -76,6 +80,30 @@ BreachRules.TOP = {
 -- The next hour's start after `now` (seconds since 1970, UTC).
 function BreachRules.nextAt(now: number): number
 	return (math.floor(now / BreachRules.EVERY) + 1) * BreachRules.EVERY
+end
+
+-- What `p` sends (decision 0178): the Titan in its slot, else their strongest animal, one that is not training
+-- if there is one. War Camp and Den as in a wave. Nil: no animal.
+function BreachRules.entrant(p: StationProgress.Profile): StationRules.Owned?
+	for _, a in StationProgress.fighters(p) do
+		if StationProgress.isTitan(a) then
+			return a
+		end
+	end
+	local best: StationProgress.Animal?, bestScore = nil, -1
+	for _, a in p.animals do
+		local score = BattleRules.powerOf(a) + (if a.at then 0 else 1e12)
+		if score > bestScore then
+			best, bestScore = a, score
+		end
+	end
+	if best == nil then
+		return nil
+	end
+	local q = table.clone(p) -- fighters() reads the team and the Titan slot
+	local big = StationProgress.isTitan(best)
+	q.team, q.titan = if big then {} else { best.id }, if big then best.id else nil
+	return StationProgress.fighters(q)[1]
 end
 
 -- One blow: side 1 a Titan (`slot` is its player's place in the fight), side 2 the boss (slot 0), whose
@@ -283,7 +311,8 @@ function BreachRules.results(fight: Fight): Results
 		end
 	end
 	for i, d in dealt do
-		helped[i] = d > 0 and d >= fight.maxHp * BreachRules.HELPER_PCT / 100
+		local titan = fight.titans[i].role == StationConfig.TITAN
+		helped[i] = d > 0 and (not titan or d >= fight.maxHp * BreachRules.HELPER_PCT / 100)
 		if helped[i] then
 			table.insert(order, i)
 		end

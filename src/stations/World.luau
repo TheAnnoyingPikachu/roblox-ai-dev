@@ -631,7 +631,7 @@ local function standStatue()
 			`The Rainbow {if sp then sp.name else s}!`,
 			"Log in on 28 days this month to win it (Gifts, This month).",
 			"",
-			"DAILY WHEEL: one free spin a day.",
+			"GIFT WHEEL: one free gift a day.",
 			"1 in 400 wins a Rainbow mythic.",
 			"",
 			"BATTLES: every 10th is a boss.",
@@ -885,7 +885,7 @@ local function plaza(root: Instance, _rng: Random)
 	for _, sx in { -1, 1 } do
 		column(f, cf, sx * 8.8, -2, 0.5, 3)
 	end
-	promptAt(f, spot(cf, 0, -5.4, 1.8).Position, "HubSpin", "Spin", "Daily Wheel")
+	promptAt(f, spot(cf, 0, -5.4, 1.8).Position, "HubSpin", "Open", "Gift Wheel")
 
 	-- the notice board, written on both its faces: players come in behind it
 	cf = stopAt("board")

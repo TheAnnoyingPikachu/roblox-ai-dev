@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-312",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The hourly Breach is open to players with no Titan, with their best animal.",
+  "inputs": [
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/BreachRules.luau",
+    "src/stations/Breach.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudBreach.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "docs/decisions/0148-animal-stations-the-breach.md",
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "tests/StationReasons.spec.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-312.json"
+  ],
+  "tests": [
+    "StationReasons.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A player with a Titan in its slot joins as before; anyone with an animal can join, alone too",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Lune tests of the pure rules and the checks. Not yet looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "MIN_HEALTH drops to 100 and an animal that is not a Titan is a helper with any damage."
+}

@@ -101,6 +101,9 @@ export type Profile = {
 	-- when a region's boss falls). A save from before it has 0.
 	won: number,
 	bounty: number, -- the UTC day whose daily bounty was claimed (decision 0174, RumbleCampaign.claim); 0: none
+	families: { string }, -- species whose family reward is claimed (decision 0178, StationRewards)
+	codes: { string }, -- reward codes redeemed, as StationRewards.codeKey writes them (decision 0178)
+	tower: { week: number, best: number }?, -- the weekly tower's best floor, and its week (RumbleCampaign.climbed)
 }
 -- Music and effects volume, 0 to SOUND_STEPS each, and mute (decision 0122). Display only.
 export type Sound = { music: number, effects: number, mute: boolean }
@@ -129,7 +132,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 9 -- 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 10 -- 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -154,6 +157,7 @@ StationProgress.QUICK_SECONDS = 5 -- how long a starter egg takes to hatch
 StationProgress.MAX_GOALS = 128 -- goal ids a save keeps (StationGoals has 21, 41 before the boss goals ended at region 10, and 20 level rewards)
 StationProgress.MAX_NOTICES = 100 -- read notices a save remembers, newest last
 StationProgress.MAX_RECEIPTS = 200 -- Robux purchases a save remembers (Roblox re-sends a receipt within days)
+StationProgress.MAX_CODES, StationProgress.CODE_LENGTH = 100, 24 -- redeemed codes a save keeps (then no more)
 -- Rumble Turns (decision 0167): the most cards of one kind a save holds, the nine starter cards that come with the
 -- starter eggs, how long a run left without backing out is kept, and the most cards a kept hand can hold.
 StationProgress.MAX_CARDS = 99
@@ -211,6 +215,8 @@ function StationProgress.defaults(now: number): Profile
 		banked = { day = 0, list = {} },
 		won = 0,
 		bounty = 0,
+		families = {},
+		codes = {},
 	}
 end
 
@@ -496,6 +502,20 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	p.chests = int(record.chests, 0, 1e6, 0)
 	p.won = int(record.won, 0, 1e9, 0)
 	p.bounty = int(record.bounty, 0, 1e7, 0)
+	if type(record.tower) == "table" then
+		p.tower = { week = int(record.tower.week, 0, 1e6, 0), best = int(record.tower.best, 0, 1000, 0) }
+	end
+	for _, id in if type(record.families) == "table" then record.families else {} do
+		if type(id) == "string" and StationConfig.species(id) and not table.find(p.families, id) then
+			table.insert(p.families, id)
+		end
+	end
+	for _, key in if type(record.codes) == "table" then record.codes else {} do
+		local short = type(key) == "string" and #key <= StationProgress.CODE_LENGTH
+		if short and not table.find(p.codes, key) and #p.codes < StationProgress.MAX_CODES then
+			table.insert(p.codes, key)
+		end
+	end
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)
@@ -786,6 +806,34 @@ function StationProgress.due(p: Profile, e: { egg: string, since: number? }, now
 	return at ~= nil and now >= at
 end
 
+-- When "your animals are ready" is true (decision 0178): when the last egg still hatching is ready, else when the
+-- first training animal gains its next level; at least READY_MIN seconds on. Nil: nothing is waiting.
+StationProgress.READY_MIN = 1800
+function StationProgress.readyAt(p: Profile, now: number): number?
+	local at: number? = nil
+	for _, e in p.eggs do
+		local due = StationProgress.dueAt(p, e)
+		if due and due > now then
+			at = math.max(at or 0, due)
+		end
+	end
+	if at == nil then
+		for _, a in p.animals do
+			local station = if a.at then StationConfig.station(a.at) else nil
+			if station and a.at then
+				local live = StationRules.train(a, a.at, StationProgress.trainedBetween(p, a.since or now, now))
+				local level = StationRules.level(live, station.stat)
+				if level < StationConfig.MAX_LEVEL then
+					local done = if live.trained then (live.trained :: any)[station.stat] - level else 0
+					local seconds = (1 - done) * StationRules.levelSeconds(level + 1)
+					at = math.min(at or math.huge, now + seconds * 100 / StationProgress.value(p, "grounds"))
+				end
+			end
+		end
+	end
+	return if at then math.floor(math.max(at, now + StationProgress.READY_MIN)) else nil
+end
+
 -- Open the `k`th egg: it must have finished hatching and the Barn must have room. Its animal
 -- joins the collection with a new id and goes to the barn (decision 0153); only the intro's starter
 -- eggs (`quick`) join the team while it has room (a Titan takes the Titan slot if it is empty).
@@ -968,6 +1016,7 @@ end
 
 function StationProgress.public(p: Profile): any
 	local copy = table.clone(p) :: any
+	copy.codes = nil -- the client has no use for them
 	copy.eggs = {}
 	for k, e in p.eggs do
 		copy.eggs[k] = { egg = e.egg, since = e.since, quick = e.quick }
