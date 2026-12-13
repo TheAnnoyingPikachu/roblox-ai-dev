@@ -356,7 +356,7 @@ local function show(L: Live, token: number, events: { any })
 			end
 			strikes(L, e.hits, true)
 			hold(L, token, 1.65 - lead)
-		elseif e.t == "move" then
+		elseif e.t == "move" and not e.idle then -- (idle: no foe left, so no swing; the client's clock skips it too)
 			local m = T[e.unit]
 			local first = e.hits[1]
 			local all = #e.hits > 1

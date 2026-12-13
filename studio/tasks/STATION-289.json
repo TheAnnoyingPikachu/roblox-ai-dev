@@ -27,6 +27,15 @@
     "src/stations-client/HatchSpin.luau",
     "tests/RumbleCampaign.spec.luau",
     "tests/RumbleRules.spec.luau",
+    "src/stations/Rumble.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/HudHover.luau",
+    "src/stations-client/HudBreach.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "src/stations/CLAUDE.md",
     "studio/tasks/STATION-289.json"
   ],
   "tests": [

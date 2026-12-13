@@ -1356,7 +1356,7 @@ local function options(): string?
 	for _, x in fc.rows do
 		local i = if x.t == "rumble" then 0 else x.unit or -1
 		dealt[i], healed[i] = (dealt[i] or 0) + x.damage, (healed[i] or 0) + x.heal
-		kept[i] = kept[i] or (x.t == "card" and x.kept == true)
+		kept[i] = kept[i] or (x.t == "card" and x.kept == true) or x.idle == true -- (idle: PLAY-11)
 	end
 	local cells: { RumbleMenu.Cell } = {}
 	local kinds: { [number]: { string } } = {}
@@ -1406,6 +1406,9 @@ local function options(): string?
 				elseif m.all or (c and c.move == "sweep") then "every foe"
 				elseif f then `→ {f.name}`
 				else nil
+			if kept[i] and not m.heal and (dealt[i] or 0) <= 0 then -- its presses will score nothing (PLAY-11)
+				line.aim = "no foe left"
+			end
 		end
 		local r = rr.units[i]
 		if c and c.suit ~= "move" and r then
@@ -1687,23 +1690,32 @@ local function options(): string?
 		local k = pickMove :: number
 		title = string.upper(`{RumbleRules.MOVES[role][k].name} → pick a foe`)
 		-- what the move takes off foe j if every press is Perfect (the forecast with the shown act on j)
-		local function hitOn(j: number): number
+		-- and what the acts before it take off j first (QA sweep, PLAY-13)
+		local function hitOn(j: number): (number, number)
 			local acts = {}
 			for _, x in prov.acts do
 				local y = table.clone(x)
 				y.target = if y.unit == R.unit then j else y.target
 				table.insert(acts, y)
 			end
-			local n = 0
+			local n, before, mine = 0, 0, false
 			for _, x in RumbleRules.forecast(b, { acts = acts, sell = prov.sell, rumble = prov.rumble }).rows do
-				n += if x.unit == R.unit and x.t == "move" then x.damage else 0
+				if x.unit == R.unit and x.t == "move" then
+					n, mine = n + x.damage, true
+				elseif not mine then
+					for _, h in x.hits do
+						before += if h.foe == j then h.dmg else 0
+					end
+				end
 			end
-			return math.floor(n + 0.5)
+			return math.floor(n + 0.5), math.floor(before + 0.5)
 		end
 		for _, j in foes do
 			local f = b.foes[j]
+			local dmg, before = hitOn(j)
 			table.insert(list, {
-				dmg = hitOn(j),
+				dmg = dmg,
+				before = before,
 				id = `foe:{j}`,
 				kind = "foe",
 				text = f.name,
@@ -2095,6 +2107,9 @@ App.rumbleDraw = function()
 
 	menu.Visible = planning
 	feed.Visible = s == "watching"
+	if s ~= "watching" then -- so the next play-out never opens on the last one's words (QA sweep, PLAY-14)
+		feedText.Text = ""
+	end
 	qte.root.Visible = s == "pressing" or s == "dodging"
 	if s ~= "over" and ui.over.Visible then
 		ui.panel(nil, opt)
@@ -2385,6 +2400,8 @@ end
 -- need under it), each to the server as it is made.
 runTurn = function()
 	local b, plan = R.b, R.plan
+	qte.title(nil) -- the press screen is up from GO: not under the last turn's header (QA sweep, PLAY-14)
+	qte.dodge(nil)
 	local ok, code = request:InvokeServer("rumble_turn", RumbleRules.encode(plan))
 	if R.b ~= b then -- closed or replaced during the round trip
 		return
@@ -2612,6 +2629,7 @@ local function narrate(events: { any })
 			say(`{if e.titan then "TITAN" else `×{e.power}`} RUMBLE! {e.mash} mashes: {hitText(e.hits)}`)
 		elseif e.t == "move" then
 			local mc = e.card and RumbleRules.MOVE_CARDS[e.card.move]
+			lasts = if e.idle then 0.15 else lasts -- (the server plays no swing at nothing: PLAY-11)
 			local drained = 0
 			for _, d in e.drain or {} do
 				drained += d.amount
@@ -2619,7 +2637,12 @@ local function narrate(events: { any })
 			say(
 				(if mc then `{mc.name}! ` else "")
 					.. `{name} · {e.name} ({counts(e.grades)}): `
-					.. (if e.heal then `heals {b.team[e.heal.unit].name} +{e.heal.amount}` else hitText(e.hits))
+					.. (
+						if e.heal
+							then `heals {b.team[e.heal.unit].name} +{e.heal.amount}`
+							elseif e.idle then "no foe left to hit, so nothing scored and nothing lost" -- (PLAY-11)
+							else hitText(e.hits)
+					)
 					.. (if e.again then `, again: {hitText(e.again)}` else "")
 					.. (if drained > 0 then `, drains +{drained} to the team` else "")
 			)
@@ -2648,7 +2671,11 @@ local function narrate(events: { any })
 				say(`{name}'s {STARS[e.card.stars]} card is wasted: the chain was {e.chain} of {e.need}`)
 			end
 		elseif e.t == "combo" then
-			say(`COMBO {e.stars} x{#e.units}` .. (if e.titan then " with the Titan" else "") .. `: {hitText(e.hits)}`)
+			say(
+				`COMBO {STARS[e.stars] or e.stars} ×{#e.units}`
+					.. (if e.titan then " with the Titan" else "")
+					.. `: {hitText(e.hits)}`
+			)
 		elseif e.t == "hit" then
 			say(
 				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: `
@@ -2656,6 +2683,7 @@ local function narrate(events: { any })
 					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
 					.. (if e.guard and e.dmg > 0 then " (on Guard: half)" else "")
+					.. (if e.spared then " (its Spectral coat holds it on 1 health)" else "") -- (ECO-11)
 					.. (if e.back then `, hit back for {e.back.dmg}` else "")
 			)
 		elseif e.t == "glance" then -- hits too small to dodge (RumbleRules.slight): one line for the lot

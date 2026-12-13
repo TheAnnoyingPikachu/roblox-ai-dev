@@ -119,6 +119,7 @@ export type Option = {
 	item: string?, -- a team card's item (an icon key)
 	carded: boolean?, -- a team card carries a card
 	dmg: number?, -- a foe box: what the hit takes off it (a heal's amount on an ally box)
+	before: number?, -- a foe box: what the acts planned before this one take off it first (QA sweep, PLAY-13)
 }
 export type Tab = {
 	key: string,
@@ -1231,8 +1232,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			local hp = q.hp or { 0, 1 }
 			local heal = q.kind == "ally"
 			local d = q.dmg or 0
+			local left = hp[1] - (q.before or 0) -- (PLAY-13: `d` is already cut to this)
 			local now = math.clamp(hp[1] / math.max(1, hp[2]), 0, 1)
-			local after = math.clamp((hp[1] + (if heal then d else -d)) / math.max(1, hp[2]), 0, 1)
+			local after = math.clamp((left + (if heal then d else -d)) / math.max(1, hp[2]), 0, 1)
 			fill.BackgroundColor3 = if heal then C.good else C.bad
 			fill.Size = UDim2.fromScale(if heal then now else after, 1)
 			loss.Position = UDim2.fromScale(math.min(now, after), 0)
@@ -1246,10 +1248,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			hit.Visible = d > 0
 			hitIcon(if heal then "heal" else "damage")
 			hitN.Text = if heal then `+{d}` else `{d} dmg`
-			local out = not heal and d >= hp[1]
+			local out = not heal and d >= left
 			ko.Visible, ko.Text = out, "KNOCKS IT OUT"
 			leaves.Visible = not out and not small
-			leaves.Text = if heal then `to {math.min(hp[2], hp[1] + d)}` else `leaves it {math.max(0, hp[1] - d)}`
+			leaves.Text = if heal then `to {math.min(hp[2], hp[1] + d)}` else `leaves it {math.max(0, left - d)}`
 			tickFor(tick, (view and view.name or "") .. q.id, q.chosen == true)
 		end
 		return { gui = b, kind = o.kind, paint = paint }
@@ -1639,6 +1641,11 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			nm.Text = `<font color="#{tint}">{r.name}</font>` .. (if r.what then ` · {r.what}` else "")
 			nm.AnchorPoint, nm.ZIndex = Vector2.new(0, 0.5), 3
 			nm.Position, nm.Size = UDim2.new(0, P(6) + d + P(6), 0.5, 0), UDim2.fromOffset(nameW, FS(14) + 4)
+			-- a long move (the Elephant's Earthshaker) shrinks to fit, as fitName's, not cut to "…" (QA sweep, PLAY-7)
+			local full = textW(r.name .. (if r.what then ` · {r.what}` else ""), nm.TextSize)
+			if full > nameW then
+				nm.TextSize = math.max(9, math.floor(nm.TextSize * nameW / full))
+			end
 			local x = P(6) + d + P(6) + nameW + P(4)
 			if not planned then
 				local none = label(f, "no attack yet", 12, C.muted, true)
