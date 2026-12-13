@@ -654,6 +654,11 @@ function RumbleRules.number(stage: number, level: number): number
 	return (stage - 1) * RumbleRules.LEVELS + level
 end
 
+-- A battle apart from the campaign (the daily bounty's, the weekly tower's): no run to keep, nothing banked a level.
+function RumbleRules.aside(b: Battle): boolean
+	return b.bounty ~= nil or b.tower == true
+end
+
 -- The average health and damage of an animal of a team as strong as battle `n`: what a campaign battle's foes are
 -- sized from, whoever fights them.
 function RumbleRules.sized(n: number): (number, number)

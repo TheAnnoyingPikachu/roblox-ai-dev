@@ -247,11 +247,11 @@ local leaveBtn: TextButton
 local function leave()
 	local b = R.b
 	local between = b ~= nil and b.campaign and b.phase == "pick"
-	-- (a bounty has no run to lose, so it is left at once)
+	-- (a bounty or a tower climb has no run to lose, so it is left at once)
 	if
 		b
 		and b.campaign
-		and not b.bounty
+		and not RumbleRules.aside(b)
 		and b.phase ~= "lost"
 		and b.phase ~= "cleared"
 		and not between
@@ -2339,6 +2339,7 @@ App.rumbleDraw = function()
 		title = if b.scripted
 			then (if S.teach then S.teach.title else "The Professor's team")
 			elseif b.bounty then `{RumbleRules.TWISTS[b.bounty.twist].name} · Wave {b.wave}/{#b.waves}` -- (0174)
+			elseif b.tower then `Floor {RumbleRules.number(b.stage, b.level)} · Wave {b.wave}/{#b.waves}` -- (0179)
 			else nil,
 	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
@@ -3213,6 +3214,25 @@ local function drawPanel()
 			more = if c then { `A power card for your deck: {SUIT[c.suit].name} {STARS[c.stars]}` } else nil,
 			options = list,
 		}
+	elseif b.tower then -- (decision 0179) the climb is over: how high it got, and AGAIN from the bottom of it
+		local won, t = b.phase == "cleared", note and note.tower
+		local floor = RumbleRules.number(b.stage, b.level) - (if won then 0 else 1)
+		table.insert(list, {
+			id = "panel:again",
+			kind = "again",
+			text = "CLIMB AGAIN",
+			fn = function()
+				asked("rumble_again")
+			end,
+		})
+		v = {
+			title = if won then "TOP OF THE TOWER!" else `FLOOR {floor} CLEARED`,
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
+			line = if t then `Your best this week: floor {t.best}.` else "Your best this week is on the War Map.",
+			more = if t and t.coins > 0 then { `New floor reward: {Format.commas(t.coins)} coins` } else nil,
+			options = list,
+		}
 	elseif note and b.phase == "cleared" then -- the region's boss has fallen: the settlement, then the War Map
 		local got = note.settled
 		local each, cards = {}, {}
@@ -3283,7 +3303,7 @@ local function drawPanel()
 			options = list,
 		}
 	end
-	if b.bounty or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
+	if RumbleRules.aside(b) or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
 		table.insert(list, {
 			id = "panel:leave",
 			kind = "leave",
@@ -3524,7 +3544,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if payload.why == "idle" then -- the server ended a battle left alone (ArenaRules.IDLE): say why
 			-- shortcut: a toast that stays ten minutes, not a card that waits for a tap, upgrade if players come
 			-- back later than that and ask where their battle went
-			local kept = b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared"
+			local kept = b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared"
 			Style.toast(
 				screen,
 				"No move for five minutes, so your battle ended."
