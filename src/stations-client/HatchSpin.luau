@@ -338,9 +338,8 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	local big = rank(rarity)
 	local stats = a.trained ~= nil -- an intro starter has no rolled levels: no drawer
 	local worn = StationRules.coatOf(a) -- a coat: its own drawer under the stats
-	local size = STAGE + Vector2.new(0, if worn then COAT_DRAWER else 0)
 	local full = SHORT + (if stats then DRAWER else 0)
-	local top = (size.Y - (full + (if worn then COAT_DRAWER else 0) + ROW_GAP + ROW_H)) / 2 -- in the middle, opened
+	local top = (STAGE.Y - (full + ROW_GAP + ROW_H)) / 2 -- in the middle, opened
 	task.spawn(function() -- the sounds load while the panel comes up (the first spin of a session was silent)
 		local sounds = {} -- Sounds, not ids: a bare id is fetched as an image ("Asset type does not match")
 		for name, id in Style.SOUNDS :: any do
@@ -375,13 +374,16 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	shade.Parent = gui
 	local stage = Instance.new("Frame")
 	stage.BackgroundTransparency, stage.AnchorPoint = 1, Vector2.new(0.5, 0.5)
-	stage.Position, stage.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(size.X, size.Y)
+	stage.Position = UDim2.fromScale(0.5, 0.5)
 	stage.Parent = gui
 	local fit = Instance.new("UIScale")
 	fit.Parent = stage
+	-- `more`: the coat's drawer, as far as it has dropped. Every hatch opens at one size, so none gives a coat away
+	local more = 0
 	local function resize()
 		local s = gui.AbsoluteSize
-		fit.Scale = math.clamp(math.min(s.X / (size.X + 20), s.Y / (size.Y + 12)), 0.3, 1.4)
+		stage.Size = UDim2.fromOffset(STAGE.X, STAGE.Y + more)
+		fit.Scale = math.clamp(math.min(s.X / (STAGE.X + 20), s.Y / (STAGE.Y + more + 12)), 0.3, 1.4)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(resize)
 	resize()
@@ -394,7 +396,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 
 	-- the panel and its header band, as on the menus
 	local panel = Style.panel(holder, UDim2.fromOffset(W, SHORT))
-	panel.Position = UDim2.fromOffset((size.X - W) / 2, top)
+	panel.Position = UDim2.fromOffset((STAGE.X - W) / 2, top)
 	local head = Style.frame(panel, UDim2.new(1, 0, 0, HEAD), Style.HEAD)
 	Style.round(head, 18)
 	local square = Style.frame(head, UDim2.new(1, 0, 0, 20), Style.HEAD) -- square under its bottom corners
@@ -412,7 +414,6 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		cards[k] = card(window, StationRules.assetOf(x.s, x.v), {
 			word = r,
 			colour = Style.RARITY[r] or C.card,
-			rainbow = if k == WIN then a.rainbow else nil,
 		})
 	end
 	cards[WIN].frame.ZIndex = 2 -- over its neighbours when it grows
@@ -583,7 +584,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	end
 
 	-- the jackpot's moment, over the panel: the crest with its 70, gold rays and a shower of coins
-	local middle = Vector2.new(size.X / 2, top + full / 2)
+	local middle = Vector2.new(STAGE.X / 2, top + full / 2)
 	local crestLayer = Instance.new("Frame")
 	crestLayer.BackgroundTransparency, crestLayer.Size, crestLayer.Visible = 1, UDim2.fromScale(1, 1), false
 	crestLayer.ZIndex = 20
@@ -760,7 +761,11 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		drawer.Size = UDim2.fromOffset(W, DRAWER * opened)
 		coatDrawer.Size = UDim2.fromOffset(W, COAT_DRAWER * dropped)
 		coatSays.TextTransparency = 1 - clamp01((t - coatLandAt - 0.1) / 0.3)
-		row.Position = UDim2.fromOffset(size.X / 2, top + tall + ROW_GAP)
+		row.Position = UDim2.fromOffset(STAGE.X / 2, top + tall + ROW_GAP)
+		if coats and more ~= COAT_DRAWER * dropped then
+			more = COAT_DRAWER * dropped
+			resize()
+		end
 
 		-- the slot reels
 		for _, s in slots do
