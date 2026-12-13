@@ -1,0 +1,57 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-292",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The QA sweep's eighth fixes before the public beta: the server, the saves and the release checks (SHANNON, 2026-12-09: 'Fix it as suggested' on all seven). Cards 55 (the B key), 56 (the best eggs past battle 100), 66 (a session that cannot save), 67 (three small save and server slips), 68 (Roblox's rules for a public game), 70 (the funnel) and 73 (tests for the release switches and the server's requests) of docs/qa/stations-sweep-2026-12-09.",
+  "inputs": [
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0011-shared-kit-and-pipeline-trust.md",
+    "docs/decisions/0113-animal-stations-analytics.md",
+    "src/stations/CLAUDE.md",
+    "src/kit/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-284",
+    "STATION-286",
+    "STATION-287",
+    "STATION-288",
+    "STATION-289",
+    "STATION-290"
+  ],
+  "files": [
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/HudEggs.luau",
+    "src/stations-client/LoadCover.client.luau",
+    "src/shared/StationConfig.luau",
+    "src/kit/SaveStore.luau",
+    "src/kit-roblox/modules/Saves.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/BestBoard.luau",
+    "src/stations/LiveConfig.luau",
+    "src/stations/Analytics.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/SaveStore.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0011-shared-kit-and-pipeline-trust.md",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-292.json"
+  ],
+  "tests": [
+    "RumbleCampaign.spec.luau",
+    "SaveStore.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Card 55 (HUD-9): B on the open portal window closes it, as every other dock key does, and starts no fight"
+  ],
+  "verification": "In progress.",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_progress",
+  "evidence": [],
+  "notes": "In progress: one commit a card."
+}
