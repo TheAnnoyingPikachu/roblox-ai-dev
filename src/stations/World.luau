@@ -1222,7 +1222,6 @@ function World.land(i: number)
 		Valley.write(t, frame)
 		Valley.den(t, frame)
 		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-		calm(t, Valley.digSite(frame).Position, 18) -- or over the Fossil Dig's sand (decision 0180)
 	end)
 	landing = false
 	landOf[i] = if ok then true else nil :: any
@@ -1257,6 +1256,11 @@ for k, g in ValleyMap.GROUNDS do
 end
 
 -- Where the owner spawns: just inside the gate, facing the barn.
+-- Where ranch `i`'s Fossil Dig camp stands (decision 0180).
+function World.digSite(i: number): CFrame
+	return Valley.digSite(World.ranchFrame(i))
+end
+
 function World.ranchSpawn(i: number): CFrame
 	return World.ranchFrame(i) * CFrame.new(0, 3, -World.RANCH_GATE + 10) * CFrame.Angles(0, math.pi, 0)
 end
@@ -1412,10 +1416,15 @@ local function ranch(root: Instance, i: number, rng: Random)
 		disc = disc,
 		glow = glow,
 	})
-	-- the Fossil Dig's pit, on the open land by the sealed gate (decision 0180)
-	local dig = promptAt(f, Valley.digSite(cf).Position + Vector3.new(0, 3, 0), "FossilDig", "Dig", "Fossil Dig")
-	dig.MaxActivationDistance = 16
+	-- the Fossil Dig's camp (decision 0180): its prompt at the way in, and an unseen part each client draws the pit on
+	local camp = Valley.digSite(cf)
+	local dig = promptAt(f, (camp * CFrame.new(0, 3, -18)).Position, "FossilDig", "Start digging", "Fossil Dig")
+	dig.MaxActivationDistance = 14
 	dig:SetAttribute("Ranch", i)
+	local pit = part(f, Vector3.new(1, 1, 1), camp, WHITE)
+	pit.Transparency, pit.CanCollide, pit.CanQuery, pit.CastShadow, pit.Name = 1, false, false, false, "DigPit"
+	pit:SetAttribute("Ranch", i)
+	CollectionService:AddTag(pit, "DigPit")
 end
 
 local function ranches(root: Instance, rng: Random)

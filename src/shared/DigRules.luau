@@ -14,6 +14,7 @@ DigRules.BONES = { "skull", "ribs", "leg", "leg", "ribs" }
 DigRules.PER_DAY = 3
 DigRules.BASE_DIGS = 18
 DigRules.TOOLS = { brush = 1, pick = 1, hammer = 3 } :: { [string]: number } -- the digs each takes
+DigRules.SQUARE = 5 -- a square's side, studs
 
 export type Dig = {
 	layers: { number }, -- 2, 1 or 0 (cleared) a square, row by row
@@ -22,6 +23,22 @@ export type Dig = {
 	digs: number,
 	found: number,
 }
+
+-- Where square `cell`'s middle is from the pit's (studs; x across, z back from the way in).
+function DigRules.place(cell: number): (number, number)
+	local x, y = (cell - 1) % DigRules.W, (cell - 1) // DigRules.W
+	return (x - (DigRules.W - 1) / 2) * DigRules.SQUARE, (y - (DigRules.H - 1) / 2) * DigRules.SQUARE
+end
+
+-- The square at (x, z) from the pit's middle, if any.
+function DigRules.squareAt(x: number, z: number): number?
+	local col = math.floor(x / DigRules.SQUARE + DigRules.W / 2)
+	local row = math.floor(z / DigRules.SQUARE + DigRules.H / 2)
+	if col < 0 or col >= DigRules.W or row < 0 or row >= DigRules.H then
+		return nil
+	end
+	return row * DigRules.W + col + 1
+end
 
 -- The digs a dig starts with: the best strength level among the player's animals gives up to 7 more.
 function DigRules.digs(strength: number): number

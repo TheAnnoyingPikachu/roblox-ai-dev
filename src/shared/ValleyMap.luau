@@ -106,6 +106,11 @@ ValleyMap.LANDMARKS = {
 	{ id = "spare", deg = 280, r = 520, h = 0, top = 56, zone = "Room to Grow" },
 } :: { Landmark }
 
+-- The Fossil Dig's camp (decision 0180; SHANNON: "in a space of the existing desert area"): open sand just outside the
+-- gate. `r` is what the camp keeps clear; `board` and `stand` are where its chalkboard and its skeleton's plinth top
+-- stand, in the camp's own numbers (x, y, z; its way in is -z).
+ValleyMap.DIG = { x = 72, z = -176, r = 32, board = { 12, 3.8, -21.35 }, stand = { 0, 1.4, 23 } }
+
 -- The two ways out of the homestead, from its ring path to the ring road (degrees): the ways Ranch.luau keeps its
 -- buildings clear of (STATION-230).
 ValleyMap.EXITS = { 62, 110 } :: { number }
@@ -197,6 +202,7 @@ end
 for _, l in ValleyMap.LANDMARKS do
 	table.insert(rounds, { l.x, l.z, l.top, l.h })
 end
+table.insert(rounds, { ValleyMap.DIG.x, ValleyMap.DIG.z, ValleyMap.DIG.r + 2, 0 })
 
 local DEN_X, DEN_Z = math.cos(math.rad(ValleyMap.DEN.deg)), math.sin(math.rad(ValleyMap.DEN.deg))
 local POND, LAGOON, PEAK = ValleyMap.POND, ValleyMap.LAGOON, ValleyMap.PEAK

@@ -17,13 +17,17 @@ Stroke and Breathe (Stamina), Rune Echo (Mana), Healing Bubbles (Health), Shield
 
 ## Fossil Dig
 
-A roped pit on the spare valley's plot: a 6 x 5 grid with five buried bones.
+A camp on the open sand just outside the ranch gate (the owner: "in a space of the existing desert area",
+`ValleyMap.DIG`): a 6 x 5 pit of 5-stud squares with five buried bones, dug in the world, not on a screen. You walk
+on the squares and dig the lit one (the mouse's, else the one before you) by clicking or tapping it, or with F or R2;
+Q or L2 changes tool. Found bones fly to a skeleton on a plinth, which wakes when all five are up whole. Each
+client draws its own pit, bones and skeleton (`HudDig`); the camp's fixed parts are `Valley.dress`'s.
 
 - Brush (1 dig, takes one layer), Pick (1 dig, clears, cracks a bone), Hammer (3 digs, clears a plus, cracks).
 - 18 digs, plus one for every 20 Strength levels of the player's best animal, up to 7 more.
 - Three digs a UTC day. Each bone pays as it comes up, in wave pays (`StationRewards.wavePay`): 0.3 whole, 0.1
   cracked; all five whole add 0.5 and 3 samples. At most 2 wave pays a dig, 6 a day.
-- The server holds the skeleton. Leaving loses the dig in progress; its day's count is already spent.
+- The server holds the skeleton, and refuses a dig asked for more than 60 studs from your camp. Leaving loses the dig in progress; its day's count is already spent.
 
 ## Save and requests
 
@@ -33,5 +37,7 @@ A roped pit on the spare valley's plot: a 6 x 5 grid with five buried bones.
 ## Not done
 
 - Not tried on a phone or a gamepad.
-- The pit is about 520 studs from home and has no Travel entry.
-- The brush, pick and hammer icons were drawn by the studio (ForgeGUI ran out of credits); the dirt is drawn in code.
+- The camp has no Travel entry: it is about 100 studs from the gate.
+- Visitors see an owner's camp with the pit covered, not the dig under way.
+- A Fossil Egg as the only way to the dinosaur animals (the owner's ask) waits on which animals it holds.
+- The brush, pick and hammer icons were drawn by the studio (ForgeGUI ran out of credits); the pit is built from parts.

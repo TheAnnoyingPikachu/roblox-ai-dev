@@ -1,6 +1,6 @@
 --!strict
--- The minigames' pictures (decision 0180): ForgeGUI paintings, and the three dig tools drawn for the game, uploaded
--- with Studio's upload_image. The files are assets/stations/minigames; the register has them.
+-- The minigames' pictures (decision 0180): ForgeGUI paintings, and the three dig tools drawn for
+-- the game, uploaded with Studio's upload_image. The files are assets/stations/minigames; the register has them.
 
 local ids = {
 	bg_track = 138661267906106,
@@ -9,7 +9,6 @@ local ids = {
 	bg_library = 73853534123157,
 	bg_spring = 109376242830186,
 	bg_guard = 103511742823362,
-	bg_dig = 78754955338141,
 	rock = 76332135975244,
 	star = 81549083827176,
 	boulder = 94965506782908,
@@ -24,9 +23,6 @@ local ids = {
 	bubble_dark = 77135589302835,
 	shield = 138059506020801,
 	blow = 84141238136765,
-	skull = 114684880972618,
-	ribs = 99141154515753,
-	leg = 123977196273923,
 	brush = 92351675132046,
 	pick = 121301397540228,
 	hammer = 123799338350355,

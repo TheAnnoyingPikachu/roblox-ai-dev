@@ -206,6 +206,9 @@ local function wild(x: number, z: number, h: number): boolean
 			return false
 		end
 	end
+	if (x - ValleyMap.DIG.x) ^ 2 + (z - ValleyMap.DIG.z) ^ 2 < (ValleyMap.DIG.r + 8) ^ 2 then
+		return false
+	end
 	for _, l in ValleyMap.LANDMARKS do
 		if (x - l.x) ^ 2 + (z - l.z) ^ 2 < (l.top + 8) ^ 2 then
 			return false
@@ -297,15 +300,121 @@ end
 -- Dresses the land of `frame` (decision 0157): a gate with the valley's name where each path crosses the ring of
 -- dunes, each valley's landmarks, palms round the pond and the lagoon, a border round each training ground, and
 -- palms, acacias, bushes and rocks out on the land. Heights come from ValleyMap, so it needs no terrain.
--- The middle of the Fossil Dig's pit on the ranch at `frame` (decision 0180): on the spare valley's level plot,
--- beside the path in from home, looking back towards it.
+-- The middle of the Fossil Dig's camp on the ranch at `frame` (decision 0180), its way in (-z) towards the gate.
 function Valley.digSite(frame: CFrame): CFrame
-	local spare = ValleyMap.landmark("spare")
-	local a = math.rad(spare.deg + 180)
-	local x = spare.x + math.cos(a) * 18 - math.sin(a) * 22
-	local z = spare.z + math.sin(a) * 18 + math.cos(a) * 22
-	local at = (frame * CFrame.new(x, ValleyMap.height(x, z), z)).Position
-	return CFrame.lookAt(at, at + frame:VectorToWorldSpace(Vector3.new(math.cos(a), 0, math.sin(a))))
+	local d = ValleyMap.DIG
+	local at = (frame * CFrame.new(d.x, ValleyMap.height(d.x, d.z), d.z)).Position
+	local gate = (frame * CFrame.new(0, 0, -(ValleyMap.HOME - 8))).Position
+	return CFrame.lookAt(at, Vector3.new(gate.X, at.Y, gate.Z))
+end
+
+-- The camp round the pit: the plank frame, the rope fence, the sign, the board, the tool rack, the tent and table, the
+-- lamps and the skeleton's plinth. What changes as you dig (squares, bones, numbers) is each client's (HudDig).
+local function digCamp(parent: Instance, camp: CFrame)
+	local CANVAS, RED = Color3.fromRGB(239, 224, 185), Color3.fromRGB(185, 80, 58)
+	local ROPE, METAL = Color3.fromRGB(232, 210, 160), Color3.fromRGB(141, 146, 156)
+	local GOLD = Color3.fromRGB(255, 194, 62)
+	local function block(sx: number, sy: number, sz: number, cf: CFrame, colour: Color3, material: Enum.Material?)
+		return part(parent, Vector3.new(sx, sy, sz), camp * cf, colour, material or M.SmoothPlastic)
+	end
+	local function post(x: number, z: number, high: number, thick: number)
+		pillar(parent, (camp * CFrame.new(x, 0, z)).Position, high, thick, WOOD_DARK, M.Wood)
+	end
+	-- the pit's floor and its planks (low enough to step over)
+	block(30, 0.3, 25, CFrame.new(0, 0.15, 0), Color3.fromRGB(122, 85, 48), M.Ground)
+	for _, z in { -13, 13 } do
+		block(32, 1.2, 1, CFrame.new(0, 0.6, z), WOOD, M.WoodPlanks)
+	end
+	for _, x in { -15.5, 15.5 } do
+		block(1, 1.2, 25, CFrame.new(x, 0.6, 0), WOOD, M.WoodPlanks)
+	end
+	-- the rope fence, open on the way in
+	local posts = {}
+	for _, x in { -19.5, -13, -6.5, 0, 6.5, 13, 19.5 } do
+		table.insert(posts, { x, 17 })
+	end
+	for _, z in { 8.5, 0, -8.5 } do
+		table.insert(posts, { 19.5, z })
+	end
+	for _, x in { 19.5, 13, 6.5, -6.5, -13, -19.5 } do
+		table.insert(posts, { x, -17 })
+	end
+	for _, z in { -8.5, 0, 8.5 } do
+		table.insert(posts, { -19.5, z })
+	end
+	for k, p in posts do
+		local q = posts[k % #posts + 1]
+		post(p[1], p[2], 2.6, 0.3)
+		block(0.7, 0.4, 0.7, CFrame.new(p[1], 2.8, p[2]), GOLD)
+		if not (p[2] == -17 and q[2] == -17 and math.abs(p[1] + q[1]) < 1) then
+			local from, to = Vector3.new(p[1], 2.2, p[2]), Vector3.new(q[1], 2.2, q[2])
+			local rope = block(0.18, 0.18, (to - from).Magnitude, CFrame.lookAt((from + to) / 2, to), ROPE, M.Fabric)
+			rope.CanCollide = false
+		end
+	end
+	-- the sign and the chalkboard by the way in (the board's words are each client's)
+	for _, x in { -17, -7 } do
+		post(x, -21, 7.4, 0.4)
+	end
+	Props.label(block(11, 2.6, 0.6, CFrame.new(-12, 7, -21), WOOD, M.WoodPlanks), "FOSSIL DIG", WHITE, 0.3)
+	for _, x in { 9, 15 } do
+		post(x, -21, 5.6, 0.22)
+	end
+	block(6.4, 3.6, 0.4, CFrame.new(12, 3.8, -21), Color3.fromRGB(47, 64, 56))
+	-- the tool rack
+	for _, x in { -29, -21 } do
+		post(x, -2, 5.6, 0.35)
+	end
+	block(8.6, 0.5, 0.5, CFrame.new(-25, 5.3, -2), WOOD, M.Wood)
+	for _, x in { -27.5, -25, -22.5 } do
+		block(0.45, 3.2, 0.45, CFrame.new(x, 3.4, -2.3), WOOD, M.Wood)
+	end
+	block(1.5, 0.6, 0.7, CFrame.new(-27.5, 1.8, -2.3), METAL, M.Metal)
+	block(1.4, 1, 0.6, CFrame.new(-27.5, 1.1, -2.3), CANVAS, M.Fabric)
+	block(3, 0.45, 0.5, CFrame.new(-25, 4.6, -2.3), METAL, M.Metal)
+	block(2.1, 1.2, 1.2, CFrame.new(-22.5, 4.8, -2.3), METAL, M.Metal)
+	-- the tent, its table and some crates
+	for _, side in { -1, 1 } do
+		local foot, ridge = Vector3.new(25 + side * 5.5, 0, 5), Vector3.new(25, 7, 5)
+		local panel = block(
+			0.3,
+			9,
+			10,
+			CFrame.new((foot + ridge) / 2) * CFrame.Angles(0, 0, side * math.atan2(5.5, 7)),
+			if side < 0 then CANVAS else RED,
+			M.Fabric
+		)
+		panel.CanCollide = false
+	end
+	for _, z in { 0, 10 } do
+		post(25, z, 7.6, 0.25)
+	end
+	block(6, 0.4, 3.6, CFrame.new(24, 2.3, -9), WOOD, M.WoodPlanks)
+	for _, x in { 21.5, 26.5 } do
+		for _, z in { -10.4, -7.6 } do
+			post(x, z, 2.2, 0.2)
+		end
+	end
+	block(2.6, 0.08, 2, CFrame.new(23, 2.54, -9) * CFrame.Angles(0, 0.25, 0), CANVAS)
+	block(1.2, 1, 1.4, CFrame.new(25.6, 3, -9), Color3.fromRGB(243, 232, 203))
+	for _, c in { { -24, 8, 3 }, { -27, 9, 2.4 }, { 20, 13, 2.6 } } do
+		block(c[3], c[3], c[3], CFrame.new(c[1], c[3] / 2, c[2]), WOOD, M.WoodPlanks)
+	end
+	-- the lamps at the corners
+	for _, x in { -22, 22 } do
+		for _, z in { -18.5, 18.5 } do
+			post(x, z, 5, 0.25)
+			local lamp = block(1.1, 1.3, 1.1, CFrame.new(x, 5.6, z), Color3.fromRGB(255, 207, 106), M.Neon)
+			local light = Instance.new("PointLight")
+			light.Color, light.Range, light.Brightness = lamp.Color, 14, 0.8
+			light.Parent = lamp
+			block(1.5, 0.3, 1.5, CFrame.new(x, 6.4, z), INK)
+		end
+	end
+	-- the plinth the skeleton goes up on
+	local stand = ValleyMap.DIG.stand
+	block(24, stand[2], 8, CFrame.new(stand[1], stand[2] / 2, stand[3]), Color3.fromRGB(168, 154, 140), M.Slate)
+	block(9, 0.8, 0.3, CFrame.new(stand[1], 0.8, stand[3] - 4.1), GOLD)
 end
 
 function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
@@ -610,37 +719,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		part(parent, Vector3.new(24.4, 1.2, 2.8), shut * CFrame.new(0, y, 2), INK, M.Metal)
 	end
 
-	-- the Fossil Dig (decision 0180): a roped pit of sand with old bones showing
-	local dig = Valley.digSite(frame)
-	part(parent, Vector3.new(18, 0.3, 15), dig * CFrame.new(0, 0.15, 0), Color3.fromRGB(226, 190, 124), M.Sand)
-	for _, dx in { -10, 0, 10 } do
-		for _, dz in { -8.5, 8.5 } do
-			pillar(parent, (dig * CFrame.new(dx, 0, dz)).Position, 3, 0.35, WOOD_DARK, M.Wood)
-		end
-	end
-	for _, dz in { -8.5, 8.5 } do
-		part(parent, Vector3.new(20, 0.15, 0.15), dig * CFrame.new(0, 2.6, dz), Color3.fromRGB(230, 204, 150), M.Fabric)
-	end
-	for _, dx in { -10, 10 } do
-		part(parent, Vector3.new(0.15, 0.15, 17), dig * CFrame.new(dx, 2.6, 0), Color3.fromRGB(230, 204, 150), M.Fabric)
-	end
-	local BONE = Color3.fromRGB(244, 234, 208)
-	for _, b in { { -4, -2, 25 }, { -2.6, -1.2, 25 }, { -1.2, -0.4, 25 }, { 3, 3, -50 }, { 4.5, -3.5, 70 } } do
-		part(
-			parent,
-			Vector3.new(0.6, 0.5, 3.2),
-			dig * CFrame.new(b[1], 0.4, b[2]) * CFrame.Angles(0, math.rad(b[3]), 0),
-			BONE
-		)
-	end
-	part(parent, Vector3.new(2.6, 2.4, 2.6), dig * CFrame.new(12.5, 1.2, 4), WOOD, M.WoodPlanks)
-	pillar(parent, (dig * CFrame.new(-12, 0, -7)).Position, 6, 0.3, WOOD_DARK, M.Wood)
-	Props.label(
-		part(parent, Vector3.new(7, 2, 0.4), dig * CFrame.new(-12, 6, -7), WOOD, M.WoodPlanks),
-		"Fossil Dig",
-		WHITE,
-		0.6
-	)
+	digCamp(parent, Valley.digSite(frame)) -- the Fossil Dig (decision 0180)
 
 	-- palms all round the pond's shore
 	local pond = ValleyMap.POND

@@ -79,6 +79,18 @@ describe("DigRules (decision 0180)", function()
 		end
 	end)
 
+	it("places every square in the pit and finds it again from where it stands", function()
+		for cell = 1, CELLS do
+			local x, z = DigRules.place(cell)
+			expect(DigRules.squareAt(x, z)).toBe(cell)
+			expect(DigRules.squareAt(x + 2.4, z - 2.4)).toBe(cell)
+		end
+		local half = DigRules.W * DigRules.SQUARE / 2
+		expect(DigRules.squareAt(half + 0.1, 0)).toBeNil()
+		expect(DigRules.squareAt(-half - 0.1, 0)).toBeNil()
+		expect(DigRules.squareAt(0, DigRules.H * DigRules.SQUARE / 2 + 0.1)).toBeNil()
+	end)
+
 	it("counts the digs a day and gives a strong animal more", function()
 		expect(DigRules.digs(0)).toBe(18)
 		expect(DigRules.digs(59)).toBe(20)

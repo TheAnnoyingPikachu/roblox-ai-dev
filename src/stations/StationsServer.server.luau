@@ -591,7 +591,19 @@ local function sendDig(player: Player, coins: number, samples: number)
 	})
 end
 
+-- Digging is done at the camp: a request from far off is refused.
+local DIG_REACH = 60
+local function atDig(player: Player): boolean
+	local i = ranchOf(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	return i ~= nil and root ~= nil and (root.Position - World.digSite(i).Position).Magnitude <= DIG_REACH
+end
+
 local function digStart(player: Player): (boolean, string?)
+	if not atDig(player) then
+		return false, "dig_far"
+	end
 	local d = digging[player]
 	if d and not DigRules.over(d) then
 		sendDig(player, 0, 0) -- the one under way goes on
@@ -620,6 +632,8 @@ local function digCell(player: Player, cell: number, tool: string): (boolean, st
 	local d, p = digging[player], saves.get(player)
 	if d == nil or p == nil then
 		return false, "dig_over"
+	elseif not atDig(player) then
+		return false, "dig_far"
 	end
 	local ok, code, up = DigRules.dig(d, cell, tool)
 	if not ok then
