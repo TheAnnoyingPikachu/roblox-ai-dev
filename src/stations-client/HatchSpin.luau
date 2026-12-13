@@ -3,8 +3,8 @@
 -- style spin", "a special animation for the illusive lvl 70 stat"; then "less flashy and more in line with the
 -- rest of the UI", "the animal spin section should extend downwards to reveal the stat rollers"). A sand panel
 -- like the menus: a strip of animal cards from that egg spins and lands on the hatched animal, then a drawer
--- slides down under it with six slot reels that roll its stat levels (1 to BASE_MAX) and stop one after another;
--- a jackpot stat (STAR_FROM) spins on alone and bursts into the crown. A hatch in a coat drops one more drawer
+-- slides down under it with six bars that fill to its stat levels (1 to BASE_MAX) one after another;
+-- a star stat (STAR_FROM) waits alone and bursts into the crown (no reels or coins: decision 0176). A hatch in a coat drops one more drawer
 -- with a strip of every coat, the animal wearing each, that lands on its coat (SHANNON, 2026-12-03: "make it drop
 -- down again when you get a coat and make it spin through all the coats names and their like textures").
 -- Nothing comes out of the egg in the world. Every frame is drawn from the scene's clock, so Skip only moves the
@@ -51,7 +51,6 @@ local SHORT = RESULT_Y + 64 -- the panel with its drawer shut
 local DRAWER = 184
 local SLOT = Vector2.new(96, 120)
 local SLOT_PITCH = 124
-local STEP = 42 -- a slot's number to number
 local COAT_DRAWER = 16 + STRIP_H + 44 -- the coat strip and its line
 local COAT_ROUNDS = 3 -- the coat strip shows every coat this many times before the one it lands on
 local ROW_GAP, ROW_H = 14, 48 -- the buttons under the panel
@@ -469,10 +468,9 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	type Slot = {
 		stat: string,
 		value: number,
-		from: number,
-		to: number,
 		stopAt: number,
-		numbers: { TextLabel },
+		fill: Frame,
+		number: TextLabel,
 		frame: Frame,
 		scale: UIScale,
 	}
@@ -495,24 +493,20 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		inside.BackgroundTransparency, inside.ClipsDescendants = 1, true
 		inside.Position, inside.Size = UDim2.fromOffset(6, 6), UDim2.new(1, -12, 1, -12)
 		inside.Parent = frame
-		local payline = Style.frame(inside, UDim2.new(1, 0, 0, STEP), C.sand)
-		payline.AnchorPoint, payline.Position = Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5)
-		Style.round(payline, 8)
-		local numbers = {}
-		for i = 1, 3 do
-			local n = label(inside, "", 36, C.ink, UDim2.new(1, 0, 0, STEP))
-			n.AnchorPoint, n.ZIndex = Vector2.new(0, 0.5), 2
-			Style.outline(n)
-			numbers[i] = n
-		end
-		local start = math.random(0, 14)
+		local track = Style.frame(inside, UDim2.fromScale(1, 1), C.sand)
+		Style.round(track, 8)
+		local fill = Style.frame(inside, UDim2.fromScale(1, 0), C.good)
+		fill.AnchorPoint, fill.Position, fill.ZIndex = Vector2.new(0, 1), UDim2.fromScale(0, 1), 2
+		Style.round(fill, 8)
+		local number = label(inside, "0", 36, WHITE, UDim2.fromScale(1, 1))
+		number.ZIndex = 3
+		Style.outline(number)
 		local s: Slot = {
 			stat = stat,
 			value = value,
-			from = start,
-			to = value + 15 * math.ceil((start + 24 - value) / 15),
 			stopAt = 0,
-			numbers = numbers,
+			fill = fill,
+			number = number,
 			frame = frame,
 			scale = scale,
 		}
@@ -529,8 +523,6 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	if jackpot then
 		jackpotAt = lastStop + JACKPOT_AFTER
 		jackpot.stopAt = jackpotAt
-		local d = jackpotAt - statsAt
-		jackpot.to = math.floor(jackpot.from + 14 * d + 5 * d * d) -- where its spin (below) is when it stops
 	end
 	local doneAt = if jackpot then jackpotAt + JACKPOT_SHOW else lastStop + 0.7
 
@@ -583,7 +575,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 		coatSays.Text = coatLine(worn, egg)
 	end
 
-	-- the jackpot's moment, over the panel: the crest with its 70, gold rays and a shower of coins
+	-- the star stat's moment, over the panel: the crest with its 70 and gold rays
 	local middle = Vector2.new(STAGE.X / 2, top + full / 2)
 	local crestLayer = Instance.new("Frame")
 	crestLayer.BackgroundTransparency, crestLayer.Size, crestLayer.Visible = 1, UDim2.fromScale(1, 1), false
@@ -606,7 +598,7 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	local seventyStroke = Instance.new("UIStroke")
 	seventyStroke.Color, seventyStroke.Thickness = Color3.fromRGB(150, 70, 0), 6
 	seventyStroke.Parent = seventy
-	local jackWord = label(crestLayer, "JACKPOT!", 64, GOLD, UDim2.fromOffset(700, 76))
+	local jackWord = label(crestLayer, "MAX STAT!", 64, GOLD, UDim2.fromOffset(700, 76))
 	jackWord.AnchorPoint, jackWord.Position, jackWord.ZIndex =
 		Vector2.new(0.5, 0.5), UDim2.fromOffset(middle.X, middle.Y - 196), 24
 	local jackStroke = Instance.new("UIStroke")
@@ -626,23 +618,6 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 	jackLine.AnchorPoint, jackLine.Position, jackLine.ZIndex =
 		Vector2.new(0.5, 0.5), UDim2.fromOffset(middle.X, middle.Y + 182), 24
 	Style.outline(jackLine)
-	local coins: { { img: ImageLabel, vx: number, vy: number, spin: number, delay: number } } = {}
-	for i = 1, 32 do
-		local c = Instance.new("ImageLabel")
-		c.BackgroundTransparency, c.Image, c.ZIndex = 1, Style.TOKEN.coins, 25
-		c.AnchorPoint, c.Size = Vector2.new(0.5, 0.5), UDim2.fromOffset(28 + (i % 4) * 6, 28 + (i % 4) * 6)
-		c.Visible = false
-		c.Parent = crestLayer
-		local angle = math.random() * math.pi * 2
-		table.insert(coins, {
-			img = c,
-			vx = math.cos(angle) * (240 + math.random() * 380),
-			vy = -240 - math.random() * 480,
-			spin = (math.random() - 0.5) * 900,
-			delay = math.random() * 0.8,
-		})
-	end
-
 	-- the buttons, under the panel at the end
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency, row.AnchorPoint, row.Visible = 1, Vector2.new(0.5, 0), false
@@ -767,32 +742,22 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			resize()
 		end
 
-		-- the slot reels
+		-- the stat bars fill, left to right; the star stat's waits full for its moment, then says its number
 		for _, s in slots do
-			local p
-			if t <= statsAt then
-				p = s.from
-			elseif s == jackpot and t < s.stopAt then -- faster and faster until its moment
-				local d = t - statsAt
-				p = s.from + 14 * d + 5 * d * d
-			elseif t < s.stopAt then
-				local u = (t - statsAt) / (s.stopAt - statsAt)
-				p = s.from + (s.to - s.from) * (1 - (1 - u) ^ 3)
-			else
-				local w = clamp01((t - s.stopAt) / 0.3)
-				p = s.to + 0.25 * math.sin(w * math.pi) * (1 - w)
+			local shown = s.value
+			if t < s.stopAt then
+				local fills = if s == jackpot then lastStop else s.stopAt
+				local u = clamp01((t - statsAt) / math.max(fills - statsAt, 0.6))
+				shown = math.floor(math.min(s.value, StationConfig.BASE_MAX) * (1 - (1 - u) ^ 3) + 0.5)
 			end
 			local landed = t >= s.stopAt
-			local mid = math.floor(p + 0.5)
-			for i, n in s.numbers do
-				local at = mid + i - 2
-				local shown = if landed and i == 2 then s.value else (at - 1) % 15 + 1 -- the level itself (a 0 too)
-				n.Text = if s.value > StationConfig.BASE_MAX and landed and i ~= 2 then "" else tostring(shown) -- a 70 stands alone
-				local tint = numberColour(shown)
-				n.TextColor3, n.TextStrokeTransparency = tint, if tint == C.ink then 1 else 0.2
-				n.TextTransparency = 0.6 * clamp01(math.abs(at - p))
-				n.Position = UDim2.new(0, 0, 0.5, (at - p) * STEP)
-			end
+			s.number.Text = tostring(shown)
+			-- white on a tall bar; ink while it stands over the empty part, where white is faint
+			local high = shown >= 10
+			s.number.TextColor3, s.number.TextStrokeTransparency =
+				if high then WHITE else C.ink, if high then 0.2 else 1
+			s.fill.Size = UDim2.fromScale(1, clamp01(shown / StationConfig.BASE_MAX))
+			Style.paint(s.fill, if shown >= 10 then numberColour(shown) else C.good)
 			Style.paint(s.frame, if landed and s.value >= 10 then C.card:Lerp(numberColour(s.value), 0.25) else C.card)
 			s.scale.Scale = 1 + (if landed then 0.1 * math.sin(clamp01((t - s.stopAt) / 0.35) * math.pi) else 0)
 			s.frame.Rotation = if s == jackpot
@@ -816,14 +781,6 @@ function HatchSpin.play(screen: ScreenGui, a: any, choice: (Frame, () -> ()) -> 
 			jackStroke.Transparency = jackWord.TextTransparency
 			jackLine.TextTransparency = 1 - clamp01((j - 0.7) / 0.3) * (1 - gone)
 			jackLine.TextStrokeTransparency = math.max(0.25, jackLine.TextTransparency)
-			for _, c in coins do
-				local ct = j - c.delay
-				c.img.Visible = ct > 0 and gone < 1
-				if ct > 0 then
-					c.img.Position = UDim2.fromOffset(middle.X + c.vx * ct, middle.Y + c.vy * ct + 700 * ct * ct)
-					c.img.Rotation = c.spin * ct
-				end
-			end
 		end
 		local shake = if j > 0 and j < 0.6 then 8 * (1 - j / 0.6) else 0
 		holder.Position = UDim2.fromOffset(

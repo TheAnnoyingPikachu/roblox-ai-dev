@@ -1,5 +1,5 @@
 --!strict
--- The Fossil Dig's screen (decision 0176): the pit, three tools and what has come up. The dig is the server's
+-- The Fossil Dig's screen (decision 0180): the pit, three tools and what has come up. The dig is the server's
 -- (`DigRules`): this asks to dig a square (`dig_cell`) and draws what it is told. It uses the minigames' window.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 

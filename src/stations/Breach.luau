@@ -1,6 +1,6 @@
 --!strict
 -- The Breach (decision 0148): every hour on the hour the boss comes out of the huge Wave Portal and every
--- player in the hub sends their Titan. This module keeps the clock, picks who joins, runs the fight through
+-- player in the hub sends their Titan, or without one their best animal (decision 0178). This module keeps the clock, picks who joins, runs the fight through
 -- BreachRules in real time on the server (taps are only requests, `Breach.tap`), stands the boss and the Titans
 -- and plays the log on them, and asks StationsServer to pay each helper (`hooks.pay`). It decides nothing
 -- itself: the rules are BreachRules, the pay is the server's. The HUD reads ReplicatedStorage's Breach*
@@ -20,7 +20,7 @@ local World = require(script.Parent:WaitForChild("World"))
 local Breach = {}
 
 export type Hooks = {
-	titan: (Player) -> StationRules.Owned?, -- the player's Titan as it fights (its Den's boost on), or nil
+	titan: (Player) -> StationRules.Owned?, -- what the player sends (BreachRules.entrant), or nil
 	pay: (Player, number?, boolean) -> any, -- a helper's chest (and place, if beaten): the items paid, or nil
 	fx: (Player, string, any) -> (),
 }

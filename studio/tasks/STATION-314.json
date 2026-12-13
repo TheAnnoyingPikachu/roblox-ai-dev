@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-314",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A weekly tower: the campaign's battles back to back with a board of the week's best floors and floor rewards.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0174-animal-stations-daily-bounty.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-308",
+    "STATION-311"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/TowerBoard.luau",
+    "src/stations/BestBoard.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "docs/production/game7-data-erasure-runbook.md",
+    "docs/decisions/0179-animal-stations-weekly-tower.md",
+    "studio/tasks/STATION-314.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A climb goes past a boss into the next region with health carried over and ends at floor 100 or when the team falls",
+    "Each fifth floor pays once a week, and the best floor of the week is kept in the save and on the board",
+    "The repo's checks pass"
+  ],
+  "verification": "Unit tests, and the card and a climb's first floor looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}

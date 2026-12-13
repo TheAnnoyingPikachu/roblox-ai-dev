@@ -1,5 +1,5 @@
 --!strict
--- The Fossil Dig (decision 0176, SHANNON's pick), on the open land by the sealed gate: five bones under a 6 by 5
+-- The Fossil Dig (decision 0180, SHANNON's pick), on the open land by the sealed gate: five bones under a 6 by 5
 -- pit, two layers of dirt over each square. Brush takes one layer and is safe (at one layer a bone under it peeks
 -- through). Pick takes a square's whole depth for one dig, hammer a plus of five squares for three, and either one
 -- cracks a bone it reaches. A cleared empty square says how many bones touch it. The server holds the dig; the

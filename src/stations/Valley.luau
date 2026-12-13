@@ -297,7 +297,7 @@ end
 -- Dresses the land of `frame` (decision 0157): a gate with the valley's name where each path crosses the ring of
 -- dunes, each valley's landmarks, palms round the pond and the lagoon, a border round each training ground, and
 -- palms, acacias, bushes and rocks out on the land. Heights come from ValleyMap, so it needs no terrain.
--- The middle of the Fossil Dig's pit on the ranch at `frame` (decision 0176): on the spare valley's level plot,
+-- The middle of the Fossil Dig's pit on the ranch at `frame` (decision 0180): on the spare valley's level plot,
 -- beside the path in from home, looking back towards it.
 function Valley.digSite(frame: CFrame): CFrame
 	local spare = ValleyMap.landmark("spare")
@@ -610,7 +610,7 @@ function Valley.dress(parent: Instance, frame: CFrame, rng: Random, kit: Kit)
 		part(parent, Vector3.new(24.4, 1.2, 2.8), shut * CFrame.new(0, y, 2), INK, M.Metal)
 	end
 
-	-- the Fossil Dig (decision 0176): a roped pit of sand with old bones showing
+	-- the Fossil Dig (decision 0180): a roped pit of sand with old bones showing
 	local dig = Valley.digSite(frame)
 	part(parent, Vector3.new(18, 0.3, 15), dig * CFrame.new(0, 0.15, 0), Color3.fromRGB(226, 190, 124), M.Sand)
 	for _, dx in { -10, 0, 10 } do

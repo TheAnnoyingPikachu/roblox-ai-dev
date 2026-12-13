@@ -13,6 +13,7 @@ local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
+local Ui = require(ReplicatedStorage:WaitForChild("KitRoblox"):WaitForChild("Ui"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
@@ -324,10 +325,10 @@ function Hud.wheelView()
 	side.Position, side.Size = UDim2.fromOffset(SIZE + 44, 16), UDim2.new(1, -SIZE - 60, 1, -28)
 	Style.list(side, 8)
 	side.Parent = card
-	Style.text(side, "The daily wheel", 20, C.text, UDim2.new(1, 0, 0, 26)).LayoutOrder = 1
+	Style.text(side, "The gift wheel", 20, C.text, UDim2.new(1, 0, 0, 26)).LayoutOrder = 1
 	local about = Style.small(
 		side,
-		"One free spin a day. Coins, samples, an egg, double hatching or training for a while, or the rainbow jackpot.",
+		"One free gift a day. Coins, samples, an egg, double hatching or training for a while, or a rainbow animal.",
 		13,
 		C.muted,
 		UDim2.new(1, 0, 0, 36)
@@ -342,7 +343,7 @@ function Hud.wheelView()
 	local now = Workspace:GetServerTimeNow()
 	local can = StationRewards.canSpin(S.profile, now)
 	local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-	local b = Style.button(side, if can then "Spin it" else `Next spin in {Format.left(nextIn)}`, function()
+	local b = Style.button(side, if can then "Open my gift" else `Next gift in {Format.left(nextIn)}`, function()
 		if spinning then
 			return
 		end
@@ -352,7 +353,7 @@ function Hud.wheelView()
 			spinning = false
 			Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		end
-	end, if can then "good" else "off", UDim2.fromOffset(if can then 150 else 240, 48))
+	end, if can then "good" else "off", UDim2.fromOffset(if can then 190 else 240, 48))
 	b.LayoutOrder, b.TextSize = 4, 20
 	local odds = {}
 	for _, slice in StationRewards.WHEEL do
@@ -360,7 +361,7 @@ function Hud.wheelView()
 	end
 	local line = Style.small(
 		side,
-		`{table.concat(odds, " · ")}. After {StationRewards.PITY} spins without it, the jackpot's chance doubles.`,
+		`{table.concat(odds, " · ")}. After {StationRewards.PITY} gifts without the rainbow mythic, its chance doubles.`,
 		11,
 		C.muted,
 		UDim2.new(1, 0, 0, 30)
@@ -370,12 +371,47 @@ function Hud.wheelView()
 	return disc
 end
 
+-- Reward codes (decision 0178), under the wheel. Made once and kept through redraws, so typing is never cut off;
+-- the codes are the server's, this only sends what is typed.
+local function codeView(): Frame
+	local card = Style.card(gifts.body, UDim2.new(1, -12, 0, 72))
+	card.LayoutOrder = 6
+	local box = Instance.new("TextBox")
+	box.Name = "Code"
+	box.Position, box.Size = UDim2.fromOffset(14, 14), UDim2.new(1, -178, 0, 44)
+	box.BackgroundColor3, box.BorderSizePixel = Color3.new(1, 1, 1), 0
+	box.Font, box.TextSize, box.TextColor3 = Ui.theme.font, 18, C.text
+	box.PlaceholderText, box.PlaceholderColor3 = "Got a code? Type it here", C.muted
+	box.Text, box.ClearTextOnFocus, box.ZIndex = "", false, 3
+	Style.round(box, 12)
+	Style.stroke(box, C.ink, 2)
+	box.Parent = card
+	local function redeem()
+		if string.match(box.Text, "%S") and send("redeem", string.sub(box.Text, 1, 64)) then
+			box.Text = ""
+		end
+	end
+	local b = Style.button(card, "Redeem", redeem, "good", UDim2.fromOffset(136, 44))
+	b.AnchorPoint, b.Position, b.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 14), 3
+	box.FocusLost:Connect(function(enter)
+		if enter then
+			redeem()
+		end
+	end)
+	return card
+end
+
+local codeCard: Frame? = nil
 local wheelDisc: Frame? = nil
 redraw.gifts = function()
 	if spinning then
 		return -- the wheel is turning: it redraws when it stops
 	end
-	Style.clear(gifts.body)
+	for _, child in gifts.body:GetChildren() do
+		if child:IsA("GuiObject") and child ~= codeCard then
+			child:Destroy()
+		end
+	end
 	Style.clear(gifts.chips)
 	Style.clear(gifts.count)
 	local now = Workspace:GetServerTimeNow()
@@ -396,6 +432,7 @@ redraw.gifts = function()
 	Hud.weekView()
 	Hud.monthView()
 	wheelDisc = Hud.wheelView()
+	codeCard = codeCard or codeView()
 end
 
 -- The wheel stops on the prize the server rolled, then says what it was.
@@ -411,7 +448,7 @@ function Hud.landWheel(payload: any)
 		local words = rewardWords(payload.items)
 		if payload.items.jackpot and payload.mythic then
 			local va = StationConfig.variant(payload.mythic.s, payload.mythic.v)
-			words = `JACKPOT! A Rainbow {if va then va.name else "mythic"}!`
+			words = `AMAZING! A Rainbow {if va then va.name else "mythic"}!`
 		end
 		Style.sound("claim")
 		Style.toast(screen, `You won: {words}`, 5, "good", (iconsOf(payload.items)))
@@ -441,7 +478,7 @@ function Hud.landHubWheel(target: number)
 	local from = hubTurn
 	landing = { from = from, to = from + math.pi * 10 + ((target - from) % (math.pi * 2)), at = os.clock() }
 end
--- Its Spin prompt: the same daily spin as the Gifts window's button.
+-- Its prompt: the same daily gift as the Gifts window's button.
 function Hud.spinHub()
 	if spinning then
 		return
@@ -449,7 +486,7 @@ function Hud.spinHub()
 	local now = Workspace:GetServerTimeNow()
 	if not StationRewards.canSpin(S.profile, now) then
 		local nextIn = (StationRewards.day(now) + 1) * 86400 - now
-		Style.toast(screen, `Your next spin is in {Format.left(nextIn)}`)
+		Style.toast(screen, `Your next gift is in {Format.left(nextIn)}`)
 		return
 	end
 	spinning = true

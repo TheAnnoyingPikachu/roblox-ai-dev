@@ -97,8 +97,13 @@ local RAINBOW = ColorSequence.new({ -- the chip of an animal in a rainbow coat (
 
 local REFUSED: { [string]: string } = {
 	claimed = "You've already claimed that one",
+	family = "Get every animal of that family first",
+	code_unknown = "That code does not work",
+	code_used = "You've already used that code",
+	code_limit = "You can't use any more codes",
 	not_yet = "Log in on more days to claim that",
-	spun = "You've had today's spin: come back tomorrow",
+	spun = "You've had today's gift: come back tomorrow",
+	tower = "Beat region 1's boss to open the tower",
 	reward = "That reward does not exist",
 	coins = "Not enough coins",
 	trade_unknown = "That animal is not yours any more",
@@ -637,11 +642,13 @@ table.insert(layouts, function(small)
 	dockList.FillDirection = if small then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	dockList.Wraps = small
 	dock.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.zero
-	dock.Position = if small then UDim2.new(1, -14, 1, -112) else UDim2.fromOffset(16, 96)
+	-- Roblox's jump button is bigger and higher on a touch screen over 500 pixels across (a tablet): stand over it
+	local lift = if Style.touch() and math.min(screen.AbsoluteSize.X, screen.AbsoluteSize.Y) > 500 then -220 else -112
+	dock.Position = if small then UDim2.new(1, -14, 1, lift) else UDim2.fromOffset(16, 96)
 	dock.Size = if small then UDim2.fromOffset(156, 128) else UDim2.fromOffset(84, 480)
 	travel.Size = UDim2.fromOffset(236, if small then 268 else 214) -- room for Visit and Sound by the title
 	travel.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.new(0, 1)
-	travel.Position = if small then UDim2.new(1, -182, 1, -112) else UDim2.fromOffset(114, 488)
+	travel.Position = if small then UDim2.new(1, -182, 1, lift) else UDim2.fromOffset(114, 488)
 end)
 
 -- To battle (key B): the biggest button on the screen says which wave is next.
@@ -977,6 +984,12 @@ do
 	end)
 	-- messages always stack under the notes and move down when a note shows (STATION-160): Style.toast's stack
 	game:GetService("RunService").Heartbeat:Connect(function()
+		local notes = 0
+		for _, note in side:GetChildren() do
+			notes += if note ~= mates and note:IsA("GuiObject") and note.Visible then 1 else 0
+		end
+		-- a phone has room for two of these above the battle button: the invite row steps aside for two notes
+		mates.Visible = notes < 2 or not Style.compact(root.Size.Y.Offset)
 		local stack = screen:FindFirstChild("Messages") :: Frame?
 		if stack == nil then
 			return
@@ -1217,7 +1230,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	elseif CollectionService:HasTag(prompt, "HubGifts") then -- the hub's Gift Stand
 		request:InvokeServer("rewards")
 		show("gifts")
-	elseif CollectionService:HasTag(prompt, "HubSpin") then -- the hub's Daily Wheel
+	elseif CollectionService:HasTag(prompt, "HubSpin") then -- the hub's Gift Wheel
 		Hud.spinHub()
 	elseif CollectionService:HasTag(prompt, "WaveGate") then
 		S.openWaves()
@@ -1229,7 +1242,7 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 		send("collect")
 	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
 		Hud.fish(prompt.Parent :: BasePart)
-	elseif CollectionService:HasTag(prompt, "TrainGame") then -- a training ground's game (decision 0176)
+	elseif CollectionService:HasTag(prompt, "TrainGame") then -- a training ground's game (decision 0180)
 		Hud.train(prompt:GetAttribute("Station"))
 	elseif CollectionService:HasTag(prompt, "FossilDig") then
 		Hud.dig()
@@ -1503,7 +1516,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		end
 		local egg = payload.egg and StationConfig.egg(payload.egg)
 		if egg then -- Jackpot Egg (decision 0120)
-			Style.toast(screen, `Jackpot Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
+			Style.toast(screen, `Prize Egg: {Format.a(egg.name)} for your Egg Storage!`, 6, "good")
 		end
 	elseif kind == "waveshow" then
 		local took = string.format("%.0f", payload.seconds)
@@ -1579,7 +1592,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.landWheel(payload)
 	elseif kind == "fish" then -- a cast's bite, or what was landed (decision 0159)
 		Hud.fishFx(payload)
-	elseif kind == "play" then -- a training game's course, or how a run went (decision 0176)
+	elseif kind == "play" then -- a training game's course, or how a run went (decision 0180)
 		Hud.playFx(payload)
 	elseif kind == "dig" then
 		Hud.digFx(payload)

@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-313",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Notifications that a player's animals are ready, off until the owner sets them up.",
+  "inputs": [
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-311"
+  ],
+  "files": [
+    "src/shared/StationProgress.luau",
+    "src/stations/Notify.luau",
+    "src/stations/LiveConfig.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudNotices.luau",
+    "docs/decisions/0178-animal-stations-rewards-codes-badges-breach-and-alerts.md",
+    "tests/StationReasons.spec.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-313.json"
+  ],
+  "tests": [
+    "StationReasons.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Without the readyMessageId config and the NotifyApiKey secret nothing is stored or sent",
+    "stylua --check src tests, selene src tests, lune run tests/run, node tools/validate-tasks.mjs, node tools/check-scope.mjs origin/main and bash tools/scan-secrets.sh pass"
+  ],
+  "verification": "Lune tests of the pure rules and the checks. Not yet looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Needs a published server to check: secrets are not available in a local playtest."
+}

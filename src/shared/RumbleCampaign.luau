@@ -100,6 +100,21 @@ function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: numbe
 	return nil
 end
 
+-- The weekly tower's battle (decision 0179): every region in one run, from the one under the highest `p` may start (so
+-- nobody replays the easy floors), their own deck, no kept run. Open once region 1's boss has fallen.
+function RumbleCampaign.towerOpen(p: Profile): boolean
+	return p.best >= RumbleCampaign.OPEN_AT
+end
+
+function RumbleCampaign.tower(p: Profile): RumbleRules.Options
+	return {
+		stage = math.max(1, highest(p) - 1),
+		campaign = true,
+		deck = RumbleCampaign.deck(p),
+		tower = true,
+	}
+end
+
 -- The next reward ahead of `p` with a team of `size` (decision 0175): the boss's chest of the region they are in.
 -- The wins still to go, from the level their next battle starts at, and the cards the chest will hold.
 function RumbleCampaign.ahead(p: Profile, size: number, now: number): (number, number)
@@ -298,6 +313,28 @@ RumbleCampaign.BOUNTY_COINS = 3
 function RumbleCampaign.prize(p: Profile, n: number, friend: boolean?): (number, number)
 	local coins, xp = pay(p, n, true)
 	return StationProgress.friendly(coins * RumbleCampaign.BOUNTY_COINS, friend), StationProgress.friendly(xp, friend)
+end
+
+-- The tower's week, Monday to Sunday in UTC (`day` is StationRewards.day's: day 0 was a Thursday).
+function RumbleCampaign.week(day: number): number
+	return (day + 3) // 7
+end
+
+-- Floor `floor` of the tower (a battle's number) is cleared in week `week` (decision 0179): the week's best, and for
+-- each new reward floor (every TOWER_STEP) TOWER_COINS times that battle's first-clear coins, so once a week each.
+-- Returns the coins paid.
+RumbleCampaign.TOWER_STEP, RumbleCampaign.TOWER_COINS = 5, 2
+function RumbleCampaign.climbed(p: Profile, floor: number, week: number, friend: boolean?): number
+	local t = p.tower
+	local best = if t and t.week == week then t.best else 0
+	local step, coins = RumbleCampaign.TOWER_STEP, 0
+	for n = (best // step + 1) * step, floor, step do
+		local at = pay(p, n, true, friend)
+		coins += at * RumbleCampaign.TOWER_COINS
+	end
+	p.tower = { week = week, best = math.max(best, floor) }
+	give(p, coins, 0, 0)
+	return coins
 end
 
 export type Prize = { coins: number, xp: number, samples: number, train: number?, card: string }

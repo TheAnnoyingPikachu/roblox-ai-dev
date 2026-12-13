@@ -1,5 +1,5 @@
 --!strict
--- The minigames' window and the six training games (decision 0176). `TrainGames` judges a run as it is played and
+-- The minigames' window and the six training games (decision 0180). `TrainGames` judges a run as it is played and
 -- the server replays the same inputs, so this only draws it and says what was pressed. The window (App.gameWindow)
 -- is the Fossil Dig's too (HudDig). The frame is the HUD's own; the paintings are inside it (GameArt).
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.

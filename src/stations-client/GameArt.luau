@@ -1,5 +1,5 @@
 --!strict
--- The minigames' pictures (decision 0176): ForgeGUI paintings, and the three dig tools drawn for the game, uploaded
+-- The minigames' pictures (decision 0180): ForgeGUI paintings, and the three dig tools drawn for the game, uploaded
 -- with Studio's upload_image. The files are assets/stations/minigames; the register has them.
 
 local ids = {

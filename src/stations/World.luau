@@ -631,7 +631,7 @@ local function standStatue()
 			`The Rainbow {if sp then sp.name else s}!`,
 			"Log in on 28 days this month to win it (Gifts, This month).",
 			"",
-			"DAILY WHEEL: one free spin a day.",
+			"GIFT WHEEL: one free gift a day.",
 			"1 in 400 wins a Rainbow mythic.",
 			"",
 			"BATTLES: every 10th is a boss.",
@@ -886,7 +886,7 @@ local function plaza(root: Instance, _rng: Random)
 	for _, sx in { -1, 1 } do
 		column(f, cf, sx * 8.8, -2, 0.5, 3)
 	end
-	promptAt(f, spot(cf, 0, -5.4, 1.8).Position, "HubSpin", "Spin", "Daily Wheel")
+	promptAt(f, spot(cf, 0, -5.4, 1.8).Position, "HubSpin", "Open", "Gift Wheel")
 
 	-- the notice board, written on both its faces: players come in behind it
 	cf = stopAt("board")
@@ -1222,7 +1222,7 @@ function World.land(i: number)
 		Valley.write(t, frame)
 		Valley.den(t, frame)
 		calm(t, frame.Position, ValleyMap.HOME) -- the whole homestead: no blades up through a floor or path
-		calm(t, Valley.digSite(frame).Position, 18) -- or over the Fossil Dig's sand (decision 0176)
+		calm(t, Valley.digSite(frame).Position, 18) -- or over the Fossil Dig's sand (decision 0180)
 	end)
 	landing = false
 	landOf[i] = if ok then true else nil :: any
@@ -1412,7 +1412,7 @@ local function ranch(root: Instance, i: number, rng: Random)
 		disc = disc,
 		glow = glow,
 	})
-	-- the Fossil Dig's pit, on the open land by the sealed gate (decision 0176)
+	-- the Fossil Dig's pit, on the open land by the sealed gate (decision 0180)
 	local dig = promptAt(f, Valley.digSite(cf).Position + Vector3.new(0, 3, 0), "FossilDig", "Dig", "Fossil Dig")
 	dig.MaxActivationDistance = 16
 	dig:SetAttribute("Ranch", i)

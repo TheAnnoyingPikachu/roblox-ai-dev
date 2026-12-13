@@ -1,5 +1,5 @@
 --!strict
--- The six training grounds' minigames (decision 0176, SHANNON's picks): Lane Weave, Heave!, Stroke and Breathe,
+-- The six training grounds' minigames (decision 0180, SHANNON's picks): Lane Weave, Heave!, Stroke and Breathe,
 -- Rune Echo, Healing Bubbles and Shield Block, one a ground, played while an animal trains there. A game's course
 -- comes from a seed. The screen plays it with `new`, `advance` and `input`; the server takes the same inputs and
 -- replays them (`replay`), so no score is ever taken from a client. Times are seconds, rounded to a hundredth.

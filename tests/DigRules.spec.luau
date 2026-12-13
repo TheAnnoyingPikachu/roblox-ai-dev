@@ -11,7 +11,7 @@ local function boneAt(d: DigRules.Dig): number
 	return next(d.under) :: number
 end
 
-describe("DigRules (decision 0176)", function()
+describe("DigRules (decision 0180)", function()
 	it("buries five bones in five squares, and shows nothing of them", function()
 		for seed = 1, 50 do
 			local d = DigRules.new(seed, 18)

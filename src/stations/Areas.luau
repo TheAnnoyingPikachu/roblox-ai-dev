@@ -502,7 +502,7 @@ function Areas.build(parent: Instance, i: number, level: number)
 		pad:SetAttribute("Ranch", i)
 		pad:SetAttribute("Station", st.id)
 		CollectionService:AddTag(pad, "TrainPad")
-		-- the ground's minigame (decision 0176): a prompt over its middle, reached from anywhere on the yard
+		-- the ground's minigame (decision 0180): a prompt over its middle, reached from anywhere on the yard
 		local play = Props.part(f, Vector3.new(1, 1, 1), cf * CFrame.new(0, 4, 0), WHITE)
 		play.Name, play.Transparency, play.CanCollide, play.CanQuery, play.CastShadow = "Play", 1, false, false, false
 		local prompt = Instance.new("ProximityPrompt")

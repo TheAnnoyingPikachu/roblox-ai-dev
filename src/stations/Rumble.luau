@@ -205,10 +205,14 @@ local function standFoes(L: Live)
 			m:SetAttribute("Side", 2)
 			m:SetAttribute("RumbleSlot", i)
 			m:SetAttribute("FoeName", f.name)
-			if f.elite or f.boss then
+			local tactic = f.tactic and RumbleRules.TACTICS[f.tactic] -- its colour over an elite's gold (decision 0177)
+			if f.elite or f.boss or tactic then
 				local edge = Instance.new("Highlight")
 				edge.FillTransparency, edge.OutlineTransparency = 1, 0
-				edge.OutlineColor = if f.boss then Color3.fromRGB(255, 70, 90) else Color3.fromRGB(255, 210, 80)
+				edge.OutlineColor = if tactic
+					then Color3.fromRGB(table.unpack(tactic.rgb))
+					elseif f.boss then Color3.fromRGB(255, 70, 90)
+					else Color3.fromRGB(255, 210, 80)
 				edge.Parent = m
 			end
 		end
@@ -448,7 +452,19 @@ local function show(L: Live, token: number, events: { any })
 			end
 			for _, h in e.hits do
 				struck(T[h.unit], h.dmg, false)
+				if h.back then -- Thorns
+					struck(F[h.foe], h.back.dmg, false)
+				end
 			end
+			hold(L, token, 0.5)
+		elseif e.t == "mend" then -- a healer: its strike clip, then its ally's health comes back
+			if F[e.foe] then
+				Creatures.play(F[e.foe], "attack")
+			end
+			if not hold(L, token, 0.45) then
+				return
+			end
+			struck(F[e.ally], -e.amount, false)
 			hold(L, token, 0.5)
 		elseif e.t == "item" then -- before its animal's move: a revive or a heal shows on its ally, then a beat
 			if e.hp then

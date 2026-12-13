@@ -1,6 +1,6 @@
 --!strict
 -- The Breach (decision 0148): the countdown for its last five minutes, the arrival, the boss's health bar with a
--- Strike button for the players whose Titans joined, and the result card (each player's chest and the top three).
+-- Strike button for the players whose animals joined, and the result card (each player's chest and the top three).
 -- Reads ReplicatedStorage's Breach* attributes and the server's `breach` and `breach_done` messages; display only,
 -- a strike is a request the server may not believe. One part of the HUD: Hud.client.luau loads the parts in
 -- order, and HudApp holds what they share.
@@ -93,7 +93,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Style.toast(
 			screen,
 			if joined
-				then `The {payload.name} has come through the War Portal! Your Titan fights it: tap STRIKE!`
+				then `The {payload.name} has come through the War Portal! Your animal fights it: tap STRIKE!`
 				else `The {payload.name} has come through the War Portal!`,
 			6,
 			"bad"
@@ -105,7 +105,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		joined = false
 		local lines = {}
 		if payload.dmg then
-			table.insert(lines, `Your Titan did {Format.commas(payload.dmg)} damage.`)
+			table.insert(lines, `Your animal did {Format.commas(payload.dmg)} damage.`)
 		end
 		if payload.items then
 			table.insert(

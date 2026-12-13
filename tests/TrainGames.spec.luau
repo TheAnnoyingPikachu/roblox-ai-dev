@@ -80,7 +80,7 @@ local function run(station: string, seed: number, inputs: { Input }): number
 	return TrainGames.score(g)
 end
 
-describe("TrainGames (decision 0176)", function()
+describe("TrainGames (decision 0180)", function()
 	it("has a game for every training ground", function()
 		for _, st in StationConfig.STATIONS do
 			expect(TrainGames.GAMES[st.id]).toBeTruthy()

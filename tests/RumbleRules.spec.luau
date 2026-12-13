@@ -440,6 +440,7 @@ describe("RumbleRules: the Legion's turn", function()
 		local hp = 0
 		for _, u in b.team do
 			hp += u.hp
+			u.trait = nil -- (Second Wind would heal the glance back)
 		end
 		local plan = light(b)
 		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
@@ -1518,17 +1519,29 @@ end
 
 -- The bot of decisions 0166 and 0167: every standing animal's heaviest move it can pay for, on the first standing foe, every press
 -- `press`, every dodge `dodge`; no cards (it takes the first one offered and never plays it), no items, no Guard,
--- no RUMBLE!. Whether it cleared the stage.
-local function botClears(b: Battle, press: string, dodge: string): boolean
+-- no RUMBLE!. Whether it cleared the stage. `answers` (decision 0177): it also aims at a healer first and Guards the
+-- animal a charger rushes.
+local function botClears(b: Battle, press: string, dodge: string, answers: boolean?): boolean
 	for _ = 1, 2000 do
 		if b.phase == "plan" then
 			local target = 1
 			while b.foes[target].hp <= 0 do
 				target += 1
 			end
+			local rushed = {}
+			for j, f in if answers then b.foes else {} do
+				if f.hp > 0 and f.tactic == "healer" then
+					target = j
+				end
+				if f.hp > 0 and f.next.name == RumbleRules.RUSH.name then
+					rushed[f.target] = true
+				end
+			end
 			local acts, left = {}, b.stamina
 			for i, u in b.team do
-				if u.hp > 0 then
+				if u.hp > 0 and rushed[i] then
+					table.insert(acts, { unit = i, kind = "guard" })
+				elseif u.hp > 0 then
 					local move, cost = dearest(u, left)
 					left -= cost
 					table.insert(acts, { unit = i, kind = "move", move = move, target = target })
@@ -1661,7 +1674,7 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 		for _, st in RumbleRules.STAGES do
 			table.insert(lates, tostring(st.late or 1))
 		end
-		expect(table.concat(lates, " ")).toBe("1 1 1 1 1 1 1 0.7 0.53 0.45")
+		expect(table.concat(lates, " ")).toBe("1 1 1 1 1 1 1 0.7 0.53 0.46")
 		for stage = 8, 10 do
 			local late = RumbleRules.STAGES[stage].late :: number
 			for _, campaign in { true, false } do
@@ -2391,5 +2404,280 @@ describe("RumbleRules: streaks, picks and held presses (decision 0173)", functio
 		end
 		expect(grade(RumbleRules.MARK.stop)).toBe("perfect")
 		expect(grade(0.2)).toBe("miss")
+	end)
+end)
+
+-- The team of `battle()` against tough foes, its traits taken off so a test can put one on.
+local function plain(): Battle
+	local b = battle()
+	tough(b)
+	for _, u in b.team do
+		u.trait = nil
+	end
+	return b
+end
+
+-- The damage the lion's move `move` does to the first foe, with `trait` on it and `set` done to the foe.
+local function lionHits(trait: string?, move: number, set: ((f: any) -> ())?): number
+	local b = plain()
+	b.team[1].trait = trait
+	b.stamina = 10
+	if set then
+		set(b.foes[1])
+	end
+	local plan = { acts = { { unit = 1, kind = "move", move = move, target = 1 } } }
+	return RumbleRules.forecast(b, plan).damage
+end
+
+describe("RumbleRules: traits (decision 0177)", function()
+	it("gives every version of every animal a trait, its versions each their own, no Titan one that heals", function()
+		local known = 0
+		for _, sp in StationConfig.SPECIES do
+			local ids, seen = { sp.id }, {}
+			for _, v in sp.variants do
+				table.insert(ids, v.id)
+			end
+			for _, id in ids do
+				local trait = RumbleRules.TRAIT_OF[id]
+				expect(`{id} {RumbleRules.TRAITS[trait or ""] ~= nil}`).toBe(`{id} true`)
+				expect(`{id} {seen[trait]}`).toBe(`{id} nil`)
+				seen[trait], known = id, known + 1
+				if sp.role == StationConfig.TITAN then
+					expect(`{id} {trait == "wind" or trait == "leech"}`).toBe(`{id} false`)
+				end
+			end
+		end
+		local listed = 0
+		for _ in RumbleRules.TRAIT_OF do
+			listed += 1
+		end
+		expect(listed).toBe(known) -- (no id that no animal has)
+		expect(RumbleRules.unit(animal("lion")).trait).toBe("hunter")
+		expect(RumbleRules.traitOf("lion", "sun_lion")).toBe("leech")
+		expect(RumbleRules.traitOf("lion", "gone")).toBe("hunter") -- (a version the save has and the game lost)
+	end)
+
+	it("makes Hunter, Ambusher and Breaker hit harder where they say", function()
+		local full = lionHits(nil, 2)
+		local function hurt(f: any)
+			f.hp = f.maxHp * 0.4
+		end
+		expect(near(lionHits("ambusher", 2), full * RumbleRules.AMBUSH, 2)).toBe(true)
+		expect(lionHits("ambusher", 2, hurt)).toBe(full)
+		expect(lionHits("hunter", 2)).toBe(full)
+		expect(near(lionHits("hunter", 2, hurt), full * RumbleRules.HUNTER, 2)).toBe(true)
+		local function boss(f: any)
+			f.boss = true
+		end
+		expect(lionHits("breaker", 2)).toBe(full)
+		expect(near(lionHits("breaker", 2, boss), full * RumbleRules.BREAKER, 2)).toBe(true)
+	end)
+
+	it("takes less with Thick Hide, hits back with Thorns and widens a Nimble animal's dodges", function()
+		local function hurt(trait: string?): (number, any)
+			local b = plain()
+			fierce(b)
+			for _, u in b.team do
+				u.trait, u.maxHp, u.hp = trait, 1e4, 1e4 -- (1000 is over SLIGHT of it: the hit is dodged)
+			end
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			local wide = RumbleRules.dodgeRings(b)[1].wide
+			local events = RumbleRules.dodge(b, table.create(#b.dodges, "miss")) :: { any }
+			return firstOf(events, "hit").dmg, { e = firstOf(events, "hit"), wide = wide }
+		end
+		local full, base = hurt(nil)
+		expect(near(hurt("hide"), full * RumbleRules.HIDE, 2)).toBe(true)
+		expect(base.e.back).toBeNil()
+		local _, thorns = hurt("thorns")
+		expect(thorns.e.thorns).toBe(true)
+		expect(thorns.e.back.dmg > 0).toBe(true)
+		local _, nimble = hurt("nimble")
+		expect(near(nimble.wide, base.wide * RumbleRules.NIMBLE, 1e-9)).toBe(true)
+	end)
+
+	it("heals with Second Wind as a turn ends and with Life Drain as its move lands", function()
+		local b = plain()
+		local u = b.team[1]
+		u.trait, u.maxHp, u.hp = "wind", 1000, 500
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		if b.phase == "dodge" then
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+		end
+		expect(u.hp).toBe(500 + 1000 * RumbleRules.WIND)
+
+		b = plain()
+		b.team[1].trait, b.team[1].maxHp, b.team[1].hp = "leech", 1e6, 1
+		plan = light(b)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") }) :: { any }
+		local move = firstOf(events, "move")
+		expect(move.drain[1].amount).toBe(math.floor(move.hits[1].dmg * RumbleRules.LEECH))
+		expect(move.drain[1].unit).toBe(1)
+	end)
+end)
+
+-- A campaign battle's first level of `stage` with a team nothing fells.
+local function region(stage: number, level: number): Battle
+	local team = trio(200)
+	local b = RumbleRules.new(team, nil, {}, 5, { stage = stage, campaign = true }) :: Battle
+	while b.level < level do
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "perfect") })
+		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
+	end
+	return b
+end
+
+describe("RumbleRules: enemy types (decision 0177)", function()
+	it("brings them one at a time from region 2 on, never on a boss or in the intro", function()
+		for stage = 1, #RumbleRules.STAGES do
+			for level = 1, RumbleRules.LEVELS, 3 do
+				local b = region(stage, level)
+				for _, f in b.foes do
+					local of = RumbleRules.TACTIC_OF[f.id]
+					local due = of ~= nil and RumbleRules.number(stage, level) >= RumbleRules.TACTICS[of].from
+					expect(f.tactic).toBe(if due and not f.boss then of else nil)
+				end
+			end
+		end
+		expect(RumbleRules.TACTICS.charger.from > RumbleRules.LEVELS).toBe(true)
+		local scripted = RumbleRules.new(trio(), nil, {}, 5, {
+			stage = 9,
+			scripted = { foes = { "cavalry", "shieldbearer", "battle_priest" }, hand = {} },
+		}) :: Battle
+		for _, f in scripted.foes do
+			expect(f.tactic).toBeNil()
+		end
+		for _, u in scripted.team do
+			expect(u.trait).toBeNil()
+		end
+		for id, tactic in RumbleRules.TACTIC_OF do
+			expect(StationConfig.foe(id) ~= nil and RumbleRules.TACTICS[tactic] ~= nil).toBe(true)
+		end
+	end)
+
+	it("halves a 1 or 2 box move on an armoured foe, not a bigger one, a hexed foe or a Breaker", function()
+		local function armoured(f: any)
+			f.tactic = "armoured"
+		end
+		for move = 1, 2 do
+			expect(near(lionHits(nil, move, armoured), lionHits(nil, move) * RumbleRules.ARMOUR, 1)).toBe(true)
+		end
+		expect(lionHits(nil, 3, armoured)).toBe(lionHits(nil, 3))
+		expect(lionHits("breaker", 1, armoured)).toBe(lionHits("breaker", 1))
+		local function hexed(f: any)
+			f.tactic, f.hexed = "armoured", true
+		end
+		expect(near(lionHits(nil, 1, hexed), lionHits(nil, 1) * RumbleRules.HEX, 2)).toBe(true)
+	end)
+
+	it("lets a healer heal the most hurt foe after the turn, unless it is knocked out first", function()
+		local b = plain()
+		b.foes[2].tactic = "healer"
+		b.foes[2].maxHp, b.foes[2].hp = 1000, 1000
+		b.foes[3].hp = b.foes[3].maxHp // 2
+		local plan = light(b)
+		local events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		local mend = firstOf(events, "mend")
+		expect(`{mend.foe} {mend.ally} {mend.amount}`).toBe(`2 3 {1000 * RumbleRules.FOE_HEAL}`)
+
+		b = plain()
+		b.foes[1].tactic, b.foes[1].hp = "healer", 1
+		b.foes[3].hp = b.foes[3].maxHp // 2
+		plan = light(b)
+		events = RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") }) :: { any }
+		expect(firstOf(events, "mend")).toBeNil()
+	end)
+
+	it("winds a charger up for a turn, then rushes the same animal; a Guard takes a quarter", function()
+		local function rushed(guard: boolean): (number, Battle)
+			local b = plain()
+			for _, u in b.team do
+				u.maxHp, u.hp, u.def = 1e4, 1e4, 0
+			end
+			for _, f in b.foes do
+				f.tactic, f.dmg = "charger", 1000
+			end
+			-- the turn under way, then every one winds up: nothing to dodge, so the rush is planned at once
+			local plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
+			expect(b.foes[1].next.name).toBe(RumbleRules.WINDUP.name)
+			local marked = b.foes[1].target
+			plan = light(b)
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			expect(`{b.phase} {b.foes[1].next.name} {b.foes[1].target}`).toBe(`plan {RumbleRules.RUSH.name} {marked}`)
+			plan = light(b)
+			if guard then
+				plan.acts[marked] = { unit = marked, kind = "guard" }
+			end
+			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+			local events = RumbleRules.dodge(b, table.create(#b.dodges, "miss")) :: { any }
+			for _, e in events do
+				if e.t == "hit" and e.foe == 1 then
+					expect(e.rush).toBe(true)
+					return e.dmg, b
+				end
+			end
+			error("no rush")
+		end
+		local open = rushed(false)
+		expect(open).toBe(math.floor(1000 * RumbleRules.RUSH.mult))
+		expect(rushed(true)).toBe(math.floor(1000 * RumbleRules.RUSH.mult * RumbleRules.RUSH_GUARD))
+	end)
+
+	it("keeps regions 2 to 7 beatable: the starters clear each, answering the types or not", function()
+		for stage, level in { [2] = 0, [3] = 5, [4] = 10, [5] = 20, [6] = 30, [7] = 30 } do
+			local team = {}
+			for _, s in { "jackal", "tortoise", "meerkat", "elephant" } do
+				local a = animal(s)
+				local trained = {} :: any
+				for _, stat in StationConfig.STATS do
+					trained[stat] = level
+				end
+				a.trained = trained
+				table.insert(team, a)
+			end
+			for _, answers in { false, true } do
+				local wins = 0
+				for seed = 1, 20 do
+					local b = RumbleRules.new(team, 4, {}, seed * 7717, { stage = stage, campaign = true }) :: Battle
+					wins += if botClears(b, "good", "good", answers) then 1 else 0
+				end
+				expect(`{stage} {answers} {wins >= 16}`).toBe(`{stage} {answers} true`)
+			end
+		end
+	end)
+end)
+
+describe("RumbleRules: the weekly tower (decision 0179)", function()
+	local function climb(stage: number): RumbleRules.Battle
+		local b = RumbleRules.new(trio(), nil, {}, 4242, { stage = stage, campaign = true, tower = true }) :: Battle
+		b.level = RumbleRules.LEVELS
+		return b
+	end
+	local function win(b: RumbleRules.Battle)
+		nearlyWon(b)
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+	end
+
+	it("goes on into the next region after a boss, as hurt as the team is", function()
+		local b = climb(2)
+		local hurt = b.team[1].maxHp - 1 -- (above the health every level starts an animal with: FLOOR)
+		b.team[1].hp = hurt
+		win(b)
+		expect(b.phase).toBe("pick")
+		RumbleRules.pick(b, { b.offer[1].id })
+		expect(`{b.stage} {b.level}`).toBe("3 1")
+		expect(b.team[1].hp).toBe(hurt)
+	end)
+
+	it("ends when the last region's boss falls", function()
+		local b = climb(#RumbleRules.STAGES)
+		win(b)
+		expect(b.phase).toBe("cleared")
 	end)
 end)

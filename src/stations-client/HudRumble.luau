@@ -119,10 +119,11 @@ local TAKES = {
 	wave = 0.95,
 	won = 0.95,
 	item = 0.65,
+	mend = 1.1,
 }
 -- When each event's blows land on the server (a fired card without a flipbook; one with lands on its book's
 -- impact frame): the meter moves then, so a rank-up lands on the hit that caused it. Any other event: its lead-in.
-local IMPACT = { rumble = 0.6, move = 0.6, card = 1.05, combo = 0.75, hit = 0.6, glance = 0.6 }
+local IMPACT = { rumble = 0.6, move = 0.6, card = 1.05, combo = 0.75, hit = 0.6, glance = 0.6, mend = 0.6 }
 
 type Act = RumbleRules.Act
 local R = {
@@ -246,11 +247,11 @@ local leaveBtn: TextButton
 local function leave()
 	local b = R.b
 	local between = b ~= nil and b.campaign and b.phase == "pick"
-	-- (a bounty has no run to lose, so it is left at once)
+	-- (a bounty or a tower climb has no run to lose, so it is left at once)
 	if
 		b
 		and b.campaign
-		and not b.bounty
+		and not RumbleRules.aside(b)
 		and b.phase ~= "lost"
 		and b.phase ~= "cleared"
 		and not between
@@ -1137,8 +1138,15 @@ end
 
 -- What a foe does next: "Slash ×2 → Sun Lion".
 local function intent(f: RumbleRules.Foe): string
-	local t = R.b.team[drawer(R.plan) or f.target]
+	-- (a charger winding up hits nothing yet, so no Guard draws it: it names the animal it will rush)
+	local t = R.b.team[if f.next.hits > 0 then drawer(R.plan) or f.target else f.target]
 	return `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {if t then t.name else "?"}`
+end
+
+-- An enemy type's mark (decision 0177): its word in its colour.
+local function tacticMark(id: string?): FoeTags.Line?
+	local t = if id then RumbleRules.TACTICS[id] else nil
+	return if t then { text = t.name, colour = Color3.fromRGB(table.unpack(t.rgb)) } else nil
 end
 
 -- A team animal's model for its portraits, and whether it wears the rainbow texture (Rainbow and Prismatic).
@@ -1609,9 +1617,10 @@ local function options(): string?
 		if model then
 			local damage, ko = taken(fc, j)
 			local _, koGood = taken(sure, j)
-			local who = b.team[drawn or f.target]
+			local who = b.team[if f.next.hits > 0 then drawn or f.target else f.target]
 			table.insert(tags, {
 				name = f.name,
+				mark = tacticMark(f.tactic),
 				model = model,
 				hp = f.hp,
 				maxHp = f.maxHp,
@@ -1623,7 +1632,23 @@ local function options(): string?
 			})
 		end
 	end
-	FoeTags.show(tags, R.phone, layer, pickMove ~= nil)
+	-- the battle's key (decision 0177): the shown animal's trait, then each enemy type standing, in plain words
+	local lines: { FoeTags.Line } = {}
+	local trait = if u.trait then RumbleRules.TRAITS[u.trait] else nil
+	if trait then
+		table.insert(lines, { text = `{u.name} · {trait.name}: {trait.about}`, colour = C.sand })
+	end
+	local told: { [string]: boolean } = {}
+	-- (on a phone an open move list reaches up to the key: the types wait, their names are on the targets)
+	for _, j in if R.phone and R.tab ~= "home" then {} else foes do
+		local id = b.foes[j].tactic
+		local m = tacticMark(id)
+		if id and m and not told[id] then
+			told[id] = true
+			table.insert(lines, { text = `{m.text}: {RumbleRules.TACTICS[id].about}`, colour = m.colour })
+		end
+	end
+	FoeTags.show(tags, R.phone, layer, pickMove ~= nil, lines)
 
 	-- the cards: what can be sold, and when the cards tab is off
 	local free = {} -- cards on no act and not sold: the ones that can be sold
@@ -1905,11 +1930,11 @@ local function options(): string?
 		for _, j in foes do
 			local f = b.foes[j]
 			every += f.next.hits
-			if (drawer(R.plan) or f.target) == R.unit then
+			if f.next.hits > 0 and (drawer(R.plan) or f.target) == R.unit then
 				table.insert(coming, f.next.name .. (if f.next.hits > 1 then ` ×{f.next.hits}` else ""))
 			end
 		end
-		hint = if role == "defense"
+		hint = if role == "defense" and every > 0
 			then `On Guard it draws all {every} hits` -- (short: the hint takes its width off the title)
 			elseif #coming == 0 then "Nothing aimed at it"
 			elseif #coming <= 2 then `Next on it: {table.concat(coming, ", ")}`
@@ -1952,7 +1977,11 @@ local function options(): string?
 				hp = { f.hp, f.maxHp },
 				sub = `Next: {intent(f)}`,
 				tag = if f.card and f.next.name == f.card.name then "CARD" else nil,
-				rank = if f.boss then "BOSS" elseif f.elite then "ELITE" else nil,
+				rank = if f.boss
+					then "BOSS"
+					elseif f.tactic then RumbleRules.TACTICS[f.tactic].name
+					elseif f.elite then "ELITE"
+					else nil,
 				fn = function()
 					local x = act()
 					x.kind, x.move, x.target = "move", k, j
@@ -2311,6 +2340,7 @@ App.rumbleDraw = function()
 		title = if b.scripted
 			then (if S.teach then S.teach.title else "The Professor's team")
 			elseif b.bounty then `{RumbleRules.TWISTS[b.bounty.twist].name} · Wave {b.wave}/{#b.waves}` -- (0174)
+			elseif b.tower then `Floor {RumbleRules.number(b.stage, b.level)} · Wave {b.wave}/{#b.waves}` -- (0179)
 			else nil,
 	})
 	if s ~= "watching" then -- (while a turn plays out, R.b is the battle before it: narrate moves the gauge)
@@ -2928,7 +2958,7 @@ local function narrate(events: { any })
 							else hitText(e.hits)
 					)
 					.. (if e.again then `, again: {hitText(e.again)}` else "")
-					.. (if drained > 0 then `, drains +{drained} to the team` else "")
+					.. (if drained > 0 then `, drains back +{drained}` else "")
 			)
 		elseif e.t == "guard" then
 			say(`{name} guards: half damage this turn, +{R.b.guardBack} stamina`)
@@ -2966,10 +2996,16 @@ local function narrate(events: { any })
 					-- (the intro's first battles: the team blocks by itself, before dodges are taught)
 					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
-					.. (if e.guard and e.dmg > 0 then " (on Guard: half)" else "")
+					.. (if e.guard and e.dmg > 0 then ` (on Guard: {if e.rush then "a quarter" else "half"})` else "")
 					.. (if e.spared then " (its Spectral coat holds it on 1 health)" else "") -- (ECO-11)
-					.. (if e.back then `, {if e.guard then "thrown back" else "hit back"} for {e.back.dmg}` else "")
+					.. (
+						if e.back
+							then `, {if e.thorns then "thorns hit back" elseif e.guard then "thrown back" else "hit back"} for {e.back.dmg}`
+							else ""
+					)
 			)
+		elseif e.t == "mend" then
+			say(`{foe(e.foe)} heals {if e.ally == e.foe then "itself" else foe(e.ally)} +{e.amount}`)
 		elseif e.t == "glance" then -- hits too small to dodge (RumbleRules.slight): one line for the lot
 			local sum = 0
 			for _, h in e.hits do
@@ -3179,6 +3215,25 @@ local function drawPanel()
 			more = if c then { `A power card for your deck: {SUIT[c.suit].name} {STARS[c.stars]}` } else nil,
 			options = list,
 		}
+	elseif b.tower then -- (decision 0179) the climb is over: how high it got, and AGAIN from the bottom of it
+		local won, t = b.phase == "cleared", note and note.tower
+		local floor = RumbleRules.number(b.stage, b.level) - (if won then 0 else 1)
+		table.insert(list, {
+			id = "panel:again",
+			kind = "again",
+			text = "CLIMB AGAIN",
+			fn = function()
+				asked("rumble_again")
+			end,
+		})
+		v = {
+			title = if won then "TOP OF THE TOWER!" else `FLOOR {floor} CLEARED`,
+			chip = overallChip(all),
+			chipColour = RumbleMeter.COLOUR[all.rank],
+			line = if t then `Your best this week: floor {t.best}.` else "Your best this week is on the War Map.",
+			more = if t and t.coins > 0 then { `New floor reward: {Format.commas(t.coins)} coins` } else nil,
+			options = list,
+		}
 	elseif note and b.phase == "cleared" then -- the region's boss has fallen: the settlement, then the War Map
 		local got = note.settled
 		local each, cards = {}, {}
@@ -3249,7 +3304,7 @@ local function drawPanel()
 			options = list,
 		}
 	end
-	if b.bounty or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
+	if RumbleRules.aside(b) or not (note and b.phase == "cleared") then -- (a cleared region's way out is its WAR MAP)
 		table.insert(list, {
 			id = "panel:leave",
 			kind = "leave",
@@ -3490,7 +3545,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if payload.why == "idle" then -- the server ended a battle left alone (ArenaRules.IDLE): say why
 			-- shortcut: a toast that stays ten minutes, not a card that waits for a tap, upgrade if players come
 			-- back later than that and ask where their battle went
-			local kept = b and b.campaign and not b.bounty and b.phase ~= "lost" and b.phase ~= "cleared"
+			local kept = b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared"
 			Style.toast(
 				screen,
 				"No move for five minutes, so your battle ended."

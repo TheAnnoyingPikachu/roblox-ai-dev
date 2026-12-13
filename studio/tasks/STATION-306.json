@@ -1,0 +1,34 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-306",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Nothing a player reads or sees at a hatch or at the hub's wheel is dressed as gambling: stat bars instead of reels, no coin shower, no jackpot wording.",
+  "inputs": [
+    "docs/decisions/0153-animal-stations-case-hatch.md",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-305"
+  ],
+  "files": [
+    "src/stations-client/HatchSpin.luau",
+    "src/stations-client/HudGifts.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/World.luau",
+    "src/shared/WaveRuns.luau",
+    "docs/decisions/0176-animal-stations-bars-not-reels.md",
+    "studio/tasks/STATION-306.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "A hatch fills six stat bars to the levels the server rolled, and a level 70 stat ends on MAX STAT!",
+    "No player-facing text says jackpot, spin or daily wheel",
+    "The repo's checks pass"
+  ],
+  "verification": "Checks, and the hatch scene and Gifts panel looked at in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

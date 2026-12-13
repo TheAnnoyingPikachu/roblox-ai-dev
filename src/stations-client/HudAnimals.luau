@@ -12,6 +12,7 @@ local BattleRules = require(Shared:WaitForChild("BattleRules"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
+local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
@@ -249,15 +250,21 @@ function Hud.animalDetail(col: Instance, a: any)
 		Style.text(head, `{Format.commas(BattleRules.powerOf(now))} power`, 18, C.text, UDim2.new(1, -152, 0, 22))
 	power.Position = UDim2.fromOffset(152, 122)
 	local touch = Style.touch()
-	local words = if StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
+	local rumble = StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
+	local words = if rumble
 		then string.format(PRESS_WORDS.rumble[RumbleRules.PRESS[role]] or "", if touch then "tap" else "press")
 		else PRESS_WORDS[if touch then "touch" else "keys"][BattleRules.pressOf(a)] or ""
 	local press = Style.small(col, words, 13, C.muted, UDim2.new(1, -8, 0, 18))
 	press.LayoutOrder = 2
+	local trait = if rumble then RumbleRules.TRAITS[RumbleRules.traitOf(a.s, a.v) or ""] else nil
+	if trait then -- (decision 0177; two lines on a narrow column)
+		local t = Style.small(col, `Trait · {trait.name}: {trait.about}.`, 13, C.text, UDim2.new(1, -8, 0, 34))
+		t.LayoutOrder, t.TextWrapped = 3, true
+	end
 	local worn = StationRules.coatOf(a)
 	if worn then
 		local coat = Style.chip(col, `{string.upper(worn.name)} COAT`, Style.COAT[worn.id] or Color3.new(1, 1, 1))
-		coat.LayoutOrder, coat.TextSize = 3, 13
+		coat.LayoutOrder, coat.TextSize = 4, 13
 		if Style.COAT[worn.id] == nil then -- rainbow, prismatic
 			local colours = Instance.new("UIGradient")
 			colours.Color = RAINBOW
@@ -322,7 +329,7 @@ function Hud.animalDetail(col: Instance, a: any)
 	local buttons = Instance.new("Frame")
 	buttons.BackgroundTransparency = 1
 	-- above the six stats (QA sweep, PLAY-23: under them "Join team" was below the bottom of a 753-pixel window)
-	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 4
+	buttons.Size, buttons.LayoutOrder = UDim2.new(1, -8, 0, 0), 5
 	buttons.AutomaticSize = Enum.AutomaticSize.Y
 	Style.list(buttons, 6, true, true)
 	buttons.Parent = col
@@ -438,6 +445,52 @@ local function unseen(): { { asset: string, name: string, egg: string, rank: num
 	return out
 end
 
+-- The families (decision 0178): every animal of one species at once pays a reward, once. Only families the player
+-- has one of are listed, so nothing unmet shows (decision 0118). `order` puts the claimable first, the claimed last.
+local function families(): ({ any }, number)
+	local out, ready = {}, 0
+	for i, sp in StationConfig.SPECIES do
+		local n, of = StationRewards.familyCount(S.profile, sp.id)
+		local claimed = table.find(S.profile.families or {}, sp.id) ~= nil
+		if n > 0 or claimed then
+			local due = not claimed and n >= of
+			ready += if due then 1 else 0
+			local order = (if due then 0 elseif claimed then 200 else 100) + i
+			table.insert(out, { id = sp.id, name = sp.name, n = n, of = of, claimed = claimed, order = order })
+		end
+	end
+	return out, ready
+end
+
+local function familyCards(grid: Instance, list: { any })
+	if #list == 0 then
+		return
+	end
+	local section = Style.section(grid, 0, 8, true)
+	local prize = App.rewardWords(StationRewards.resolve(S.profile, StationRewards.FAMILY))
+	Style.small(section, `Own a whole family at once to claim: {prize}.`, 13, C.muted, UDim2.new(1, 0, 0, 34))
+	for _, f in list do
+		local due = not f.claimed and f.n >= f.of
+		local card = Style.card(section, UDim2.fromOffset(156, 108), if due then C.good else nil)
+		card.LayoutOrder = f.order
+		local name = Style.text(card, `{f.name} family`, 15, C.text, UDim2.new(1, -16, 0, 20))
+		name.Position, name.TextXAlignment, name.ZIndex = UDim2.fromOffset(8, 8), Enum.TextXAlignment.Center, 3
+		local words = if f.claimed then "Reward claimed" else `{f.n} of {f.of}`
+		local line = Style.small(card, words, 13, C.muted, UDim2.new(1, -16, 0, 18))
+		line.Position, line.TextXAlignment, line.ZIndex = UDim2.fromOffset(8, 32), Enum.TextXAlignment.Center, 3
+		if due then
+			local b = Style.button(card, "Claim", function()
+				send("claim_family", f.id)
+			end, "good", UDim2.new(1, -16, 0, 44))
+			b.Position, b.ZIndex = UDim2.fromOffset(8, 56), 3
+		elseif not f.claimed then
+			local bar, set = Style.bar(card, UDim2.new(1, -24, 0, 14), C.info)
+			bar.Position, bar.ZIndex = UDim2.fromOffset(12, 68), 3
+			set(f.n / f.of)
+		end
+	end
+end
+
 redraw.animals = function()
 	Style.clear(page)
 	Style.clear(animals.chips)
@@ -458,12 +511,13 @@ redraw.animals = function()
 		end
 	end
 	local seen = unseen()
+	local kin, ready = families()
 	local LISTS = {
 		{ "team", "Team", team, `{#S.profile.team}{if S.profile.titan then " + Titan" else ""}` },
 		{ "all", "All", all, tostring(#all) },
 		{ "training", "Training", training, tostring(#training) },
 		{ "coats", "Coats", coats, tostring(#coats) },
-		{ "seen", "Seen", {}, tostring(#seen) },
+		{ "seen", "Seen", {}, if ready > 0 then "Claim!" else tostring(#seen) },
 	}
 	local shown = all
 	for _, l in LISTS do
@@ -534,6 +588,7 @@ redraw.animals = function()
 	local grid = Style.column(page, UDim.new(0, 0), if phone then UDim.new(1, 0) else UDim.new(1, -352), 1, 10, true)
 	local right = if phone then nil else Style.column(page, UDim.new(1, -340), UDim.new(0, 340), 2, 8)
 	if animalsTab == "seen" then
+		familyCards(grid, kin)
 		for i, x in seen do
 			seenCard(grid, x.asset, x.name, x.egg, i)
 		end

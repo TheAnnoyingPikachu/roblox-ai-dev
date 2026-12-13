@@ -23,6 +23,7 @@ So today `StationsProfile`, for example, means `StationsProfile`, `StationsProfi
 | `StationsProfile` | `player_<UserId>` | the whole save: coins, animals, eggs, upgrades, goals, receipts |
 | `StationsTrades` | `player_<UserId>` | the player's own trade ledger: their sides of recent trades |
 | `StationsBestWave`, an OrderedDataStore | `<UserId>` | the player's best wave, for the hub's top-100 board (decision 0129) |
+| `StationsTower`, an OrderedDataStore a week: `StationsTower2_<week>` | `<UserId>` | the player's best tower floor that week (decision 0179) |
 | Other players' saves (`trades.log`) and trade ledgers | inside `player_<OtherId>` | the player's **display name** as the trade partner (`with`), and the animals' names |
 
 - Fact: analytics events are aggregated by Roblox and carry no data we store.
@@ -33,7 +34,8 @@ So today `StationsProfile`, for example, means `StationsProfile`, `StationsProfi
 1. **Read the request** in the Roblox messages to the experience owner. It gives the UserId and the experiences.
 2. **Delete the save, the ledger and the board entry** with the Open Cloud DataStore API or the Creator Hub's data
    store tools, in every universe the game runs in: `StationsProfile` and `StationsTrades` key `player_<UserId>`,
-   and `StationsBestWave` key `<UserId>`, in every store name worked out above.
+   and `StationsBestWave` key `<UserId>`, in every store name worked out above; then the key `<UserId>` in every
+   `StationsTower…_<week>` store the data store tools list (one a week since the tower opened).
 3. **Partners' trade logs:** the display name stays in other players' `trades.log` and ledgers. A save keeps its
    newest 40 trades (`StationProgress.TRADE_LOG`), so it falls out in time; if the request needs it gone now, a `sanitize`
    change that blanks `with` in entries naming that player is the way (shipped as an update, SHANNON approving).
