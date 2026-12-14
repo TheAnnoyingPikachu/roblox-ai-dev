@@ -31,7 +31,7 @@ local TOP = { [0] = 0.45, [1] = 0.9, [2] = 1.4 } -- a square's top over the grou
 local DIRT = {
 	[0] = Color3.fromRGB(201, 156, 96),
 	[1] = Color3.fromRGB(226, 189, 124),
-	[2] = Color3.fromRGB(141, 98, 54),
+	[2] = Color3.fromRGB(150, 82, 52),
 }
 local BONE = Color3.fromRGB(243, 232, 203)
 local CRACKED = Color3.fromRGB(190, 168, 128)

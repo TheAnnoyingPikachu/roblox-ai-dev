@@ -21,6 +21,7 @@
     "src/stations/Creatures.luau",
     "src/stations/CLAUDE.md",
     "src/stations-client/HudDig.luau",
+    "tests/StationAssets.spec.luau",
     "studio/tasks/STATION-335.json"
   ],
   "tests": [

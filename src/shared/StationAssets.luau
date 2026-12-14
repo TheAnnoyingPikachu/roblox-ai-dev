@@ -6051,6 +6051,61 @@ local StationAssets: { [string]: Asset } = {
 		skinned = true,
 		root = { 0.015, 3.759, -0.626 },
 	},
+	dig_ground = {
+		size = { 80.57, 3.58, 68.24 },
+		parts = { "dig_ground_body" },
+		glow = {},
+		centres = {
+			dig_ground_body = { 0.644, 1.791, -3.175 },
+		},
+		joints = {},
+		model = 102353153107251,
+		decal = 110454283694875,
+		texture = nil,
+		lift = -0.972,
+	},
+	dig_bones = {
+		size = { 66.75, 27.83, 46.62 },
+		parts = { "dig_bones_body" },
+		glow = {},
+		centres = {
+			dig_bones_body = { 3.053, 13.915, -9.658 },
+		},
+		joints = {},
+		model = 109479196478907,
+		decal = 88935217270160,
+		texture = nil,
+		lift = -0.435,
+	},
+	dig_camp = {
+		size = { 63.46, 8.28, 47.16 },
+		parts = { "dig_camp_body", "dig_camp_body_glow" },
+		glow = {
+			dig_camp_body_glow = { 255, 214, 130 },
+		},
+		centres = {
+			dig_camp_body = { 4.327, 4.138, -3.42 },
+			dig_camp_body_glow = { 0.6, 4.726, 0 },
+		},
+		joints = {},
+		model = 118850135128874,
+		decal = 81618043762260,
+		texture = nil,
+		lift = -0.076,
+	},
+	dig_skull = {
+		size = { 13.44, 18.06, 20 },
+		parts = { "dig_skull_body" },
+		glow = {},
+		centres = {
+			dig_skull_body = { -27.6, 9.028, 5.1 },
+		},
+		joints = {},
+		model = 79486268458123,
+		decal = 114206974518140,
+		texture = nil,
+		lift = -0.9,
+	},
 }
 
 return StationAssets

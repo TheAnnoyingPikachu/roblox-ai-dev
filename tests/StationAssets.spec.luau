@@ -154,6 +154,24 @@ describe("StationAssets", function()
 		end
 	end)
 
+	it("has a model for every piece of the Fossil Dig's site that Valley.luau stands", function()
+		local list = string.match(fs.readFile("src/stations/Valley.luau"), "DIG_MODELS = {(.-)}") :: string
+		local used = 0
+		for name in string.gmatch(list, '"(dig_[%w_]+)"') do
+			used += 1
+			local asset = StationAssets[name]
+			expect(asset == nil).toBe(false)
+			expect(asset.model == nil).toBe(false) -- uploaded
+			expect(table.find(asset.parts, `{name}_body`) == nil).toBe(false)
+		end
+		for name in manifest do -- and none is built that is not stood
+			if string.sub(name, 1, 4) == "dig_" then
+				used -= 1
+			end
+		end
+		expect(used).toBe(0)
+	end)
+
 	it("has a model for every look of every ranch upgrade's building, and no other homestead model", function()
 		local looks: { [string]: boolean } = {}
 		for _, u in StationConfig.UPGRADES do
@@ -227,6 +245,7 @@ describe("StationAssets", function()
 				or kind == "kit_"
 				or kind == "home"
 				or kind == "scen"
+				or kind == "dig_" -- the Fossil Dig's site (STATION-335)
 				or kind == "stal" -- stall_: a ranch's vendor stall, a still prop (STATION-130)
 			then
 				continue -- scenery_: still props (decision 0085)
