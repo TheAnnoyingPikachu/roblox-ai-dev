@@ -2581,6 +2581,23 @@ describe("RumbleRules: traits (decision 0177)", function()
 		local _, thorns = hurt("thorns")
 		expect(thorns.e.thorns).toBe(true)
 		expect(thorns.e.back.dmg > 0).toBe(true)
+		-- a Perfect dodge hits back by itself: Thorns adds no second, unreported strike (decision 0188)
+		local b = plain()
+		fierce(b)
+		for _, u in b.team do
+			u.trait, u.maxHp, u.hp = "thorns", 1e4, 1e4
+		end
+		local plan = light(b)
+		RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
+		local foe = b.foes[b.dodges[1].foe]
+		local before = foe.hp
+		local grades = table.create(#b.dodges, "miss")
+		grades[1] = "perfect"
+		local e = firstOf(RumbleRules.dodge(b, grades) :: { any }, "hit")
+		expect(e.thorns).toBeNil()
+		if #b.dodges <= 1 then
+			expect(foe.hp).toBe(math.max(0, before - e.back.dmg))
+		end
 		local _, nimble = hurt("nimble")
 		expect(near(nimble.wide, base.wide * RumbleRules.NIMBLE, 1e-9)).toBe(true)
 	end)

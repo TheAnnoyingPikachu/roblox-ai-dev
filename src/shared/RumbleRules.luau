@@ -187,7 +187,8 @@ export type Battle = {
 	start: { Unit }, -- the team as the stage began, for a restart
 }
 
--- Grades (gp_grades: the play-by-play's, a Miss pays nothing) and their windows in ms (gp_windows: wide).
+-- Grades (gp_grades: the play-by-play's) and their windows in ms (gp_windows: wide). What each pays is close
+-- together (decision 0188): levels decide a fight more than a press does.
 RumbleRules.PAY = { perfect = 1, great = 0.92, good = 0.85, miss = 0.4 } :: { [string]: number }
 RumbleRules.WINDOW = { perfect = 80, great = 160, good = 280 }
 RumbleRules.MASH_SECONDS, RumbleRules.MASH = 2, { perfect = 14, great = 10, good = 6 }
@@ -521,8 +522,8 @@ RumbleRules.HEAL_PODS, RumbleRules.HORN, RumbleRules.SMOKE = 0.3, 2, 1.5
 RumbleRules.FLOOR = 0.25 -- gp_hp: each level of a stage starts every animal on at least this share
 
 -- Dodges (gp_dodge_grades): what each grade lets through, and a Perfect's hit back (x the animal's damage).
--- A Great lets a quarter through (QA sweep, ECO-2: it let nothing through, so a player who dodged Great cleared all
--- ten regions with untrained commons and stats meant nothing); it still costs RUMBLE!'s charge nothing.
+-- No grade lets nothing through (decision 0188; QA sweep, ECO-2: a player who dodged Great cleared all ten regions
+-- with untrained commons). A Great still costs RUMBLE!'s charge nothing.
 RumbleRules.LET = { perfect = 0.2, great = 0.3, good = 0.4, miss = 1 } :: { [string]: number }
 RumbleRules.HIT_BACK, RumbleRules.GUARD_CUT = 0.5, 0.5
 -- A Legion's turn whose every hit would take no more than this share of its animal's health is not dodged: the hits
@@ -2318,7 +2319,7 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		e.guard = RumbleRules.blocks(u) or nil -- (the play-by-play says the Guard halved it)
 		e.parry = parried or nil
 		e.rush = d.rush
-		if dmg > 0 and u.trait == "thorns" then -- (a Perfect lets nothing through, so it is never both hits back)
+		if dmg > 0 and u.trait == "thorns" and g ~= "perfect" then -- (a Perfect hits back anyway: one, not both)
 			e.back, e.thorns = strike(b, d.foe, u.dmg * RumbleRules.THORNS, true), true
 		end
 		if g == "perfect" or parried then

@@ -171,6 +171,10 @@ function Hud.animalCard(grid: Instance, a: any, order: number)
 	elseif table.find(S.profile.team, a.id) then
 		badge(card, "TEAM", C.good)
 	end
+	-- its animal level, what a region asks for (decision 0188)
+	local lv = Style.chip(card, `Lv {StationRules.animalLevel(live(a))}`, C.ink, Color3.new(1, 1, 1))
+	lv.AnchorPoint, lv.Position, lv.ZIndex = Vector2.new(1, 1), UDim2.new(1, -8, 0, 118), 3
+	lv.TextSize, lv.Size = 18, UDim2.fromOffset(0, 26)
 	local class = Style.frame(card, UDim2.fromOffset(12, 12), ROLE_COLOUR[StationRules.role(a)] or C.muted)
 	class.Position = UDim2.fromOffset(10, 128)
 	Style.round(class, 6)
@@ -237,6 +241,7 @@ function Hud.animalDetail(col: Instance, a: any, lead: Instance?) -- `lead`: a p
 	chips.Position, chips.Size = UDim2.fromOffset(152, 60), UDim2.new(1, -152, 0, 60)
 	Style.list(chips, 6, true, true)
 	chips.Parent = head
+	Style.chip(chips, `Lv {StationRules.animalLevel(now)}`, C.ink, Color3.new(1, 1, 1)).TextSize = 18
 	Style.chip(chips, string.upper(rarity), colour).TextSize = 13
 	Style.chip(
 		chips,

@@ -21,7 +21,7 @@ export type Tag = {
 	maxHp: number,
 	damage: number, -- every press Perfect
 	ko: string?, -- "sure": Good presses fell it; "perfect": only Perfect ones do
-	next: string?, -- "Slash → Lion" (nil on a phone: no room)
+	next: string?, -- "Slash → Lion"; a phone's "→ Lion"
 }
 
 local FoeTags = {}
@@ -87,7 +87,8 @@ local function over(t: Tag, hit: BasePart, small: boolean)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FoeTag"
 	gui.LightInfluence, gui.MaxDistance = 0, 500 -- (like the bar it stands on: nothing is between it and the camera)
-	gui.Size = UDim2.fromOffset(if small then 76 else 190, (if small then 26 else 54) + (if t.mark then 22 else 0))
+	local tall = (if small then 26 + (if t.next then 19 else 0) else 54) + (if t.mark then 22 else 0)
+	gui.Size = UDim2.fromOffset(if small then 116 else 190, tall)
 	gui.SizeOffset = Vector2.new(0, 0.5) -- (standing on the point over the bar, not across it)
 	gui.StudsOffset = Vector3.new(0, hit.Size.Y / 2 + 1.7, 0)
 	gui.Adornee = hit
@@ -106,7 +107,7 @@ local function over(t: Tag, hit: BasePart, small: boolean)
 		pill(column, text, (if small then 13 else 15) + (if t.ko == "sure" then 3 else 0), colour, ink).LayoutOrder = 1
 	end
 	if t.next then
-		pill(column, t.next, 12, C.ink, C.sand).LayoutOrder = 2
+		pill(column, t.next, if small then 11 else 12, C.ink, C.sand).LayoutOrder = 2
 	end
 	gui.Enabled = not cameraAway
 	gui.Parent = hit
@@ -142,16 +143,17 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	end
 end
 
--- `key`: the lines that explain what is on screen, side by side on the right: a desk has them in the top bar, a
--- phone under LEAVE (the owner, 2026-12-14: "less vertical and more horizontal").
+-- `key`: the lines that explain what is on screen, in the top bar's row on the right (the owner, 2026-12-14: "less
+-- vertical and more horizontal"); a phone's in the half right of the stage pill, clear of the foes' tags.
 function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean, key: { Line })
 	FoeTags.hide()
 	if #key > 0 then
 		local k = Instance.new("Frame")
 		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.Y
 		k.AnchorPoint = Vector2.new(1, 0)
-		k.Position = UDim2.new(1, if small then -6 else -12, 0, if small then 58 else -46)
-		k.Size = UDim2.new(1, -200, 0, 0) -- (the top bar's own buttons are at its left; it wraps when they are many)
+		k.Position = UDim2.new(1, if small then -6 else -12, 0, if small then -44 else -46)
+		-- (the top bar's own buttons are at its left; it wraps when they are many)
+		k.Size = if small then UDim2.new(0.5, -110, 0, 0) else UDim2.new(1, -200, 0, 0)
 		local across = Style.list(k, 6, true)
 		across.SortOrder, across.HorizontalAlignment = Enum.SortOrder.LayoutOrder, Enum.HorizontalAlignment.Right
 		across.Wraps = true
