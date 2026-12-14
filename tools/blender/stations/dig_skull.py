@@ -23,11 +23,12 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 NAME = "dig_skull"
 LONG = 20.0  # studs, its longest side across the ground
-AT = (-30.0, -5.0)  # in the camp's build numbers: beside the pit, on the left as you walk in
+# in the camp's build numbers: beside the pit, on the left as you walk in; the road passes 34 studs out
+AT = (-27.6, -5.1)
 SUNK = 0.9  # studs its jaw lies in the earth
-# the way the GLB's snout points once imported (degrees from +X), and the way it must point: at the way in, a bit left
+# the way the GLB's snout points once imported (degrees from +X), and the way it must point: at the way in
 MODEL_NOSE = -90.0
-NOSE = -112.0
+NOSE = -90.0
 TRIS = 12000
 SHADE = 0.86  # pale things wash out in the game's sun
 

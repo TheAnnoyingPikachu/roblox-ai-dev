@@ -14965,13 +14965,13 @@
     "png": "build/blender/stations/dig_ground.png",
     "preview": "build/blender/stations/previews/dig_ground.png",
     "size_studs": [
-      81.01,
-      4.01,
-      69.62
+      80.57,
+      3.58,
+      68.24
     ],
-    "tris": 4140,
+    "tris": 4100,
     "parts": {
-      "dig_ground_body": 4140
+      "dig_ground_body": 4100
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/assets/dig.py",
@@ -14979,13 +14979,13 @@
     "glow": {},
     "centres": {
       "dig_ground_body": [
-        0.077,
-        2.007,
-        -2.486
+        0.644,
+        1.791,
+        -3.175
       ]
     },
     "joints": {},
-    "lift": -1.072
+    "lift": -0.972
   },
   "dig_bones": {
     "fbx": "build/blender/stations/dig_bones.fbx",
@@ -15058,9 +15058,9 @@
     "png": "build/blender/stations/dig_skull.png",
     "preview": "build/blender/stations/previews/dig_skull.png",
     "size_studs": [
-      14.83,
+      13.44,
       18.06,
-      20.58
+      20.0
     ],
     "tris": 12000,
     "parts": {
@@ -15072,9 +15072,9 @@
     "glow": {},
     "centres": {
       "dig_skull_body": [
-        -30.0,
+        -27.6,
         9.028,
-        5.0
+        5.1
       ]
     },
     "joints": {},

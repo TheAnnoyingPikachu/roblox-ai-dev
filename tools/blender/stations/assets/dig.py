@@ -67,15 +67,15 @@ def ground(rng):
     edge = []
     for i in range(n):
         a = i / n * 2 * math.pi
-        r = 39 + rng.uniform(-1.5, 1.5)
-        front = max(0.0, -math.sin(a))  # the road round the homestead passes in front, 37 studs out
-        edge.append((math.cos(a) * r, math.sin(a) * r * (0.96 - 0.14 * front)))
+        r = 38.5 + rng.uniform(-1.2, 1.2)
+        r *= 1 - 0.17 * math.sqrt(max(0.0, -math.sin(a)))  # the road round the homestead passes in front, 34 studs out
+        edge.append((math.cos(a) * r, math.sin(a) * r * 0.96))
     S.prism(edge, (0, 0, 0), 0.12, EARTH, rng, chance=0.08)
     # darker patches and low heaps of spoil, so the floor is not one sheet
-    for x, y, r in ((-24, -16, 6), (26, -18, 5), (30, 20, 6), (-30, 18, 5), (8, 31, 7), (-10, -26, 4), (16, -25, 3.5)):
+    for x, y, r in ((-24, -15, 4.5), (26, -18, 5), (30, 20, 6), (-30, 18, 5), (8, 31, 7), (-10, -26, 4), (16, -25, 3.5)):
         patch = [(x + math.cos(i / 9 * 6.283) * r * rng.uniform(0.7, 1.1), y + math.sin(i / 9 * 6.283) * r * rng.uniform(0.6, 1.0)) for i in range(9)]
         S.prism(patch, (0, 0, 0), 0.16, EARTH_DARK, rng, chance=0.1)
-    for x, y, s in ((-23, 20, 3.0), (-37, 8, 2.6), (-35, -17, 3.2), (-18, -25, 1.8), (21, -26, 2.0), (37, -9, 1.8), (36, 14, 2.8), (21, 31, 3.0), (-8, 33, 2.4), (-27, 29, 2.0)):
+    for x, y, s in ((-23, 20, 3.0), (-37, 8, 2.6), (-18, -25, 1.8), (21, -26, 2.0), (37, -9, 1.8), (36, 14, 2.8), (21, 31, 3.0), (-8, 33, 2.4), (-27, 29, 2.0)):
         S.rock((x, y, -0.3), rng, s, ROCK)
         S.rock((x + s * 1.3, y - s * 0.6, -0.2), rng, s * 0.45, EARTH_DARK)
     for _ in range(46):
