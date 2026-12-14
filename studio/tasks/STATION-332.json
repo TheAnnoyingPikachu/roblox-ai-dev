@@ -1,0 +1,35 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-332",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Clear the ranch screen: goals move from a strip across the top to a button on the dock, the phone invite button goes to the top bar, and the Wave Portal's pictures load at full size.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0115-animal-stations-goals.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudTour.luau",
+    "src/stations-client/Style.luau",
+    "src/shared/StationGoals.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0115-animal-stations-goals.md",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-332.json"
+  ],
+  "tests": [
+    "StationGoals.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "No strip at the top: a Goals button on the dock opens the goal log, and the tutorial rings it",
+    "On a phone the invite button is out of the play area, in the top right corner",
+    "The War Map and world pictures are the full images, not thumbnails"
+  ],
+  "verification": "Headless tests; Studio on desktop and the phone simulator.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

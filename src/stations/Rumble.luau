@@ -57,6 +57,10 @@ type Live = {
 	send: (payload: any) -> (),
 	on: ((player: Player, b: Battle) -> any?)?, -- after each turn and dodge: what to tell the HUD of it (`note`)
 	note: any?,
+	player: Player,
+	ends: number?, -- the shared clock when the turn being planned runs out (decision 0186); nil while none runs
+	turn: string?, -- the turn `ends` was wound for
+	late: boolean?, -- the last turn ran out: its dodges do not count as the player being there (`at`)
 }
 
 local Rumble = {}
@@ -67,6 +71,7 @@ Rumble.STEP = 9 -- an attacker steps up to this far from its target
 Rumble.PAD = 6 -- studs between two neighbours' sides in a line, whatever their size (SHANNON: "enough space")
 Rumble.SLANT = 4 -- each next animal stands this much further back, the Titan last
 Rumble.FILE, Rumble.STAGGER = 14, 7 -- the Legion's second file: this far behind the first, this far to the side
+Rumble.GRACE = 1.5 -- a GO pressed as the clock shows 0:00 still has this long to arrive
 Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
@@ -248,6 +253,7 @@ end
 -- (QA sweep, SRV-6, SRV-14, RUM-25).
 local function message(L: Live, events: { any }?)
 	L.send({
+		ends = if events or L.busy then nil else L.ends,
 		battle = if events then nil else RumbleRules.public(L.battle),
 		events = events,
 		busy = L.busy,
@@ -473,6 +479,15 @@ local function show(L: Live, token: number, events: { any })
 			if not hold(L, token, Rumble.ITEM) then
 				return
 			end
+		elseif e.t == "roar" then -- the Titan rears up and stamps as it roars (its "magic" clip lands 0.92 s in)
+			local m = T[e.unit]
+			if m then
+				m:SetAttribute("PowerAim", "") -- (no spell of an earlier turn's aim with it)
+				Creatures.play(m, "magic")
+			end
+			hold(L, token, 1.2)
+		elseif e.t == "late" then -- the turn clock ran out (decision 0186): a beat to read why
+			hold(L, token, 0.95)
 		elseif e.t == "wave" or e.t == "won" then
 			if not hold(L, token, 0.8) then
 				return
@@ -484,6 +499,8 @@ end
 -- Play `events` on the models, then let the player go on. Whatever throws on the way, the turn still ends: the
 -- battle already holds its result, and a play-out that died with `busy` set refused every later request (QA sweep,
 -- SRV-5 and RUM-15).
+local wind: (Live) -> () -- (below: the turn clock, which plays a missed turn)
+
 local function play(L: Live, events: { any })
 	local token = L.token
 	L.busy, L.skip = true, false
@@ -510,7 +527,36 @@ local function play(L: Live, events: { any })
 		}
 	end
 	L.busy = false
+	wind(L)
 	message(L, nil)
+end
+
+-- The turn being planned has TURN_SECONDS (decision 0186): when they run out the team misses it and the Legion takes
+-- its turn. Wound once a turn, as the turn is shown; a scripted battle waits for its player. `play` is its show.
+function wind(L: Live)
+	local b = L.battle
+	local key = `{b.stage}:{b.level}:{b.wave}:{b.turn}`
+	if b.phase ~= "plan" or b.scripted or L.turn == key then
+		return
+	end
+	local ends = clock() + RumbleRules.TURN_SECONDS
+	L.turn, L.ends = key, ends
+	task.delay(RumbleRules.TURN_SECONDS + Rumble.GRACE, function()
+		if lives[L.player] ~= L or L.ends ~= ends or L.press or L.busy then
+			return -- (the battle is gone, or the turn was taken)
+		end
+		b.seed = seed()
+		local events = RumbleRules.skip(b)
+		if events == nil then
+			return
+		end
+		L.ends, L.late = nil, true -- (not `at`: a player who has walked off still goes idle)
+		if L.on then
+			local ok, note = pcall(L.on, L.player, b)
+			L.note = if ok then note else nil
+		end
+		play(L, events)
+	end)
 end
 
 -- Start a battle for `player` with `team` (its Titan at `titan`) and `items`, in arena `arena`; `send` sends
@@ -569,6 +615,7 @@ function Rumble.start(
 		send = send,
 		on = on,
 		note = note,
+		player = player,
 	}
 	lives[player] = L
 	standTeam(L)
@@ -581,6 +628,7 @@ function Rumble.start(
 			player.Character:PivotTo(to)
 		end
 	end)
+	wind(L)
 	message(L, nil)
 	return true, nil
 end
@@ -644,7 +692,7 @@ function Rumble.turn(player: Player, plan: RumbleRules.Plan): (boolean, string?)
 	if cost == nil then
 		return false, no
 	end
-	L.at = os.clock()
+	L.at, L.ends, L.late = os.clock(), nil, nil
 	L.press = {
 		J = RumbleRules.judging(RumbleRules.rings(RumbleRules.presses(b, plan)), clock(), b.scripted ~= nil),
 		plan = plan,
@@ -728,7 +776,9 @@ function Rumble.done(player: Player, sent: number): (boolean, string?)
 	if events == nil then -- (cannot be: the plan was checked as the phase opened and nothing has changed since)
 		return false, no
 	end
-	L.at = os.clock()
+	if not L.late then
+		L.at = os.clock()
+	end
 	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
@@ -750,6 +800,7 @@ function Rumble.pick(player: Player, ids: { number }, boon: string?): (boolean, 
 	L.at = os.clock()
 	L.note = nil
 	standFoes(L)
+	wind(L)
 	message(L, nil)
 	return true, nil
 end
@@ -765,9 +816,10 @@ function Rumble.again(player: Player): (boolean, string?)
 	if not ok then
 		return false, no
 	end
-	L.at, L.press = os.clock(), nil
+	L.at, L.press, L.turn, L.late = os.clock(), nil, nil, nil
 	standTeam(L)
 	standFoes(L)
+	wind(L)
 	message(L, nil)
 	return true, nil
 end

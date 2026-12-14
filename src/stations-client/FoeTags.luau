@@ -6,6 +6,8 @@
 -- the target picker, whose tiles say it). Display only:
 -- HudRumble works the figures out (RumbleRules.forecast).
 
+local Players = game:GetService("Players")
+
 local Style = require(script.Parent:WaitForChild("Style"))
 local C, N = Style.C, Style.N
 
@@ -140,15 +142,19 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	end
 end
 
--- `key`: the lines that explain what is on screen, on the left under the foes' row.
+-- `key`: the lines that explain what is on screen, side by side on the right: a desk has them in the top bar, a
+-- phone under LEAVE (the owner, 2026-12-14: "less vertical and more horizontal").
 function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean, key: { Line })
 	FoeTags.hide()
 	if #key > 0 then
 		local k = Instance.new("Frame")
-		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.XY
-		-- (a phone's team is a column up the left side, 116 wide: the key stands beside it)
-		k.Position = UDim2.fromOffset(if small then 128 else 16, if small then 90 else 120)
-		Style.list(k, 4).SortOrder = Enum.SortOrder.LayoutOrder
+		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.Y
+		k.AnchorPoint = Vector2.new(1, 0)
+		k.Position = UDim2.new(1, if small then -6 else -12, 0, if small then 58 else -46)
+		k.Size = UDim2.new(1, -200, 0, 0) -- (the top bar's own buttons are at its left; it wraps when they are many)
+		local across = Style.list(k, 6, true)
+		across.SortOrder, across.HorizontalAlignment = Enum.SortOrder.LayoutOrder, Enum.HorizontalAlignment.Right
+		across.Wraps = true
 		for i, line in key do
 			pill(k, line.text, if small then 11 else 13, line.colour, C.ink).LayoutOrder = i
 		end
@@ -159,7 +165,10 @@ function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking:
 	if not picking then
 		local f = Instance.new("Frame")
 		f.Name, f.BackgroundTransparency, f.Visible = "FoeStrip", 1, cameraAway
-		f.AnchorPoint, f.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if small then 50 else 66)
+		-- under the stage pill; a phone's long row also clears the owner's Admin button
+		local long = #tags > 3 and Players.LocalPlayer:GetAttribute("Admin") == true
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		f.Position = UDim2.new(0.5, 0, 0, if not small then 100 elseif long then 52 else 8)
 		f.Size, f.AutomaticSize = UDim2.fromOffset(0, if small then 34 else 46), Enum.AutomaticSize.X
 		local list = Style.list(f, 8, true)
 		list.SortOrder = Enum.SortOrder.LayoutOrder

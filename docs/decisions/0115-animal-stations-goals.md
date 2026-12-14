@@ -38,3 +38,9 @@ Claude's draft, for the checkpoint. Task STATION-137. Date: 2026-11-24.
 2. Stage bosses pay about 720 samples over all thirty stages. If that is too many for the ranch's prices,
    lower `2 * stage`.
 3. Goals pay by themselves, with a message. Rejected: a Claim button, which is one more thing to learn.
+
+## Amended 2026-12-14: a button, not a strip
+
+The owner asked for "the quest menu at the top" to be "a hud button on the side instead". The strip is gone: a Goals
+button on the dock (key 6; on a phone beside More) opens the same log, and the tutorial's card rings the button.
+The finished-goal message still pops as before. What is lost: the next goal is no longer on screen all the time.

@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-327",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The battle screen reads clearly and a turn runs against a two minute clock (decision 0186).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0186-animal-stations-turn-clock-and-guard.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/Rumble.luau",
+    "src/shared/RumbleRules.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/RumblePlan.luau",
+    "src/stations-client/RumbleQte.luau",
+    "src/stations-client/RumbleMeter.luau",
+    "src/stations-client/FoeTags.luau",
+    "tests/RumbleRules.spec.luau",
+    "docs/decisions/0186-animal-stations-turn-clock-and-guard.md",
+    "studio/tasks/STATION-327.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A turn not sent within two minutes is lost: the Legion still acts",
+    "The clock stands over the level and wave pill, the notes stand side by side on the right, the score meter is bottom right",
+    "No press widget of the last turn shows at the start of the next",
+    "On a phone the clock and the pill stand in Roblox's top bar, and what is under them moves up"
+  ],
+  "verification": "Headless tests; Studio on desktop and the phone simulator.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}

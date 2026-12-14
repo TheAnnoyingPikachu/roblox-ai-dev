@@ -191,6 +191,7 @@ local function join(player: Player): boolean
 	end
 	owners[slot] = player
 	player:SetAttribute("Ranch", slot)
+	player:SetAttribute("RanchAt", World.ranchFrame(slot).Position) -- the intro's tour points its camera from here
 	World.setRanchOwner(slot, player)
 	task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	local function spawned(character: Model)
@@ -2513,7 +2514,7 @@ local router = Router.new({
 				for d in string.gmatch(idsText, "%d+") do
 					table.insert(picked, tonumber(d) :: number)
 				end
-				local boon = if idsText == "heal" or idsText == "stamina" then idsText else nil
+				local boon = if idsText == "heal" then idsText else nil
 				local ok, why = Rumble.pick(player, picked, boon)
 				if ok then -- the next level has begun: a campaign run is kept from here
 					campaignKeep(player)
@@ -2644,7 +2645,8 @@ local router = Router.new({
 		},
 		-- the intro (decisions 0116, 0158 and 0170). "fight" starts the Professor's battle, which cannot be lost;
 		-- winning it pays for the eggs and starts the tutorial. "next" moves past tutorial step `k` (the save's `tour`:
-		-- a doing step only when done, or after PASS_AFTER at it). "look" streams the castle in for the Professor's
+		-- a doing step only when done, or after PASS_AFTER at it). "look" streams in what the Professor's words look at
+		-- (`k` 0 the castle, else the player's own training ground `k`, decision 0185) for the
 		-- words. "skip" leaves a replay: only a player who has finished may, and a replay gives nothing.
 		intro = {
 			args = { Payload.enum({ "fight", "next", "skip", "look" }), Payload.int({ min = 0, max = 100 }) },
@@ -2657,7 +2659,12 @@ local router = Router.new({
 				local finished = StationIntro.step(copy) == nil
 				if what == "look" then
 					local at = StationIntro.CASTLE_AT
-					pcall(player.RequestStreamAroundAsync, player, Vector3.new(at[1], at[2], at[3]), 5)
+					local to = Vector3.new(at[1], at[2], at[3])
+					local slot = player:GetAttribute("Ranch") :: number?
+					if k > 0 and k <= #StationConfig.STATIONS and slot then
+						to = World.areaFrame(slot, k).Position
+					end
+					pcall(player.RequestStreamAroundAsync, player, to, 5)
 					return true, nil
 				elseif what == "next" then
 					if copy.tour ~= k then -- (a second press of the same step moves nothing)

@@ -1,6 +1,6 @@
 --!strict
--- The intro (decisions 0116, 0158 and 0170): a new player borrows the Professor's team for one short turn-based
--- battle that cannot be lost, then is walked through the ranch: buy three starter eggs, hatch them, train one, see
+-- The intro (decisions 0116, 0158, 0170 and 0185): a new player is shown round their ranch, borrows the Professor's
+-- team for one short turn-based battle that cannot be lost, then is walked through the ranch: buy three starter eggs, hatch them, train one, see
 -- the menus, upgrade the Hatchery, open the War Map. Pure rules, no Roblox APIs: who is lent, the battle, the
 -- steps, what each one needs and what it pays. The save records `intro` (the battle is won) and `tour` (the step
 -- after it, 0 when there is none left).
@@ -214,6 +214,28 @@ function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.Sta
 		out[k], rng = StationIntro.starterFor(rng, out)
 	end
 	return out, rng
+end
+
+-- What stands at each stop of the ranch tour right now (decision 0185), in the order of HudIntro's first bubbles: the
+-- ranch, the Hatchery, the meadow and Barn, the training grounds.
+function StationIntro.ranchNow(p: Profile): { string }
+	local built, nested, busy = 0, 0, 0
+	for _, level in p.upgrades do
+		built += level :: number
+	end
+	for _, e in p.eggs do
+		nested += if (e :: any).since then 1 else 0
+	end
+	for _, a in p.animals do
+		busy += if a.at then 1 else 0
+	end
+	local barn = math.min(StationProgress.value(p, "barn"), StationProgress.MAX_ANIMALS)
+	return {
+		if built == 0 then "Brand new: nothing upgraded yet" else `Upgrade levels bought: {built}`,
+		`{StationProgress.value(p, "hatchery")} nests, {if nested == 0 then "all empty" else `{nested} with an egg`}`,
+		`Animals: {#p.animals} of {barn}`,
+		if busy == 0 then "All quiet: nobody is training" else `Training now: {busy}`,
+	}
 end
 
 -- The battle is won: the intro is marked done, the tour starts, the coins for the eggs and the nine starter cards

@@ -1,9 +1,9 @@
 --!strict
--- Animal Stations goals (decision 0115): one goal is always on screen with what it pays (the strip at the
--- top of the HUD). The goals come in a fixed order and the first one a save has not finished is "the goal":
+-- Animal Stations goals (decision 0115): one goal at a time, with what it pays, in the goal log (the HUD's Goals
+-- button). The goals come in a fixed order and the first one a save has not finished is "the goal":
 -- the early ones teach the game, then every region's boss is one. Pure rules, no Roblox APIs: the server
 -- pays a goal the moment the save shows it reached, through StationRewards (coins in wave pays, so a goal
--- is worth the same at any point of the game), and the HUD draws the strip from the same functions.
+-- is worth the same at any point of the game), and the HUD draws the log from the same functions.
 
 local LevelRules = require("./LevelRules")
 local RumbleRules = require("./RumbleRules")

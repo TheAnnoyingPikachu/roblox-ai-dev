@@ -426,7 +426,114 @@ describe("RumbleRules: the Legion's turn", function()
 		for _, d in b.dodges do
 			expect(d.unit).toBe(2)
 		end
-		expect(b.stamina).toBe(4 + b.guardBack + 1) -- what Guard gives back, and Peck's 1
+		expect(b.stamina).toBe(4 + 1) -- a Defender's Guard gives no stamina back; Peck's 1
+	end)
+
+	it("splits the Guard order by class: parry, block and bait, rest (decision 0186)", function()
+		-- every foe hits unit `who` once, which is on the Guard order or not; its damage from one dodge at `grade`
+		local function hit(who: number, guard: boolean, grade: string): (number, any, any)
+			local b = battle()
+			tough(b)
+			local u = b.team[who]
+			u.trait, u.def, u.guard = nil, 0, guard or nil
+			u.hp, u.maxHp = 1000, 1000
+			b.phase = "dodge"
+			b.dodges = { { foe = 1, unit = who, press = { kind = "stop" }, dmg = 100, name = "Slash" } }
+			local events = RumbleRules.dodge(b, { grade }) :: { any }
+			return 1000 - u.hp, firstOf(events, "hit"), b
+		end
+		-- the Lion (attack) parries: a Great or a Perfect takes nothing and hits back, anything less is not halved
+		local took, e = hit(1, true, "great")
+		expect(took).toBe(0)
+		expect(e.parry).toBe(true)
+		expect(e.back.dmg > 0).toBe(true)
+		expect((hit(1, true, "miss"))).toBe(100)
+		expect((hit(1, true, "good"))).toBe((hit(1, false, "good")))
+		-- the Rhino (defence) takes half; the Flamingo (utility) is only resting; the Titan's order is its Roar, not a
+		-- Guard
+		expect((hit(2, true, "miss"))).toBe(50)
+		expect((hit(3, true, "miss"))).toBe(100)
+		expect((hit(4, true, "miss"))).toBe(100)
+		-- a parry is never taken as too small to dodge
+		local b = battle()
+		b.team[1].guard = true
+		b.dodges = { { foe = 1, unit = 1, press = { kind = "stop" }, dmg = 1, name = "Slash" } }
+		expect(RumbleRules.slight(b)).toBe(false)
+		-- and only the Utility animal gets stamina back
+		for who, rests in { false, false, true } do
+			local c = battle()
+			tough(c)
+			local plan = light(c)
+			plan.acts[who] = { unit = who, kind = "guard" }
+			local events = RumbleRules.resolve(c, plan, { p = pressAll(c, plan, "good") }) :: { any }
+			local told = firstOf(events, "guard")
+			expect(told.unit).toBe(who)
+			expect(told.stamina).toBe(if rests then c.guardBack else nil)
+		end
+	end)
+
+	it(
+		"lets a Titan roar instead of attacking: harder hits, softer Legion, not twice running (decision 0186)",
+		function()
+			-- the Lion's one hit, then a hit on the Lion, with the Titan's order given at `grade` or not at all
+			local function turn(grade: string?): (number, number, RumbleRules.Battle)
+				local b = battle()
+				tough(b)
+				fierce(b) -- (hits worth a dodge, or they resolve by themselves and the turn is over)
+				local lion = b.team[1]
+				lion.trait, lion.def, lion.hp, lion.maxHp = nil, 0, 1000, 1000
+				local plan = { acts = { { unit = 1, kind = "move", move = 1, target = 1 } } }
+				if grade then
+					table.insert(plan.acts, { unit = 4, kind = "guard" })
+				end
+				for _, i in { 2, 3 } do
+					b.team[i].hp = 0
+				end
+				if not grade then
+					b.team[4].hp = 0
+				end
+				local p = { "perfect" }
+				if grade then
+					table.insert(p, grade)
+				end
+				local hp = b.foes[1].hp
+				local _, why = RumbleRules.resolve(b, plan, { p = p :: any, mash = 0 })
+				expect(why).toBe(nil)
+				local dealt = hp - b.foes[1].hp
+				b.phase = "dodge"
+				b.dodges = { { foe = 1, unit = 1, press = { kind = "stop" }, dmg = 100, name = "Slash" } }
+				RumbleRules.dodge(b, { "miss" })
+				return dealt, 1000 - lion.hp, b
+			end
+			local plain, took = turn(nil)
+			local loud, softer, b = turn("great")
+			expect(math.abs(loud - plain * RumbleRules.ROAR_HIT) <= 2).toBe(true)
+			expect(math.abs(softer - took * (1 - RumbleRules.ROAR_CUT.great)) <= 2).toBe(true)
+			expect(b.team[4].guard).toBe(nil) -- it draws no hits and brings no stamina back
+			expect(b.team[4].tired).toBe(true)
+			b.phase = "plan"
+			expect(select(2, RumbleRules.check(b, { acts = { { unit = 4, kind = "guard" } } }, true))).toBe("tired")
+			local quiet, full = turn("miss") -- a Miss: a roar that nobody hears
+			expect(quiet).toBe(plain)
+			expect(full).toBe(took)
+		end
+	)
+
+	it("takes the Legion's turn when the clock runs out, and nobody acts (decision 0186)", function()
+		local b = battle()
+		tough(b)
+		fierce(b)
+		local stamina, hp = b.stamina, b.foes[1].hp
+		local events = RumbleRules.skip(b) :: { any }
+		expect(events[1].t).toBe("late")
+		expect(b.phase).toBe("dodge")
+		expect(#b.dodges > 0).toBe(true)
+		expect(b.stamina).toBe(stamina)
+		expect(b.foes[1].hp).toBe(hp)
+		expect((RumbleRules.skip(b))).toBe(nil) -- only a turn being planned can run out
+		local s = battle()
+		s.scripted = { foes = {}, hand = {} } :: any
+		expect((RumbleRules.skip(s))).toBe(nil) -- a lesson waits for its player
 	end)
 
 	it("lands hits too small to dodge by themselves, each as a Good dodge, in one event (QA sweep, PLAY-32)", function()
@@ -1539,7 +1646,7 @@ local function botClears(b: Battle, press: string, dodge: string, answers: boole
 			end
 			local acts, left = {}, b.stamina
 			for i, u in b.team do
-				if u.hp > 0 and rushed[i] then
+				if u.hp > 0 and rushed[i] and u.role ~= "titan" then -- (a Titan cannot Guard: it hits on)
 					table.insert(acts, { unit = i, kind = "guard" })
 				elseif u.hp > 0 then
 					local move, cost = dearest(u, left)
@@ -2368,7 +2475,7 @@ describe("RumbleRules: streaks, picks and held presses (decision 0173)", functio
 		expect(math.abs(back(true) - back(false) * RumbleRules.REFLECT) <= 1).toBe(true)
 	end)
 
-	it("takes a heal or a full pool instead of cards, and keeps it with the run", function()
+	it("takes a small heal instead of cards, and no full pool (decision 0186)", function()
 		local function won(): RumbleRules.Battle
 			local b = battle()
 			b.phase = "pick"
@@ -2377,14 +2484,11 @@ describe("RumbleRules: streaks, picks and held presses (decision 0173)", functio
 		end
 		local b = won()
 		expect((RumbleRules.pick(b, {}, "heal"))).toBe(true)
-		expect(b.team[1].hp > b.team[1].maxHp * RumbleRules.BOON_HEAL).toBe(true)
-		b = won()
-		local hand = #b.hand
-		expect((RumbleRules.pick(b, {}, "stamina"))).toBe(true)
-		expect(b.stamina).toBe(b.cap)
-		expect(#b.hand).toBe(hand)
-		expect(RumbleRules.snapshot(b).rested).toBe(true)
-		expect((RumbleRules.pick(won(), {}, "gold"))).toBe(false)
+		expect(RumbleRules.BOON_HEAL).toBe(0.2)
+		expect(b.team[1].hp).toBe(
+			math.max(1 + math.ceil(b.team[1].maxHp * 0.2), math.ceil(b.team[1].maxHp * RumbleRules.FLOOR))
+		)
+		expect((RumbleRules.pick(won(), {}, "stamina"))).toBe(false)
 		b = won()
 		expect((RumbleRules.pick(b, { 1 }, "heal"))).toBe(false)
 	end)
@@ -2605,7 +2709,10 @@ describe("RumbleRules: enemy types (decision 0177)", function()
 			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 			RumbleRules.dodge(b, table.create(#b.dodges, "perfect"))
 			expect(b.foes[1].next.name).toBe(RumbleRules.WINDUP.name)
-			local marked = b.foes[1].target
+			for _, f in b.foes do
+				f.target = 2 -- the Defender: only its Guard takes the rush's edge off
+			end
+			local marked = 2
 			plan = light(b)
 			RumbleRules.resolve(b, plan, { p = pressAll(b, plan, "good") })
 			expect(`{b.phase} {b.foes[1].next.name} {b.foes[1].target}`).toBe(`plan {RumbleRules.RUSH.name} {marked}`)

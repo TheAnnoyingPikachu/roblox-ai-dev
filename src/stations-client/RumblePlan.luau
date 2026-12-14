@@ -45,12 +45,14 @@ export type Stage = {
 	turn: number,
 	title: string?, -- in place of the level and the wave (the intro's battles have neither)
 	land: string?, -- the region's land (a desk's: a phone has no room)
+	timed: boolean?, -- its turns run against a clock, which stands over the pill (decision 0186)
 }
 export type Board = {
 	pill: Frame,
 	team: Frame,
 	battle: (b: any) -> (),
 	stage: (s: Stage) -> (),
+	clock: (seconds: number?) -> (),
 	plan: (rows: { PlanRow }?) -> (),
 	compact: (phone: boolean, k: number, W: number, H: number) -> (),
 	reset: () -> (),
@@ -116,6 +118,12 @@ function RumblePlan.new(layer: Frame): Board
 	local where = words(pillRow, 19, C.ink)
 	where.LayoutOrder = 1
 	local lastStage: Stage? = nil
+	-- the turn clock (decision 0186), centred over the pill
+	local timer = frame(root, "RumbleClock")
+	RumbleArt.piece(timer, "tab")
+	timer.Visible = false
+	local time = words(timer, 19, C.ink)
+	time.Size, time.TextXAlignment = UDim2.fromScale(1, 1), Enum.TextXAlignment.Center
 
 	-- the press strip
 	local team = frame(layer, "RumblePlan")
@@ -201,17 +209,36 @@ function RumblePlan.new(layer: Frame): Board
 		if s.land and not small then
 			text = `{s.land} · {text}`
 		end
-		if small and width(text, size) + 24 > 340 then -- no room beside the phone's top Admin
+		if small and width(text, size) + 24 > 340 then -- (too long for a phone's top)
 			text = `Wave {s.wave}/{s.waves} · Turn {s.turn}`
 		end
 		where.Text, where.TextSize, where.Size = text, size, UDim2.fromOffset(0, size + 4)
 		local w = width(text, size) + 24
+		local x, y, tall
 		if small then
-			pill.Size = UDim2.fromOffset(w, 38)
-			pill.Position = UDim2.fromOffset(math.min(W / 2 - w / 2, W - 274 - w), 6) -- clear of the top Admin
+			-- a phone: up in Roblox's top bar, whose middle is free, to leave the field clear (the owner, 2026-12-14)
+			x = W / 2 - w / 2
+			y, tall = if s.timed then -28 else -50, if s.timed then 32 else 38
 		else
 			w = math.max(360, w)
-			pill.Size, pill.Position = UDim2.fromOffset(w, 48), UDim2.fromOffset(F / 2 - w / 2, 10)
+			x, y, tall = F / 2 - w / 2, if s.timed then 44 else 10, 48
+		end
+		pill.Size, pill.Position = UDim2.fromOffset(w, tall), UDim2.fromOffset(x, y)
+		local tw, th = if small then 72 else 104, if small then 26 else 36
+		time.TextSize = if small then 15 else 21
+		timer.Size, timer.Position = UDim2.fromOffset(tw, th), UDim2.fromOffset(x + (w - tw) / 2, y - th - 2)
+	end
+
+	-- What is left of the turn being planned (nil: no clock is running for it), red for the last ten seconds.
+	local function clock(seconds: number?)
+		timer.Visible = seconds ~= nil
+		if seconds == nil then
+			return
+		end
+		local text = string.format("%d:%02d", seconds // 60, seconds % 60)
+		if time.Text ~= text then
+			time.Text = text
+			time.TextColor3 = if seconds <= 10 then C.bad else C.ink
 		end
 	end
 
@@ -241,6 +268,7 @@ function RumblePlan.new(layer: Frame): Board
 			reset()
 		end,
 		stage = stage,
+		clock = clock,
 		plan = plan,
 		compact = compact,
 		reset = reset,

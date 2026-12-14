@@ -87,6 +87,7 @@ local DIRS = {
 export type Option = {
 	id: string, -- stable across draws (HudRumble's ids: "move:3", "card:12", "team:2"...)
 	kind: string, -- "team" | "move" | "item" | "noitem" | "guard" | "foe" | "ally" | "card" | "small" | won panel's
+	word: string?, -- the Guard tile's big word: its class's ("PARRY", "REST")
 	text: string,
 	fn: () -> (),
 	sub: string?, -- item about, "No item"'s words, a pop-up box's line, a small option's second line
@@ -142,6 +143,7 @@ export type ChainRow = {
 	name: string,
 	colour: Color3, -- its suit's
 	what: string?, -- "Maul", "Guard"; nil: no attack yet
+	none: string?, -- a row with no presses: what stands where they would
 	aim: string?, -- "→ Archer", "every foe", "→ Lion"
 	amount: number?, -- its damage (or healing) if every press is Perfect
 	heal: boolean?,
@@ -1189,13 +1191,13 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(G.cw, tall))
 		b.Name = o.id
 		local is = math.min(P(100), tall - 16)
-		local shield = Style.icon(b, "shield", is)
+		local shield = Style.icon(b, "shield", is) -- (a Titan's Roar: the war horn)
 		shield.AnchorPoint, shield.Position, shield.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(14), 0.5, 0), 2
 		local x = P(14) + is + P(14)
 		local col = frame(b, "Words", 2)
 		col.Position, col.Size = UDim2.fromOffset(x, 0), UDim2.new(1, -x - P(10), 1, 0)
 		Style.list(col, P(4)).VerticalAlignment = CENTRE_Y
-		local big = label(col, "GUARD", FS(30), C.ink)
+		local big = label(col, "", FS(30), C.ink)
 		big.LayoutOrder = 1
 		local what = Style.small(col, "", FS(15), C.ink, UDim2.new(1, 0, 0, FS(15) + 4))
 		what.LayoutOrder, what.TextWrapped, what.ZIndex = 2, false, 2
@@ -1214,8 +1216,10 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local function paint(p: Option)
 			local gold = p.chosen == true
 			RumbleArt.set(b, if gold then "tabon" else "slot")
-			what.Text = p.text
-			plus.Text = p.tag or "+1"
+			shield.Image = if p.icon == "horn" then RumbleArt.ICON.horn else Style.ICONS.shield
+			big.Text, what.Text = p.word or "GUARD", p.text
+			back.Visible = p.tag ~= nil
+			plus.Text = p.tag or ""
 			about.Text = p.sub or ""
 			tickFor(tick, (view and view.name or "") .. p.id, gold)
 		end
@@ -1636,6 +1640,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		RumbleArt.set(p.b, if t.open then "tabon" else "tab")
 		RumbleArt.off(p.b, t.off == true, 0.55)
 		p.word.Text, p.word.TextColor3 = t.text, if t.off then C.muted else C.ink
+		if t.key == "guard" then -- a Titan's is its Roar
+			p.icon.Image = if t.icon == "horn" then RumbleArt.ICON.horn else Style.ICONS.shield
+		end
 		dim(p.icon, if t.off then 0.55 else 0)
 		local bh = p.b.Size.Y.Offset
 		local two = t.sub ~= nil
@@ -1735,8 +1742,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 					dim(ic, 0.5)
 				end
 			end
-			if #r.presses == 0 and r.what == "Guard" then
-				local none = label(boxes, "half damage", 12, C.muted, true)
+			if #r.presses == 0 and r.none then
+				local none = label(boxes, r.none, 12, C.muted, true)
 				none.LayoutOrder = 1
 			end
 			local rightRow = strip(f, P(4), rh, 3)
