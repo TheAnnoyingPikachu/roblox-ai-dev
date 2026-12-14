@@ -64,15 +64,13 @@ local function ball(size: Vector3, color: Color3, parent: Instance?, material: E
 	return p
 end
 
--- A flat round disc lying on the water: a cylinder mesh with its axis up.
+-- A flat oval lying on the water (a sphere mesh takes the part's shape; a cylinder mesh only draws circles).
 local function disc(wide: number, long: number, color: Color3, clear: number): Part
-	local p = part(V(0.05, wide, long), color)
-	mesh(p, Enum.MeshType.Cylinder)
+	local p = part(V(wide, 0.06, long), color)
+	mesh(p, Enum.MeshType.Sphere)
 	p.Transparency = clear
 	return p
 end
-
-local FLAT = CFrame.Angles(0, 0, math.rad(90))
 
 local function ringPart(color: Color3): Ring
 	local p = part(V(1, 0.05, 1), color)
@@ -140,12 +138,11 @@ local function showShape(s: Shape, lift: number, fade: number, way: Vector3)
 	local here = V(s.at.X, water + lift, s.at.Z)
 	local face = CFrame.lookAt(here, here + s.way)
 	local body, tail = s.discs[1], s.discs[2]
-	body.CFrame = face * FLAT
+	body.CFrame = face
 	tail.CFrame = face
 		* CFrame.new(0, 0.02, s.size * 0.62)
 		* CFrame.Angles(0, math.sin(clock * 5 + s.size) * 0.5, 0)
 		* CFrame.new(0, 0, s.size * 0.17)
-		* FLAT
 	body.Transparency = 1 - 0.45 * fade
 	tail.Transparency = 1 - 0.4 * fade
 	for j, g in s.glints do
@@ -207,7 +204,7 @@ function Scene.start(spot: BasePart, surface: number)
 
 	drops = {}
 	for i = 1, 90 do
-		local p = part(V(0.22, 0.22, 0.22), RGB(234, 250, 255))
+		local p = ball(V(0.24, 0.24, 0.24), RGB(234, 250, 255))
 		p.Transparency = 1
 		drops[i] = { part = p, v = V(0, 0, 0), life = 0 }
 	end
@@ -481,7 +478,12 @@ end
 
 local function pouch(): Catch
 	return built(2.2, function(add)
-		local hide = RGB(176, 122, 68)
+		local hide = RGB(132, 86, 48)
+		-- a coin on its front, so it reads as a purse
+		add(
+			cylinder(0.9, 0.16, GOLD, Enum.Material.Metal),
+			CFrame.new(0, -0.3, 0.96) * CFrame.Angles(0, math.rad(90), 0)
+		)
 		add(ball(V(2, 1.6, 2), hide), CFrame.new(0, -0.3, 0))
 		add(cylinder(0.8, 0.6, hide), CFrame.new(0, 0.6, 0) * UPRIGHT)
 		add(cylinder(1.1, 0.18, BAND, Enum.Material.Metal), CFrame.new(0, 0.45, 0) * UPRIGHT)

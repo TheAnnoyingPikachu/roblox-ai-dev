@@ -32,7 +32,7 @@ local V = Vector3.new
 local UP = Vector3.yAxis
 local NEAR = 6 -- studs from the jetty's end at which a fought catch comes up
 local GRACE = 0.15 -- a strike this late still counts: the screen showed the bite a frame or two after it came
-local FLIGHT, LEAP = 0.75, 1.25 -- seconds the float flies, and the catch jumps
+local FLIGHT, LEAP = 0.75, 0.75 -- seconds the float flies, and the catch jumps
 local rng = Random.new()
 
 local function roll(): number
@@ -578,13 +578,13 @@ local function step(dt: number)
 	elseif phase == "surface" then
 		Scene.biter(tier, prizeFrom, 1)
 		local c = caught
-		if c and since >= 0.35 then
+		if c and since >= 0.15 then
 			local entry = FishingRules.CATCHES[c.k]
 			local made = Scene.catch(if entry then entry.id else "", c.items.eggs and c.items.eggs[1])
 			prize = made
 			landAt = CFrame.lookAt(
 				V(s.Position.X, s.Position.Y - 2.5 + made.height / 2, s.Position.Z) - look * 4,
-				V(s.Position.X, s.Position.Y - 2.5 + made.height / 2, s.Position.Z)
+				V(s.Position.X, s.Position.Y - 2.5 + made.height / 2, s.Position.Z) - look * 8 -- its back to the water: +Z, its front, faces the camera
 			)
 			Scene.biter(nil, nil, 0)
 			setPhase("leap")
@@ -595,7 +595,7 @@ local function step(dt: number)
 		local made = prize :: Scene.Catch
 		local t = math.min(1, since / LEAP)
 		local where = prizeFrom:Lerp(landAt.Position, t) + UP * math.sin(t * math.pi) * 14
-		made.draw(CFrame.new(where) * landAt.Rotation * CFrame.Angles(t * math.pi * 4, t * math.pi * 2, 0))
+		made.draw(CFrame.new(where) * landAt.Rotation * CFrame.Angles(t * math.pi * 2, t * math.pi * 2, 0))
 		if rng:NextNumber() < dt * 45 then
 			Scene.splash(where, 2, 4)
 		end
