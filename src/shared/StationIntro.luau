@@ -1,5 +1,5 @@
 --!strict
--- The intro (decisions 0116, 0158, 0170 and 0184): a new player is shown round their ranch, borrows the Professor's
+-- The intro (decisions 0116, 0158, 0170 and 0185): a new player is shown round their ranch, borrows the Professor's
 -- team for one short turn-based battle that cannot be lost, then is walked through the ranch: buy three starter eggs, hatch them, train one, see
 -- the menus, upgrade the Hatchery, open the War Map. Pure rules, no Roblox APIs: who is lent, the battle, the
 -- steps, what each one needs and what it pays. The save records `intro` (the battle is won) and `tour` (the step

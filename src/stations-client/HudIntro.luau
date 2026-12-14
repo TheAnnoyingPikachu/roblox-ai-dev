@@ -1,5 +1,5 @@
 --!strict
--- The intro (decisions 0116, 0158, 0170 and 0184): the Professor shows a new player round their ranch, then his two
+-- The intro (decisions 0116, 0158, 0170 and 0185): the Professor shows a new player round their ranch, then his two
 -- bubbles over the Legion's castle, and his one battle
 -- on loan, a Rumble battle with a lesson for each new thing in it. The loading cover holds the blurb before it
 -- (LoadCover); HudTour walks the player on from the win. The server decides every step (StationIntro). Any finished
@@ -36,7 +36,7 @@ local show = App.show
 local N = Style.N
 local player = Players.LocalPlayer
 
--- Every word of the Professor, to edit here (decisions 0170 and 0184 list them): TOUR bubbles round the player's own
+-- Every word of the Professor, to edit here (decisions 0170 and 0185 list them): TOUR bubbles round the player's own
 -- ranch, then two over the Legion's castle
 local BUBBLES = {
 	"Welcome to your ranch! I'm the Professor. This oasis is your new home, and your animals will live here.",
