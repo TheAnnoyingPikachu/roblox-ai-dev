@@ -283,6 +283,15 @@ function StationRules.level(animal: Owned, stat: StationConfig.Stat): number
 	return if animal.trained then math.floor((animal.trained :: any)[stat]) else 0
 end
 
+-- An animal's own level: its six stat levels averaged, rounded down.
+function StationRules.animalLevel(animal: Owned): number
+	local sum = 0
+	for _, stat in StationConfig.STATS do
+		sum += StationRules.level(animal, stat)
+	end
+	return sum // #StationConfig.STATS
+end
+
 -- A level's multiplier, in 4900ths of the species value (decision 0123): 4900 (x1) at level 0, rising fast and
 -- then slower to 14700 (x3) at STAR_FROM, then STAR_PCT percent more spread evenly over the stars.
 function StationRules.grown(level: number): number
