@@ -14959,5 +14959,125 @@
       3.759,
       -0.626
     ]
+  },
+  "dig_ground": {
+    "fbx": "build/blender/stations/dig_ground.fbx",
+    "png": "build/blender/stations/dig_ground.png",
+    "preview": "build/blender/stations/previews/dig_ground.png",
+    "size_studs": [
+      81.01,
+      4.01,
+      69.62
+    ],
+    "tris": 4140,
+    "parts": {
+      "dig_ground_body": 4140
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The Fossil Dig's red earth, rocks, grass and boardwalk.",
+    "glow": {},
+    "centres": {
+      "dig_ground_body": [
+        0.077,
+        2.007,
+        -2.486
+      ]
+    },
+    "joints": {},
+    "lift": -1.072
+  },
+  "dig_bones": {
+    "fbx": "build/blender/stations/dig_bones.fbx",
+    "png": "build/blender/stations/dig_bones.png",
+    "preview": "build/blender/stations/previews/dig_bones.png",
+    "size_studs": [
+      66.75,
+      27.83,
+      46.62
+    ],
+    "tris": 7808,
+    "parts": {
+      "dig_bones_body": 7808
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The giant's ribs, spine and tail over the Fossil Dig.",
+    "glow": {},
+    "centres": {
+      "dig_bones_body": [
+        3.053,
+        13.915,
+        -9.658
+      ]
+    },
+    "joints": {},
+    "lift": -0.435
+  },
+  "dig_camp": {
+    "fbx": "build/blender/stations/dig_camp.fbx",
+    "png": "build/blender/stations/dig_camp.png",
+    "preview": "build/blender/stations/previews/dig_camp.png",
+    "size_studs": [
+      63.46,
+      8.28,
+      47.16
+    ],
+    "tris": 5332,
+    "parts": {
+      "dig_camp_body": 5252,
+      "dig_camp_body_glow": 80
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The Fossil Dig's fence, lamps, tent, table, tools, sieves, crates and plinth.",
+    "glow": {
+      "dig_camp_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "dig_camp_body": [
+        4.327,
+        4.138,
+        -3.42
+      ],
+      "dig_camp_body_glow": [
+        0.6,
+        4.726,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.076
+  },
+  "dig_skull": {
+    "fbx": "build/blender/stations/dig_skull.fbx",
+    "png": "build/blender/stations/dig_skull.png",
+    "preview": "build/blender/stations/previews/dig_skull.png",
+    "size_studs": [
+      14.83,
+      18.06,
+      20.58
+    ],
+    "tris": 12000,
+    "parts": {
+      "dig_skull_body": 12000
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/dig_skull.py",
+    "notes": "The giant's skull beside the Fossil Dig (a ForgeGUI model).",
+    "glow": {},
+    "centres": {
+      "dig_skull_body": [
+        -30.0,
+        9.028,
+        5.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.9
   }
 }
