@@ -234,6 +234,7 @@ StationRules.FORGE = {
 	amber_giraffe = "creature_giraffe_amber_forge",
 	blackhole_meerkat = "creature_meerkat_blackhole_forge",
 	dino_elephant = "creature_elephant_dino_forge",
+	dino_rhino = "creature_rhino_dino_forge",
 	earth_rhino = "creature_rhino_earth_forge",
 	frost_flamingo = "creature_flamingo_frost_forge",
 	hurricane_cheetah = "creature_cheetah_hurricane_forge",

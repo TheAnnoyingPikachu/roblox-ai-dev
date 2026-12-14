@@ -267,6 +267,7 @@ StationConfig.SPECIES = {
 			v("crystal_rhino", "Crystal Rhino", "divine", "defence", 4),
 			v("earth_rhino", "Earth Rhino", "epic", "health", 1.55), -- decision 0136
 			v("sahara_rhino", "Molten Sun Rhino", "eternal", "strength", 8, true), -- decision 0117
+			v("dino_rhino", "Ankylo Rhino", "mythic", "defence", 3.2), -- the Dino Egg's (decision 0184)
 		},
 	},
 	{
@@ -889,7 +890,8 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("elephant", "dino_elephant", 1000000),
+			w("rhino", "dino_rhino", 750000),
+			w("elephant", "dino_elephant", 250000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
