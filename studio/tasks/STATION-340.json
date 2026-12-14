@@ -17,6 +17,7 @@
     "src/stations-client/HudFishing.luau",
     "src/stations-client/FishingScene.luau",
     "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudRanch.luau",
     "src/stations/CLAUDE.md",
     "docs/decisions/0189-animal-stations-fishing-in-the-world.md",
     "studio/tasks/STATION-340.json"
