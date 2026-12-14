@@ -1,4 +1,4 @@
-"""The Dino Lion's clips (variants/lion_dino.py): the lion's, and two that show off its claws, mane and tail."""
+"""The Dino Lion's clips: the lion's, and two that show off its claws, mane and tail."""
 import rigpose as rp
 from clipsets.lion import CLIPS as LION, FWD, JUMP
 

@@ -72,6 +72,7 @@ For a face or trunk that bends out of shape in a clip. Optional keys in `species
 | `face_hold: [from_y, to_y]` | the face stays solid, with a soft blend from `from_y` (none) to `to_y` (all head) |
 | `ruff: [y, z]` | a chest mane ahead of `y` and above `z` is not pulled by the forelegs |
 | `rigid_body`, `stiff` | the trunk rides the hips whole, and the neck turns `stiff` times as much |
+| `paw: height` | the paw (below the ankle, blended over `height`) rides the foot bone and stays flat on the floor; skinned to the forearm it tips into the floor |
 | `sink` | the most the hips sink to keep a foot planted, for a swipe that drags the belly to the floor |
 | `soft: degrees` | smooth shading below that angle, for a dense mesh that looks crumpled |
 

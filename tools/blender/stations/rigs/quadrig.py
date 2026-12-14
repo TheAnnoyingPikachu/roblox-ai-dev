@@ -255,6 +255,19 @@ if sm[1]:
                 total = W[v.index].sum()
                 W[v.index] *= 1 - t
                 W[v.index, hi_] += t * total
+    if S.get("paw"):  # the blend's height above the ankle: the paw below it rides the foot bone, which stays flat on the
+        # floor; skinned to the forearm it tips into the floor as the leg bends (the Shadow Lion's had no paw skin at all)
+        for leg in ("fl", "fr", "hl", "hr"):
+            foot = names.index(f"foot_{leg}")
+            above = [names.index(f"{part}_{leg}") for part in ("upper", "lower")]
+            ankle = B[f"foot_{leg}"][0].z
+            for v in me.vertices:
+                p = body.matrix_world @ v.co
+                row = W[v.index]
+                if row[above].sum() + row[foot] > 0.5 * row.sum():
+                    t = ramp(ankle + S["paw"], ankle, p.z)
+                    row[foot] += t * row[above].sum()
+                    row[above] *= 1 - t
     for v in me.vertices:
         row = W[v.index]
         keep = np.argsort(-row)[:4]
