@@ -346,7 +346,7 @@ local function digCamp(parent: Instance, camp: CFrame)
 		return p
 	end
 	for _, name in DIG_MODELS do
-		task.spawn(Creatures.still, name, camp * CFrame.Angles(0, math.pi, 0), 1, parent)
+		task.spawn(Creatures.still, name, camp, 1, parent) -- no half turn: their makers put the way in at -Y
 	end
 	for _, s in DIG_SOLID do
 		unseen(s[4], s[5], s[6], CFrame.new(s[1], s[2], s[3]) * CFrame.Angles(0, math.rad(s[7]), 0))

@@ -2,7 +2,7 @@
 the ribcage with its spine and tail, and the camp's own things. The skull is a ForgeGUI model (dig_skull.py).
 
 Built round the middle of the pit, the way in to -Y, +X to the right as you walk in; exported uncentred, so
-World.luau stands all three at the camp. In the camp's own numbers that is x = -X, z = Y. Not in the models: the
+Valley.luau stands them at the camp, with no half turn: in the camp's own numbers that is x = -X, z = Y. Not in the models: the
 pit's squares and bones (HudDig), its plank frame, the sign, the board and the barrier (Valley.digCamp).
 The pit is 30 x 25: nothing here stands over it lower than about 19 studs.
 """
