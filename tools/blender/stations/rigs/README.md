@@ -62,6 +62,22 @@ a second, which is a walk, not a trot.
 Stretch is the share of the surface whose faces have an edge a quarter longer than at rest. Look at the renders as
 well as the number: a tear can move without the number changing.
 
+## Warping
+
+For a face or trunk that bends out of shape in a clip. Optional keys in `species.json`, then run `quadrig.py` and
+`transfer_rig.py` again:
+
+| Key | What it does |
+|---|---|
+| `face_hold: [from_y, to_y]` | the face stays solid, with a soft blend from `from_y` (none) to `to_y` (all head) |
+| `ruff: [y, z]` | a chest mane ahead of `y` and above `z` is not pulled by the forelegs |
+| `rigid_body`, `stiff` | the trunk rides the hips whole, and the neck turns `stiff` times as much |
+| `sink` | the most the hips sink to keep a foot planted, for a swipe that drags the belly to the floor |
+| `soft: degrees` | smooth shading below that angle, for a dense mesh that looks crumpled |
+
+`blender -b <creature>/rig/rig_full.blend -P warp.py -- <this folder> <species.json> <clip set> <clip,clip>` measures
+it: for face, mane and trunk, how far each leaves its rest shape.
+
 ## A variant of a rigged animal
 
 A new animal (a dinosaur rhino, say) from one already rigged, on the same skeleton, so it keeps that animal's clips.

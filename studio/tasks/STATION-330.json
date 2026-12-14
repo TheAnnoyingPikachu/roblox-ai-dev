@@ -1,0 +1,33 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-330",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Rig settings that stop a generated animal's face and chest warping when it moves, a script that measures it, and the Dino Lion's two extra clips.",
+  "inputs": [
+    "docs/decisions/0133-stations-rig-pipeline.md",
+    "tools/blender/stations/rigs/README.md"
+  ],
+  "dependencies": [
+    "STATION-323"
+  ],
+  "files": [
+    "tools/blender/stations/rigs/quadrig.py",
+    "tools/blender/stations/rigs/rigpose.py",
+    "tools/blender/stations/rigs/transfer_rig.py",
+    "tools/blender/stations/rigs/warp.py",
+    "tools/blender/stations/rigs/clipsets/lion_dino.py",
+    "tools/blender/stations/rigs/README.md",
+    "studio/tasks/STATION-330.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "A species.json without the new keys rigs as before",
+    "warp.py reports how far the face, mane and trunk leave their rest shape"
+  ],
+  "verification": "The Lion rigged again with no new keys measures as before (face 26%, mane 36%, trunk 2% of edges); with face_hold its face measures 0%.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

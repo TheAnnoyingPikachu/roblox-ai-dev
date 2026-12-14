@@ -94,6 +94,10 @@ bpy.ops.object.mode_set(mode="OBJECT")
 arm["upright"] = 1 if S.get("upright") else 0
 arm["stiff"] = float(S.get("stiff", 1.0)) if S.get("rigid_body") else 1.0  # (rigpose.py: a rigid torso's spine does not turn; its neck turns this much)
 arm["rigid_body"] = 1 if S.get("rigid_body") else 0
+if "soft" in S:
+    arm["soft"] = float(S["soft"])  # (transfer_rig.py: smooth the shading of edges flatter than this many degrees)
+if "sink" in S:
+    arm["sink"] = float(S["sink"])  # (rigpose.py: the most the hips sink to keep a foot planted)
 arm["pose_scale"] = float(S.get("pose_scale", 1.0))  # (rigpose.py: a short-legged animal moves less far)
 
 # --- body weights: bone heat, then the rules ------------------------------------------------------------------------
@@ -229,6 +233,28 @@ if sm[1]:
                 W[v.index, hi_] = rest
                 pinned += 1
         print("FACE pinned", pinned, "vertices to the head")
+    if S.get("ruff"):  # [y, z]: what hangs ahead of y and above z (a chest mane) is not dragged by a stepping foreleg
+        ly = [i for i, n in enumerate(names) if n.startswith(("upper_", "lower_", "foot_"))]
+        y0, z0 = S["ruff"]
+        for v in me.vertices:
+            p = body.matrix_world @ v.co
+            t = ramp(y0 + 0.02, y0 - 0.02, p.y) * ramp(z0 - 0.02, z0 + 0.02, p.z)
+            total, moved = W[v.index].sum(), W[v.index, ly].sum() * t
+            if moved > 0:
+                W[v.index, ly] *= 1 - t
+                if total - moved > 1e-6:
+                    W[v.index] *= total / (total - moved)
+                else:
+                    W[v.index, names.index("chest")] = total
+    if S.get("face_hold"):  # [y where the head starts to take over, y where it has all]: a solid face with no hard seam
+        hi_, far, near = names.index("head"), *S["face_hold"]
+        for v in me.vertices:
+            p = body.matrix_world @ v.co
+            t = ramp(far, near, p.y) if p.z > S["leg_from_z"] else 0.0
+            if t > 0:
+                total = W[v.index].sum()
+                W[v.index] *= 1 - t
+                W[v.index, hi_] += t * total
     for v in me.vertices:
         row = W[v.index]
         keep = np.argsort(-row)[:4]
