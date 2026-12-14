@@ -216,7 +216,7 @@ function StationIntro.starters(rng: Rng.State): ({ StationRules.Owned }, Rng.Sta
 	return out, rng
 end
 
--- What stands at each stop of the ranch tour right now (decision 0184), in the order of HudIntro's first bubbles: the
+-- What stands at each stop of the ranch tour right now (decision 0185), in the order of HudIntro's first bubbles: the
 -- ranch, the Hatchery, the meadow and Barn, the training grounds.
 function StationIntro.ranchNow(p: Profile): { string }
 	local built, nested, busy = 0, 0, 0

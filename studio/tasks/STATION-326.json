@@ -1,10 +1,10 @@
 {
   "project_id": "STATION-001",
-  "task_id": "STATION-323",
+  "task_id": "STATION-326",
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "A new player is shown round their ranch before the intro's battle, by a Professor they can see: a meerkat in a lab coat (decision 0184).",
+  "objective": "A new player is shown round their ranch before the intro's battle, by a Professor they can see: a meerkat in a lab coat (decision 0185).",
   "inputs": [
     "src/stations/CLAUDE.md",
     "docs/decisions/0170-animal-stations-first-time-tutorial.md"
@@ -23,8 +23,8 @@
     "tools/blender/stations/uploaded.json",
     "src/shared/StationAssets.luau",
     "docs/assets/register.md",
-    "docs/decisions/0184-animal-stations-ranch-tour.md",
-    "studio/tasks/STATION-323.json"
+    "docs/decisions/0185-animal-stations-ranch-tour.md",
+    "studio/tasks/STATION-326.json"
   ],
   "tests": [
     "StationIntro.spec.luau"

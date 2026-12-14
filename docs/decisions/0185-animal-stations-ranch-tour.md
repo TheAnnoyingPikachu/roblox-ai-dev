@@ -1,6 +1,6 @@
-# 0184: Animal Stations: the ranch tour and the Professor
+# 0185: Animal Stations: the ranch tour and the Professor
 
-Date: 2026-12-13. Status: accepted (the owner asked for both); seen in Studio only. Task: STATION-323. Adds to 0170.
+Date: 2026-12-13. Status: accepted (the owner asked for both); seen in Studio only. Task: STATION-326. Adds to 0170.
 
 The intro threw a new player into the battle. Now, before the Legion's castle, the Professor shows them their own
 ranch: four bubbles, one press each, the camera drifting at each stop, with a line saying what stands there now

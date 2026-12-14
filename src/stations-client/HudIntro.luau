@@ -101,7 +101,7 @@ function App.introDots(parent: Instance): (at: number) -> ()
 	end
 end
 
--- The Professor himself (decision 0184): the meerkat in his lab coat, `height` tall, wherever his words are. Nil
+-- The Professor himself (decision 0185): the meerkat in his lab coat, `height` tall, wherever his words are. Nil
 -- until his picture is uploaded (Style.ICONS.ui_professor). PICTURE is its width over its height.
 local PICTURE = 316 / 558
 function App.professor(parent: GuiObject, height: number): ImageLabel?

@@ -118,7 +118,7 @@ end, "good", UDim2.fromOffset(150, 46))
 button.ZIndex, button.TextSize = 31, 19
 local cap = Style.key(button, "Space")
 cap.AnchorPoint, cap.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
-local speaker = App.professor(card, 130) -- the Professor, beside his words (decision 0184)
+local speaker = App.professor(card, 130) -- the Professor, beside his words (decision 0185)
 if speaker then
 	speaker.AnchorPoint, speaker.Position = Vector2.new(1, 0), UDim2.fromOffset(-6, 0)
 end

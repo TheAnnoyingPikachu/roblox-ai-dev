@@ -19,7 +19,7 @@ describe("StationIntro", function()
 		expect(roles.attack and roles.defense and roles.utility and roles.titan).toBe(true)
 	end)
 
-	it("says what stands at each stop of the ranch tour (decision 0184)", function()
+	it("says what stands at each stop of the ranch tour (decision 0185)", function()
 		local p = StationProgress.defaults(0)
 		local new = StationIntro.ranchNow(p)
 		expect(#new).toBe(4)

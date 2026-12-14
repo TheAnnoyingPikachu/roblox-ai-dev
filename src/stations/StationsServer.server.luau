@@ -2646,7 +2646,7 @@ local router = Router.new({
 		-- the intro (decisions 0116, 0158 and 0170). "fight" starts the Professor's battle, which cannot be lost;
 		-- winning it pays for the eggs and starts the tutorial. "next" moves past tutorial step `k` (the save's `tour`:
 		-- a doing step only when done, or after PASS_AFTER at it). "look" streams in what the Professor's words look at
-		-- (`k` 0 the castle, else the player's own training ground `k`, decision 0184) for the
+		-- (`k` 0 the castle, else the player's own training ground `k`, decision 0185) for the
 		-- words. "skip" leaves a replay: only a player who has finished may, and a replay gives nothing.
 		intro = {
 			args = { Payload.enum({ "fight", "next", "skip", "look" }), Payload.int({ min = 0, max = 100 }) },
