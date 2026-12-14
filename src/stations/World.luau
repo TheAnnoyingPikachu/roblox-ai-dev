@@ -1111,7 +1111,7 @@ local function mountains(root: Instance, rng: Random)
 	end
 	-- Every arena is closed all round, the first too (QA sweep, WLD-18: a walker could stand in another player's
 	-- Rumble battle): an arena is reached only through the portal or a battle's own teleport.
-	for a, frame in World.ARENAS do
+	for _, frame in World.ARENAS do
 		local field = frame.Position
 		local opens, wide, ends = field.Z + 360, 300, field.Z - 190
 		for _, sx in { -1, 1 } do
