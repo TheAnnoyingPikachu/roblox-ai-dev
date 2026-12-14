@@ -243,7 +243,7 @@ local function words(v: DigRules.View?): string
 		return "FIVE BONES\nARE BURIED\nHERE"
 	end
 	local head = if v.over then "DIG OVER" else `DIGS LEFT  {v.digs}`
-	return `{head}\nBONES  {v.found} / {#DigRules.BONES}\nWHOLE  {v.whole}`
+	return `{head}\nBONES  {v.found} / {#DigRules.BONES}\nCRACKED  {v.found - v.whole}`
 end
 
 local function mine(pit: Pit): boolean
