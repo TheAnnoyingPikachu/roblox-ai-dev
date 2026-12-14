@@ -109,7 +109,6 @@ export type Snapshot = {
 	charge: number,
 	stars: { number },
 	retry: boolean?, -- the run is on its second go at the boss's level: the next loss ends it (decision 0168, batch 4)
-	rested: boolean?, -- its level began on a full stamina pool (decision 0173)
 }
 -- A scripted battle, the intro's (decision 0167 J): one wave of `foes` (ids, "!" before an elite's, "*" before a
 -- boss's) sized from the team, and when it falls the battle is "cleared". Nothing else in it is drawn by chance but
@@ -181,7 +180,6 @@ export type Battle = {
 	dodges: { Dodge },
 	offer: { Card },
 	streak: number, -- Perfect presses in a row, this level (decision 0173)
-	rested: boolean?, -- this level began on a full stamina pool, picked instead of cards (decision 0173)
 	pays: { number }, -- every press's pay this level, for its grade
 	start: { Unit }, -- the team as the stage began, for a restart
 }
@@ -218,14 +216,20 @@ RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_han
 -- Stamina (gp_stam_pool, gp_stam_flow; decision 0168, "Moves cost stamina"): one team pool that moves and cards
 -- both spend, +2 a turn, kept up to CAP and one more room for every STAMINA_ROOM of the team's Stamina stat, with
 -- no limit (SHANNON, 2026-12-13: the stat decides the pool). Each level starts with a third of the pool, STAMINA_START at
--- least. Guard brings back GUARD_BACK, and one more for every GUARD_ROOM of the stat. A scripted battle starts
+-- least. Rest (and the Titan's Guard) brings back GUARD_BACK, and one more for every GUARD_ROOM of the stat. A scripted battle starts
 -- full, with SCRIPT_ROOM of extra room, so no lesson's choice is ever out of reach.
 RumbleRules.STAMINA_START, RumbleRules.STAMINA_TURN, RumbleRules.CAP = 4, 2, 8
 RumbleRules.STAMINA_ROOM, RumbleRules.SCRIPT_ROOM = 100, 6
 RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM = 2, 250
 -- Every STREAK-th Perfect press in a row brings 1 stamina back; a Perfect block on Guard throws REFLECT times the
--- hit back; the pick after a level may be a heal of BOON_HEAL health or a full pool instead of cards (decision 0173).
-RumbleRules.STREAK, RumbleRules.REFLECT, RumbleRules.BOON_HEAL = 3, 2, 0.4
+-- hit back; the pick after a level may be a heal of BOON_HEAL health instead of cards (decisions 0173 and 0186).
+RumbleRules.STREAK, RumbleRules.REFLECT, RumbleRules.BOON_HEAL = 3, 2, 0.2
+-- A turn's planning clock (decision 0186): when it runs out the team misses its turn (`skip`). The server keeps it.
+RumbleRules.TURN_SECONDS = 120
+-- The Guard order by class (decision 0186, SHANNON): an Attack animal parries (a Great or Perfect press on a hit
+-- takes nothing and hits back; anything less takes it nearly in full), a Defence animal takes less and draws the
+-- hits to itself, a Utility animal rests for stamina. The Titan's does both of the last two, as before.
+RumbleRules.GUARD = { attack = "Parry", defense = "Guard", utility = "Rest", titan = "Guard" } :: { [string]: string }
 -- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
 -- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
@@ -411,7 +415,7 @@ export type Tactic = { name: string, about: string, from: number, rgb: { number 
 RumbleRules.TACTICS = {
 	charger = {
 		name = "CHARGER",
-		about = "Winds up, then charges. A Guard on its target takes a quarter. Or knock it out first.",
+		about = "Winds up, then charges. Bait it with a Defender's Guard, Parry it, or knock it out first.",
 		from = 14,
 		rgb = { 255, 140, 40 },
 	},
@@ -1015,7 +1019,6 @@ local function snap(b: Battle): Snapshot
 		sets = b.sets,
 		charge = b.rumble,
 		stars = table.clone(b.stars),
-		rested = b.rested,
 		retry = b.retry,
 	}
 end
@@ -1025,7 +1028,7 @@ local function level(b: Battle, L: number)
 	b.level, b.wave, b.turn = L, 1, 0
 	b.waves = wavesOf(b, L)
 	b.foes = foesOf(b, 1)
-	b.stamina = if b.scripted or b.rested then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
+	b.stamina = if b.scripted then b.cap else math.max(RumbleRules.STAMINA_START, b.cap // 3)
 	b.streak = 0
 	b.pays, b.offer = {}, {}
 	b.mark = { points = b.points, sets = b.sets }
@@ -1057,7 +1060,6 @@ local function stage(b: Battle)
 		table.insert(b.hand, table.remove(pile, if sc then 1 else roll(r, #pile)) :: Card)
 	end
 	b.rumble, b.set, b.points, b.sets, b.stars = if sc then sc.charge or 0 else b.drums, 0, 0, 0, {}
-	b.rested = nil
 	level(b, if b.bounty then b.bounty.level else 1)
 end
 
@@ -1167,7 +1169,6 @@ function RumbleRules.new(team: { Owned }, titan: number?, items: { string }, see
 			end
 		end
 		b.points, b.sets, b.rumble, b.stars = from.points, from.sets, from.charge, table.clone(from.stars)
-		b.rested = from.rested
 		level(b, math.clamp(math.floor(from.level), 1, RumbleRules.LEVELS))
 	end
 	return b
@@ -1589,6 +1590,34 @@ local function heal(b: Battle, events: { Event })
 	end
 end
 
+-- What follows the team's part of a turn: the foes' healers, then the Legion's hits wait as dodges.
+local function theirs(b: Battle, events: { Event })
+	heal(b, events)
+	onward(b, events)
+	if b.phase == "plan" then
+		local fresh = false
+		for _, e in events do
+			if e.t == "wave" then
+				fresh = true
+			end
+		end
+		if fresh then -- a new wave walks in: no attacks this turn
+			begin(b)
+		else
+			RumbleRules.ready(b)
+			if #b.dodges == 0 then -- every foe is winding up: the next turn at once
+				RumbleRules.dodge(b, {}, true)
+			elseif b.scripted and b.scripted.block then -- the intro, before dodges are taught: the team blocks by itself
+				for _, e in RumbleRules.dodge(b, table.create(#b.dodges, "great"), true) or {} do
+					table.insert(events, e)
+				end
+			elseif RumbleRules.slight(b) then -- too small to dodge: each lands as a Good dodge lets it, in one event
+				log(events, b, { t = "glance", hits = RumbleRules.dodge(b, table.create(#b.dodges, "good"), true) })
+			end
+		end
+	end
+end
+
 -- `resolve` once `check` has passed the plan at `cost` (and `best` on a copy): the grades' fit, then the turn.
 local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number? }, cost: number): ({ Event }?, string?)
 	local segments = RumbleRules.presses(b, plan)
@@ -1729,8 +1758,14 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			local gs = take(idle)
 			if a.kind == "guard" then
 				u.guard = true
-				b.stamina = math.min(b.cap, b.stamina + b.guardBack)
-				log(events, b, { t = "guard", unit = seg.unit })
+				if RumbleRules.rests(u) then
+					b.stamina = math.min(b.cap, b.stamina + b.guardBack)
+				end
+				log(
+					events,
+					b,
+					{ t = "guard", unit = seg.unit, stamina = if RumbleRules.rests(u) then b.guardBack else nil }
+				)
 			elseif idle and mv then -- nothing to hit: a move card on it stays in the hand, its stamina back
 				local _, held = cardOf(b, a.card)
 				local back = mv.cost + (if held and held.suit == "move" then RumbleRules.cost(held) else 0)
@@ -1898,30 +1933,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			log(events, b, { t = "combo", stars = stars, units = units, titan = titan, hits = sweep(b, raw) })
 		end
 	end
-	heal(b, events)
-	onward(b, events)
-	if b.phase == "plan" then
-		local fresh = false
-		for _, e in events do
-			if e.t == "wave" then
-				fresh = true
-			end
-		end
-		if fresh then -- a new wave walks in: no attacks this turn
-			begin(b)
-		else
-			RumbleRules.ready(b)
-			if #b.dodges == 0 then -- every foe is winding up: the next turn at once
-				RumbleRules.dodge(b, {}, true)
-			elseif b.scripted and b.scripted.block then -- the intro, before dodges are taught: the team blocks by itself
-				for _, e in RumbleRules.dodge(b, table.create(#b.dodges, "great"), true) or {} do
-					table.insert(events, e)
-				end
-			elseif RumbleRules.slight(b) then -- too small to dodge: each lands as a Good dodge lets it, in one event
-				log(events, b, { t = "glance", hits = RumbleRules.dodge(b, table.create(#b.dodges, "good"), true) })
-			end
-		end
-	end
+	theirs(b, events)
 	return events, nil
 end
 
@@ -2038,6 +2050,18 @@ function RumbleRules.best(b: Battle, plan: Plan): number
 	return RumbleRules.forecast(b, plan).gain
 end
 
+-- The turn's clock ran out (decision 0186): nobody on the team acts, and the Legion takes its turn. Never in a
+-- scripted battle, which waits for its player.
+function RumbleRules.skip(b: Battle): ({ Event }?, string?)
+	if b.phase ~= "plan" or b.scripted then
+		return nil, "phase"
+	end
+	local events: { Event } = {}
+	log(events, b, { t = "late" })
+	theirs(b, events)
+	return events, nil
+end
+
 -- The Legion's turn: each standing foe's hits on its target, one dodge each (gp_dodge_length), a direction for
 -- a swing or arrows and a Stop for a big hit (gp_dodge). A Defence animal on Guard takes the hits meant for its
 -- teammates (SHANNON's gp_guard note).
@@ -2075,10 +2099,21 @@ function RumbleRules.ready(b: Battle)
 	b.phase = "dodge"
 end
 
+-- What `u`'s Guard order does this turn (decision 0186): it parries, takes less, or rests.
+function RumbleRules.parries(u: Unit): boolean
+	return u.guard == true and u.role == "attack"
+end
+function RumbleRules.blocks(u: Unit): boolean
+	return u.guard == true and (u.role == "defense" or u.role == "titan")
+end
+function RumbleRules.rests(u: Unit): boolean
+	return u.guard == true and (u.role == "utility" or u.role == "titan")
+end
+
 -- What a hit on `u` is multiplied by this turn: Guard (more of a charger's `rush`), Ram's brace, Savage Rush's
 -- opening, a thick hide.
 local function stance(u: Unit, rush: boolean?): number
-	return (if u.guard then (if rush then RumbleRules.RUSH_GUARD else RumbleRules.GUARD_CUT) else 1)
+	return (if RumbleRules.blocks(u) then (if rush then RumbleRules.RUSH_GUARD else RumbleRules.GUARD_CUT) else 1)
 		* (if u.brace then RumbleRules.BRACE else 1)
 		* (if u.exposed then RumbleRules.EXPOSED else 1)
 		* (if u.trait == "hide" then RumbleRules.HIDE else 1)
@@ -2094,6 +2129,9 @@ function RumbleRules.slight(b: Battle): boolean
 	local left: { [number]: number } = {}
 	for _, d in b.dodges do
 		local u = b.team[d.unit]
+		if RumbleRules.parries(u) then -- (a parry is only worth something if its press is asked for)
+			return false
+		end
 		local dmg = cut(d.dmg * stance(u, d.rush), u.def)
 		left[d.unit] = (left[d.unit] or u.hp) - dmg
 		if dmg > u.maxHp * RumbleRules.SLIGHT or left[d.unit] <= 0 then
@@ -2126,7 +2164,8 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 			continue
 		end
 		-- (the intro's own blocks let nothing through, as a Great did when they were written: QA sweep, ECO-2)
-		local let = if auto and b.scripted then 0 else RumbleRules.LET[g]
+		local parried = not auto and RumbleRules.parries(u) and (g == "perfect" or g == "great")
+		local let = if parried or (auto and b.scripted) then 0 else RumbleRules.LET[g]
 		local raw = d.dmg * let * stance(u, d.rush)
 		-- (the intro's team cannot fall: a hit leaves its last point of health)
 		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
@@ -2140,14 +2179,18 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		b.fell = b.fell or u.hp <= 0
 		local e: Event = { t = "hit", foe = d.foe, unit = d.unit, grade = g, dmg = dmg, name = d.name, auto = auto }
 		e.spared = spared or nil
-		e.guard = u.guard -- (the play-by-play says the Guard halved it)
+		e.guard = RumbleRules.blocks(u) or nil -- (the play-by-play says the Guard halved it)
+		e.parry = parried or nil
 		e.rush = d.rush
 		if dmg > 0 and u.trait == "thorns" then -- (a Perfect lets nothing through, so it is never both hits back)
 			e.back, e.thorns = strike(b, d.foe, u.dmg * RumbleRules.THORNS, true), true
 		end
-		if g == "perfect" then
-			fill(b, RumbleRules.FILL.dodge, true)
-			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK * (if u.guard then RumbleRules.REFLECT else 1), true)
+		if g == "perfect" or parried then
+			if g == "perfect" then
+				fill(b, RumbleRules.FILL.dodge, true)
+			end
+			local twice = parried or RumbleRules.blocks(u)
+			e.back = strike(b, d.foe, u.dmg * RumbleRules.HIT_BACK * (if twice then RumbleRules.REFLECT else 1), true)
 		elseif g ~= "great" and let > 0 and not auto then -- let through (a Good half): RUMBLE!'s charge falls, on Guard too
 			b.rumble *= 1 - RumbleRules.LOSE.hit * let
 		end
@@ -2172,14 +2215,13 @@ end
 
 -- After a won level: the cards picked from the offer (1 to PICKS of their ids, none when it is empty) join the
 -- hand and the next level begins (gp_hand: the hand carries over between the levels of a stage). Or, in place of
--- cards, `boon` (decision 0173): "heal" gives every animal BOON_HEAL of its health back, the fallen too; "stamina"
--- starts the next level on a full pool.
+-- cards, `boon` (decisions 0173 and 0186): "heal" gives every animal BOON_HEAL of its health back, the fallen too.
 function RumbleRules.pick(b: Battle, ids: { number }, boon: string?): (boolean, string?)
 	if b.phase ~= "pick" then
 		return false, "phase"
 	end
 	if boon ~= nil then
-		if (boon ~= "heal" and boon ~= "stamina") or b.scripted then
+		if boon ~= "heal" or b.scripted then
 			return false, "boon"
 		elseif #ids > 0 then
 			return false, "count"
@@ -2209,7 +2251,6 @@ function RumbleRules.pick(b: Battle, ids: { number }, boon: string?): (boolean, 
 			u.hp = math.min(u.maxHp, u.hp + math.ceil(u.maxHp * RumbleRules.BOON_HEAL))
 		end
 	end
-	b.rested = if boon == "stamina" then true else nil
 	if b.level >= RumbleRules.LEVELS then -- only the tower picks after a boss: on to the next region, as hurt as it is
 		b.stage += 1
 		level(b, 1)

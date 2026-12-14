@@ -426,7 +426,66 @@ describe("RumbleRules: the Legion's turn", function()
 		for _, d in b.dodges do
 			expect(d.unit).toBe(2)
 		end
-		expect(b.stamina).toBe(4 + b.guardBack + 1) -- what Guard gives back, and Peck's 1
+		expect(b.stamina).toBe(4 + 1) -- a Defender's Guard gives no stamina back; Peck's 1
+	end)
+
+	it("splits the Guard order by class: parry, block and bait, rest (decision 0186)", function()
+		-- every foe hits unit `who` once, which is on the Guard order or not; its damage from one dodge at `grade`
+		local function hit(who: number, guard: boolean, grade: string): (number, any, any)
+			local b = battle()
+			tough(b)
+			local u = b.team[who]
+			u.trait, u.def, u.guard = nil, 0, guard or nil
+			u.hp, u.maxHp = 1000, 1000
+			b.phase = "dodge"
+			b.dodges = { { foe = 1, unit = who, press = { kind = "stop" }, dmg = 100, name = "Slash" } }
+			local events = RumbleRules.dodge(b, { grade }) :: { any }
+			return 1000 - u.hp, firstOf(events, "hit"), b
+		end
+		-- the Lion (attack) parries: a Great or a Perfect takes nothing and hits back, anything less is not halved
+		local took, e = hit(1, true, "great")
+		expect(took).toBe(0)
+		expect(e.parry).toBe(true)
+		expect(e.back.dmg > 0).toBe(true)
+		expect((hit(1, true, "miss"))).toBe(100)
+		expect((hit(1, true, "good"))).toBe((hit(1, false, "good")))
+		-- the Rhino (defence) takes half; the Flamingo (utility) is only resting; the Titan takes half, as before
+		expect((hit(2, true, "miss"))).toBe(50)
+		expect((hit(3, true, "miss"))).toBe(100)
+		expect((hit(4, true, "miss"))).toBe(50)
+		-- a parry is never taken as too small to dodge
+		local b = battle()
+		b.team[1].guard = true
+		b.dodges = { { foe = 1, unit = 1, press = { kind = "stop" }, dmg = 1, name = "Slash" } }
+		expect(RumbleRules.slight(b)).toBe(false)
+		-- and only the Utility animal and the Titan get stamina back
+		for who, rests in { false, false, true, true } do
+			local c = battle()
+			tough(c)
+			local plan = light(c)
+			plan.acts[who] = { unit = who, kind = "guard" }
+			local events = RumbleRules.resolve(c, plan, { p = pressAll(c, plan, "good") }) :: { any }
+			local e = firstOf(events, "guard")
+			expect(e.unit).toBe(who)
+			expect(e.stamina).toBe(if rests then c.guardBack else nil)
+		end
+	end)
+
+	it("takes the Legion's turn when the clock runs out, and nobody acts (decision 0186)", function()
+		local b = battle()
+		tough(b)
+		fierce(b)
+		local stamina, hp = b.stamina, b.foes[1].hp
+		local events = RumbleRules.skip(b) :: { any }
+		expect(events[1].t).toBe("late")
+		expect(b.phase).toBe("dodge")
+		expect(#b.dodges > 0).toBe(true)
+		expect(b.stamina).toBe(stamina)
+		expect(b.foes[1].hp).toBe(hp)
+		expect((RumbleRules.skip(b))).toBe(nil) -- only a turn being planned can run out
+		local s = battle()
+		s.scripted = { foes = {}, hand = {} } :: any
+		expect((RumbleRules.skip(s))).toBe(nil) -- a lesson waits for its player
 	end)
 
 	it("lands hits too small to dodge by themselves, each as a Good dodge, in one event (QA sweep, PLAY-32)", function()
@@ -2368,7 +2427,7 @@ describe("RumbleRules: streaks, picks and held presses (decision 0173)", functio
 		expect(math.abs(back(true) - back(false) * RumbleRules.REFLECT) <= 1).toBe(true)
 	end)
 
-	it("takes a heal or a full pool instead of cards, and keeps it with the run", function()
+	it("takes a small heal instead of cards, and no full pool (decision 0186)", function()
 		local function won(): RumbleRules.Battle
 			local b = battle()
 			b.phase = "pick"
@@ -2377,14 +2436,11 @@ describe("RumbleRules: streaks, picks and held presses (decision 0173)", functio
 		end
 		local b = won()
 		expect((RumbleRules.pick(b, {}, "heal"))).toBe(true)
-		expect(b.team[1].hp > b.team[1].maxHp * RumbleRules.BOON_HEAL).toBe(true)
-		b = won()
-		local hand = #b.hand
-		expect((RumbleRules.pick(b, {}, "stamina"))).toBe(true)
-		expect(b.stamina).toBe(b.cap)
-		expect(#b.hand).toBe(hand)
-		expect(RumbleRules.snapshot(b).rested).toBe(true)
-		expect((RumbleRules.pick(won(), {}, "gold"))).toBe(false)
+		expect(RumbleRules.BOON_HEAL).toBe(0.2)
+		expect(b.team[1].hp).toBe(
+			math.max(1 + math.ceil(b.team[1].maxHp * 0.2), math.ceil(b.team[1].maxHp * RumbleRules.FLOOR))
+		)
+		expect((RumbleRules.pick(won(), {}, "stamina"))).toBe(false)
 		b = won()
 		expect((RumbleRules.pick(b, { 1 }, "heal"))).toBe(false)
 	end)
