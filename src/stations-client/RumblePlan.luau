@@ -209,15 +209,16 @@ function RumblePlan.new(layer: Frame): Board
 		if s.land and not small then
 			text = `{s.land} · {text}`
 		end
-		if small and width(text, size) + 24 > 340 then -- no room beside the phone's top Admin
+		if small and width(text, size) + 24 > 340 then -- (too long for a phone's top)
 			text = `Wave {s.wave}/{s.waves} · Turn {s.turn}`
 		end
 		where.Text, where.TextSize, where.Size = text, size, UDim2.fromOffset(0, size + 4)
 		local w = width(text, size) + 24
 		local x, y, tall
 		if small then
-			x = math.min(W / 2 - w / 2, W - 274 - w) -- clear of the top Admin
-			y, tall = if s.timed then 28 else 6, if s.timed then 32 else 38
+			-- a phone: up in Roblox's top bar, whose middle is free, to leave the field clear (the owner, 2026-12-14)
+			x = W / 2 - w / 2
+			y, tall = if s.timed then -28 else -50, if s.timed then 32 else 38
 		else
 			w = math.max(360, w)
 			x, y, tall = F / 2 - w / 2, if s.timed then 44 else 10, 48

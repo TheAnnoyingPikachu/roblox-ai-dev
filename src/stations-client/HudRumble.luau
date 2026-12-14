@@ -121,6 +121,7 @@ local TAKES = {
 	item = 0.65,
 	mend = 1.1,
 	late = 1.1,
+	roar = 1.35,
 }
 -- When each event's blows land on the server (a fired card without a flipbook; one with lands on its book's
 -- impact frame): the meter moves then, so a rank-up lands on the hit that caused it. Any other event: its lead-in.
@@ -1565,6 +1566,7 @@ local function options(): string?
 			line.none = if who.role == "attack"
 				then "ready to parry"
 				elseif who.role == "utility" then "resting"
+				elseif who.role == "titan" then "team hits harder"
 				else "half damage"
 		elseif x and x.move then
 			local m = RumbleRules.MOVES[who.role][x.move]
@@ -1681,6 +1683,10 @@ local function options(): string?
 	if R.tab == "cards" and cardsOff(R.unit) then
 		R.tab, R.selling = "moves", false
 	end
+	local winded = u.tired == true -- (a Titan that roared last turn)
+	if R.tab == "guard" and winded then
+		R.tab = "moves"
+	end
 
 	-- the side panel: ATTACK, ITEMS, GUARD and CARDS open their submenu in the box (the open one gold)
 	local function opener(key: string, off: string?): () -> ()
@@ -1716,10 +1722,12 @@ local function options(): string?
 		{
 			key = "guard",
 			text = string.upper(RumbleRules.GUARD[u.role]),
-			icon = "shield",
+			icon = if u.role == "titan" then "horn" else "shield",
+			sub = if winded then "next turn" else nil,
 			open = R.tab == "guard",
 			done = guarding,
-			fn = opener("guard"),
+			off = winded,
+			fn = opener("guard", if winded then "Out of breath: it can Roar again next turn" else nil),
 		},
 		{
 			key = "cards",
@@ -1747,6 +1755,7 @@ local function options(): string?
 			to = if x.role == "attack"
 				then "hits back"
 				elseif x.role == "defense" then "draws the hits"
+				elseif x.role == "titan" then `team +{math.floor((RumbleRules.ROAR_HIT - 1) * 100 + 0.5)}%`
 				else `+{b.guardBack} stamina`
 		elseif y and complete(y) then
 			local m = RumbleRules.MOVES[x.role][y.move :: number]
@@ -1916,24 +1925,27 @@ local function options(): string?
 		start = start or "noitem" -- (a careless Enter must not spend an item)
 	elseif content == "guard" then -- one tile: Guard in place of the attack; chosen again, the animal attacks again
 		-- what the order does for this animal's class (decision 0186)
-		local rests = u.role == "utility" or u.role == "titan"
+		local rests = u.role == "utility"
+		local harder = math.floor((RumbleRules.ROAR_HIT - 1) * 100 + 0.5)
+		local softer = math.floor(RumbleRules.ROAR_CUT.perfect * 100 + 0.5)
 		local half = math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)
 		local what = {
 			attack = "Press its hit well and strike back",
 			defense = `Takes {half}% less, and draws the hits`,
 			utility = "Gets its breath back",
-			titan = `Takes {half}% less from every hit`,
+			titan = `Team hits {harder}% harder, takes up to {softer}% less`,
 		}
 		local about = {
 			attack = "Great or Perfect: no damage, and it hits back. Choose it again to attack.",
 			defense = "A Perfect block hits back twice as hard. Choose it again to attack.",
 			utility = "No protection while it rests. Choose it again to attack.",
-			titan = "A Perfect block hits back twice as hard. Choose it again to attack.",
+			titan = "Mash it. No attack, and not twice running. Choose it again to attack.",
 		}
 		table.insert(list, {
 			id = "guard",
 			kind = "guard",
 			word = string.upper(RumbleRules.GUARD[u.role]),
+			icon = if u.role == "titan" then "horn" else nil,
 			text = (what :: any)[u.role],
 			tag = if rests then `+{b.guardBack}` else nil,
 			sub = (about :: any)[u.role],
@@ -1960,7 +1972,10 @@ local function options(): string?
 				table.insert(coming, f.next.name .. (if f.next.hits > 1 then ` ×{f.next.hits}` else ""))
 			end
 		end
-		hint = if role == "defense" and every > 0
+		hint = if role == "titan"
+			then "Covers the whole team"
+			elseif
+				role == "defense" and every > 0
 			then `It draws all {every} hits` -- (short: the hint takes its width off the title)
 			elseif #coming == 0 then "Nothing aimed at it"
 			elseif #coming <= 2 then `Next on it: {table.concat(coming, ", ")}`
@@ -2826,6 +2841,7 @@ runTurn = function()
 			else
 				local what = if seg.kind == "power"
 					then cardText(seg.card :: RumbleRules.Card)
+					elseif (actOf(seg.unit) :: Act).kind == "guard" then "Roar"
 					else RumbleRules.MOVES[u.role][(actOf(seg.unit) :: Act).move :: number].name
 				qte.title(string.upper(`{u.name} · {what} {k}/{#seg.presses}`))
 				g = taught(p.kind, ringN, function(lesson)
@@ -3002,8 +3018,16 @@ local function narrate(events: { any })
 				if role == "attack"
 					then `{name} readies a parry`
 					elseif role == "utility" then `{name} rests: +{e.stamina} stamina`
-					elseif role == "titan" then `{name} guards: half damage this turn, +{e.stamina} stamina`
 					else `{name} guards: half damage, and the Legion comes for it`
+			)
+		elseif e.t == "roar" then
+			S.sting("roar", 0.8)
+			say(
+				if e.cut
+					then `{name} ROARS! Your team hits {math.floor((RumbleRules.ROAR_HIT - 1) * 100 + 0.5)}% harder, the Legion {math.floor(
+						e.cut * 100 + 0.5
+					)}% softer`
+					else `{name}'s roar comes out a squeak. Mash it!`
 			)
 		elseif e.t == "late" then
 			S.sting("lose", 0.5)
@@ -3077,6 +3101,7 @@ local function narrate(events: { any })
 			elseif e.t == "combo" then `COMBO {STARS[e.stars] or ""}`
 			elseif e.t == "card" and e.fired then `{STARS[e.card.stars]} POWER`
 			elseif e.t == "guard" then "GUARD"
+			elseif e.t == "roar" then "ROAR!"
 			elseif e.t == "item" then RumbleRules.ITEMS[e.item].name
 			else nil
 		local tint = if e.t == "combo"

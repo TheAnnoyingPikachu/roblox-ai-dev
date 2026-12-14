@@ -479,6 +479,13 @@ local function show(L: Live, token: number, events: { any })
 			if not hold(L, token, Rumble.ITEM) then
 				return
 			end
+		elseif e.t == "roar" then -- the Titan rears up and stamps as it roars (its "magic" clip lands 0.92 s in)
+			local m = T[e.unit]
+			if m then
+				m:SetAttribute("PowerAim", "") -- (no spell of an earlier turn's aim with it)
+				Creatures.play(m, "magic")
+			end
+			hold(L, token, 1.2)
 		elseif e.t == "late" then -- the turn clock ran out (decision 0186): a beat to read why
 			hold(L, token, 0.95)
 		elseif e.t == "wave" or e.t == "won" then

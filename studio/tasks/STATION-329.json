@@ -19,13 +19,16 @@
     "src/stations-client/RumbleMenu.luau",
     "src/stations-client/HudIntro.luau",
     "tests/RumbleRules.spec.luau",
-    "studio/tasks/STATION-329.json"
+    "studio/tasks/STATION-329.json",
+    "tests/RumbleJudging.spec.luau",
+    "docs/decisions/0186-animal-stations-turn-clock-and-guard.md"
   ],
   "tests": [
-    "RumbleRules.spec.luau"
+    "RumbleRules.spec.luau",
+    "RumbleJudging.spec.luau"
   ],
   "acceptance_criteria": [
-    "Attackers Parry, Defenders take half and draw the hits, Utility animals Rest for stamina",
+    "Attackers Parry, Defenders take half and draw the hits, Utility animals Rest for stamina, a Titan Roars: the team hits harder and the Legion softer, not two turns running",
     "The pick's boon is a 20% heal and nothing else"
   ],
   "verification": "Headless tests; Studio.",

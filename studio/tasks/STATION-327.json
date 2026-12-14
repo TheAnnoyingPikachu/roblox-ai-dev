@@ -27,8 +27,9 @@
   ],
   "acceptance_criteria": [
     "A turn not sent within two minutes is lost: the Legion still acts",
-    "The clock stands over the level and wave pill, the notes are on the right, the score meter is bottom right",
-    "No press widget of the last turn shows at the start of the next"
+    "The clock stands over the level and wave pill, the notes stand side by side on the right, the score meter is bottom right",
+    "No press widget of the last turn shows at the start of the next",
+    "On a phone the clock and the pill stand in Roblox's top bar, and what is under them moves up"
   ],
   "verification": "Headless tests; Studio on desktop and the phone simulator.",
   "output_artifacts": [],

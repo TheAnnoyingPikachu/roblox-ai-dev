@@ -60,6 +60,8 @@ export type Unit = {
 	exposed: boolean?,
 	brace: boolean?,
 	taunt: boolean?,
+	roared: boolean?, -- the Titan roared this turn, so it is `tired` in the next: no Roar then
+	tired: boolean?,
 	spectral: boolean?, -- the Spectral coat: once a level a hit that would knock it out leaves 1 health (`spared`)
 	spared: boolean?,
 	charged: boolean?, -- a coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as a level begins
@@ -159,6 +161,7 @@ export type Battle = {
 	wave: number,
 	waves: { { string } }, -- this level's waves: foe ids, "!" before an elite's, "*" before the boss
 	turn: number,
+	roar: number?, -- this turn's Roar: the share it takes off the Legion's hits (nil: none)
 	phase: string, -- "plan" | "dodge" | "pick" | "lost" | "cleared"
 	team: { Unit },
 	foes: { Foe },
@@ -228,8 +231,12 @@ RumbleRules.STREAK, RumbleRules.REFLECT, RumbleRules.BOON_HEAL = 3, 2, 0.2
 RumbleRules.TURN_SECONDS = 120
 -- The Guard order by class (decision 0186, SHANNON): an Attack animal parries (a Great or Perfect press on a hit
 -- takes nothing and hits back; anything less takes it nearly in full), a Defence animal takes less and draws the
--- hits to itself, a Utility animal rests for stamina. The Titan's does both of the last two, as before.
-RumbleRules.GUARD = { attack = "Parry", defense = "Guard", utility = "Rest", titan = "Guard" } :: { [string]: string }
+-- hits to itself, a Utility animal rests for stamina. A Titan roars instead (below).
+RumbleRules.GUARD = { attack = "Parry", defense = "Guard", utility = "Rest", titan = "Roar" } :: { [string]: string }
+-- The Titan's Roar (decision 0186): one mash press, and no attack. Anything but a Miss, and for that turn the team's
+-- hits are times ROAR_HIT and the Legion's are cut by ROAR_CUT for the press's grade. Not two turns running.
+RumbleRules.ROAR_HIT = 1.1
+RumbleRules.ROAR_CUT = { perfect = 0.3, great = 0.25, good = 0.15 } :: { [string]: number }
 -- The Stamina stat also brings stamina in faster (QA sweep, ECO-12: the room was full at a summed Stamina of 400,
 -- which a team at stat level 10 has, and every Swim Pool level after that did nothing): one more a turn for every
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
@@ -971,9 +978,10 @@ end
 local function begin(b: Battle)
 	b.turn += 1
 	b.stamina = math.min(b.cap, b.stamina + (if b.turn == 1 then 0 else b.gain))
-	b.sold, b.smoke, b.dodges, b.phase = false, false, {}, "plan"
+	b.sold, b.smoke, b.dodges, b.phase, b.roar = false, false, {}, "plan", nil
 	for _, u in b.team do
 		u.guard, u.exposed, u.brace, u.taunt = nil, nil, nil, nil
+		u.tired, u.roared = u.roared, nil
 		if u.trait == "wind" and u.hp > 0 and b.turn > 1 then
 			u.hp = math.min(u.maxHp, u.hp + math.ceil(u.maxHp * RumbleRules.WIND))
 		end
@@ -1038,6 +1046,7 @@ local function level(b: Battle, L: number)
 	for _, u in b.team do
 		u.hp = math.max(u.hp, math.ceil(u.maxHp * RumbleRules.FLOOR))
 		u.spared = nil -- the Spectral coat holds once a level
+		u.roared = nil -- (a level opens with its Roar ready)
 		if u.charged then
 			b.stamina = math.min(b.cap, b.stamina + RumbleRules.CHARGED_STAMINA)
 		end
@@ -1310,6 +1319,8 @@ function RumbleRules.check(b: Battle, plan: Plan, partial: boolean?): (number?, 
 			end
 		elseif act.kind ~= "guard" then
 			return nil, "kind"
+		elseif u.tired then -- (only a Titan is ever tired)
+			return nil, "tired"
 		end
 		if act.item ~= nil then
 			if b.locked then
@@ -1390,6 +1401,8 @@ function RumbleRules.presses(b: Battle, plan: Plan): { Segment }
 			for _ = 1, m.weight + extra do
 				table.insert(list, { kind = kind, keys = if kind == "combo" then combo() else nil })
 			end
+		elseif u.role == "titan" then -- its Roar
+			list = { { kind = "mash" } }
 		end
 		table.insert(out, { unit = act.unit, kind = "move", presses = list, extra = extra })
 		if c and c.suit ~= "move" then
@@ -1509,6 +1522,7 @@ local function strike(b: Battle, j: number, raw: number, bonus: boolean?, by: Un
 	end
 	-- (the intro's third battle: no foe falls before the turn RUMBLE! is ready, `Script.ready`)
 	local most = if sc and sc.ready and b.turn < sc.ready then f.hp - 1 else f.hp
+	raw *= if b.roar then RumbleRules.ROAR_HIT else 1
 	local dmg = math.min(most, math.max(1, math.floor(raw * (if f.hexed then RumbleRules.HEX else 1))))
 	f.hp -= dmg
 	if f.hp <= 0 then
@@ -1624,6 +1638,7 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 	-- walk the grades once to check they fit the presses before anything changes
 	local chain, at = 0, 0
 	local hexes: { number } = {}
+	local roar: { unit: number, grade: Grade }? = nil
 	for _, seg in segments do
 		if seg.kind ~= "power" or chain >= (seg.need :: number) then
 			for _ = 1, #seg.presses do
@@ -1631,6 +1646,13 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 				local g = grades.p[at]
 				if RumbleRules.PAY[g or ""] == nil then
 					return nil, "grades"
+				end
+				if seg.kind == "move" and b.team[seg.unit].role == "titan" then
+					for _, a in plan.acts do
+						if a.unit == seg.unit and a.kind == "guard" then
+							roar = { unit = seg.unit, grade = g }
+						end
+					end
 				end
 				if seg.kind ~= "rumble" and g ~= "miss" then -- gp_miss_rule: a Miss adds nothing, breaks nothing
 					chain += 1
@@ -1660,6 +1682,11 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 		log(events, b, { t = "sell", card = c })
 	end
 	b.stamina -= cost
+	if roar then -- first of all, so the whole turn is under it
+		b.team[roar.unit].roared = true
+		b.roar = RumbleRules.ROAR_CUT[roar.grade]
+		log(events, b, { t = "roar", unit = roar.unit, grade = roar.grade, cut = b.roar })
+	end
 	for _, j in hexes do
 		b.foes[j].hexed = true
 	end
@@ -1756,7 +1783,9 @@ local function play(b: Battle, plan: Plan, grades: { p: { Grade }, mash: number?
 			local mv = if a.kind == "move" then RumbleRules.MOVES[u.role][a.move :: number] else nil
 			local idle = mv ~= nil and not mv.heal and #alive(b.foes) == 0
 			local gs = take(idle)
-			if a.kind == "guard" then
+			if a.kind == "guard" and u.role == "titan" then
+				continue -- (its Roar: said and done at the turn's start)
+			elseif a.kind == "guard" then
 				u.guard = true
 				if RumbleRules.rests(u) then
 					b.stamina = math.min(b.cap, b.stamina + b.guardBack)
@@ -2105,10 +2134,10 @@ function RumbleRules.parries(u: Unit): boolean
 	return u.guard == true and u.role == "attack"
 end
 function RumbleRules.blocks(u: Unit): boolean
-	return u.guard == true and (u.role == "defense" or u.role == "titan")
+	return u.guard == true and u.role == "defense"
 end
 function RumbleRules.rests(u: Unit): boolean
-	return u.guard == true and (u.role == "utility" or u.role == "titan")
+	return u.guard == true and u.role == "utility"
 end
 
 -- What a hit on `u` is multiplied by this turn: Guard (more of a charger's `rush`), Ram's brace, Savage Rush's
@@ -2133,7 +2162,7 @@ function RumbleRules.slight(b: Battle): boolean
 		if RumbleRules.parries(u) then -- (a parry is only worth something if its press is asked for)
 			return false
 		end
-		local dmg = cut(d.dmg * stance(u, d.rush), u.def)
+		local dmg = cut(d.dmg * stance(u, d.rush) * (1 - (b.roar or 0)), u.def)
 		left[d.unit] = (left[d.unit] or u.hp) - dmg
 		if dmg > u.maxHp * RumbleRules.SLIGHT or left[d.unit] <= 0 then
 			return false
@@ -2167,7 +2196,7 @@ function RumbleRules.dodge(b: Battle, grades: { Grade }, auto: boolean?): ({ Eve
 		-- (the intro's own blocks let nothing through, as a Great did when they were written: QA sweep, ECO-2)
 		local parried = not auto and RumbleRules.parries(u) and (g == "perfect" or g == "great")
 		local let = if parried or (auto and b.scripted) then 0 else RumbleRules.LET[g]
-		local raw = d.dmg * let * stance(u, d.rush)
+		local raw = d.dmg * let * stance(u, d.rush) * (1 - (b.roar or 0))
 		-- (the intro's team cannot fall: a hit leaves its last point of health)
 		local most = if b.scripted and b.scripted.immortal then u.hp - 1 else u.hp
 		local dmg = if raw > 0 then math.min(most, cut(raw, u.def)) else 0

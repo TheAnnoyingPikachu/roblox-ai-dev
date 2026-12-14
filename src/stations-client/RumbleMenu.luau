@@ -1191,7 +1191,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local b = RumbleArt.button(tilesFrame, "", click(o.id), "slot", UDim2.fromOffset(G.cw, tall))
 		b.Name = o.id
 		local is = math.min(P(100), tall - 16)
-		local shield = Style.icon(b, "shield", is)
+		local shield = Style.icon(b, "shield", is) -- (a Titan's Roar: the war horn)
 		shield.AnchorPoint, shield.Position, shield.ZIndex = Vector2.new(0, 0.5), UDim2.new(0, P(14), 0.5, 0), 2
 		local x = P(14) + is + P(14)
 		local col = frame(b, "Words", 2)
@@ -1216,6 +1216,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local function paint(p: Option)
 			local gold = p.chosen == true
 			RumbleArt.set(b, if gold then "tabon" else "slot")
+			shield.Image = if p.icon == "horn" then RumbleArt.ICON.horn else Style.ICONS.shield
 			big.Text, what.Text = p.word or "GUARD", p.text
 			back.Visible = p.tag ~= nil
 			plus.Text = p.tag or ""
@@ -1639,6 +1640,9 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		RumbleArt.set(p.b, if t.open then "tabon" else "tab")
 		RumbleArt.off(p.b, t.off == true, 0.55)
 		p.word.Text, p.word.TextColor3 = t.text, if t.off then C.muted else C.ink
+		if t.key == "guard" then -- a Titan's is its Roar
+			p.icon.Image = if t.icon == "horn" then RumbleArt.ICON.horn else Style.ICONS.shield
+		end
 		dim(p.icon, if t.off then 0.55 else 0)
 		local bh = p.b.Size.Y.Offset
 		local two = t.sub ~= nil

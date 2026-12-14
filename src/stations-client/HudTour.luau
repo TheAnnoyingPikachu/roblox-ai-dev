@@ -60,7 +60,7 @@ local MENUS = {
 	{ ring = { "Animals" }, words = "Animals: your herd. Pick your team and train them here." },
 	{ ring = { "Eggs" }, words = "Eggs: buy new ones, and see what is hatching." },
 	{ ring = { "Ranch", "More" }, words = "Ranch: spend coins to make your buildings better." },
-	{ ring = { "GoalStrip" }, words = "The strip at the top says what to do next, and what you win for it." },
+	{ ring = { "Goals" }, words = "Goals: what to do next, and what you win for it." },
 }
 -- what a doing step rings: the first of these on screen, deepest first (HudGuide)
 local RINGS: { [string]: { string } } = {
@@ -315,7 +315,8 @@ local function put(words: string, more: string, label: string?, tall: boolean?)
 	local W = root.Size.X.Offset
 	local small = Style.compact(root.Size.Y.Offset)
 	local strip = S.openName ~= nil and (step == "map" or not TELLS[step :: string])
-	local w = if strip then math.max(300, math.min(520, W - 220)) else math.min(580, W - 24)
+	-- (a phone's buttons stand in pairs up the right edge: the card stays clear of them)
+	local w = if strip then math.max(300, math.min(520, W - 220)) else math.min(580, W - (if small then 368 else 24))
 	local h = if strip then 44 elseif tall then 214 elseif small then 110 else 122
 	card.Size = UDim2.fromOffset(w, h)
 	card.AnchorPoint, card.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if strip then 2 else 78)
@@ -354,8 +355,6 @@ local function render()
 	if now ~= "hatch" then -- (lineTo keeps it in the world: a part moved in and out each frame would blink)
 		mark.Parent = nil
 	end
-	-- the goal strip only on its own card: its goals would talk over the tutorial's
-	App.goalStrip.Visible = now == "menus" and MENUS[menu].ring[1] == "GoalStrip"
 	local stuck = os.clock() - since > HELP_AFTER or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	local helpWord = if stuck then WORDS.help else nil
 	if now == "welcome" then
@@ -432,7 +431,6 @@ end
 function Hud.tourEnd()
 	on, step = false, nil
 	hide()
-	App.goalStrip.Visible = true
 	S.intro, S.tourNav = false, nil
 	Hud.introLayout()
 end

@@ -12,7 +12,11 @@ One Guard did everything. Now what it does depends on the animal:
 | Attack | Parry | A Great or Perfect press takes no damage and strikes back. No damage cut otherwise, and it draws no hits |
 | Defence | Guard | Half damage, and the Legion comes for it (the bait) |
 | Utility | Rest | Stamina back. No protection |
-| Titan | Guard | As before: half damage and stamina back |
+| Titan | Roar | No attack: one mash press, and for that turn the team hits 10% harder and the Legion 15 to 30% softer |
+
+The Roar (the owner, 2026-12-14, on the Titan no longer guarding): a Miss gets nothing, and it cannot be used two
+turns running. It is heard before anyone moves, so the whole turn is under it. The Titan no longer draws hits or
+brings stamina back.
 
 A charger is stopped by a Defender's Guard, a Parry, or by knocking it out first.
 

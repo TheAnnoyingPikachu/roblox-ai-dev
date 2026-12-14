@@ -266,8 +266,19 @@ describe("RumbleRules: a press's grade from its timestamp", function()
 			for i in b.team do
 				table.insert(plan.acts, { unit = i, kind = "guard" })
 			end
-			local events = RumbleRules.resolve(b, plan, { p = { "perfect" }, mash = n }) :: { any }
-			return events[1].hits[1].dmg
+			local p = { "perfect" }
+			for _, u in b.team do
+				if u.role == "titan" then
+					table.insert(p, "miss") -- (its Roar's press: unheard, so it adds nothing to the RUMBLE!)
+				end
+			end
+			local events = RumbleRules.resolve(b, plan, { p = p :: any, mash = n }) :: { any }
+			for _, e in events do
+				if e.t == "rumble" then
+					return e.hits[1].dmg
+				end
+			end
+			error("no rumble")
 		end
 		expect(math.abs(hit(14) - 2 * hit(0)) <= 1).toBe(true)
 		expect(hit(200)).toBe(hit(14))

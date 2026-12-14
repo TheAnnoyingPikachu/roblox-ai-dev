@@ -1060,28 +1060,28 @@ Style.ICONS = {
 	boon_roar = "rbxassetid://133757953439447",
 	boon_jackpot = "rbxassetid://123833635018138",
 	-- the Wave Portal (STATION-232, ForgeGUI): tab icons, the War Map's marks, the world view and each region's map.
-	-- shortcut: shown by the decal's thumbnail (the image ids did not resolve from CI), sharp to 768 px; put the image
-	-- ids here once resolved (Studio: game:GetObjects("rbxassetid://<decal>")[1].Texture).
-	ui_tab_campaign = "rbxthumb://type=Asset&id=77964250007225&w=150&h=150",
-	ui_tab_rift = "rbxthumb://type=Asset&id=83502975916829&w=150&h=150",
-	ui_tab_modes = "rbxthumb://type=Asset&id=140655070970595&w=150&h=150",
-	ui_tab_events = "rbxthumb://type=Asset&id=101855592326483&w=150&h=150",
-	ui_boss = "rbxthumb://type=Asset&id=134147907459406&w=150&h=150",
-	ui_lock = "rbxthumb://type=Asset&id=131609918633076&w=150&h=150",
-	ui_flag = "rbxthumb://type=Asset&id=89721117541698&w=150&h=150",
-	ui_world = "rbxthumb://type=Asset&id=106418012800177&w=768&h=432",
-	ui_region_1 = "rbxthumb://type=Asset&id=86697767113397&w=768&h=432",
-	ui_region_2 = "rbxthumb://type=Asset&id=140168224655013&w=768&h=432",
-	ui_region_3 = "rbxthumb://type=Asset&id=127033234682111&w=768&h=432",
-	ui_region_4 = "rbxthumb://type=Asset&id=80650221842295&w=768&h=432",
-	ui_region_5 = "rbxthumb://type=Asset&id=115790931262996&w=768&h=432",
-	ui_region_6 = "rbxthumb://type=Asset&id=109638148917107&w=768&h=432",
-	ui_region_7 = "rbxthumb://type=Asset&id=78761842294353&w=768&h=432",
-	ui_region_8 = "rbxthumb://type=Asset&id=140308108193005&w=768&h=432",
-	ui_region_9 = "rbxthumb://type=Asset&id=122821551124024&w=768&h=432",
-	ui_region_10 = "rbxthumb://type=Asset&id=101728424408620&w=768&h=432",
-	ui_letter = "rbxthumb://type=Asset&id=105281230363814&w=150&h=150", -- the notice board's letter (STATION-234, ForgeGUI)
-	ui_guardian = "rbxthumb://type=Asset&id=88344755181629&w=768&h=432", -- the beta reward's picture on the welcome (STATION-234, ForgeGUI)
+	-- Each is the decal's image, at its full size (game:GetObjects("rbxassetid://<decal>")[1].Texture), not the
+	-- decal's thumbnail, which stops at 768 px and blurs on a big screen.
+	ui_tab_campaign = "rbxassetid://92773252268642",
+	ui_tab_rift = "rbxassetid://99560362976284",
+	ui_tab_modes = "rbxassetid://83485344738600",
+	ui_tab_events = "rbxassetid://89846243399802",
+	ui_boss = "rbxassetid://117239494893232",
+	ui_lock = "rbxassetid://136525250780669",
+	ui_flag = "rbxassetid://121768925068708",
+	ui_world = "rbxassetid://94492448716582",
+	ui_region_1 = "rbxassetid://71383507023011",
+	ui_region_2 = "rbxassetid://74464736623180",
+	ui_region_3 = "rbxassetid://105693902193499",
+	ui_region_4 = "rbxassetid://88466278316991",
+	ui_region_5 = "rbxassetid://80457617157417",
+	ui_region_6 = "rbxassetid://122531811985014",
+	ui_region_7 = "rbxassetid://80522573500463",
+	ui_region_8 = "rbxassetid://76633227479700",
+	ui_region_9 = "rbxassetid://138474724544168",
+	ui_region_10 = "rbxassetid://73688558821249",
+	ui_letter = "rbxassetid://109036017439856", -- the notice board's letter (STATION-234, ForgeGUI)
+	ui_guardian = "rbxassetid://135591144042505", -- the beta reward's picture on the welcome (STATION-234, ForgeGUI)
 	-- the hatch scene (HatchSpin, decision 0153; ForgeGUI): the reel's frame in two halves, a slot reel's frame,
 	-- a card's frame and the burst (both white, tinted), the pointer, the jackpot's crest
 	hatch_burst = "rbxassetid://80940059725191",
