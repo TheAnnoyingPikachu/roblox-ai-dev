@@ -476,7 +476,7 @@ step(2, "brush", `Brush, {DigRules.TOOLS.brush} dig: one layer off. Safe, and a 
 step(3, "pick", `Pick, {DigRules.TOOLS.pick} dig: clears the square. Cracks a bone under it.`)
 step(4, "hammer", `Hammer, {DigRules.TOOLS.hammer} digs: clears a plus of five. Cracks any bone there.`)
 step(5, nil, "A number on an empty square is how many bones touch it, corners too.")
-step(6, nil, `Find all {#DigRules.BONES} bones before your digs run out. Whole bones pay more.`)
+step(6, nil, `Find all {#DigRules.BONES} bones before your digs run out. Uncracked bones pay more.`)
 
 local again = Style.button(bar, "?", function()
 	App.show("digHelp")
@@ -750,8 +750,8 @@ function Hud.digFx(payload: any)
 	if v.over and not (old and old.over) then
 		local whole = v.found >= #DigRules.BONES and v.whole == v.found
 		local said = if whole
-			then "The whole skeleton, not a crack on it!"
-			else `Dig over: {v.found} of {#DigRules.BONES} bones, {v.whole} of them whole.`
+			then `All {#DigRules.BONES} bones, not a crack on them!`
+			else `Dig over: {v.found} of {#DigRules.BONES} bones, {v.found - v.whole} cracked.`
 		local after = `{payload.left} more paying dig{if payload.left == 1 then "" else "s"} today.`
 		if payload.eggs >= DigRules.EGGS_PER_DAY then
 			after = "That's all of today's Dino Eggs."
