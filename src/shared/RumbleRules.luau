@@ -2057,6 +2057,7 @@ function RumbleRules.skip(b: Battle): ({ Event }?, string?)
 		return nil, "phase"
 	end
 	local events: { Event } = {}
+	b.set = 0 -- (nobody acted: the gauge shows no score for it)
 	log(events, b, { t = "late" })
 	theirs(b, events)
 	return events, nil

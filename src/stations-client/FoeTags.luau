@@ -140,15 +140,16 @@ local function card(parent: Frame, order: number, t: Tag, small: boolean)
 	end
 end
 
--- `key`: the lines that explain what is on screen, on the left under the foes' row.
+-- `key`: the lines that explain what is on screen, on the right under LEAVE and the foes' row.
 function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking: boolean, key: { Line })
 	FoeTags.hide()
 	if #key > 0 then
 		local k = Instance.new("Frame")
 		k.Name, k.BackgroundTransparency, k.AutomaticSize = "BattleKey", 1, Enum.AutomaticSize.XY
-		-- (a phone's team is a column up the left side, 116 wide: the key stands beside it)
-		k.Position = UDim2.fromOffset(if small then 128 else 16, if small then 90 else 120)
-		Style.list(k, 4).SortOrder = Enum.SortOrder.LayoutOrder
+		k.AnchorPoint = Vector2.new(1, 0)
+		k.Position = UDim2.new(1, if small then -6 else -12, 0, if small then 90 else 120)
+		local column = Style.list(k, 4)
+		column.SortOrder, column.HorizontalAlignment = Enum.SortOrder.LayoutOrder, Enum.HorizontalAlignment.Right
 		for i, line in key do
 			pill(k, line.text, if small then 11 else 13, line.colour, C.ink).LayoutOrder = i
 		end
@@ -159,7 +160,7 @@ function FoeTags.show(tags: { Tag }, small: boolean, parent: GuiObject, picking:
 	if not picking then
 		local f = Instance.new("Frame")
 		f.Name, f.BackgroundTransparency, f.Visible = "FoeStrip", 1, cameraAway
-		f.AnchorPoint, f.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if small then 50 else 66)
+		f.AnchorPoint, f.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if small then 62 else 100) -- (under the clock)
 		f.Size, f.AutomaticSize = UDim2.fromOffset(0, if small then 34 else 46), Enum.AutomaticSize.X
 		local list = Style.list(f, 8, true)
 		list.SortOrder = Enum.SortOrder.LayoutOrder

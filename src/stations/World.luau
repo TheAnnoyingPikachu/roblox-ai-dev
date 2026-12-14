@@ -1099,16 +1099,22 @@ local function mountains(root: Instance, rng: Random)
 			barrier(f, rim(from + (to - from) * step / steps), rim(from + (to - from) * (step + 1) / steps))
 		end
 	end
-	-- Every arena is closed all round, the first too (QA sweep, WLD-18: its road was open for watching wave fights,
-	-- and a walker could stand in another player's Rumble battle): the hub's road north ends past the Moon Gate, at
-	-- the first arena's wall, and an arena is reached only through the portal or a battle's own teleport.
+	-- The road north stops at the Moon Gate (STATION-328): there was nothing behind it to walk to.
+	local shut = World.PORTAL.Z - 17.5 * World.PORTAL_SCALE -- the gate's own line (the portal model's numbers)
+	for _, sx in { -1, 1 } do
+		barrier(f, rim(-90 + sx * mouth), Vector3.new(sx * half, 0, shut))
+	end
+	barrier(f, Vector3.new(-half, 0, shut), Vector3.new(half, 0, shut))
+	local back = Random.new(12) -- its own, so nothing else in the hub moves
+	for _, m in { { 0, 235, 120 }, { -125, 190, 90 }, { 125, 190, 90 } } do -- x, how far past the portal, its foot
+		mountain(f, Vector3.new(m[1], 0, World.PORTAL.Z - m[2]), m[3], back)
+	end
+	-- Every arena is closed all round, the first too (QA sweep, WLD-18: a walker could stand in another player's
+	-- Rumble battle): an arena is reached only through the portal or a battle's own teleport.
 	for a, frame in World.ARENAS do
 		local field = frame.Position
 		local opens, wide, ends = field.Z + 360, 300, field.Z - 190
 		for _, sx in { -1, 1 } do
-			if a == 1 then -- (the road's own walls, from the hub's rim up to the arena's)
-				barrier(f, rim(-90 + sx * mouth), Vector3.new(sx * half, 0, opens))
-			end
 			barrier(f, Vector3.new(field.X + sx * wide, 0, opens), Vector3.new(field.X + sx * wide, 0, ends))
 		end
 		barrier(f, Vector3.new(field.X - wide, 0, ends), Vector3.new(field.X + wide, 0, ends))
@@ -1137,12 +1143,13 @@ local function mountains(root: Instance, rng: Random)
 	column(arena, cf, 0, 0, 13.4 * G, 1.4 * G) -- the floor inside it, as high as its paving: players stood sunk in it
 	local ring = solid(pillar(arena, cf.Position, 1.35 * G, World.PORTAL_RADIUS, WHITE))
 	ring.Name = "Portal"
-	-- nothing solid across its swirl: the road goes on through it, as far as the first arena's wall
 	for _, sx in { -1, 1 } do
 		block(arena, cf, sx * 11 * G, 17.5 * G, 6 * G, 6 * G, 4 * G)
 		column(arena, cf, sx * 18.5 * G, 11 * G, 4.4 * G, 5.2 * G)
 		column(arena, cf, sx * 24 * G, 19.5 * G, 1.6 * G, 22 * G)
-		stand(arena, "lion", spot(cf, sx * 18.5 * G, 11 * G, 5.2 * G, -sx * 14), 1.25 * G)
+		-- (10 studs back along itself, or its forepaws hang off the front of the plinth)
+		local lion = spot(cf, sx * 18.5 * G, 11 * G, 5.2 * G, -sx * 14) * CFrame.new(0, 0, -10)
+		stand(arena, "lion", lion, 1.25 * G)
 	end
 	local VIOLET = Color3.fromRGB(112, 64, 255)
 	light(arena, spot(cf, 0, 13 * G, 13 * G).Position, VIOLET, 40 * G, 2)
@@ -1162,8 +1169,9 @@ local function mountains(root: Instance, rng: Random)
 			mountain(f, Vector3.new(sx * x, 0, World.PORTAL.Z + m[1]), foot, rng)
 		end
 	end
-	local sign = World.PORTAL + Vector3.new(-World.PORTAL_RADIUS * 0.8, 0, World.PORTAL_RADIUS + 16)
-	signboard(arena, CFrame.new(sign.X, 0, sign.Z), 22, "War Portal", Color3.fromRGB(96, 50, 176), 8)
+	-- on the dais's floor (the column above), not the ground under it
+	local sign = World.PORTAL + Vector3.new(-World.PORTAL_RADIUS * 0.8, 0.4 + 1.4 * G, World.PORTAL_RADIUS + 16)
+	signboard(arena, CFrame.new(sign), 22, "War Portal", Color3.fromRGB(96, 50, 176), 8)
 	local gate = Instance.new("ProximityPrompt")
 	gate.ActionText, gate.ObjectText = "Choose a battle", "War portal"
 	gate.HoldDuration, gate.MaxActivationDistance, gate.RequiresLineOfSight = 0.3, World.PORTAL_RADIUS + 6, false

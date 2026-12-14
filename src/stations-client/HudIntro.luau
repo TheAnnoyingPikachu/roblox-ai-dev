@@ -255,7 +255,7 @@ local SAYS: { [string]: { says: string?, press: string? } } = {
 	hand = { says = "New: power cards!" },
 	card = { says = "A ★ card costs 2 stamina. Big moves cost stamina too: the first is free." },
 	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at 3." },
-	guard = { says = "Guard: take half the damage and win stamina back." },
+	guard = { says = "Guard: half damage, and the hits come here. Attackers Parry and Utility animals Rest." },
 	item = { says = "Items are free. An animal uses one on top of its move or Guard." },
 	heavy = { says = "Strong moves cost stamina and give something up. Each tile says what." },
 	rumble = { says = "Great presses and cards fill the RUMBLE! meter. It is full: the whole team charges!" },

@@ -465,9 +465,9 @@ describe("RumbleRules: the Legion's turn", function()
 			local plan = light(c)
 			plan.acts[who] = { unit = who, kind = "guard" }
 			local events = RumbleRules.resolve(c, plan, { p = pressAll(c, plan, "good") }) :: { any }
-			local e = firstOf(events, "guard")
-			expect(e.unit).toBe(who)
-			expect(e.stamina).toBe(if rests then c.guardBack else nil)
+			local told = firstOf(events, "guard")
+			expect(told.unit).toBe(who)
+			expect(told.stamina).toBe(if rests then c.guardBack else nil)
 		end
 	end)
 

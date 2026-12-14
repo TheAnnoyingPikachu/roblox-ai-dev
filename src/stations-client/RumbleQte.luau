@@ -53,6 +53,7 @@ export type Qte = {
 	words: (text: string, colour: Color3, seconds: number?) -> (),
 	dodge: (k: number?, n: number?, line: string?) -> (),
 	queue: (kinds: { string }, at: number) -> (),
+	clear: () -> (),
 	compact: (on: boolean) -> (),
 }
 
@@ -752,6 +753,20 @@ function RumbleQte.new(layer: Frame, push: (k: string) -> ()): Qte
 		elseif not ready then
 			needL.Text, needL.TextColor3 = `{STARS[stars]} needs {need}`, WHITE
 		end
+	end
+
+	-- Nothing of the last phase is left to show when the next one opens.
+	function qte.clear()
+		if cur.w then
+			cur.w:Destroy()
+			cur.w = nil
+		end
+		extras:ClearAllChildren()
+		pop.Visible, hintL.Text = false, ""
+		qte.title(nil)
+		qte.dodge(nil)
+		qte.chain(0)
+		qte.queue({}, 0)
 	end
 
 	-- A card's power attack slams in; a wasted one greys, breaks under a WASTED stamp.

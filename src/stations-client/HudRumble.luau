@@ -93,7 +93,7 @@ local WHY = {
 	phase = "wait for your turn",
 	sell = "one sale a turn",
 	unit = "plan only standing animals",
-	kind = "pick a move or Guard",
+	kind = "pick an action",
 	move = "pick a move",
 	target = "pick a foe",
 	item = "that item is used up",
@@ -120,6 +120,7 @@ local TAKES = {
 	won = 0.95,
 	item = 0.65,
 	mend = 1.1,
+	late = 1.1,
 }
 -- When each event's blows land on the server (a fired card without a flipbook; one with lands on its book's
 -- impact frame): the meter moves then, so a rank-up lands on the hit that caused it. Any other event: its lead-in.
@@ -149,7 +150,8 @@ local R = {
 	sent = 0, -- messages on the press channel this phase
 	said = {} :: { [number]: string }, -- the server's grade of each ring, as they come
 	picks = {} :: { number }, -- cards chosen after a won level
-	boon = nil :: string?, -- or "heal" / "stamina" chosen in their place (decision 0173)
+	boon = nil :: string?, -- or "heal", chosen in their place (decisions 0173 and 0186)
+	ends = nil :: number?, -- the shared clock when the turn being planned runs out (nil: none runs)
 	streak = 0, -- Perfect presses in a row, as timed here
 	spare = 0, -- the stamina the pool has room for: a streak pays only into it
 	holding = false, -- a held press is on: the key's coming up is told
@@ -1559,7 +1561,11 @@ local function options(): string?
 			{ n = i, name = who.name, colour = SUIT[who.role].colour, presses = kinds[i] or {}, extra = extras[i] }
 		local c = if x then cardById(x.card) else nil
 		if x and x.kind == "guard" then
-			line.what = "Guard"
+			line.what = RumbleRules.GUARD[who.role]
+			line.none = if who.role == "attack"
+				then "ready to parry"
+				elseif who.role == "utility" then "resting"
+				else "half damage"
 		elseif x and x.move then
 			local m = RumbleRules.MOVES[who.role][x.move]
 			local mc = if c then RumbleRules.MOVE_CARDS[c.move or ""] else nil
@@ -1709,7 +1715,7 @@ local function options(): string?
 		},
 		{
 			key = "guard",
-			text = "GUARD",
+			text = string.upper(RumbleRules.GUARD[u.role]),
 			icon = "shield",
 			open = R.tab == "guard",
 			done = guarding,
@@ -1737,7 +1743,11 @@ local function options(): string?
 		local y = actOf(i)
 		local plan: string?, to: string? = nil, nil
 		if y and y.kind == "guard" then
-			plan, to = "Guard", `+{b.guardBack} stamina`
+			plan = RumbleRules.GUARD[x.role]
+			to = if x.role == "attack"
+				then "hits back"
+				elseif x.role == "defense" then "draws the hits"
+				else `+{b.guardBack} stamina`
 		elseif y and complete(y) then
 			local m = RumbleRules.MOVES[x.role][y.move :: number]
 			local f = b.foes[y.target or 0]
@@ -1905,14 +1915,30 @@ local function options(): string?
 		})
 		start = start or "noitem" -- (a careless Enter must not spend an item)
 	elseif content == "guard" then -- one tile: Guard in place of the attack; chosen again, the animal attacks again
+		-- what the order does for this animal's class (decision 0186)
+		local rests = u.role == "utility" or u.role == "titan"
+		local half = math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)
+		local what = {
+			attack = "Press its hit well and strike back",
+			defense = `Takes {half}% less, and draws the hits`,
+			utility = "Gets its breath back",
+			titan = `Takes {half}% less from every hit`,
+		}
+		local about = {
+			attack = "Great or Perfect: no damage, and it hits back. Choose it again to attack.",
+			defense = "A Perfect block hits back twice as hard. Choose it again to attack.",
+			utility = "No protection while it rests. Choose it again to attack.",
+			titan = "A Perfect block hits back twice as hard. Choose it again to attack.",
+		}
 		table.insert(list, {
 			id = "guard",
 			kind = "guard",
-			text = `Takes {math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)}% less from every hit`,
-			tag = `+{b.guardBack}`,
-			sub = "A Perfect block hits back twice as hard. Choose it again to attack.",
+			word = string.upper(RumbleRules.GUARD[u.role]),
+			text = (what :: any)[u.role],
+			tag = if rests then `+{b.guardBack}` else nil,
+			sub = (about :: any)[u.role],
 			chosen = guarding,
-			stam = if guarding then nil else b.guardBack,
+			stam = if guarding or not rests then nil else b.guardBack,
 			fn = function()
 				local x = act()
 				if x.kind == "guard" then
@@ -1935,7 +1961,7 @@ local function options(): string?
 			end
 		end
 		hint = if role == "defense" and every > 0
-			then `On Guard it draws all {every} hits` -- (short: the hint takes its width off the title)
+			then `It draws all {every} hits` -- (short: the hint takes its width off the title)
 			elseif #coming == 0 then "Nothing aimed at it"
 			elseif #coming <= 2 then `Next on it: {table.concat(coming, ", ")}`
 			else `Next on it: {#coming} foes' hits`
@@ -2266,7 +2292,12 @@ local function options(): string?
 	if content == "home" then
 		start = if ready then "go" else "tab:moves"
 	end
-	local word = ({ moves = "ATTACK", items = "ITEMS", guard = "GUARD", cards = "CARDS" })[R.tab]
+	local word = ({
+		moves = "ATTACK",
+		items = "ITEMS",
+		guard = string.upper(RumbleRules.GUARD[u.role]),
+		cards = "CARDS",
+	})[R.tab]
 	local spent, _, stamLeft = costs()
 	local v: RumbleMenu.MenuView = {
 		name = u.name,
@@ -2337,6 +2368,7 @@ App.rumbleDraw = function()
 		wave = b.wave,
 		waves = #b.waves,
 		turn = b.turn,
+		timed = not b.scripted,
 		title = if b.scripted
 			then (if S.teach then S.teach.title else "The Professor's team")
 			elseif b.bounty then `{RumbleRules.TWISTS[b.bounty.twist].name} · Wave {b.wave}/{#b.waves}` -- (0174)
@@ -2348,6 +2380,7 @@ App.rumbleDraw = function()
 		meter.set(if planning or s == "pressing" then 0 else b.set, true)
 		meter.charge(b.rumble, b.points, true)
 	end
+	meter.lift(Style.touch() and (s == "pressing" or s == "dodging"))
 	meter.button.Visible = planning and b.rumble >= RumbleRules.FULL
 	meter.armed(R.plan.rumble == true, RumbleRules.titan(b) ~= nil)
 	if s ~= "unleash" then
@@ -2386,6 +2419,9 @@ App.rumbleDraw = function()
 		feedText.Text = ""
 	end
 	qte.root.Visible = s == "pressing" or s == "dodging"
+	if not qte.root.Visible then -- or the next phase opens on the last one's ring and words
+		qte.clear()
+	end
 	if s ~= "over" and ui.over.Visible then
 		ui.panel(nil, opt)
 	end
@@ -2700,7 +2736,7 @@ runTurn = function()
 	qte.title(nil) -- the press screen is up from GO: not under the last turn's header (QA sweep, PLAY-14)
 	qte.dodge(nil)
 	local ok, code = request:InvokeServer("rumble_turn", RumbleRules.encode(plan))
-	if R.b ~= b then -- closed or replaced during the round trip
+	if R.b ~= b or R.step ~= "pressing" then -- closed, replaced, or the turn ran out during the round trip
 		return
 	elseif not ok then -- refused: the plan stays as it was planned
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
@@ -2919,8 +2955,8 @@ local function narrate(events: { any })
 	local token = {}
 	R.narrating = token
 	-- the set's points before each event (its score is the difference): a turn's attacks start a set from nothing
-	local set = b.phase == "plan"
-	local was = if set then 0 else b.set
+	local set = b.phase == "plan" and not (events[1] and events[1].t == "late")
+	local was = if b.phase == "plan" then 0 else b.set
 	for _, e in events do
 		if R.narrating ~= token then
 			return
@@ -2961,7 +2997,17 @@ local function narrate(events: { any })
 					.. (if drained > 0 then `, drains back +{drained}` else "")
 			)
 		elseif e.t == "guard" then
-			say(`{name} guards: half damage this turn, +{R.b.guardBack} stamina`)
+			local role = if u then u.role else "defense"
+			say(
+				if role == "attack"
+					then `{name} readies a parry`
+					elseif role == "utility" then `{name} rests: +{e.stamina} stamina`
+					elseif role == "titan" then `{name} guards: half damage this turn, +{e.stamina} stamina`
+					else `{name} guards: half damage, and the Legion comes for it`
+			)
+		elseif e.t == "late" then
+			S.sting("lose", 0.5)
+			say("Time's up! Your team missed its turn.")
 		elseif e.t == "item" then
 			say(`{name} uses the {RumbleRules.ITEMS[e.item].name}`)
 		elseif e.t == "card" then
@@ -2994,7 +3040,7 @@ local function narrate(events: { any })
 			say(
 				`{foe(e.foe)} · {e.name} → {b.team[e.unit].name}: `
 					-- (the intro's first battles: the team blocks by itself, before dodges are taught)
-					.. (if e.auto then "blocked, " else `{GRADE[e.grade][1]}, `)
+					.. (if e.auto then "blocked, " elseif e.parry then "PARRIED! " else `{GRADE[e.grade][1]}, `)
 					.. (if e.dmg > 0 then `{e.dmg} damage` else "no damage")
 					.. (if e.guard and e.dmg > 0 then ` (on Guard: {if e.rush then "a quarter" else "half"})` else "")
 					.. (if e.spared then " (its Spectral coat holds it on 1 health)" else "") -- (ECO-11)
@@ -3140,35 +3186,24 @@ local function drawPanel()
 				end,
 			})
 		end
-		-- or, in place of the cards, a heal or a full pool (decision 0173)
+		-- or, in place of the cards, a small heal (decisions 0173 and 0186)
 		local hurt = false
 		for _, u in b.team do
 			hurt = hurt or u.hp < u.maxHp
 		end
-		for _, x in
-			{
-				{
-					"heal",
-					`HEAL {math.floor(RumbleRules.BOON_HEAL * 100 + 0.5)}%`,
-					if hurt then nil else "nobody is hurt",
-				},
-				{ "stamina", "FULL STAMINA", nil },
-			}
-		do
-			local boon = x[1] :: string
-			table.insert(list, {
-				id = `panel:{boon}`,
-				kind = "boon",
-				text = if R.boon == boon then `✓ {x[2]}` else x[2] :: string,
-				chosen = R.boon == boon,
-				off = x[3],
-				fn = function()
-					R.boon = if R.boon == boon then nil else boon
-					R.picks = {}
-					drawPanel()
-				end,
-			})
-		end
+		local heal = `HEAL {math.floor(RumbleRules.BOON_HEAL * 100 + 0.5)}%`
+		table.insert(list, {
+			id = "panel:heal",
+			kind = "boon",
+			text = if R.boon then `✓ {heal}` else heal,
+			chosen = R.boon ~= nil,
+			off = if hurt then nil else "nobody is hurt",
+			fn = function()
+				R.boon = if R.boon then nil else "heal"
+				R.picks = {}
+				drawPanel()
+			end,
+		})
 		table.insert(list, {
 			id = "panel:next", -- (its own id: E or RB on the panel never runs it as the planning "next")
 			kind = "next",
@@ -3404,7 +3439,7 @@ local function relayout()
 	-- three panels run along the bottom left of the meter's column, and a screen with no room for the desk's (992
 	-- board px) takes the phone layout (the meter, QTE, LEAVE and Admin keep `small`)
 	local W, H = root.Size.X.Offset, root.Size.Y.Offset
-	meter.compact(small, H) -- (first for its column; again below, its badge clear of the menu's band)
+	meter.compact(small, H) -- (first, for its column)
 	local column = -meter.root.Position.X.Offset + meter.root.Size.X.Offset + 8
 	local room = W - column -- design units from the left edge to the meter's column
 	local k = math.clamp(math.min(W / 1280, H / 720), 0.85, 1.7)
@@ -3414,14 +3449,17 @@ local function relayout()
 	end
 	R.phone = phone
 	board.compact(phone, k, W, H)
-	meter.compact(small, H, ui.compact(phone, k, W, H, room) + 8)
+	ui.compact(phone, k, W, H, room)
 	local ic = meter.button:FindFirstChild("RumbleIcon") :: ImageLabel?
 	if ic then -- the medallion follows the meter's own layout
 		ic.Size = if small then UDim2.fromOffset(18, 18) else UDim2.fromOffset(26, 26)
 	end
 	leaveBtn.Size = if small then UDim2.fromOffset(92, 49) else UDim2.fromOffset(96, 40) -- (49 units: 44 px)
 	leaveBtn.Position = if small then UDim2.new(1, -6, 0, 6) else UDim2.new(1, -12, 0, 12)
-	feed.Size = if small then UDim2.fromOffset(600, 104) else UDim2.fromOffset(760, 120)
+	-- the play-by-play stays left of the meter's column, which now reaches the bottom
+	local wide = math.min(if small then 600 else 760, W - column - 16)
+	feed.Size = UDim2.fromOffset(wide, if small then 104 else 120)
+	feed.Position = UDim2.new(0, math.min(W / 2, W - column - wide / 2), 1, -12)
 	feedText.TextSize = if small then 12 else 14 -- the older lines; the newest is 4 bigger
 	local size = if small then UDim2.fromOffset(100, 49) else UDim2.fromOffset(110, 44) -- 49 units: 44 px
 	fastBtn.Size, fastBtn.Position = size, UDim2.new(1, -12, 0, if small then 6 else 12)
@@ -3432,6 +3470,15 @@ local function relayout()
 end
 root:GetPropertyChangedSignal("Size"):Connect(relayout)
 Style.onInput(relayout)
+
+-- The turn clock (decision 0186): counts down while a turn is planned. The server keeps the time and takes the turn.
+game:GetService("RunService").Heartbeat:Connect(function()
+	if layer.Visible then
+		local planning = R.step == "plan" or R.step == "unleash"
+		local left = if R.ends and planning then math.ceil(R.ends - Workspace:GetServerTimeNow()) else nil
+		board.clock(if left then math.max(0, left) else nil)
+	end
+end)
 
 -- The cover over a battle's first moments (QA sweep, PLAY-3: the first shot was taken before the models had come,
 -- from inside the Titan, with the lesson already over it): up with the battle's first message, off once everyone
@@ -3508,7 +3555,7 @@ local function close()
 		R.after = nil
 	end
 	R.plan, R.step, R.selling, R.marks = { acts = {} }, "plan", false, { fan = R.marks.fan } -- (as fresh: ids recur)
-	R.boon, R.holding = nil, false
+	R.boon, R.holding, R.ends = nil, false, nil
 	R.unit, R.tab, R.pick, R.at, R.slide = 0, "home", nil, "", 0 -- (no fresh(): it needs R.b)
 	ui.point(nil, nil) -- before the meter's UNLEASH screen goes: the cursor ring may be in it
 	meter.stop()
@@ -3573,6 +3620,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Style.toast(screen, `Your run goes on at level {R.note.resumed}`, nil, "good")
 	end
 	R.busy, R.folder, R.centre = payload.busy, payload.folder, payload.centre
+	R.ends = payload.ends -- (nil while a turn plays out, and in a lesson's battle)
 	if first then
 		board.battle(R.b)
 		-- the intro's battles leave SET and PTS off the gauge: no lesson explains them (QA sweep, PLAY-6)
