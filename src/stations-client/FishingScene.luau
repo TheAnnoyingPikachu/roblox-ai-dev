@@ -30,7 +30,15 @@ type Drop = { part: BasePart, v: Vector3, life: number }
 local drops: { Drop } = {}
 type Ring = { part: BasePart, stroke: UIStroke, age: number, size: number }
 local rings: { Ring } = {}
-type Shape = { discs: { BasePart }, glints: { BasePart }, at: Vector3, to: Vector3, size: number, next: number }
+type Shape = {
+	discs: { BasePart },
+	glints: { BasePart },
+	at: Vector3,
+	to: Vector3,
+	way: Vector3,
+	size: number,
+	next: number,
+}
 local ambient: { Shape } = {}
 local biter: Shape? = nil
 local nextDrop, nextRing, clock = 0, 0, 0
@@ -58,7 +66,7 @@ end
 
 -- A flat round disc lying on the water: a cylinder mesh with its axis up.
 local function disc(wide: number, long: number, color: Color3, clear: number): Part
-	local p = part(V(0.05, long, wide), color)
+	local p = part(V(0.05, wide, long), color)
 	mesh(p, Enum.MeshType.Cylinder)
 	p.Transparency = clear
 	return p
@@ -84,16 +92,17 @@ local function ringPart(color: Color3): Ring
 	return { part = p, stroke = stroke, age = 9, size = 1 }
 end
 
+-- A fish's shadow under the water: a long body and, behind it, its tail.
 local function shape(size: number): Shape
-	local s: Shape = {
-		discs = { disc(size * 1.25, size * 0.9, SHADOW, 0.72), disc(size * 0.85, size * 0.6, SHADOW, 0.55) },
+	return {
+		discs = { disc(size * 0.58, size * 1.35, SHADOW, 0.55), disc(size * 0.55, size * 0.36, SHADOW, 0.6) },
 		glints = {},
 		at = V(0, 0, 0),
 		to = V(0, 0, 0),
+		way = V(0, 0, -1),
 		size = size,
 		next = 0,
 	}
-	return s
 end
 
 local function glints(s: Shape, n: number, color: Color3)
@@ -122,14 +131,23 @@ local function somewhere(): Vector3
 	return Scene.spot(rng:NextNumber(9, 32), rng:NextNumber(-14, 14))
 end
 
-local function showShape(s: Shape, lift: number, fade: number, heading: number)
-	local wob = 1 + 0.06 * math.sin(clock * 3 + s.size)
-	for k, p in s.discs do
-		p.CFrame = CFrame.new(s.at.X, water + lift + k * 0.02, s.at.Z) * CFrame.Angles(0, heading, 0) * FLAT
-		p.Transparency = 1 - (1 - (if k == 1 then 0.72 else 0.55)) * fade
-		p.Size =
-			V(0.05, s.size * (if k == 1 then 0.9 else 0.6) * (2 - wob), s.size * (if k == 1 then 1.25 else 0.85) * wob)
+-- Draws `s` heading the way it last moved (`way`, when that is far enough to say), its tail beating.
+local function showShape(s: Shape, lift: number, fade: number, way: Vector3)
+	local flat = V(way.X, 0, way.Z)
+	if flat.Magnitude > 0.3 then
+		s.way = flat.Unit
 	end
+	local here = V(s.at.X, water + lift, s.at.Z)
+	local face = CFrame.lookAt(here, here + s.way)
+	local body, tail = s.discs[1], s.discs[2]
+	body.CFrame = face * FLAT
+	tail.CFrame = face
+		* CFrame.new(0, 0.02, s.size * 0.62)
+		* CFrame.Angles(0, math.sin(clock * 5 + s.size) * 0.5, 0)
+		* CFrame.new(0, 0, s.size * 0.17)
+		* FLAT
+	body.Transparency = 1 - 0.45 * fade
+	tail.Transparency = 1 - 0.4 * fade
 	for j, g in s.glints do
 		local a = clock * 1.3 + j * 6.28 / #s.glints
 		g.Position = V(
@@ -274,8 +292,8 @@ function Scene.aim(at: Vector3?, pulse: number)
 end
 
 -- The shape that has come for the bait, sized by the catch's `tier`: it rises from the deep `close` of the way
--- (0 to 1) from where it started to `at`. Nil `at` takes it away.
-function Scene.biter(tier: number?, at: Vector3?, close: number, heading: number)
+-- (0 to 1) from where it started to `at`, heading `way` (or the way it is swimming). Nil `at` takes it away.
+function Scene.biter(tier: number?, at: Vector3?, close: number, way: Vector3?)
 	if tier == nil or at == nil then
 		if biter then
 			drop(biter)
@@ -294,7 +312,7 @@ function Scene.biter(tier: number?, at: Vector3?, close: number, heading: number
 	end
 	s.to = at
 	local t = close * close
-	showShape(s, 0.14, math.clamp(close * 2, 0, 1), heading)
+	showShape(s, 0.14, math.clamp(close * 2, 0, 1), way or at - s.at)
 	s.at = s.at:Lerp(at, math.clamp(0.02 + t * 0.2, 0, 1))
 end
 
@@ -309,7 +327,7 @@ function Scene.update(dt: number)
 		end
 		local d = s.to - s.at
 		s.at = s.at:Lerp(s.to, math.min(1, dt * 0.14))
-		showShape(s, 0.1, if biter then 0.4 else 1, math.atan2(d.X, d.Z) + math.pi / 2)
+		showShape(s, 0.1, if biter then 0.4 else 1, d)
 		if rng:NextNumber() < dt * 0.4 then
 			Scene.ripple(s.at + V(rng:NextNumber(-1.5, 1.5), 0, rng:NextNumber(-1.5, 1.5)), rng:NextNumber(0.6, 1.2))
 		end

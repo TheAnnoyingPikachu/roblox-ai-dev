@@ -220,7 +220,7 @@ local function aimAgain()
 	end
 	fight, caught, biteAt, lean = nil, nil, nil, 0
 	hideBody(false)
-	Scene.biter(nil, nil, 0, 0)
+	Scene.biter(nil, nil, 0)
 	setPhase("aim")
 	baitText()
 	if baitLeft() <= 0 then
@@ -258,7 +258,7 @@ end
 local function lost(why: string)
 	Style.sound("denied")
 	Scene.splash(floatAt, 26, 14)
-	Scene.biter(nil, nil, 0, 0)
+	Scene.biter(nil, nil, 0)
 	fight = nil
 	setPhase("lost")
 	say("It got away", why, C.bad)
@@ -457,7 +457,7 @@ local function fightStep(dt: number, now: number): (boolean, number)
 	)
 	local where = Scene.spot(far * math.cos(angle), far * math.sin(angle))
 	floatAt = where - V(0, if f.run then 0.7 else 0.3, 0)
-	Scene.biter(tier, where, 1, math.atan2(f.dir, 1))
+	Scene.biter(tier, where, 1, Scene.spot(1, f.dir * 1.5) - Scene.spot(0, 0))
 	if rng:NextNumber() < dt * (if f.run then 14 else 3) then
 		Scene.splash(where, if f.run then 4 else 2, if f.run then 12 else 7)
 	end
@@ -550,7 +550,7 @@ local function step(dt: number)
 					say("A nibble...", "Not yet.")
 				end
 			end
-			Scene.biter(tier, floatAt, math.clamp(1 - (bite - now) / 3, 0, 1), 0)
+			Scene.biter(tier, floatAt, math.clamp(1 - (bite - now) / 3, 0, 1))
 			if now >= bite then
 				setPhase("bite")
 				Scene.splash(floatAt, 34, 16)
@@ -561,7 +561,7 @@ local function step(dt: number)
 		end
 	elseif phase == "bite" then
 		rodBend, sag = 0.55, 0.3
-		Scene.biter(tier, floatAt, 1, 0)
+		Scene.biter(tier, floatAt, 1)
 		if since > FishingRules.HOOK + GRACE then
 			lost("Too slow: strike as the float goes under.")
 		end
@@ -576,7 +576,7 @@ local function step(dt: number)
 			aimAgain()
 		end
 	elseif phase == "surface" then
-		Scene.biter(tier, prizeFrom, 1, 0)
+		Scene.biter(tier, prizeFrom, 1)
 		local c = caught
 		if c and since >= 0.35 then
 			local entry = FishingRules.CATCHES[c.k]
@@ -586,7 +586,7 @@ local function step(dt: number)
 				V(s.Position.X, s.Position.Y - 2.5 + made.height / 2, s.Position.Z) - look * 4,
 				V(s.Position.X, s.Position.Y - 2.5 + made.height / 2, s.Position.Z)
 			)
-			Scene.biter(nil, nil, 0, 0)
+			Scene.biter(nil, nil, 0)
 			setPhase("leap")
 		elseif since > 6 then
 			lost("It slipped the hook.")
@@ -629,8 +629,8 @@ local function step(dt: number)
 	local from = hand() or me.Position
 	local dir = (
 		right * (0.12 + (if phase == "fight" then lean * 0.75 else 0))
-		+ UP * (0.82 + drawn * 0.1)
-		+ look * (0.55 - drawn * 1.3)
+		+ UP * (0.62 + drawn * 0.25)
+		+ look * (0.75 - drawn * 1.45)
 	).Unit
 	local pull = if phase == "aim" or phase == "draw" then from + look * 4 else floatAt
 	local tip = Scene.rod(from, dir, rodBend, pull, not landed)
@@ -662,7 +662,7 @@ local function step(dt: number)
 	local view = camera.ViewportSize
 	local back = if view.X < view.Y then 1.5 else 1
 	local eye = me.Position - look * 11 * back + right * 5 + UP * 4.5
-	local target = me.Position + look * 13 - UP * 2.5
+	local target = me.Position + look * 13 - UP * 1.6 -- (the rod's tip stays under the banner)
 	if phase == "fight" or phase == "surface" then
 		local turn = CFrame.Angles(0, -angle * 0.85, 0)
 		local ahead, beside = turn:VectorToWorldSpace(look), turn:VectorToWorldSpace(right)
