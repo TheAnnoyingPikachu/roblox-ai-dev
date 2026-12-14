@@ -277,7 +277,7 @@ local redraw: { [string]: () -> () } = {}
 S.openName = nil
 local nav = Instance.new("Frame") -- the ranch's HUD (the dock, the goal, To battle): it makes way for the rest
 function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done (its tutorial shows it)
-	nav.Visible = S.openName == nil and not S.fighting and (not S.intro or S.tourNav == true)
+	nav.Visible = S.openName == nil and not S.fighting and not S.fishing and (not S.intro or S.tourNav == true)
 end
 
 local function show(name: string?)
