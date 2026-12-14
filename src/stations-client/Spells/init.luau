@@ -104,6 +104,7 @@ Spells.HOT = {
 	creature_jackal_zeus_forge = { "nose", C.YELLOW },
 	creature_meerkat_blackhole_forge = { "paw_r", C.VIOLET },
 	creature_elephant_dino_forge = { "tail", C.SAND },
+	creature_lion_dino_forge = { "nose", C.EMBER },
 	creature_rhino_dino_forge = { "tail", C.SAND },
 	creature_tortoise_mesa_forge = { "chest", C.AMBER },
 	creature_flamingo_thunderbird_forge = { "back", C.ELEC },
