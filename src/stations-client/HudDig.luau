@@ -449,7 +449,10 @@ local help = Style.sheet(root, "digHelp", "How to dig", function()
 	App.show(nil)
 end, 560)
 App.sheets.digHelp = help
+local limit = help.frame:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
+limit.MaxSize = Vector2.new(560, 560) -- no blank foot
 Style.list(help.body, 10)
+local numbered = 0
 local function step(k: number, art: string?, text: string)
 	local card = Style.card(help.body, UDim2.new(1, 0, 0, 66))
 	card.LayoutOrder = k
@@ -457,9 +460,10 @@ local function step(k: number, art: string?, text: string)
 	if art then
 		icon = GameArt.image(card, art, 46)
 	else
+		numbered += 1
 		local chip = Style.frame(card, UDim2.fromOffset(34, 34), INK)
 		Style.round(chip, 17)
-		local n = Style.text(chip, tostring(k), 20, Color3.new(1, 1, 1), UDim2.fromScale(1, 1))
+		local n = Style.text(chip, tostring(numbered), 20, Color3.new(1, 1, 1), UDim2.fromScale(1, 1))
 		n.TextXAlignment = Enum.TextXAlignment.Center
 		icon = chip
 	end
