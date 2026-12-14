@@ -1,10 +1,12 @@
 --!strict
--- The intro (decisions 0116, 0158 and 0170): the Professor's two bubbles over the Legion's castle, and his one battle
+-- The intro (decisions 0116, 0158, 0170 and 0185): the Professor shows a new player round their ranch, then his two
+-- bubbles over the Legion's castle, and his one battle
 -- on loan, a Rumble battle with a lesson for each new thing in it. The loading cover holds the blurb before it
 -- (LoadCover); HudTour walks the player on from the win. The server decides every step (StationIntro). Any finished
 -- player may see the bubbles and the battle again from the Sound panel ("Replay the intro").
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +19,7 @@ local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
+local ValleyMap = require(Shared:WaitForChild("ValleyMap"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
@@ -33,11 +36,18 @@ local show = App.show
 local N = Style.N
 local player = Players.LocalPlayer
 
--- Every word of the Professor, to edit here (decision 0170 lists them)
+-- Every word of the Professor, to edit here (decisions 0170 and 0185 list them): TOUR bubbles round the player's own
+-- ranch, then two over the Legion's castle
 local BUBBLES = {
-	"I'm the Professor. See that castle? The Shadow Legion holds it, and their knights are marching on the ranches.",
+	"Welcome to your ranch! I'm the Professor. This oasis is your new home, and your animals will live here.",
+	"Eggs are how animals join you. You buy them at the egg stall, and they hatch in the Hatchery's nests.",
+	"Your team walks this meadow. All your other animals rest in the Barn.",
+	"Out in the valleys are six training grounds. Animals grow stronger there, even while you are away.",
+	"But there's trouble. See that castle? The Shadow Legion holds it, and their knights are marching on the ranches.",
 	"They are strong, but slow. Animals that fight together can beat them. You have none yet, so borrow mine!",
 }
+local TOUR = 4
+local GROUND = 1 -- the training ground the fourth bubble looks at (StationConfig.STATIONS' order)
 local WORDS = {
 	name = "THE PROFESSOR",
 	next = "Next",
@@ -91,16 +101,38 @@ function App.introDots(parent: Instance): (at: number) -> ()
 	end
 end
 
--- The bubble: the Professor's words at the bottom of the screen while the camera looks at the castle.
+-- The Professor himself (decision 0185): the meerkat in his lab coat, `height` tall, wherever his words are. Nil
+-- until his picture is uploaded (Style.ICONS.ui_professor). PICTURE is its width over its height.
+local PICTURE = 316 / 558
+function App.professor(parent: GuiObject, height: number): ImageLabel?
+	if Style.image("ui_professor") == "" then
+		return nil
+	end
+	local face = Style.icon(parent, "ui_professor", height)
+	face.Name, face.ZIndex = "Professor", parent.ZIndex + 1
+	face.Size = UDim2.fromOffset(math.floor(height * PICTURE), height)
+	return face
+end
+
+-- The bubble: the Professor's words at the bottom of the screen while the camera looks round.
 local offer = Style.panel(root, UDim2.fromOffset(620, 204))
 offer.Name, offer.Visible, offer.ZIndex = "IntroBubble", false, 9
 offer.AnchorPoint, offer.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -14)
+offer:GetPropertyChangedSignal("Visible"):Connect(function() -- no stick or jump button over his words (decision 0183)
+	GuiService.TouchControlsEnabled = not offer.Visible and S.openName == nil and not S.fighting
+end)
 local bubbleDots = App.introDots(offer)
 Style.chip(offer, WORDS.name, C.accent).Position = UDim2.fromOffset(20, 30)
 local says = Style.text(offer, "", 19, C.text, UDim2.new(1, -40, 0, 72))
 says.Position, says.AutomaticSize, says.TextYAlignment =
 	UDim2.fromOffset(20, 60), Enum.AutomaticSize.None, Enum.TextYAlignment.Top
-local team = Instance.new("Frame") -- the four on loan, under the second words
+local speaker = App.professor(offer, 170) -- standing on the bubble's top left
+if speaker then
+	speaker.AnchorPoint, speaker.Position = Vector2.new(0, 1), UDim2.fromOffset(6, 24)
+end
+local now = Style.chip(offer, "", C.cardHi) -- on the ranch: what stands at this stop right now
+now.Position, now.ZIndex = UDim2.fromOffset(20, 152), 9
+local team = Instance.new("Frame") -- the four on loan, under the last words
 team.BackgroundTransparency, team.ZIndex, team.Visible = 1, 9, false
 team.Position, team.Size = UDim2.fromOffset(20, 138), UDim2.fromOffset(240, 56)
 Style.list(team, 8, true)
@@ -132,6 +164,7 @@ note.Name, note.Visible, note.ZIndex = "IntroNote", false, 7
 note.AnchorPoint, note.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 60)
 local noteText = Style.text(note, "", 17, C.text, UDim2.new(1, -28, 1, 0))
 noteText.Position, noteText.TextXAlignment = UDim2.fromOffset(14, 0), Enum.TextXAlignment.Center
+local noteFace = App.professor(note, 100) -- beside a lesson's card
 
 -- The spotlight (SHANNON's pick for the lessons): when a lesson's thing to press is up, the field goes dark under
 -- the HUD and the press cards, and a gold ring pulses round it. The presses wait (patient).
@@ -222,7 +255,7 @@ local SAYS: { [string]: { says: string?, press: string? } } = {
 	hand = { says = "New: power cards!" },
 	card = { says = "A ★ card costs 2 stamina. Big moves cost stamina too: the first is free." },
 	chain = { says = "Every press that is not a Miss adds 1 to your chain. This card fires at 3." },
-	guard = { says = "Guard: take half the damage and win stamina back." },
+	guard = { says = "Guard: half damage, and the hits come here. Attackers Parry and Utility animals Rest." },
 	item = { says = "Items are free. An animal uses one on top of its move or Guard." },
 	heavy = { says = "Strong moves cost stamina and give something up. Each tile says what." },
 	rumble = { says = "Great presses and cards fill the RUMBLE! meter. It is full: the whole team charges!" },
@@ -556,6 +589,11 @@ local function teachFrame()
 	note.Position = if T.pressing
 		then UDim2.new(0.5, 0, 1, -note.Size.Y.Offset - 14)
 		else UDim2.new(0.5, 0, 0, if small then 48 else 60)
+	if noteFace then -- level with the card's top when it is up, with its foot when it is at the bottom
+		local down = if T.pressing then 1 else 0
+		noteFace.AnchorPoint, noteFace.Position = Vector2.new(1, down), UDim2.new(0, -6, down, 0)
+		noteFace.ZIndex = 28
+	end
 	shade(if veiled then box or Rect.new(root.AbsolutePosition, root.AbsolutePosition) else nil)
 	lit(box, 0, 6) -- (inside the veil's 8-unit gap, so the ring covers no words beside its control: QA sweep, PLAY-15)
 end
@@ -570,14 +608,14 @@ local function layout()
 end
 Hud.introLayout = layout
 
--- The camera on the castle while the Professor talks, streamed in first.
+-- The camera while the Professor talks: round the ranch, then on the castle, drifting. `looking` is the shot it is on.
 local glide: Tween? = nil
-local looking = false
+local looking: number? = nil
 local function lookBack()
 	if not looking then
 		return
 	end
-	looking = false
+	looking = nil
 	if glide then
 		glide:Cancel()
 	end
@@ -586,22 +624,58 @@ local function lookBack()
 		camera.CameraType = Enum.CameraType.Custom
 	end
 end
-local function lookAtCastle()
-	looking = true
-	task.spawn(function()
-		request:InvokeServer("intro", "look", 0)
-		local camera = Workspace.CurrentCamera
-		if not looking or camera == nil then
-			return
-		end
+
+-- The ranch's shots, from its middle (its gate is at -Z): where the camera starts, where it drifts to, and what it
+-- looks at. Each looks a little under its subject, so the subject stands over the bubble. (The big tree in the
+-- meadow, east of the middle, is between most places and what they look at: keep a shot's line clear of it.)
+local SHOTS = {
+	{ Vector3.new(-40, 85, -220), Vector3.new(-15, 65, -180), Vector3.new(0, -20, 0) }, -- the ranch, over its gate
+	{ Vector3.new(46, 30, 4), Vector3.new(36, 25, -4), Vector3.new(40, -4, -46) }, -- the egg stall and the Hatchery
+	{ Vector3.new(-24, 38, 12), Vector3.new(-16, 33, 4), Vector3.new(-42, -8, -56) }, -- the meadow and the Barn
+}
+
+-- Shot `n`'s start, end and target in the world; nil for a ranch not yet known.
+local function shotOf(n: number): (Vector3?, Vector3?, Vector3?)
+	if n > TOUR then
 		local from, at = StationIntro.CASTLE_FROM, StationIntro.CASTLE_AT
 		local a, b = Vector3.new(from[1], from[2], from[3]), Vector3.new(at[1], at[2], at[3])
+		return a:Lerp(b, -0.35) + Vector3.new(0, 30, 0), a, b
+	end
+	local ranch = player:GetAttribute("RanchAt") :: Vector3?
+	if ranch == nil then
+		return nil
+	elseif n == TOUR then -- the training ground, from the homestead's side
+		local g = ValleyMap.GROUNDS[GROUND]
+		local middle = ranch + Vector3.new(g.x, g.h, g.z)
+		local out = Vector3.new(g.x, 0, g.z).Unit
+		return middle - out * 170 + Vector3.new(0, 90, 0),
+			middle - out * 135 + Vector3.new(0, 68, 0),
+			middle - Vector3.new(0, 18, 0)
+	end
+	local s = SHOTS[n]
+	return ranch + s[1], ranch + s[2], ranch + s[3]
+end
+
+local function lookAt(n: number)
+	looking = n
+	task.spawn(function()
+		if n >= TOUR then -- far off: streamed in first
+			request:InvokeServer("intro", "look", if n == TOUR then GROUND else 0)
+		end
+		local from, to, at = shotOf(n)
+		local camera = Workspace.CurrentCamera
+		if looking ~= n or camera == nil or from == nil or to == nil or at == nil then
+			return
+		end
+		if glide then
+			glide:Cancel()
+		end
 		camera.CameraType = Enum.CameraType.Scriptable
-		camera.CFrame = CFrame.lookAt(a:Lerp(b, -0.35) + Vector3.new(0, 30, 0), b)
+		camera.CFrame = CFrame.lookAt(from, at)
 		local tween = TweenService:Create(
 			camera,
 			TweenInfo.new(14, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
-			{ CFrame = CFrame.lookAt(a, b) }
+			{ CFrame = CFrame.lookAt(to, at) }
 		)
 		glide = tween
 		tween:Play()
@@ -613,6 +687,8 @@ local shownAt = math.huge -- when the words came up: one press answers one card
 local function bubble(n: number)
 	page, shownAt = n, os.clock()
 	says.Text = BUBBLES[n]
+	local stands = if n <= TOUR and S.profile then StationIntro.ranchNow(S.profile)[n] else nil
+	now.Visible, now.Text = stands ~= nil, `   {stands or ""}   `
 	nextBtn.Text = if n < #BUBBLES then WORDS.next else WORDS.battle
 	bubbleDots(1)
 end
@@ -621,7 +697,7 @@ local function open()
 	offer.Visible = true
 end
 
--- The Professor's battle starts, from his second bubble.
+-- The Professor's battle starts, from his last bubble.
 local function begin()
 	offer.Visible = false
 	lookBack()
@@ -779,10 +855,18 @@ RunService.Heartbeat:Connect(function()
 	if offer.Visible then
 		offer.Size = UDim2.fromOffset(math.min(620, root.Size.X.Offset - 24), 204)
 		team.Visible = page == #BUBBLES and offer.Size.X.Offset >= 480 -- (beside the button only where it fits)
+		if speaker then -- smaller on a phone; he wags while a new line is being read
+			local tall = if Style.compact(root.Size.Y.Offset) then 128 else 170
+			speaker.Size = UDim2.fromOffset(math.floor(tall * PICTURE), tall)
+			speaker.Rotation = math.sin(os.clock() * 11) * 3 * math.clamp(1 - (os.clock() - shownAt) / 1.6, 0, 1)
+		end
 		if covered() then
 			shownAt = os.clock() -- (the words count from when they can be seen)
-		elseif not looking then
-			lookAtCastle()
+		else
+			local n = math.min(page, TOUR + 1) -- (the castle's two bubbles share its shot)
+			if looking ~= n then
+				lookAt(n)
+			end
 		end
 	end
 	if S.lesson and teach then

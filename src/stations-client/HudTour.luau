@@ -60,7 +60,7 @@ local MENUS = {
 	{ ring = { "Animals" }, words = "Animals: your herd. Pick your team and train them here." },
 	{ ring = { "Eggs" }, words = "Eggs: buy new ones, and see what is hatching." },
 	{ ring = { "Ranch", "More" }, words = "Ranch: spend coins to make your buildings better." },
-	{ ring = { "GoalStrip" }, words = "The strip at the top says what to do next, and what you win for it." },
+	{ ring = { "Goals" }, words = "Goals: what to do next, and what you win for it." },
 }
 -- what a doing step rings: the first of these on screen, deepest first (HudGuide)
 local RINGS: { [string]: { string } } = {
@@ -118,6 +118,10 @@ end, "good", UDim2.fromOffset(150, 46))
 button.ZIndex, button.TextSize = 31, 19
 local cap = Style.key(button, "Space")
 cap.AnchorPoint, cap.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
+local speaker = App.professor(card, 130) -- the Professor, beside his words (decision 0185)
+if speaker then
+	speaker.AnchorPoint, speaker.Position = Vector2.new(1, 0), UDim2.fromOffset(-6, 0)
+end
 
 -- The gold line from the player's feet to the next egg's nest, and the word over it: seen by this player alone.
 local mark = Instance.new("Part")
@@ -311,10 +315,17 @@ local function put(words: string, more: string, label: string?, tall: boolean?)
 	local W = root.Size.X.Offset
 	local small = Style.compact(root.Size.Y.Offset)
 	local strip = S.openName ~= nil and (step == "map" or not TELLS[step :: string])
-	local w = if strip then math.max(300, math.min(520, W - 220)) else math.min(580, W - 24)
+	-- (a phone's buttons stand in pairs up the right edge: the card stays clear of them)
+	local w = if strip then math.max(300, math.min(520, W - 220)) else math.min(580, W - (if small then 368 else 24))
 	local h = if strip then 44 elseif tall then 214 elseif small then 110 else 122
 	card.Size = UDim2.fromOffset(w, h)
 	card.AnchorPoint, card.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if strip then 2 else 78)
+	if speaker then -- only where there is room beside the card
+		local height = math.min(h, 150)
+		local width = math.floor(height * speaker.Size.X.Offset / speaker.Size.Y.Offset)
+		speaker.Size = UDim2.fromOffset(width, height)
+		speaker.Visible = not strip and (W - w) / 2 >= width + 8
+	end
 	local room = w - 32 - (if label and not tall and not strip then 162 else 0)
 	text.Text, text.TextSize = words, if strip then 13 elseif small then 15 else 17
 	text.Position = UDim2.fromOffset(16, if strip then 6 else 32)
@@ -344,8 +355,6 @@ local function render()
 	if now ~= "hatch" then -- (lineTo keeps it in the world: a part moved in and out each frame would blink)
 		mark.Parent = nil
 	end
-	-- the goal strip only on its own card: its goals would talk over the tutorial's
-	App.goalStrip.Visible = now == "menus" and MENUS[menu].ring[1] == "GoalStrip"
 	local stuck = os.clock() - since > HELP_AFTER or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
 	local helpWord = if stuck then WORDS.help else nil
 	if now == "welcome" then
@@ -422,7 +431,6 @@ end
 function Hud.tourEnd()
 	on, step = false, nil
 	hide()
-	App.goalStrip.Visible = true
 	S.intro, S.tourNav = false, nil
 	Hud.introLayout()
 end

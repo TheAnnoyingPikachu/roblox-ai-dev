@@ -8,8 +8,8 @@
 -- its own camp. Built once, from parts, with fixed seeds. Display only: nothing here decides anything.
 -- An unseen part tagged "FieldStand" marks where the teams stand and one tagged "FieldGate" where the
 -- enemies walk in from (WaveShow.luau), each with its arena's number (`Arena`, decision 0147). x is to the right and -z towards the castle. Behind the teams the
--- valley opens into the approach (`REACH` long): a road between peaks back to the hub's north edge, where
--- the field's ground stops (World.luau clears the hub's terrain to meet it).
+-- valley opens into the approach: a road between peaks, its ground running `REACH` back to the hub's north
+-- edge (World.luau clears the hub's terrain to meet it).
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -1245,18 +1245,12 @@ local function camps(parent: Instance)
 	end
 end
 
--- the approach: the road from the hub between the camps, the Legion's ruined gateway across it, braziers
--- and banners along it, pines up both sides
+-- the approach: the road behind the teams, the Legion's ruined gateway across it, braziers and banners along it,
+-- pines up both sides. It ends at the arena's wall (World.luau): the hub's side of it is shut off behind the Moon
+-- Gate (STATION-328).
 local function approach(parent: Instance)
 	local f = folder(parent, "Approach")
-	local far = Battlefield.REACH - 14
-	-- the Moon Gate (World.PORTAL, 40 studs inside the approach's end) stands over its last stretch: nothing of the
-	-- approach may stand on its dais (111 studs round its middle) or in its lions (111 either side, 66 behind it)
-	local gate = Battlefield.REACH - 40
-	local function clear(x: number, z: number): boolean
-		local lion = math.min((x - 111) ^ 2, (x + 111) ^ 2) + (z - gate + 66) ^ 2
-		return x * x + (z - gate) ^ 2 > 123 * 123 and lion > 45 * 45
-	end
+	local far = 360
 	for z = 96, far, 8 do -- the trodden road
 		local k = rng:NextNumber(-5, 5)
 		local d = rng:NextNumber(20, 25)
@@ -1266,30 +1260,16 @@ local function approach(parent: Instance)
 	for _, sx in { -1, 1 } do
 		banner(f, at(sx * 19, 330), 16, 5.4, C.purple, C.violet, true)
 		for z = 180, far - 40, 90 do
-			if clear(sx * 17, z) then
-				brazier(f, at(sx * 17, z), 1, 0)
-			end
+			brazier(f, at(sx * 17, z), 1, 0)
 		end
 	end
-	watchtower(f, at(-44, 500, 12), true)
-	if clear(46, far - 60) then
-		watchtower(f, at(46, far - 60, -10), false)
-	end
-	ruin(f, at(50, 420, 80), 5, 3, true)
-	if clear(-52, 610) then
-		ruin(f, at(-52, 610, -70), 4, 2, false)
-	end
-	rock(f, at(-40, 380), 2.2, true)
-	rock(f, at(42, 560), 2.6, true)
-	if clear(-38, far - 100) then
-		rock(f, at(-38, far - 100), 1.8, false)
-	end
-	for _ = 1, 90 do -- pines up the slopes either side, clear of the towers
+	for _ = 1, 14 do -- pines up the slopes either side
 		local side = if rng:NextNumber() < 0.5 then -1 else 1
-		local x, z = side * rng:NextNumber(34, 150), rng:NextNumber(300, far)
-		if clear(x, z) and not (math.abs(x) < 70 and (math.abs(z - 500) < 22 or math.abs(z - far + 60) < 22)) then
-			pine(f, at(x, z, rng:NextNumber(0, 90)), rng:NextNumber(1.4, 2.4))
-		end
+		pine(
+			f,
+			at(side * rng:NextNumber(34, 150), rng:NextNumber(300, far), rng:NextNumber(0, 90)),
+			rng:NextNumber(1.4, 2.4)
+		)
 	end
 end
 
@@ -1305,7 +1285,7 @@ function Battlefield.build(parent: Instance, frame: CFrame, arena: number)
 	forest(parent)
 	camp(parent)
 	camps(parent)
-	if arena == 1 then -- only the first has the hub's road come up to it, as far as its wall (World.luau)
+	if arena == 1 then -- only the first has a road behind it
 		approach(parent)
 	end
 	-- what a player can bump into: anything big that is not a glow, the water or a flat patch

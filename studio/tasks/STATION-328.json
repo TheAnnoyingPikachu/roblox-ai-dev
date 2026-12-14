@@ -1,0 +1,28 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-328",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The war portal's corner of the hub is tidy: its sign stands on the floor, its lions on their plinths, and the unused road behind it is shut off.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0186-animal-stations-turn-clock-and-guard.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations/World.luau",
+    "src/stations/Battlefield.luau",
+    "studio/tasks/STATION-328.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "The War Portal sign is not sunk into the portal's floor",
+    "Neither lion's paws hang off its plinth",
+    "A player cannot walk past the Moon Gate, and hills stand behind it"
+  ],
+  "verification": "Studio: looked at from the front and above, with rays across the road.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

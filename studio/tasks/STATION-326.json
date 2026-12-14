@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-326",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A new player is shown round their ranch before the intro's battle, by a Professor they can see: a meerkat in a lab coat (decision 0185).",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0170-animal-stations-first-time-tutorial.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/StationIntro.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudTour.luau",
+    "src/stations-client/Style.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/StationIntro.spec.luau",
+    "assets/stations/icons/ui_professor.png",
+    "tools/blender/stations/professor.py",
+    "tools/blender/stations/professor_outline.py",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "docs/assets/register.md",
+    "docs/decisions/0185-animal-stations-ranch-tour.md",
+    "studio/tasks/STATION-326.json"
+  ],
+  "tests": [
+    "StationIntro.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Before the castle, a new player sees their ranch at four stops and what stands at each",
+    "The Professor stands by his words, on a desk and on a phone"
+  ],
+  "verification": "Headless tests; a playthrough of the intro in Studio.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}
