@@ -443,6 +443,44 @@ for k, t in TOOLS do
 end
 choose(tool)
 
+-- How to play: opens with the session's first dig, and again from the "?" on the toolbar --------------------------------
+
+local help = Style.sheet(root, "digHelp", "How to dig", function()
+	App.show(nil)
+end, 560)
+App.sheets.digHelp = help
+Style.list(help.body, 10)
+local function step(k: number, art: string?, text: string)
+	local card = Style.card(help.body, UDim2.new(1, 0, 0, 66))
+	card.LayoutOrder = k
+	local icon: GuiObject
+	if art then
+		icon = GameArt.image(card, art, 46)
+	else
+		local chip = Style.frame(card, UDim2.fromOffset(34, 34), INK)
+		Style.round(chip, 17)
+		local n = Style.text(chip, tostring(k), 20, Color3.new(1, 1, 1), UDim2.fromScale(1, 1))
+		n.TextXAlignment = Enum.TextXAlignment.Center
+		icon = chip
+	end
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 36, 0.5, 0)
+	local line = Style.text(card, text, 16, C.text, UDim2.new(1, -82, 1, 0))
+	line.Position = UDim2.fromOffset(70, 0)
+end
+step(1, nil, "Walk onto your squares. Tap or click one to dig it (or press F).")
+step(2, "brush", `Brush, {DigRules.TOOLS.brush} dig: one layer off. Safe, and a bone below peeks through.`)
+step(3, "pick", `Pick, {DigRules.TOOLS.pick} dig: clears the square. Cracks a bone under it.`)
+step(4, "hammer", `Hammer, {DigRules.TOOLS.hammer} digs: clears a plus of five. Cracks any bone there.`)
+step(5, nil, "A number on an empty square is how many bones touch it, corners too.")
+step(6, nil, `Find all {#DigRules.BONES} bones before your digs run out. Whole bones pay more.`)
+
+local again = Style.button(bar, "?", function()
+	App.show("digHelp")
+end, "ghost", UDim2.fromOffset(36, 36))
+again.AnchorPoint, again.Position, again.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -6, 0, 4), 6
+Style.radius(again, 18)
+local explained = false
+
 -- Digging -------------------------------------------------------------------------------------------------------------
 
 local function near(pit: Pit, from: Vector3, cell: number): boolean
@@ -465,6 +503,9 @@ local function dig(cell: number?)
 	local v, pit = view, myPit()
 	local rootPart, humanoid = body()
 	if waiting or v == nil or v.over or cell == nil or pit == nil or rootPart == nil or humanoid == nil then
+		return
+	end
+	if S.openName then -- not from behind the how-to or a menu
 		return
 	end
 	if (tool ~= "hammer" and v.cells[cell].layers == 0) or not near(pit, rootPart.Position, cell) then
@@ -666,6 +707,10 @@ function Hud.digFx(payload: any)
 	local v = payload.view :: DigRules.View
 	local old = view
 	view = v
+	if not explained then
+		explained = true
+		App.show("digHelp")
+	end
 	local pit = myPit()
 	local arrived = false
 	if pit then
