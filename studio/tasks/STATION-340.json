@@ -1,0 +1,37 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-340",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Fishing played out on the pond instead of on a reel bar (decision 0189). SHANNON, 2026-12-14: 'this fishing game concept is awesome! can you make it in the game in the games appropriate style and such, i really like the animations of pulling the thing out the water and such'.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0159-animal-stations-fishing-hole.md",
+    "docs/decisions/0189-animal-stations-fishing-in-the-world.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/FishingRules.luau",
+    "tests/FishingRules.spec.luau",
+    "src/stations-client/HudFishing.luau",
+    "src/stations-client/FishingScene.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0189-animal-stations-fishing-in-the-world.md",
+    "studio/tasks/STATION-340.json"
+  ],
+  "tests": [
+    "FishingRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The fight never lands a catch sooner than minReel, so the server's checks are unchanged",
+    "Throw, bite, strike, fight, the catch landing on the jetty, its card, Cast again and Done all work on a desk and a phone",
+    "Stopping at any point gives back the camera, the character, the HUD and the prompts"
+  ],
+  "verification": "lune run tests/run, stylua --check, selene, validate-tasks and check-scope; then fishing in a Studio play test (desk), recorded in notes with the build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": ""
+}
