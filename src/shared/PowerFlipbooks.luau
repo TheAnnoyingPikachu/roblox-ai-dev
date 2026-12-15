@@ -390,6 +390,11 @@ BOOKS.creature_flamingo_thunderbird_forge = { -- Thunderbird Flamingo
 	staged(2, "Storm Stomp", "stormstomp"),
 	staged(3, "Skybreaker", "skybreaker"),
 }
+BOOKS.creature_giraffe_dino_forge = { -- Diplo Giraffe (decision 0195): the Giraffe's three
+	staged(1, "Sky Kick", "skykick"),
+	staged(2, "Sky Lance", "skylance"),
+	staged(3, "Rain of Lances", "lancerain"),
+}
 BOOKS.creature_giraffe_forge = { -- Giraffe
 	staged(1, "Sky Kick", "skykick"),
 	staged(2, "Sky Lance", "skylance"),

@@ -315,6 +315,7 @@ StationConfig.SPECIES = {
 			v("diamond_giraffe", "Diamond Giraffe", "mythic", "defence", 2.7),
 			v("acacia_giraffe", "Acacia Giraffe", "legendary", "health", 1.9), -- decision 0103
 			v("amber_giraffe", "Amber Giraffe", "epic", "stamina", 1.35), -- decision 0136
+			v("dino_giraffe", "Diplo Giraffe", "legendary", "health", 1.9), -- the Dino Egg's (decision 0195)
 		},
 	},
 	{
@@ -896,13 +897,14 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("cheetah", "dino_cheetah", 160000),
-			w("flamingo", "dino_flamingo", 160000),
-			w("jackal", "dino_jackal", 140000),
-			w("tortoise", "dino_tortoise", 140000),
-			w("meerkat", "dino_meerkat", 140000),
-			w("rhino", "dino_rhino", 100000),
-			w("lion", "dino_lion", 100000),
+			w("cheetah", "dino_cheetah", 140000),
+			w("flamingo", "dino_flamingo", 140000),
+			w("giraffe", "dino_giraffe", 120000),
+			w("jackal", "dino_jackal", 120000),
+			w("tortoise", "dino_tortoise", 120000),
+			w("meerkat", "dino_meerkat", 120000),
+			w("rhino", "dino_rhino", 90000),
+			w("lion", "dino_lion", 90000),
 			w("elephant", "dino_elephant", 60000), -- the egg's best drop
 		},
 	}),
