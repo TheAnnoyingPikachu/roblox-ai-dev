@@ -3838,5 +3838,60 @@
     "model": null,
     "decal": 131919835966327,
     "texture": 93546587309339
+  },
+  "creature_cheetah_dino_forge": {
+    "model": 108229879163795,
+    "decal": 71340789398737,
+    "texture": 133057023909626
+  },
+  "creature_cheetah_dino_forge_ember": {
+    "model": null,
+    "decal": 118242041293830,
+    "texture": 126094805037714
+  },
+  "creature_cheetah_dino_forge_frost": {
+    "model": null,
+    "decal": 79172316996944,
+    "texture": 76328803141255
+  },
+  "creature_cheetah_dino_forge_galaxy": {
+    "model": null,
+    "decal": 84193958957864,
+    "texture": 91143247267194
+  },
+  "creature_cheetah_dino_forge_gilded": {
+    "model": null,
+    "decal": 116427404457275,
+    "texture": 97299422297657
+  },
+  "creature_cheetah_dino_forge_obsidian": {
+    "model": null,
+    "decal": 100676282573290,
+    "texture": 128827073841453
+  },
+  "creature_cheetah_dino_forge_prismatic": {
+    "model": null,
+    "decal": 139337773177736,
+    "texture": 129066596052876
+  },
+  "creature_cheetah_dino_forge_rainbow": {
+    "model": null,
+    "decal": 84423138341046,
+    "texture": 74495249258725
+  },
+  "creature_cheetah_dino_forge_spectral": {
+    "model": null,
+    "decal": 81949601165635,
+    "texture": 113077830007115
+  },
+  "creature_cheetah_dino_forge_storm": {
+    "model": null,
+    "decal": 127187749481746,
+    "texture": 102382703765853
+  },
+  "creature_cheetah_dino_forge_verdant": {
+    "model": null,
+    "decal": 116503915140303,
+    "texture": 126807308709428
   }
 }
