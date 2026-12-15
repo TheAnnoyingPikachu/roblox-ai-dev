@@ -132,3 +132,54 @@ describe("FishingRules catches and the reel", function()
 		end
 	end)
 end)
+
+describe("FishingRules fight (decision 0189)", function()
+	local function coin(): number
+		return 0.5
+	end
+	-- a player who sees at once: winds in while it rests, holding against it, and lets go while it runs
+	local function play(tier: number, power: number): (string?, number)
+		local reel = FishingRules.reel(power, tier)
+		local f = FishingRules.hook(reel, coin)
+		local t, dt = 0, 1 / 60
+		while t < FishingRules.MAX_REEL do
+			local how = FishingRules.fight(f, reel, dt, not f.run and f.tension < 0.6, -f.dir, coin)
+			t += dt
+			if how then
+				return how, t
+			end
+		end
+		return nil, t
+	end
+
+	it("lands every tier for a player with no lost moment, never sooner than minReel", function()
+		for tier = 1, 5 do
+			for _, power in { 100, 250 } do
+				local how, took = play(tier, power)
+				expect(how).toBe("landed")
+				expect(took >= FishingRules.minReel(tier) - 1e-6).toBeTruthy()
+			end
+		end
+	end)
+
+	it("snaps a line reeled through a run, and loses a catch that is never reeled", function()
+		local reel = FishingRules.reel(100, 5)
+		local held, let = FishingRules.hook(reel, coin), FishingRules.hook(reel, coin)
+		local snapped, away = nil, nil
+		for _ = 1, 3600 do
+			snapped = snapped or FishingRules.fight(held, reel, 1 / 60, true, 0, coin)
+			away = away or FishingRules.fight(let, reel, 1 / 60, false, 0, coin)
+		end
+		expect(snapped).toBe("snapped")
+		expect(away).toBe("away")
+	end)
+
+	it("strains a stronger line less", function()
+		local weak, strong = FishingRules.reel(100, 3), FishingRules.reel(250, 3)
+		local a, b = FishingRules.hook(weak, coin), FishingRules.hook(strong, coin)
+		a.run, b.run = true, true
+		FishingRules.fight(a, weak, 0.1, true, 0, coin)
+		FishingRules.fight(b, strong, 0.1, true, 0, coin)
+		expect(b.tension < a.tension).toBeTruthy()
+	end)
+end)

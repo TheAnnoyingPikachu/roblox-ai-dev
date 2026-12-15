@@ -2533,6 +2533,7 @@ local function lionHits(trait: string?, move: number, set: ((f: any) -> ())?): n
 	return RumbleRules.forecast(b, plan).damage
 end
 
+local NO_OWN_TRAIT = { dino_jackal = true } -- (decision 0190: it plays with the Jackal's own until one is picked)
 describe("RumbleRules: traits (decision 0177)", function()
 	it("gives every version of every animal a trait, its versions each their own, no Titan one that heals", function()
 		local known = 0
@@ -2542,6 +2543,10 @@ describe("RumbleRules: traits (decision 0177)", function()
 				table.insert(ids, v.id)
 			end
 			for _, id in ids do
+				if NO_OWN_TRAIT[id] then
+					expect(RumbleRules.traitOf(sp.id, id)).toBe(RumbleRules.TRAIT_OF[sp.id])
+					continue
+				end
 				local trait = RumbleRules.TRAIT_OF[id]
 				expect(`{id} {RumbleRules.TRAITS[trait or ""] ~= nil}`).toBe(`{id} true`)
 				expect(`{id} {seen[trait]}`).toBe(`{id} nil`)
