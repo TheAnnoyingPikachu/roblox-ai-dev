@@ -3728,5 +3728,60 @@
     "model": 79486268458123,
     "decal": 114206974518140,
     "texture": null
+  },
+  "creature_tortoise_dino_forge": {
+    "model": 89136224388216,
+    "decal": 85216236101359,
+    "texture": 74806829675848
+  },
+  "creature_tortoise_dino_forge_ember": {
+    "model": null,
+    "decal": 111704686331713,
+    "texture": 102085843702566
+  },
+  "creature_tortoise_dino_forge_frost": {
+    "model": null,
+    "decal": 98768180360987,
+    "texture": 85176060072932
+  },
+  "creature_tortoise_dino_forge_galaxy": {
+    "model": null,
+    "decal": 100242796552146,
+    "texture": 115647163200600
+  },
+  "creature_tortoise_dino_forge_gilded": {
+    "model": null,
+    "decal": 103664517198461,
+    "texture": 91855650507730
+  },
+  "creature_tortoise_dino_forge_obsidian": {
+    "model": null,
+    "decal": 77093011693155,
+    "texture": 135137834974881
+  },
+  "creature_tortoise_dino_forge_prismatic": {
+    "model": null,
+    "decal": 97840886430083,
+    "texture": 92904208556130
+  },
+  "creature_tortoise_dino_forge_rainbow": {
+    "model": null,
+    "decal": 137407241285079,
+    "texture": 109469785798750
+  },
+  "creature_tortoise_dino_forge_spectral": {
+    "model": null,
+    "decal": 113650181598046,
+    "texture": 140570167543705
+  },
+  "creature_tortoise_dino_forge_storm": {
+    "model": null,
+    "decal": 74998287457093,
+    "texture": 100838610289566
+  },
+  "creature_tortoise_dino_forge_verdant": {
+    "model": null,
+    "decal": 132442280920730,
+    "texture": 117172293730405
   }
 }
