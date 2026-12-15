@@ -415,6 +415,11 @@ BOOKS.creature_jackal_forge = { -- Jackal
 	staged(2, "Spirit Pack", "spiritpack"),
 	staged(3, "Pack Ambush", "ambush"),
 }
+BOOKS.creature_jackal_dino_forge = { -- Raptor Jackal (decision 0190): the Jackal's bite and ambush round its own pounce
+	staged(1, "Snap Bite", "snapbite"),
+	staged(2, "Carrion Pounce", "carrion"),
+	staged(3, "Pack Ambush", "ambush"),
+}
 BOOKS.creature_jackal_zeus_forge = { -- Zeus Jackal
 	staged(1, "Storm Fang", "stormfang"),
 	staged(2, "Thunderbolt", "thunderbolt"),
@@ -772,6 +777,7 @@ PowerFlipbooks.STAGES = {
 	clawrush = { clip = "clawrush", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
 	goldroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
 	dinoroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.9 } } },
+	carrion = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
 	maul = {
 		clip = "maul",
 		path = CRASH,
