@@ -1,0 +1,28 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-334",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A small popup at the Fossil Dig that says how to play (SHANNON).",
+  "inputs": [
+    "docs/decisions/0180-animal-stations-minigames.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/stations-client/HudDig.luau",
+    "studio/tasks/STATION-334.json"
+  ],
+  "tests": [
+    "DigRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "It opens with the session's first dig and again from the ? on the dig toolbar",
+    "It says what walking, the three tools and the numbers do, with the rules' own costs",
+    "No square is dug from behind it"
+  ],
+  "verification": "Opened and closed in Studio; lune run tests/run.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

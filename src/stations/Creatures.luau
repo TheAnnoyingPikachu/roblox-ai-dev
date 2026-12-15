@@ -620,6 +620,7 @@ function Creatures.publishPortraits()
 				or kind == "area"
 				or kind == "kit_"
 				or kind == "home"
+				or kind == "dig_"
 				or kind == "scen"
 			then -- the pieces of places, and scenery, are never pictured
 				continue

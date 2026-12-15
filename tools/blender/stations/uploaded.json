@@ -3708,5 +3708,25 @@
     "model": null,
     "decal": 77191353958512,
     "texture": 75309884395612
+  },
+  "dig_ground": {
+    "model": 102353153107251,
+    "decal": 110454283694875,
+    "texture": null
+  },
+  "dig_bones": {
+    "model": 109479196478907,
+    "decal": 88935217270160,
+    "texture": null
+  },
+  "dig_camp": {
+    "model": 118850135128874,
+    "decal": 81618043762260,
+    "texture": null
+  },
+  "dig_skull": {
+    "model": 79486268458123,
+    "decal": 114206974518140,
+    "texture": null
   }
 }
