@@ -118,6 +118,7 @@ export type Option = {
 	chosen: boolean?,
 	gui: GuiObject?,
 	stam: number?, -- the change to the team's stamina if chosen: the bar shows it while the option is pointed at
+	threat: number?, -- a team card: what the foes' next hits take off it with nothing dodged
 	plan: string?, -- a team card's plan box: its attack ("Maul", "Guard"); nil: none yet
 	aim: string?, -- its second line ("→ Archer", "every foe")
 	item: string?, -- a team card's item (an icon key)
@@ -418,6 +419,8 @@ type Member = {
 	key: string,
 	name: TextLabel,
 	fill: Frame,
+	loss: Frame,
+	threat: TextLabel,
 	hp: TextLabel,
 	box: Frame,
 	plan: TextLabel,
@@ -1220,6 +1223,7 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			big.Text, what.Text = p.word or "GUARD", p.text
 			back.Visible = p.tag ~= nil
 			plus.Text = p.tag or ""
+			backWords.Text = if p.icon == "horn" then "stamina" else "stamina back" -- (a Roar pays)
 			about.Text = p.sub or ""
 			tickFor(tick, (view and view.name or "") .. p.id, gold)
 		end
@@ -1358,6 +1362,21 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		local fill = Style.frame(track, UDim2.fromScale(1, 1), C.good)
 		fill.ZIndex = 2
 		y += P(10) + 2
+		-- the share the foes are about to take, in red at the bar's end; its figure over the portrait (decision 0188)
+		local loss = Style.frame(track, UDim2.new(), C.bad)
+		loss.Name, loss.ZIndex = "Incoming", 3
+		local threat = label(b, "", math.max(12, FS(13)), WHITE)
+		threat.Name, threat.ZIndex = "Threat", 6
+		threat.AnchorPoint = Vector2.new(0.5, 1)
+		threat.Position = if small
+			then UDim2.fromOffset(4 + ps // 2, h - 3)
+			else UDim2.fromOffset(w // 2, P(6) + ps + 2)
+		threat.BackgroundColor3, threat.BackgroundTransparency = C.bad, 0
+		Style.round(threat, 99)
+		Style.stroke(threat, C.ink, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		local threatPad = Instance.new("UIPadding")
+		threatPad.PaddingLeft, threatPad.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+		threatPad.Parent = threat
 		local hp = line(b, 12, C.muted, true)
 		hp.TextXAlignment = Enum.TextXAlignment.Center
 		hp.Position, hp.Size, hp.Visible = UDim2.fromOffset(2, y), UDim2.fromOffset(w - 4, 14), not small
@@ -1415,6 +1434,8 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 			key = "",
 			name = name,
 			fill = fill,
+			loss = loss,
+			threat = threat,
 			hp = hp,
 			box = planBox,
 			plan = plan,
@@ -1440,6 +1461,11 @@ function RumbleMenu.new(layer: Frame, on: { nav: (k: string) -> (), point: (id: 
 		m.fill.BackgroundColor3 = if f > 0.5 then C.good else C.gold
 		move(m.fill, DRAIN, { Size = UDim2.fromScale(f, 1) })
 		m.hp.Text = `{hp[1]} / {hp[2]}`
+		local hit = if fallen then 0 else o.threat or 0
+		local after = math.clamp((hp[1] - hit) / math.max(1, hp[2]), 0, 1)
+		m.loss.Position, m.loss.Size = UDim2.fromScale(after, 0), UDim2.fromScale(f - after, 1)
+		m.threat.Visible = hit > 0
+		m.threat.Text = if hit >= hp[1] then `−{math.floor(hit)} KO` else `−{math.floor(hit)}`
 		local planned = o.plan ~= nil
 		m.box.Visible = not fallen
 		m.box.BackgroundColor3 = if planned then PLANNED elseif sel then CHOOSING else CREAM

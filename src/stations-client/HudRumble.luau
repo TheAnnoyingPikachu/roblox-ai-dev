@@ -1092,6 +1092,8 @@ local function costs(): (number, number, number)
 		local u = b.team[a.unit]
 		if u and a.kind == "move" and a.move then
 			cost += RumbleRules.MOVES[u.role][a.move].cost
+		elseif u and a.kind == "guard" and u.role == "titan" then
+			cost += RumbleRules.ROAR_COST
 		end
 		for _, c in b.hand do
 			if c.id == a.card then
@@ -1607,7 +1609,6 @@ local function options(): string?
 
 	-- over each foe: what the plan takes off it, whether that fells it, and what it is about to do
 	local sure = RumbleRules.forecast(b, prov, "good")
-	local drawn = drawer(prov)
 	local function taken(from: RumbleRules.Forecast, j: number): (number, boolean)
 		local n, ko = 0, false
 		for _, x in from.rows do
@@ -1619,13 +1620,20 @@ local function options(): string?
 		end
 		return n, ko
 	end
+	local fallen: { [number]: boolean } = {}
+	for j in b.foes do
+		local _, ko = taken(sure, j)
+		fallen[j] = ko or nil
+	end
+	local threat, aimed = RumbleRules.coming(b, prov, fallen)
 	local tags: { FoeTags.Tag } = {}
 	for j, f in b.foes do
 		local model = if f.hp > 0 then modelOf(2, j) else nil
 		if model then
 			local damage, ko = taken(fc, j)
 			local _, koGood = taken(sure, j)
-			local who = b.team[if f.next.hits > 0 then drawn or f.target else f.target]
+			local who = b.team[aimed[j] or 0]
+			local move = `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""}`
 			table.insert(tags, {
 				name = f.name,
 				mark = tacticMark(f.tactic),
@@ -1634,9 +1642,12 @@ local function options(): string?
 				maxHp = f.maxHp,
 				damage = damage,
 				ko = if koGood then "sure" elseif ko then "perfect" else nil,
-				next = if R.phone or who == nil
+				-- (a phone's has room for whom, or for what it does instead of hitting)
+				next = if who == nil
 					then nil
-					else `{f.next.name}{if f.next.hits > 1 then " ×" .. f.next.hits else ""} → {who.name}`,
+					elseif not R.phone then `{move} → {who.name}`
+					elseif f.next.hits > 0 then `→ {who.name}`
+					else f.next.name,
 			})
 		end
 	end
@@ -1655,6 +1666,9 @@ local function options(): string?
 			told[id] = true
 			table.insert(lines, { text = `{m.text}: {RumbleRules.TACTICS[id].about}`, colour = m.colour })
 		end
+	end
+	while R.phone and #lines > 2 do -- (two rows clear LEAVE: the animal's trait gives way to the enemy types)
+		table.remove(lines, 1)
 	end
 	FoeTags.show(tags, R.phone, layer, pickMove ~= nil, lines)
 
@@ -1772,6 +1786,7 @@ local function options(): string?
 			art = asset,
 			coat = coat,
 			hp = { x.hp, x.maxHp },
+			threat = threat[i],
 			plan = plan,
 			aim = to,
 			item = if slot then slot.id else nil,
@@ -1824,7 +1839,7 @@ local function options(): string?
 					elseif hits == "all" then "→ EVERY FOE"
 					else "→ " .. string.upper(if foe then foe.name else "?"),
 				stat = (if hits == "heal"
-					then `+{math.floor(raw * RumbleRules.HEAL_MULT)} hp`
+					then `+{math.floor(RumbleRules.MEND_SHARE * 100 + 0.5)}% hp`
 					elseif hits == "all" then `{math.floor(raw * RumbleRules.ALL_SHARE)} each`
 					else `{math.floor(raw)} dmg`) .. (if fit and cm == "double" then " ×2" else ""),
 				chosen = chosen,
@@ -1929,6 +1944,10 @@ local function options(): string?
 		local harder = math.floor((RumbleRules.ROAR_HIT - 1) * 100 + 0.5)
 		local softer = math.floor(RumbleRules.ROAR_CUT.perfect * 100 + 0.5)
 		local half = math.floor((1 - RumbleRules.GUARD_CUT) * 100 + 0.5)
+		-- a Roar is paid for (decision 0188): with what the animal's attack holds now given back
+		local roars = u.role == "titan"
+		local had = if a and a.kind == "move" and a.move then RumbleRules.MOVES[u.role][a.move].cost else 0
+		local short = roars and not guarding and select(3, costs()) + had < RumbleRules.ROAR_COST
 		local what = {
 			attack = "Press its hit well and strike back",
 			defense = `Takes {half}% less, and draws the hits`,
@@ -1936,10 +1955,10 @@ local function options(): string?
 			titan = `Team hits {harder}% harder, takes up to {softer}% less`,
 		}
 		local about = {
-			attack = "Great or Perfect: no damage, and it hits back. Choose it again to attack.",
+			attack = "Great or Perfect: no damage, and a full hit back. Choose it again to attack.",
 			defense = "A Perfect block hits back twice as hard. Choose it again to attack.",
 			utility = "No protection while it rests. Choose it again to attack.",
-			titan = "Mash it. No attack, and not twice running. Choose it again to attack.",
+			titan = "Mash it. It still Stomps one foe. Not twice running. Choose it again to attack.",
 		}
 		table.insert(list, {
 			id = "guard",
@@ -1947,11 +1966,20 @@ local function options(): string?
 			word = string.upper(RumbleRules.GUARD[u.role]),
 			icon = if u.role == "titan" then "horn" else nil,
 			text = (what :: any)[u.role],
-			tag = if rests then `+{b.guardBack}` else nil,
+			tag = if rests then `+{b.guardBack}` elseif roars then `−{RumbleRules.ROAR_COST}` else nil,
 			sub = (about :: any)[u.role],
 			chosen = guarding,
-			stam = if guarding or not rests then nil else b.guardBack,
+			off = if short then "NOT ENOUGH STAMINA" else nil,
+			stam = if guarding or short
+				then nil
+				elseif rests then b.guardBack
+				elseif roars then had - RumbleRules.ROAR_COST
+				else nil,
 			fn = function()
+				if short then
+					say(cap(WHY.stamina))
+					return
+				end
 				local x = act()
 				if x.kind == "guard" then
 					x.kind = "move"

@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-336",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Make the Jungle Rumble campaign harder and readable: animal levels count, a smaller gap between press grades, a level asked for by each region, enemy targets on phones, and Mend, Parry and Roar worth choosing.",
+  "inputs": [
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0188-animal-stations-levels-in-battle.md"
+  ],
+  "dependencies": [
+    "STATION-329"
+  ],
+  "files": [
+    "src/shared/RumbleRules.luau",
+    "src/shared/StationRules.luau",
+    "src/stations-client/FoeTags.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations-client/HudRumble.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/RumbleMenu.luau",
+    "tests/RumbleRules.spec.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0188-animal-stations-levels-in-battle.md",
+    "studio/tasks/STATION-336.json"
+  ],
+  "tests": [
+    "RumbleRules.spec.luau",
+    "RumbleCampaign.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each animal level adds 2% health and hit, and every card in Your animals shows it",
+    "A team of rare animals at a region's level clears it pressing Great, and 8 levels short does not",
+    "The War Map says the level a region needs and the team's level",
+    "A phone shows whom each enemy is after and what each animal is about to take",
+    "A Thorns animal's Perfect dodge strikes back once"
+  ],
+  "verification": "Headless tests; a look in Studio on desktop and the phone simulator.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}
