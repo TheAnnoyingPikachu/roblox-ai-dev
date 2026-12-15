@@ -3783,5 +3783,60 @@
     "model": null,
     "decal": 132442280920730,
     "texture": 117172293730405
+  },
+  "creature_meerkat_dino_forge": {
+    "model": 115002843904303,
+    "decal": 122260728935062,
+    "texture": 132219398886418
+  },
+  "creature_meerkat_dino_forge_ember": {
+    "model": null,
+    "decal": 106130692844246,
+    "texture": 127133301116553
+  },
+  "creature_meerkat_dino_forge_frost": {
+    "model": null,
+    "decal": 83565778974525,
+    "texture": 116623437913138
+  },
+  "creature_meerkat_dino_forge_galaxy": {
+    "model": null,
+    "decal": 117647564533230,
+    "texture": 118306530896676
+  },
+  "creature_meerkat_dino_forge_gilded": {
+    "model": null,
+    "decal": 91206570085564,
+    "texture": 136187516558693
+  },
+  "creature_meerkat_dino_forge_obsidian": {
+    "model": null,
+    "decal": 128919730248968,
+    "texture": 78379423263771
+  },
+  "creature_meerkat_dino_forge_prismatic": {
+    "model": null,
+    "decal": 106532168530623,
+    "texture": 71891655605100
+  },
+  "creature_meerkat_dino_forge_rainbow": {
+    "model": null,
+    "decal": 75644872227473,
+    "texture": 103973936208508
+  },
+  "creature_meerkat_dino_forge_spectral": {
+    "model": null,
+    "decal": 82689554952639,
+    "texture": 74586563579301
+  },
+  "creature_meerkat_dino_forge_storm": {
+    "model": null,
+    "decal": 100500865235212,
+    "texture": 128176355616495
+  },
+  "creature_meerkat_dino_forge_verdant": {
+    "model": null,
+    "decal": 131919835966327,
+    "texture": 93546587309339
   }
 }
