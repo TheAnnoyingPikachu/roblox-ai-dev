@@ -3653,5 +3653,60 @@
     "model": null,
     "decal": 111661147233558,
     "texture": 100467871864019
+  },
+  "creature_jackal_dino_forge": {
+    "model": 104320795515726,
+    "decal": 93920645461629,
+    "texture": 84557862126671
+  },
+  "creature_jackal_dino_forge_ember": {
+    "model": null,
+    "decal": 123893504199685,
+    "texture": 75714841971701
+  },
+  "creature_jackal_dino_forge_frost": {
+    "model": null,
+    "decal": 135081290391685,
+    "texture": 116457957015410
+  },
+  "creature_jackal_dino_forge_galaxy": {
+    "model": null,
+    "decal": 81599717565301,
+    "texture": 129064904228253
+  },
+  "creature_jackal_dino_forge_gilded": {
+    "model": null,
+    "decal": 105515652194985,
+    "texture": 99835669549687
+  },
+  "creature_jackal_dino_forge_obsidian": {
+    "model": null,
+    "decal": 132890302887472,
+    "texture": 111989426473891
+  },
+  "creature_jackal_dino_forge_prismatic": {
+    "model": null,
+    "decal": 83130853716712,
+    "texture": 138813363818785
+  },
+  "creature_jackal_dino_forge_rainbow": {
+    "model": null,
+    "decal": 70659402849556,
+    "texture": 100382894214142
+  },
+  "creature_jackal_dino_forge_spectral": {
+    "model": null,
+    "decal": 73401717429127,
+    "texture": 131184971164591
+  },
+  "creature_jackal_dino_forge_storm": {
+    "model": null,
+    "decal": 75092456368594,
+    "texture": 102837564116947
+  },
+  "creature_jackal_dino_forge_verdant": {
+    "model": null,
+    "decal": 77191353958512,
+    "texture": 75309884395612
   }
 }
