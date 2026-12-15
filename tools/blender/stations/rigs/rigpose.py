@@ -193,6 +193,7 @@ class Rig:
                 flat = math.hypot(d.x, d.y)
                 if d.length > L * 0.999 and flat < L * 0.97 and d.z < 0:
                     drop = max(drop, -d.z - math.sqrt(L * L - flat * flat))
+            drop = min(drop, float(self.arm.get("sink", 1e9)))  # (a paw swung almost a leg's length out must not drag the belly down)
             if drop > 1e-5:
                 self.setloc("hips", (si, -f, u - drop))
                 bpy.context.view_layer.update()

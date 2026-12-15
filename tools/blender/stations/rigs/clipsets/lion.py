@@ -22,7 +22,7 @@ def idle_survey(t):  # the king's watch: head high, a slow look from side to sid
 
 def idle_prowl(t):  # low and coiled, its weight rolling from one shoulder to the other
     sh = cyc(t, 2.4)
-    return {"body": [0.008, -0.035 + 0.004 * cyc(t, 1.2), -4, 2 * sh, 3 * sh, 0.012 * sh], "spine": [-3, 4 * cyc(t, 2.4, 0.15)],
+    return {"body": [0.008, -0.012 + 0.004 * cyc(t, 1.2), -1, 2 * sh, 3 * sh, 0.012 * sh], "spine": [-3, 4 * cyc(t, 2.4, 0.15)],
             "neck": [-10, 8 * cyc(t, 4.8)], "head": [8, 6 * cyc(t, 4.8, 0.1)], "tail": [-8, 16 * cyc(t, 2.4, 0.3), 10]}
 
 
@@ -73,11 +73,11 @@ ATTACKS = {
     "attack_swipe": ("Claw swipe", "Rears a little and rakes its right forepaw across, its head and tail whipping after it.", 0.95, [
         (0.0, {}),
         (0.22, {"body": [-0.025, 0.02, 14, 8], "carry": [1, 0, 0, 0], "fl": [0, 0.02, 0.02], "fr": [-0.07, 0.08, 0.14],
-                "neck": [4, 10], "head": [-4, 14], "tail": [10, -18]}, "out"),
+                "neck": [4, 10], "head": [-4, 14], "tail": [42, -18]}, "out"),
         (0.44, {"body": [0.03, 0.005, 8, -12], "carry": [1, 0, 0, 0], "fl": [0, 0.03, 0.01], "fr": [0.11, 0.13, 0.04],
-                "neck": [-4, -12], "head": [-8, -20], "tail": [10, 28]}, "in"),
-        (0.52, {"body": [0.03, 0, 5, -15], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "head": [-6, -24], "tail": [8, 34]}, "out"),
-        (0.72, {"body": [0.012, 0, 2, -5], "fl": [0, 0.015, 0], "fr": [0.05, 0.04, 0], "head": [-3, -8], "tail": [6, 10]}),
+                "neck": [-4, -12], "head": [-8, -20], "tail": [42, 28]}, "in"),
+        (0.52, {"body": [0.03, 0, 5, -15], "fl": [0, 0.03, 0], "fr": [0.12, 0.09, 0], "head": [-6, -24], "tail": [34, 34]}, "out"),
+        (0.72, {"body": [0.012, 0, 2, -5], "fl": [0, 0.015, 0], "fr": [0.05, 0.04, 0], "head": [-3, -8], "tail": [12, 10]}),
         (0.95, {})]),
     "attack_bite": ("Lunge and shake", "Drops its head and lunges low, snaps its jaws up, and shakes what it caught.", 0.95, [
         (0.0, {}),

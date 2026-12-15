@@ -296,6 +296,7 @@ StationConfig.SPECIES = {
 			v("shadow_lion", "Shadow Lion", "mythic", "speed", 2.6),
 			v("moon_lion", "Moon Lion", "divine", "mana", 3.85), -- decision 0136
 			v("sahara_lion", "Sahara Guardian", "eternal", "strength", 7, true), -- decision 0117
+			v("dino_lion", "Dino Lion", "mythic", "strength", 3.2), -- the Dino Egg's (decision 0187)
 		},
 	},
 	{ -- decision 0079: draft numbers, a little over the Lion's total
@@ -890,8 +891,9 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("rhino", "dino_rhino", 750000),
-			w("elephant", "dino_elephant", 250000), -- the egg's best drop
+			w("rhino", "dino_rhino", 400000),
+			w("lion", "dino_lion", 400000),
+			w("elephant", "dino_elephant", 200000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }

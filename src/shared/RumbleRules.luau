@@ -401,6 +401,7 @@ RumbleRules.TRAIT_OF = {
 	shadow_lion = "ambusher",
 	moon_lion = "nimble",
 	sahara_lion = "breaker",
+	dino_lion = "thorns",
 	giraffe = "wind",
 	diamond_giraffe = "hide",
 	acacia_giraffe = "leech",

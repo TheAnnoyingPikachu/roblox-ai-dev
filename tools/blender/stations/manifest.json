@@ -14959,5 +14959,143 @@
       3.759,
       -0.626
     ]
+  },
+  "creature_lion_dino_forge": {
+    "fbx": "build/blender/stations/creature_lion_dino_forge.fbx",
+    "png": "build/blender/stations/creature_lion_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_lion_dino_forge_rest.png",
+    "size_studs": [
+      4.59,
+      7.99,
+      18.0
+    ],
+    "tris": 15027,
+    "parts": {
+      "creature_lion_dino_forge_body": 15027
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion_dino set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_lion_dino_forge_body": [
+        0.0,
+        3.994,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_lion_dino_forge_root": [
+        0.0,
+        0.003,
+        -0.0
+      ],
+      "creature_lion_dino_forge_spine": [
+        0.0,
+        5.21,
+        1.174
+      ],
+      "creature_lion_dino_forge_chest": [
+        0.0,
+        5.399,
+        3.351
+      ],
+      "creature_lion_dino_forge_neck1": [
+        0.0,
+        5.588,
+        5.51
+      ],
+      "creature_lion_dino_forge_head": [
+        0.0,
+        5.588,
+        6.627
+      ],
+      "creature_lion_dino_forge_leg_fl": [
+        1.098,
+        4.642,
+        5.036
+      ],
+      "creature_lion_dino_forge_lower_fl": [
+        1.231,
+        2.313,
+        4.752
+      ],
+      "creature_lion_dino_forge_foot_fl": [
+        1.287,
+        0.552,
+        5.283
+      ],
+      "creature_lion_dino_forge_leg_fr": [
+        -1.098,
+        4.642,
+        5.036
+      ],
+      "creature_lion_dino_forge_lower_fr": [
+        -1.231,
+        2.313,
+        4.752
+      ],
+      "creature_lion_dino_forge_foot_fr": [
+        -1.287,
+        0.552,
+        5.283
+      ],
+      "creature_lion_dino_forge_tail": [
+        0.0,
+        4.168,
+        -1.496
+      ],
+      "creature_lion_dino_forge_tail2": [
+        0.0,
+        3.411,
+        -3.522
+      ],
+      "creature_lion_dino_forge_tail3": [
+        0.0,
+        2.748,
+        -5.358
+      ],
+      "creature_lion_dino_forge_tail4": [
+        0.0,
+        4.017,
+        -7.157
+      ],
+      "creature_lion_dino_forge_leg_bl": [
+        0.985,
+        4.642,
+        -0.417
+      ],
+      "creature_lion_dino_forge_lower_bl": [
+        1.098,
+        2.313,
+        -0.133
+      ],
+      "creature_lion_dino_forge_foot_bl": [
+        1.174,
+        0.552,
+        -0.189
+      ],
+      "creature_lion_dino_forge_leg_br": [
+        -0.985,
+        4.642,
+        -0.417
+      ],
+      "creature_lion_dino_forge_lower_br": [
+        -1.098,
+        2.313,
+        -0.133
+      ],
+      "creature_lion_dino_forge_foot_br": [
+        -1.174,
+        0.552,
+        -0.189
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      4.831,
+      -0.985
+    ]
   }
 }

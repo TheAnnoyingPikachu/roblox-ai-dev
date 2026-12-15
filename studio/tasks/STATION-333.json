@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-333",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Stop the Lion, Sun, Shadow and Moon Lions' faces warping and their paws and forelegs sinking when they move.",
+  "inputs": [
+    "tools/blender/stations/rigs/README.md"
+  ],
+  "dependencies": [
+    "STATION-330"
+  ],
+  "files": [
+    "tools/blender/stations/rigs/quadrig.py",
+    "tools/blender/stations/rigs/README.md",
+    "tools/blender/stations/rigs/clipsets/lion.py",
+    "assets/stations/creature_lion_forge.fbx",
+    "assets/stations/creature_lion_shadow_forge.fbx",
+    "assets/stations/creature_lion_sun_forge.fbx",
+    "assets/stations/creature_lion_moon_forge.fbx",
+    "src/stations-client/Clips/creature_lion_forge.luau",
+    "src/stations-client/Clips/creature_lion_shadow_forge.luau",
+    "src/stations-client/Clips/creature_lion_sun_forge.luau",
+    "src/stations-client/Clips/creature_lion_moon_forge.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationAssets.luau",
+    "tools/blender/stations/uploaded.json",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-333.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each of the four lions' faces keeps its shape through its roars and power attacks",
+    "No front paw goes under the floor standing, walking or attacking",
+    "Their moves, coats and stats are the ones they had"
+  ],
+  "verification": "warp.py and renders before and after; the four seen moving in Studio; lune run tests/run.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review"
+}
