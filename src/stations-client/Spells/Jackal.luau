@@ -61,7 +61,7 @@ return function(S: any)
 		kit:ring(tip - d * 0.4 * len, 0.08 * len, 0.012 * len, C.WHITE, 8, alpha, d)
 	end
 
-	return {
+	local spells = {
 		-- Spirit Pack: howls up two ghostly jackals of blue light, which leap from its sides and tear through the target
 		jackal = function(f)
 			local k, t = f.k, f.t
@@ -728,5 +728,31 @@ return function(S: any)
 			end
 			howl(f, 4.5, C.YELLOW)
 		end,
+
+		-- Carrion Pounce (the Raptor Jackal's middle book, decision 0190): a ring of light closes on the foe while it
+		-- sinks and wriggles, then it comes down muzzle first and bone spikes burst up round the foe
+		creature_jackal_dino_forge = function(f)
+			local k, t = f.k, f.t
+			f.kit:aura(C.AQUA, 0.18 * env(t, 0.2, 0.5, 0.85, 1.05))
+			local u = seg(t, 0.25, S.IMPACT)
+			if u ~= nil then
+				f.kit:ring(f.T + UP * 0.05 * f.L, (2.2 - 1.6 * ease(u)) * k, 0.08 * k, C.AQUA, 7, 0.4 + 0.5 * u, UP)
+			end
+			S.impact(f, C.AQUA, 3.5, 61)
+			local v = seg(t, S.IMPACT, S.IMPACT + 0.6)
+			if v ~= nil then
+				local rise = ease(math.min(1, v * 4)) * (1 - ease(math.max(0, 2 * v - 1)))
+				for i = 0, 5 do
+					local a = i / 6 * TAU
+					local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.8 * k
+					f.kit:spike(base, base + UP * 1.1 * rise * f.H, 0.05 * f.L, C.WHITE, 0, 1)
+				end
+			end
+		end,
 	}
+	-- (its Snap Bite and Pack Ambush are the Jackal's own, and so are their effects)
+	for _, name in { "snapbite", "ambush" } do
+		spells[`creature_jackal_dino_forge@{name}`] = spells[`creature_jackal_forge@{name}`]
+	end
+	return spells
 end

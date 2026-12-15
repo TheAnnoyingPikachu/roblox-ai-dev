@@ -15097,5 +15097,143 @@
       4.831,
       -0.985
     ]
+  },
+  "creature_jackal_dino_forge": {
+    "fbx": "build/blender/stations/creature_jackal_dino_forge.fbx",
+    "png": "build/blender/stations/creature_jackal_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_jackal_dino_forge_rest.png",
+    "size_studs": [
+      2.95,
+      7.13,
+      10.5
+    ],
+    "tris": 11748,
+    "parts": {
+      "creature_jackal_dino_forge_body": 11748
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_jackal_dino_forge_body": [
+        0.0,
+        3.563,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_jackal_dino_forge_root": [
+        0.022,
+        0.005,
+        -0.0
+      ],
+      "creature_jackal_dino_forge_spine": [
+        0.022,
+        3.61,
+        0.586
+      ],
+      "creature_jackal_dino_forge_chest": [
+        0.022,
+        3.72,
+        1.957
+      ],
+      "creature_jackal_dino_forge_neck1": [
+        0.022,
+        3.831,
+        3.339
+      ],
+      "creature_jackal_dino_forge_head": [
+        0.022,
+        4.129,
+        3.947
+      ],
+      "creature_jackal_dino_forge_leg_fl": [
+        0.718,
+        3.278,
+        3.074
+      ],
+      "creature_jackal_dino_forge_lower_fl": [
+        0.796,
+        1.642,
+        2.875
+      ],
+      "creature_jackal_dino_forge_foot_fl": [
+        0.84,
+        0.392,
+        3.151
+      ],
+      "creature_jackal_dino_forge_leg_fr": [
+        -0.675,
+        3.278,
+        3.074
+      ],
+      "creature_jackal_dino_forge_lower_fr": [
+        -0.752,
+        1.642,
+        2.875
+      ],
+      "creature_jackal_dino_forge_foot_fr": [
+        -0.797,
+        0.392,
+        3.151
+      ],
+      "creature_jackal_dino_forge_tail": [
+        0.022,
+        3.444,
+        -0.907
+      ],
+      "creature_jackal_dino_forge_tail2": [
+        0.022,
+        3.72,
+        -2.112
+      ],
+      "creature_jackal_dino_forge_tail3": [
+        0.022,
+        4.041,
+        -3.04
+      ],
+      "creature_jackal_dino_forge_tail4": [
+        0.022,
+        4.339,
+        -3.969
+      ],
+      "creature_jackal_dino_forge_leg_bl": [
+        0.718,
+        3.278,
+        -0.453
+      ],
+      "creature_jackal_dino_forge_lower_bl": [
+        0.796,
+        1.642,
+        -0.254
+      ],
+      "creature_jackal_dino_forge_foot_bl": [
+        0.851,
+        0.392,
+        -0.398
+      ],
+      "creature_jackal_dino_forge_leg_br": [
+        -0.675,
+        3.278,
+        -0.453
+      ],
+      "creature_jackal_dino_forge_lower_br": [
+        -0.752,
+        1.642,
+        -0.254
+      ],
+      "creature_jackal_dino_forge_foot_br": [
+        -0.808,
+        0.392,
+        -0.398
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.022,
+      3.389,
+      -0.785
+    ]
   }
 }

@@ -210,6 +210,7 @@ StationConfig.SPECIES = {
 			v("sphinx_jackal", "Sphinx Jackal", "legendary", "speed", 4),
 			v("odin_jackal", "Odin Jackal", "divine", "strength", 8.1), -- decision 0136
 			v("zeus_jackal", "Zeus Jackal", "legendary", "speed", 4.05), -- decision 0136
+			v("dino_jackal", "Raptor Jackal", "legendary", "speed", 4.2), -- the Dino Egg's (decision 0190)
 		},
 	},
 	{
@@ -891,9 +892,10 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("rhino", "dino_rhino", 400000),
-			w("lion", "dino_lion", 400000),
-			w("elephant", "dino_elephant", 200000), -- the egg's best drop
+			w("jackal", "dino_jackal", 300000),
+			w("rhino", "dino_rhino", 280000),
+			w("lion", "dino_lion", 280000),
+			w("elephant", "dino_elephant", 140000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
