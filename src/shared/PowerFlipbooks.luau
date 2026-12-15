@@ -400,6 +400,11 @@ BOOKS.creature_meerkat_forge = { -- Meerkat
 	staged(2, "Sun Orb", "sunorb"),
 	staged(3, "Burrow Blitz", "burrow"),
 }
+BOOKS.creature_meerkat_dino_forge = { -- Frill Meerkat (decision 0192): the Meerkat's three, its orb with a frill's name
+	staged(1, "Quick Claw", "quickclaw"),
+	staged(2, "Frill Flare", "sunorb"),
+	staged(3, "Burrow Blitz", "burrow"),
+}
 BOOKS.creature_meerkat_storm_forge = { -- Alien Meerkat
 	staged(1, "Ray Blast", "rayblast"),
 	staged(2, "Abduction Beam", "abduction"),

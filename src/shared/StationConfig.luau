@@ -241,6 +241,7 @@ StationConfig.SPECIES = {
 			v("storm_meerkat", "Alien Meerkat", "epic", "mana", 2.9),
 			v("star_meerkat", "Comet Meerkat", "legendary", "speed", 4),
 			v("blackhole_meerkat", "Black Hole Meerkat", "mythic", "mana", 6.1), -- decision 0136
+			v("dino_meerkat", "Frill Meerkat", "legendary", "speed", 4.3), -- the Dino Egg's (decision 0192)
 		},
 	},
 	{
@@ -893,11 +894,12 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("jackal", "dino_jackal", 250000),
-			w("tortoise", "dino_tortoise", 250000),
-			w("rhino", "dino_rhino", 200000),
-			w("lion", "dino_lion", 200000),
-			w("elephant", "dino_elephant", 100000), -- the egg's best drop
+			w("jackal", "dino_jackal", 220000),
+			w("tortoise", "dino_tortoise", 220000),
+			w("meerkat", "dino_meerkat", 220000),
+			w("rhino", "dino_rhino", 130000),
+			w("lion", "dino_lion", 130000),
+			w("elephant", "dino_elephant", 80000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
