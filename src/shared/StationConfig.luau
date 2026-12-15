@@ -241,6 +241,7 @@ StationConfig.SPECIES = {
 			v("storm_meerkat", "Alien Meerkat", "epic", "mana", 2.9),
 			v("star_meerkat", "Comet Meerkat", "legendary", "speed", 4),
 			v("blackhole_meerkat", "Black Hole Meerkat", "mythic", "mana", 6.1), -- decision 0136
+			v("dino_meerkat", "Frill Meerkat", "legendary", "speed", 4.3), -- the Dino Egg's (decision 0192)
 		},
 	},
 	{
@@ -255,6 +256,7 @@ StationConfig.SPECIES = {
 			-- the id stays "fire_cheetah" so saves and eggs keep it; SHANNON made it the Thunder Cheetah (decision 0102)
 			v("fire_cheetah", "Thunder Cheetah", "mythic", "strength", 4),
 			v("hurricane_cheetah", "Hurricane Cheetah", "legendary", "stamina", 2.8), -- decision 0136
+			v("dino_cheetah", "Carno Cheetah", "epic", "speed", 2.4), -- the Dino Egg's (decision 0193)
 		},
 	},
 	{
@@ -284,6 +286,7 @@ StationConfig.SPECIES = {
 			v("peacock_flamingo", "King Flamingo", "epic", "stamina", 2.25), -- renamed by SHANNON (decision 0102); the id stays
 			v("thunderbird_flamingo", "Thunderbird Flamingo", "legendary", "speed", 3.2), -- decision 0136
 			v("frost_flamingo", "Frost Phoenix Flamingo", "legendary", "defence", 3.2), -- decision 0136
+			v("dino_flamingo", "Ptero Flamingo", "epic", "mana", 2.5), -- the Dino Egg's (decision 0194)
 		},
 	},
 	{
@@ -312,6 +315,7 @@ StationConfig.SPECIES = {
 			v("diamond_giraffe", "Diamond Giraffe", "mythic", "defence", 2.7),
 			v("acacia_giraffe", "Acacia Giraffe", "legendary", "health", 1.9), -- decision 0103
 			v("amber_giraffe", "Amber Giraffe", "epic", "stamina", 1.35), -- decision 0136
+			v("dino_giraffe", "Diplo Giraffe", "legendary", "health", 1.9), -- the Dino Egg's (decision 0195)
 		},
 	},
 	{
@@ -893,11 +897,15 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("jackal", "dino_jackal", 250000),
-			w("tortoise", "dino_tortoise", 250000),
-			w("rhino", "dino_rhino", 200000),
-			w("lion", "dino_lion", 200000),
-			w("elephant", "dino_elephant", 100000), -- the egg's best drop
+			w("cheetah", "dino_cheetah", 140000),
+			w("flamingo", "dino_flamingo", 140000),
+			w("giraffe", "dino_giraffe", 120000),
+			w("jackal", "dino_jackal", 120000),
+			w("tortoise", "dino_tortoise", 120000),
+			w("meerkat", "dino_meerkat", 120000),
+			w("rhino", "dino_rhino", 90000),
+			w("lion", "dino_lion", 90000),
+			w("elephant", "dino_elephant", 60000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }

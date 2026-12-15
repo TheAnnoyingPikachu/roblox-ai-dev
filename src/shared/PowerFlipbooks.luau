@@ -335,6 +335,11 @@ BOOKS.creature_cheetah_forge = { -- Cheetah (STATION-279: every animal left with
 	staged(2, "Wind Blades", "blades"),
 	staged(3, "Gale Rush", "galerush"),
 }
+BOOKS.creature_cheetah_dino_forge = { -- Carno Cheetah (decision 0193): the Cheetah's three
+	staged(1, "Sky Pounce", "skypounce"),
+	staged(2, "Wind Blades", "blades"),
+	staged(3, "Gale Rush", "galerush"),
+}
 BOOKS.creature_cheetah_lightning_forge = { -- Lightning Cheetah
 	staged(1, "Zigzag Bolt", "zigzag"),
 	staged(2, "Chain Lightning", "chain"),
@@ -365,6 +370,11 @@ BOOKS.creature_lion_dino_forge = { -- Dino Lion (decision 0187): the lion's claw
 	staged(2, "Dino Roar", "dinoroar"),
 	staged(3, "Royal Maul", "maul"),
 }
+BOOKS.creature_flamingo_dino_forge = { -- Ptero Flamingo (decision 0194): the Flamingo's three
+	staged(1, "Stilt Kick", "stiltkick"),
+	staged(2, "Feather Darts", "darts"),
+	staged(3, "Flamboyance", "flamboyance"),
+}
 BOOKS.creature_flamingo_forge = { -- Flamingo
 	staged(1, "Stilt Kick", "stiltkick"),
 	staged(2, "Feather Darts", "darts"),
@@ -379,6 +389,11 @@ BOOKS.creature_flamingo_thunderbird_forge = { -- Thunderbird Flamingo
 	staged(1, "Thunder Call", "thundercall"),
 	staged(2, "Storm Stomp", "stormstomp"),
 	staged(3, "Skybreaker", "skybreaker"),
+}
+BOOKS.creature_giraffe_dino_forge = { -- Diplo Giraffe (decision 0195): the Giraffe's three
+	staged(1, "Sky Kick", "skykick"),
+	staged(2, "Sky Lance", "skylance"),
+	staged(3, "Rain of Lances", "lancerain"),
 }
 BOOKS.creature_giraffe_forge = { -- Giraffe
 	staged(1, "Sky Kick", "skykick"),
@@ -398,6 +413,11 @@ BOOKS.creature_giraffe_amber_forge = { -- Amber Giraffe
 BOOKS.creature_meerkat_forge = { -- Meerkat
 	staged(1, "Quick Claw", "quickclaw"),
 	staged(2, "Sun Orb", "sunorb"),
+	staged(3, "Burrow Blitz", "burrow"),
+}
+BOOKS.creature_meerkat_dino_forge = { -- Frill Meerkat (decision 0192): the Meerkat's three, its orb with a frill's name
+	staged(1, "Quick Claw", "quickclaw"),
+	staged(2, "Frill Flare", "sunorb"),
 	staged(3, "Burrow Blitz", "burrow"),
 }
 BOOKS.creature_meerkat_storm_forge = { -- Alien Meerkat
