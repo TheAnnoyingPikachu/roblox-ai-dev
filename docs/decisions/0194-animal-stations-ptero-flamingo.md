@@ -35,6 +35,6 @@ so in the Stalk.
 
 - Eggs already held and not yet hatched roll the new odds.
 - Measured in Blender, the worst stretch of its skin is about 8% (Fold); every other clip it plays is under 4%.
-- 26% of the mesh's edges are open: its wings are single sheets (the Forge model draws them so), which Roblox shows
-  from one side only unless they are doubled. Seen in Studio before the pull request opens.
+- The rig's check reports 26% of the mesh's edges open (its wings are thin sheets). Seen in Studio from both sides:
+  the wings show whole, and its stride, idle and power attacks read right.
 - Its moves are the plain Flamingo's by default, not picked: changing one is a clips-only export, with no new upload.
