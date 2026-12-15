@@ -6273,6 +6273,38 @@ local StationAssets: { [string]: Asset } = {
 		skinned = true,
 		root = { 0, 1.869, -3.12 },
 	},
+	creature_meerkat_dino_forge = {
+		size = { 3.15, 6.52, 6 },
+		parts = { "creature_meerkat_dino_forge_body" },
+		glow = {},
+		centres = {
+			creature_meerkat_dino_forge_body = { 0, 3.258, 0 },
+		},
+		joints = {
+			creature_meerkat_dino_forge_root = { 0, 0.002, 0.01 },
+			creature_meerkat_dino_forge_spine = { 0, 2.206, 1.62 },
+			creature_meerkat_dino_forge_chest = { 0, 2.84, 1.839 },
+			creature_meerkat_dino_forge_neck1 = { 0, 3.475, 1.777 },
+			creature_meerkat_dino_forge_head = { 0, 3.993, 1.893 },
+			creature_meerkat_dino_forge_leg_fl = { 0.614, 3.475, 1.777 },
+			creature_meerkat_dino_forge_leg_fr = { -0.614, 3.475, 1.777 },
+			creature_meerkat_dino_forge_tail = { 0, 1.428, 1.102 },
+			creature_meerkat_dino_forge_tail2 = { 0.014, 1.394, 0.044 },
+			creature_meerkat_dino_forge_tail3 = { 0.007, 1.844, -0.686 },
+			creature_meerkat_dino_forge_tail4 = { -0.007, 2.813, -1.327 },
+			creature_meerkat_dino_forge_leg_bl = { 0.559, 1.428, 1.245 },
+			creature_meerkat_dino_forge_lower_bl = { 0.662, 0.786, 1.825 },
+			creature_meerkat_dino_forge_foot_bl = { 0.662, 0.213, 2.057 },
+			creature_meerkat_dino_forge_leg_br = { -0.559, 1.428, 1.245 },
+			creature_meerkat_dino_forge_lower_br = { -0.662, 0.786, 1.825 },
+			creature_meerkat_dino_forge_foot_br = { -0.662, 0.213, 2.057 },
+		},
+		model = nil,
+		decal = nil,
+		texture = nil,
+		skinned = true,
+		root = { 0, 1.564, 1.177 },
+	},
 }
 
 return StationAssets

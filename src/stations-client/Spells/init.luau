@@ -83,6 +83,7 @@ Spells.HOT = {
 	creature_tortoise_gemshell_forge = { "back", C.AQUA },
 	creature_tortoise_island_forge = { "chest", C.SEA },
 	creature_meerkat_forge = { "paws", C.SUN },
+	creature_meerkat_dino_forge = { "paws", C.SUN },
 	creature_meerkat_star_forge = { "paw_r", C.STAR },
 	creature_meerkat_storm_forge = { "paw_r", C.ALIEN },
 	creature_cheetah_forge = { "paw_r", C.MINT },
