@@ -37,7 +37,7 @@ return function(S: any)
 		end
 	end
 
-	return {
+	local spells = {
 		-- Golden Roar: glows gold as it draws in a breath, then roars a cone of golden light with rings of sound rolling
 		-- down it
 		lion = function(f)
@@ -712,5 +712,38 @@ return function(S: any)
 				roar(f, u, C.SHADOW)
 			end
 		end,
+
+		-- Dino Roar (the Dino Lion's middle book, decision 0187): embers gather as it draws breath, its roar rolls down
+		-- on the foe in red rings, and bone spikes burst up under it
+		creature_lion_dino_forge = function(f)
+			local k, t, kit = f.k, f.t, f.kit
+			kit:aura(C.EMBER, 0.18 * env(t, 0.25, 0.75, 0.9, 1.1), 5)
+			local mouth = f.A.nose
+			local u = seg(t, 0.86, 1.3)
+			if u ~= nil then
+				local d = f.TC - mouth
+				d = if d.Magnitude > 1e-6 then d.Unit else f.fwd
+				local reach = ease(math.min(1, (t - 0.86) / (S.IMPACT - 0.86)))
+				for i = 0, 3 do
+					local v = ((t - 0.86) * 3 + i / 4) % 1 * reach
+					kit:ring(mouth:Lerp(f.TC, v), (0.3 + 2.2 * v) * k, 0.1 * k, C.EMBER, 7, 0.9 * (1 - u), d)
+				end
+				kit:light(mouth, C.EMBER, 5 * (1 - u))
+			end
+			for i = -2, 2 do
+				local v = seg(t, S.IMPACT + 0.03 * (i + 2), S.IMPACT + 0.6 + 0.03 * (i + 2))
+				if v ~= nil then
+					local up = ease(math.min(1, v * 4)) * (1 - ease(math.max(0, 2 * v - 1)))
+					local base = f.T + f.V(0, 0.16 * f.L * i, 0)
+					kit:spike(base, base + UP * (1.2 - 0.2 * math.abs(i)) * up * f.H, 0.05 * f.L, C.WHITE, 0, 1)
+				end
+			end
+			S.impact(f, C.EMBER, 3.5, 27)
+		end,
 	}
+	-- (its claws are the Lion's own, and so are their effects)
+	for _, name in { "clawrush", "maul" } do
+		spells[`creature_lion_dino_forge@{name}`] = spells[`creature_lion_forge@{name}`]
+	end
+	return spells
 end

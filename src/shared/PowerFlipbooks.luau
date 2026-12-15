@@ -360,6 +360,11 @@ BOOKS.creature_lion_shadow_forge = { -- Shadow Lion
 	staged(2, "Shadow Claws", "shadowclaws"),
 	staged(3, "Pride of Shadows", "shadowpride"),
 }
+BOOKS.creature_lion_dino_forge = { -- Dino Lion (decision 0187): the lion's claws round its own roar
+	staged(1, "Claw Rush", "clawrush"),
+	staged(2, "Dino Roar", "dinoroar"),
+	staged(3, "Royal Maul", "maul"),
+}
 BOOKS.creature_flamingo_forge = { -- Flamingo
 	staged(1, "Stilt Kick", "stiltkick"),
 	staged(2, "Feather Darts", "darts"),
@@ -408,6 +413,11 @@ BOOKS.creature_meerkat_star_forge = { -- Comet Meerkat
 BOOKS.creature_jackal_forge = { -- Jackal
 	staged(1, "Snap Bite", "snapbite"),
 	staged(2, "Spirit Pack", "spiritpack"),
+	staged(3, "Pack Ambush", "ambush"),
+}
+BOOKS.creature_jackal_dino_forge = { -- Raptor Jackal (decision 0190): the Jackal's bite and ambush round its own pounce
+	staged(1, "Snap Bite", "snapbite"),
+	staged(2, "Carrion Pounce", "carrion"),
 	staged(3, "Pack Ambush", "ambush"),
 }
 BOOKS.creature_jackal_zeus_forge = { -- Zeus Jackal
@@ -766,6 +776,8 @@ PowerFlipbooks.STAGES = {
 	-- the Moon Lion throws its crescent from home; all three ★★★ are CRASH's gallop and leap
 	clawrush = { clip = "clawrush", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.3, 0.7 } } },
 	goldroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.7 } } },
+	dinoroar = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.9 } } },
+	carrion = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.4, 0.6 } } },
 	maul = {
 		clip = "maul",
 		path = CRASH,

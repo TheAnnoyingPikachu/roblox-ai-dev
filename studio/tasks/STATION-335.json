@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-335",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Redo the Fossil Dig's site as the concept SHANNON picked, \"Inside the giant\": the dig lies inside a half-buried dinosaur skeleton.",
+  "inputs": [
+    "docs/decisions/0180-animal-stations-minigames.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "tools/blender/stations/assets/dig.py",
+    "tools/blender/stations/dig_skull.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "assets/stations/dig_*",
+    "docs/assets/register.md",
+    "src/shared/StationAssets.luau",
+    "src/stations/Valley.luau",
+    "src/stations/Creatures.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/HudDig.luau",
+    "tests/StationAssets.spec.luau",
+    "studio/tasks/STATION-335.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau",
+    "ValleyMap.spec.luau",
+    "StationRelease.spec.luau",
+    "DigRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each ranch's dig stands inside the skeleton: skull, ribs over the pit, spine and tail, red earth and camp",
+    "The pit, the chalkboard, the sign, the barrier and the plinth are where they were and work as before",
+    "No rib or bone over the pit takes the camera or a click"
+  ],
+  "verification": "Looked at and dug in Studio; lune run tests/run.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

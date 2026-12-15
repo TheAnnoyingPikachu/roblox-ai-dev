@@ -1,0 +1,52 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-331",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Dino Lion in the game as the Dino Egg's third dinosaur.",
+  "inputs": [
+    "docs/decisions/0187-animal-stations-dino-lion.md",
+    "docs/decisions/0184-animal-stations-ankylo-rhino.md"
+  ],
+  "dependencies": [
+    "STATION-325",
+    "STATION-330"
+  ],
+  "files": [
+    "assets/stations/creature_lion_dino_forge*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/RumbleRules.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "src/stations-client/Clips/creature_lion_dino_forge.luau",
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Lion.luau",
+    "docs/decisions/0187-animal-stations-dino-lion.md",
+    "docs/assets/register.md",
+    "tests/PowerFlipbooks.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "studio/tasks/STATION-331.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Dino Egg hatches it, and no other egg",
+    "It has its model, ten coats, clips, power attacks and spell",
+    "The Dino-Elephant is the egg's smallest share"
+  ],
+  "verification": "lune run tests/run; the animal and its Dino Roar seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
