@@ -335,6 +335,11 @@ BOOKS.creature_cheetah_forge = { -- Cheetah (STATION-279: every animal left with
 	staged(2, "Wind Blades", "blades"),
 	staged(3, "Gale Rush", "galerush"),
 }
+BOOKS.creature_cheetah_dino_forge = { -- Carno Cheetah (decision 0193): the Cheetah's three
+	staged(1, "Sky Pounce", "skypounce"),
+	staged(2, "Wind Blades", "blades"),
+	staged(3, "Gale Rush", "galerush"),
+}
 BOOKS.creature_cheetah_lightning_forge = { -- Lightning Cheetah
 	staged(1, "Zigzag Bolt", "zigzag"),
 	staged(2, "Chain Lightning", "chain"),

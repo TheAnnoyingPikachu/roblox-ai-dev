@@ -15606,5 +15606,143 @@
       1.564,
       1.177
     ]
+  },
+  "creature_cheetah_dino_forge": {
+    "fbx": "build/blender/stations/creature_cheetah_dino_forge.fbx",
+    "png": "build/blender/stations/creature_cheetah_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_cheetah_dino_forge_rest.png",
+    "size_studs": [
+      3.23,
+      7.89,
+      13.0
+    ],
+    "tris": 15046,
+    "parts": {
+      "creature_cheetah_dino_forge_body": 15046
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the cheetah set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_cheetah_dino_forge_body": [
+        0.0,
+        3.943,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_cheetah_dino_forge_root": [
+        0.0,
+        -0.003,
+        -0.023
+      ],
+      "creature_cheetah_dino_forge_spine": [
+        0.0,
+        3.625,
+        -0.078
+      ],
+      "creature_cheetah_dino_forge_chest": [
+        0.0,
+        3.762,
+        1.763
+      ],
+      "creature_cheetah_dino_forge_neck1": [
+        0.0,
+        3.898,
+        3.605
+      ],
+      "creature_cheetah_dino_forge_head": [
+        0.0,
+        4.962,
+        4.532
+      ],
+      "creature_cheetah_dino_forge_leg_fl": [
+        0.832,
+        3.216,
+        3.209
+      ],
+      "creature_cheetah_dino_forge_lower_fl": [
+        0.914,
+        1.607,
+        3.005
+      ],
+      "creature_cheetah_dino_forge_foot_fl": [
+        0.941,
+        0.393,
+        3.387
+      ],
+      "creature_cheetah_dino_forge_leg_fr": [
+        -0.832,
+        3.216,
+        3.209
+      ],
+      "creature_cheetah_dino_forge_lower_fr": [
+        -0.914,
+        1.607,
+        3.005
+      ],
+      "creature_cheetah_dino_forge_foot_fr": [
+        -0.941,
+        0.393,
+        3.387
+      ],
+      "creature_cheetah_dino_forge_tail": [
+        0.0,
+        4.034,
+        -1.933
+      ],
+      "creature_cheetah_dino_forge_tail2": [
+        0.0,
+        2.643,
+        -2.628
+      ],
+      "creature_cheetah_dino_forge_tail3": [
+        0.0,
+        2.111,
+        -3.692
+      ],
+      "creature_cheetah_dino_forge_tail4": [
+        0.0,
+        1.757,
+        -4.838
+      ],
+      "creature_cheetah_dino_forge_leg_bl": [
+        0.532,
+        3.216,
+        -1.51
+      ],
+      "creature_cheetah_dino_forge_lower_bl": [
+        0.586,
+        1.607,
+        -1.319
+      ],
+      "creature_cheetah_dino_forge_foot_bl": [
+        0.668,
+        0.393,
+        -1.251
+      ],
+      "creature_cheetah_dino_forge_leg_br": [
+        -0.532,
+        3.216,
+        -1.51
+      ],
+      "creature_cheetah_dino_forge_lower_br": [
+        -0.586,
+        1.607,
+        -1.319
+      ],
+      "creature_cheetah_dino_forge_foot_br": [
+        -0.668,
+        0.393,
+        -1.251
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      3.352,
+      -1.919
+    ]
   }
 }

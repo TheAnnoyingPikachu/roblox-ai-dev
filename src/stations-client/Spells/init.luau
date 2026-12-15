@@ -87,6 +87,7 @@ Spells.HOT = {
 	creature_meerkat_star_forge = { "paw_r", C.STAR },
 	creature_meerkat_storm_forge = { "paw_r", C.ALIEN },
 	creature_cheetah_forge = { "paw_r", C.MINT },
+	creature_cheetah_dino_forge = { "paw_r", C.MINT },
 	creature_cheetah_lightning_forge = { "tail", C.ELEC },
 	creature_cheetah_thunder_forge = { "back", C.STORM },
 	creature_giraffe_amber_forge = { "crown", C.AMBER },

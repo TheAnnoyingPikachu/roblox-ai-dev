@@ -256,6 +256,7 @@ StationConfig.SPECIES = {
 			-- the id stays "fire_cheetah" so saves and eggs keep it; SHANNON made it the Thunder Cheetah (decision 0102)
 			v("fire_cheetah", "Thunder Cheetah", "mythic", "strength", 4),
 			v("hurricane_cheetah", "Hurricane Cheetah", "legendary", "stamina", 2.8), -- decision 0136
+			v("dino_cheetah", "Carno Cheetah", "epic", "speed", 2.4), -- the Dino Egg's (decision 0193)
 		},
 	},
 	{
@@ -894,12 +895,13 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("jackal", "dino_jackal", 220000),
-			w("tortoise", "dino_tortoise", 220000),
-			w("meerkat", "dino_meerkat", 220000),
-			w("rhino", "dino_rhino", 130000),
-			w("lion", "dino_lion", 130000),
-			w("elephant", "dino_elephant", 80000), -- the egg's best drop
+			w("cheetah", "dino_cheetah", 200000),
+			w("jackal", "dino_jackal", 170000),
+			w("tortoise", "dino_tortoise", 170000),
+			w("meerkat", "dino_meerkat", 170000),
+			w("rhino", "dino_rhino", 110000),
+			w("lion", "dino_lion", 110000),
+			w("elephant", "dino_elephant", 70000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
