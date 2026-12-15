@@ -2518,7 +2518,8 @@ local function lionHits(trait: string?, move: number, set: ((f: any) -> ())?): n
 	return RumbleRules.forecast(b, plan).damage
 end
 
-local NO_OWN_TRAIT = { dino_jackal = true, dino_tortoise = true, dino_meerkat = true, dino_cheetah = true } -- (decisions 0190 to 0193: each plays with its species' own until one is picked)
+local NO_OWN_TRAIT =
+	{ dino_jackal = true, dino_tortoise = true, dino_meerkat = true, dino_cheetah = true, dino_flamingo = true } -- (decisions 0190 to 0194: each plays with its species' own until one is picked)
 describe("RumbleRules: traits (decision 0177)", function()
 	it("gives every version of every animal a trait, its versions each their own, no Titan one that heals", function()
 		local known = 0

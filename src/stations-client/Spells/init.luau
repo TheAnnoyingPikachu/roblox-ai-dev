@@ -95,6 +95,7 @@ Spells.HOT = {
 	creature_rhino_lava_forge = { "horn", C.LAVA },
 	creature_rhino_crystal_forge = { "horn", C.DIAMOND },
 	creature_flamingo_forge = { "back", C.PINK },
+	creature_flamingo_dino_forge = { "back", C.PINK },
 	creature_flamingo_peacock_forge = { "tail", C.GOLD },
 	creature_lion_sahara_forge = { "nose", C.SUN },
 	creature_elephant_sahara_forge = { "nose", C.SUN },

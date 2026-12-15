@@ -370,6 +370,11 @@ BOOKS.creature_lion_dino_forge = { -- Dino Lion (decision 0187): the lion's claw
 	staged(2, "Dino Roar", "dinoroar"),
 	staged(3, "Royal Maul", "maul"),
 }
+BOOKS.creature_flamingo_dino_forge = { -- Ptero Flamingo (decision 0194): the Flamingo's three
+	staged(1, "Stilt Kick", "stiltkick"),
+	staged(2, "Feather Darts", "darts"),
+	staged(3, "Flamboyance", "flamboyance"),
+}
 BOOKS.creature_flamingo_forge = { -- Flamingo
 	staged(1, "Stilt Kick", "stiltkick"),
 	staged(2, "Feather Darts", "darts"),

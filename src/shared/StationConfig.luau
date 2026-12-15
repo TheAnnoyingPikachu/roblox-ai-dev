@@ -286,6 +286,7 @@ StationConfig.SPECIES = {
 			v("peacock_flamingo", "King Flamingo", "epic", "stamina", 2.25), -- renamed by SHANNON (decision 0102); the id stays
 			v("thunderbird_flamingo", "Thunderbird Flamingo", "legendary", "speed", 3.2), -- decision 0136
 			v("frost_flamingo", "Frost Phoenix Flamingo", "legendary", "defence", 3.2), -- decision 0136
+			v("dino_flamingo", "Ptero Flamingo", "epic", "mana", 2.5), -- the Dino Egg's (decision 0194)
 		},
 	},
 	{
@@ -895,13 +896,14 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("cheetah", "dino_cheetah", 200000),
-			w("jackal", "dino_jackal", 170000),
-			w("tortoise", "dino_tortoise", 170000),
-			w("meerkat", "dino_meerkat", 170000),
-			w("rhino", "dino_rhino", 110000),
-			w("lion", "dino_lion", 110000),
-			w("elephant", "dino_elephant", 70000), -- the egg's best drop
+			w("cheetah", "dino_cheetah", 160000),
+			w("flamingo", "dino_flamingo", 160000),
+			w("jackal", "dino_jackal", 140000),
+			w("tortoise", "dino_tortoise", 140000),
+			w("meerkat", "dino_meerkat", 140000),
+			w("rhino", "dino_rhino", 100000),
+			w("lion", "dino_lion", 100000),
+			w("elephant", "dino_elephant", 60000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
