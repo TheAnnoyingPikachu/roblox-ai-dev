@@ -445,6 +445,12 @@ BOOKS.creature_tortoise_forge = { -- Tortoise
 	staged(2, "Shell Nova", "shellnova"),
 	staged(3, "Jade Cannonball", "cannonball"),
 }
+BOOKS.creature_tortoise_dino_forge =
+	{ -- Stego Tortoise (decision 0191): the Tortoise's three, its nova with a plate's name
+		staged(1, "Spin Dash", "spindash"),
+		staged(2, "Plate Nova", "shellnova"),
+		staged(3, "Jade Cannonball", "cannonball"),
+	}
 BOOKS.creature_tortoise_mesa_forge = { -- Mesa Tortoise
 	staged(1, "Boulder Roll", "boulderroll"),
 	staged(2, "Rising Butte", "risingbutte"),

@@ -79,6 +79,7 @@ Spells.HOT = {
 	creature_jackal_pharaoh_forge = { "crown", C.TURQ },
 	creature_jackal_sphinx_forge = { "crown", C.SAND },
 	creature_tortoise_forge = { "back", C.JADE },
+	creature_tortoise_dino_forge = { "back", C.JADE },
 	creature_tortoise_gemshell_forge = { "back", C.AQUA },
 	creature_tortoise_island_forge = { "chest", C.SEA },
 	creature_meerkat_forge = { "paws", C.SUN },

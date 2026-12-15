@@ -225,6 +225,7 @@ StationConfig.SPECIES = {
 			v("island_tortoise", "Island Tortoise", "mythic", "health", 4.05),
 			v("woodland_tortoise", "Woodland Tortoise", "legendary", "stamina", 2.85), -- decision 0136
 			v("mesa_tortoise", "Mesa Tortoise", "epic", "strength", 2), -- decision 0136
+			v("dino_tortoise", "Stego Tortoise", "legendary", "defence", 3), -- the Dino Egg's (decision 0191)
 			v("sahara_tortoise", "Sunfire War-Tortoise", "eternal", "defence", 11, true), -- decision 0117
 		},
 	},
@@ -892,10 +893,11 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("jackal", "dino_jackal", 300000),
-			w("rhino", "dino_rhino", 280000),
-			w("lion", "dino_lion", 280000),
-			w("elephant", "dino_elephant", 140000), -- the egg's best drop
+			w("jackal", "dino_jackal", 250000),
+			w("tortoise", "dino_tortoise", 250000),
+			w("rhino", "dino_rhino", 200000),
+			w("lion", "dino_lion", 200000),
+			w("elephant", "dino_elephant", 100000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }

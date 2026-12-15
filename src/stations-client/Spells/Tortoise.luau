@@ -102,7 +102,7 @@ return function(S: any)
 		f.kit:ball(top, 0.22 * h * g, if i % 3 == 0 then C.PINK elseif i % 3 == 1 then C.STAR else C.JADE, 3, 1)
 	end
 
-	return {
+	local spells = {
 		-- Shell Nova: Pulls into its shell over a spinning jade rune circle, glowing brighter, then bursts in a dome of
 		-- jade light that rolls out over the target.
 		tortoise = function(f)
@@ -727,4 +727,10 @@ return function(S: any)
 			end
 		end,
 	}
+	-- (the Stego Tortoise's three are the Tortoise's own, and so are their effects)
+	spells.creature_tortoise_dino_forge = spells.tortoise
+	for _, name in { "spindash", "cannonball" } do
+		spells[`creature_tortoise_dino_forge@{name}`] = spells[`creature_tortoise_forge@{name}`]
+	end
+	return spells
 end
