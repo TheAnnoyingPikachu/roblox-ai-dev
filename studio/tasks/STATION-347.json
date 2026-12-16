@@ -28,6 +28,7 @@
     "src/stations/CLAUDE.md",
     "docs/decisions/0196-animal-stations-ocean-egg.md",
     "docs/assets/register.md",
+    "tests/FishingRules.spec.luau",
     "tests/RumbleRules.spec.luau",
     "tests/StationProgress.spec.luau",
     "studio/tasks/STATION-347.json"
