@@ -302,6 +302,7 @@ StationConfig.SPECIES = {
 			v("moon_lion", "Moon Lion", "divine", "mana", 3.85), -- decision 0136
 			v("sahara_lion", "Sahara Guardian", "eternal", "strength", 7, true), -- decision 0117
 			v("dino_lion", "Dino Lion", "mythic", "strength", 3.2), -- the Dino Egg's (decision 0187)
+			v("ocean_lion", "Lionfish Lion", "legendary", "strength", 2.4), -- the Ocean Egg's (decision 0197)
 		},
 	},
 	{ -- decision 0079: draft numbers, a little over the Lion's total
@@ -922,7 +923,8 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("elephant", "ocean_elephant", 1000000), -- its only animal for now
+			w("lion", "ocean_lion", 700000),
+			w("elephant", "ocean_elephant", 300000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }

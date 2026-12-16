@@ -10,8 +10,8 @@ Tasks: STATION-347. Changes part of 0159 and 0189 (the Fishing Hole's catches) a
   `canBuy` refuses it, and the owner's admin menu can give one. It hatches in 6 hours (the Dino Egg's is 8).
 - It is the only way to an ocean animal (`ocean_*` variants), as the Dino Egg is to a dinosaur. A secret egg's
   variants are in no other egg and no family reward.
-- It holds one animal for now, the Orca Elephant, so a hatch is always that animal. The sea animals still to come
-  (the Sea Lion Lion is next) add rows: the shares must keep adding up to a million.
+- It held one animal at first, the Orca Elephant, so a hatch was always that animal; the Lionfish Lion joined it
+  (decision 0197). More sea animals add rows: the shares must keep adding up to a million.
 - Its model is `egg_ocean`: a teal shell scaled like a fish, a fin up its back, pink coral and pearls up one side and a
   starfish with a Neon heart on its front (`tools/blender/stations/assets/eggs.py`).
 
