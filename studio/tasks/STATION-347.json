@@ -1,0 +1,51 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-347",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Orca Elephant in the game, in a new secret Ocean Egg that the Fishing Hole gives as a rare catch.",
+  "inputs": [
+    "docs/decisions/0196-animal-stations-ocean-egg.md",
+    "docs/decisions/0182-animal-stations-dino-egg.md"
+  ],
+  "dependencies": [
+    "STATION-346"
+  ],
+  "files": [
+    "assets/stations/creature_elephant_ocean_forge*",
+    "assets/stations/egg_ocean.*",
+    "tools/blender/stations/assets/eggs.py",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/FishingRules.luau",
+    "src/stations-client/Clips/creature_elephant_ocean_forge.luau",
+    "src/stations/CLAUDE.md",
+    "docs/decisions/0196-animal-stations-ocean-egg.md",
+    "docs/assets/register.md",
+    "tests/RumbleRules.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "studio/tasks/STATION-347.json"
+  ],
+  "tests": [
+    "FishingRules.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Ocean Egg is never sold, listed or in another egg, and is a rare Fishing Hole catch",
+    "It hatches the Orca Elephant, which has its model, ten coats, clips and the Elephant's power attack",
+    "It fights with the Elephant's trait until one is picked"
+  ],
+  "verification": "lune run tests/run; the egg caught and hatched, and the animal seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

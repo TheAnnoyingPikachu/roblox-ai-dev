@@ -7,6 +7,7 @@
 -- rolls, the client its own random numbers.
 -- Draft numbers, none playtested.
 
+local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRewards = require("./StationRewards")
 
@@ -24,7 +25,7 @@ FishingRules.MAX_REEL = 60 -- a catch not landed this long after its bite has go
 -- (`tier`, 1 to 5) and its chance in a million at fishing power 100 (`odds`: power makes the harder ones likelier).
 export type Catch = { id: string, name: string, tier: number, ppm: number, prize: StationRewards.Spec }
 FishingRules.CATCHES = {
-	{ id = "pouch", name = "Coin Pouch", tier = 1, ppm = 400000, prize = { pays = 0.5 } },
+	{ id = "pouch", name = "Coin Pouch", tier = 1, ppm = 390000, prize = { pays = 0.5 } },
 	{ id = "meadow", name = "Meadow Egg", tier = 1, ppm = 150000, prize = { egg = "meadow" } },
 	{ id = "jar", name = "Sample Jar", tier = 2, ppm = 150000, prize = { samples = 2 } },
 	{ id = "train", name = "Training Charm", tier = 2, ppm = 100000, prize = { boost = "train", seconds = 600 } },
@@ -32,6 +33,7 @@ FishingRules.CATCHES = {
 	{ id = "chest", name = "Coin Chest", tier = 3, ppm = 60000, prize = { pays = 3 } },
 	{ id = "lost", name = "Lost Egg", tier = 4, ppm = 30000, prize = { egg = "below" } }, -- (QA sweep, ECO-4: was the best egg)
 	{ id = "treasure", name = "Sunken Treasure", tier = 4, ppm = 9000, prize = { pays = 8, samples = 8 } },
+	{ id = "ocean", name = "Ocean Egg", tier = 4, ppm = 10000, prize = { egg = StationConfig.OCEAN_EGG } }, -- (decision 0196)
 	{ id = "golden", name = "Golden Egg", tier = 5, ppm = 1000, prize = { egg = "golden" } },
 } :: { Catch }
 
