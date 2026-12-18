@@ -1056,6 +1056,7 @@ for _, part in
 		"HudDig",
 		"HudPrompts",
 		"HudRumble",
+		"HudWheel",
 	}
 do
 	require(script.Parent:WaitForChild(part))

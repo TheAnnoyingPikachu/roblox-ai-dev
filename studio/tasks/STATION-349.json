@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-349",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A rudimentary in-game Wheel Duel, as the 18 December browser sample has it: each animal stops a move reel and an effect reel of cards running sideways, redraws, targets and plays the move's presses, the Legion spins and is parried, over a run of three fights with reel upgrades between, as an admin test that pays and saves nothing.",
+  "inputs": [
+    "docs/decisions/0198-animal-stations-wheel-duel.md"
+  ],
+  "dependencies": [
+    "STATION-346"
+  ],
+  "files": [
+    "src/shared/WheelDuelRules.luau",
+    "src/stations-client/HudWheel.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "stations.project.json",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/run.luau",
+    "docs/decisions/0198-animal-stations-wheel-duel.md",
+    "studio/tasks/STATION-349.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "An admin opens Wheel Duel from the admin menu's Spawn tab and plays a run of three fights with their own team",
+    "Each animal in turn stops a move reel and an effect reel of cards that run sideways; a stop snaps to the card under the gold frame and is graded by timing (Perfect, Great, Loose), building Focus; the team has one redraw a round",
+    "The move decides the presses, a 3x card amplifies it, and the grade is the share of presses landed",
+    "Each foe spins its own reels and its attack is parried",
+    "After a won fight the player picks one of three reel upgrades",
+    "Nothing is paid or saved"
+  ],
+  "verification": "lune run tests/run; a run played in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

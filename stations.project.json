@@ -33,6 +33,7 @@
         "TrainFx": { "$path": "src/shared/TrainFx.luau" },
         "UiLayout": { "$path": "src/shared/UiLayout.luau" },
         "ValleyMap": { "$path": "src/shared/ValleyMap.luau" },
+        "WheelDuelRules": { "$path": "src/shared/WheelDuelRules.luau" },
         "WaveRuns": { "$path": "src/shared/WaveRuns.luau" }
       },
       "Kit": { "$path": "src/kit" },
