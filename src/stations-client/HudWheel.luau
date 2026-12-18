@@ -47,7 +47,6 @@ local CAT_COLOUR = {
 local TONE = { good = N.good, bad = N.bad, gold = N.gold, blue = Color3.fromRGB(140, 190, 255) } :: { [string]: Color3 }
 local BOARD = Vector2.new(1100, 720) -- the screen is drawn at this size and scaled to fit
 local CW, CH, STEP, WIN_W = 84, 104, 92, 640 -- a card on a reel, the gap from one to the next, and a reel's window
-local SPEED = { top = 7, bot = 7.6 } :: { [string]: number } -- cards a second (the sample's)
 local DEAD = 14 -- a reel left spinning this long stops itself
 local CLOSED = "wheel duel closed"
 local ARROWS = "WheelDuelArrows"
@@ -177,7 +176,7 @@ local function float(id: string, s: string, colour: Color3)
 end
 
 -- the two reels in the middle ----------------------------------------------------------------------------------
-type Reel = { ids: { string }, move: boolean, strip: Frame, pos: number, mot: any? }
+type Reel = { ids: { string }, move: boolean, strip: Frame, pos: number, mot: any?, gradeL: TextLabel }
 local reels: { [string]: Reel } = {}
 local whoL = text(reelGroup, "", 22, WHITE, Vector2.new(18, 6), Vector2.new(560, 32))
 whoL.TextXAlignment = Enum.TextXAlignment.Left
@@ -215,7 +214,9 @@ for k, slot in { "top", "bot" } do
 	win.MouseButton1Down:Connect(function()
 		push("press")
 	end)
-	reels[slot] = { ids = {}, move = slot == "top", strip = strip, pos = 0, mot = nil }
+	local gradeL = text(reelGroup, "", 20, WHITE, Vector2.new(14, y + 70), Vector2.new(104, 26))
+	gradeL.TextXAlignment = Enum.TextXAlignment.Left
+	reels[slot] = { ids = {}, move = slot == "top", strip = strip, pos = 0, mot = nil, gradeL = gradeL }
 end
 local function setPos(slot: string, p: number)
 	local r = reels[slot]
@@ -249,7 +250,7 @@ local function face(parent: Instance, x: number, id: string, isMove: boolean)
 end
 local function fill(slot: string, ids: { string })
 	local r = reels[slot]
-	r.ids, r.mot = ids, nil
+	r.ids, r.mot, r.gradeL.Text = ids, nil, ""
 	r.strip:ClearAllChildren()
 	local n = #ids
 	r.strip.Size = UDim2.fromOffset(3 * n * STEP, CH)
@@ -260,32 +261,57 @@ local function fill(slot: string, ids: { string })
 	end
 	setPos(slot, rng:NextInteger(0, n - 1))
 end
-local function spin(slot: string)
-	local r = reels[slot]
-	r.mot = { spin = true, t0 = os.clock(), p0 = r.pos }
+-- A reel runs at its fight's speed (the effect reel the other way, faster), surging and slowing in later fights.
+local function speedOf(slot: string): number
+	local f = math.max(1, run and run.fight or 1)
+	local w = 1 + W.WOBBLE[f] * math.sin(os.clock() * 2.3 + (if slot == "top" then 0 else 2.1))
+	return W.SPIN[f] * (if slot == "top" then 1 else -W.BOT_SPIN) * math.max(0.45, w)
 end
--- Stops a reel: it coasts on two cards (the sample's), or to card `idx` for a foe's. Returns the card it lands on.
-local function stopReel(slot: string, idx: number?): number
+local function spin(slot: string)
+	reels[slot].mot, reels[slot].gradeL.Text = { spin = true }, ""
+end
+local function settle(slot: string, to: number, seconds: number, snap: boolean)
+	local r = reels[slot]
+	r.mot = { spin = false, t0 = os.clock(), from = r.pos, to = to, seconds = seconds, snap = snap }
+end
+-- The player stops a reel: it snaps to the card under the gold frame (the first prototype's stop), and the stop is
+-- graded by how centred that card was. Returns the card and the grade.
+local function stopReel(slot: string): (number, string)
+	local r = reels[slot]
+	local to = math.floor(r.pos + 0.5)
+	local grade = W.stopGrade(math.abs(r.pos - to))
+	settle(slot, to, 0.14, true)
+	local look = ({
+		perfect = { "PERFECT!", N.good },
+		great = { "GREAT", N.gold },
+		loose = { if run and run.focus > 0 then "FOCUS LOST" else "LOOSE", N.bad },
+	})[grade]
+	r.gradeL.Text, r.gradeL.TextColor3, r.gradeL.TextSize = look[1], look[2], 26
+	TweenService:Create(r.gradeL, TweenInfo.new(0.3, Enum.EasingStyle.Back), { TextSize = 20 }):Play()
+	return to % #r.ids + 1, grade
+end
+-- A foe's reel coasts on to card `idx`, which the rules picked.
+local function stopAt(slot: string, idx: number)
 	local r = reels[slot]
 	local n = #r.ids
-	local to = math.ceil(r.pos) + 2
-	if idx then
-		to = math.ceil(r.pos + 1.5)
-		while to % n ~= idx - 1 do
-			to += 1
-		end
+	local dir = if slot == "top" then 1 else -1
+	local to = if dir > 0 then math.ceil(r.pos + 1) else math.floor(r.pos - 1)
+	while to % n ~= idx - 1 do
+		to += dir
 	end
-	r.mot = { spin = false, t0 = os.clock(), from = r.pos, to = to }
-	return to % n + 1
+	settle(slot, to, 0.45, false)
 end
-RunService.RenderStepped:Connect(function()
+RunService.RenderStepped:Connect(function(dt: number)
 	for slot, r in reels do
 		local m = r.mot
 		if m and m.spin then
-			setPos(slot, m.p0 + SPEED[slot] * (os.clock() - m.t0))
+			setPos(slot, r.pos + speedOf(slot) * dt)
 		elseif m then
-			local t = math.min(1, (os.clock() - m.t0) / 0.45)
-			setPos(slot, m.from + (m.to - m.from) * (1 - (1 - t) ^ 2))
+			local t = math.min(1, (os.clock() - m.t0) / m.seconds)
+			local e = if m.snap
+				then 1 + 2.70158 * (t - 1) ^ 3 + 1.70158 * (t - 1) ^ 2 -- (overshoots, then settles: the snap)
+				else 1 - (1 - t) ^ 2
+			setPos(slot, m.from + (m.to - m.from) * e)
 			if t >= 1 then
 				r.mot = nil
 			end
@@ -316,7 +342,7 @@ local function buttons(mode: string)
 	redrawTopB.Visible = mode == "landed" and run ~= nil and run.redraws > 0
 	redrawBotB.Visible = redrawTopB.Visible
 	hintL.Text = if mode == "spin"
-		then "Space, or tap a reel: stop the move reel, then the effect reel"
+		then "Space or a tap stops a reel on the card in the gold frame: centre it for a Perfect"
 		elseif mode == "landed" then (if run and run.redraws > 0
 			then "Space: go  ·  R or C: the round's one redraw"
 			else "Space: go")
@@ -394,7 +420,11 @@ local function paint()
 			then ` · Round {run.round}`
 			else ""}`
 		else "WHEEL DUEL"
-	infoL.Text = if f then `Chain +{pct(run.chain)}    Redraw {run.redraws}` else ""
+	infoL.Text = if f
+		then `Focus {string.rep("★", run.focus)}{string.rep("☆", W.K.FOCUS_MAX - run.focus)}    Chain +{pct(
+			run.chain
+		)}    Redraw {run.redraws}`
+		else ""
 	for _, side in { "foe", "me" } do
 		for i, u in (if side == "foe" then run.foe else run.me) do
 			local v = views[`{side}{i}`]
@@ -685,6 +715,10 @@ local function landed(amp: any?)
 	local b = run.beat
 	descL.Text = `{b.move.icon} {b.move.name}: {b.move.about}     {b.card.icon} {b.card.name}: {b.card.about}`
 	ampL.Text = if amp then `{amp.K}x AMPLIFIED! {amp.name}!` else ""
+	local u, pay = run.me[b.a], W.stopPay(run)
+	whoL.Text = `{u.name}'s turn · {u.cls}{if pay > 1
+		then `   <font color="#{N.good:ToHex()}">stops +{pct(pay - 1)}</font>`
+		else ""}`
 	if amp then
 		ampL.TextSize = 30
 		TweenService:Create(ampL, TweenInfo.new(0.4, Enum.EasingStyle.Back), { TextSize = 22 }):Play()
@@ -706,11 +740,14 @@ local function myBeat(i: number)
 	buttons("spin")
 	spin("top")
 	spin("bot")
-	say(`{u.name}: stop the move reel, then the effect reel.`)
+	say(`{u.name}: stop each reel with the card you want in the gold frame.`)
 	waitKey({ "press" }, DEAD)
-	local topAt = stopReel("top")
+	local topAt, g = stopReel("top")
+	W.stopped(run, "top", g)
+	paint()
 	waitKey({ "press" }, DEAD)
-	local botAt = stopReel("bot")
+	local botAt, g2 = stopReel("bot")
+	W.stopped(run, "bot", g2)
 	buttons("none")
 	pause(0.5)
 	landed(W.land(run, topAt, botAt))
@@ -732,7 +769,8 @@ local function myBeat(i: number)
 			paint()
 			spin(slot)
 			waitKey({ "press" }, DEAD)
-			local at = stopReel(slot)
+			local at, g3 = stopReel(slot)
+			W.stopped(run, slot, g3)
 			buttons("none")
 			pause(0.5)
 			if slot == "top" then
@@ -784,9 +822,9 @@ local function foeBeat(j: number)
 	spin("top")
 	spin("bot")
 	pause(0.4)
-	stopReel("top", b.top)
+	stopAt("top", b.top)
 	pause(0.35)
-	stopReel("bot", b.bot)
+	stopAt("bot", b.bot)
 	pause(0.6)
 	descL.Text = `{b.move.icon} {b.move.name}: {b.move.about}     {b.card.icon} {b.card.name}: {b.card.about}`
 	ampL.Text = if b.amp then `{b.amp.K}x AMPLIFIED! {b.amp.name}!` else ""

@@ -29,8 +29,9 @@ local function beat(r: any, i: number, top: string, bot: string)
 	return W.land(r, 1, 1)
 end
 
--- A whole run by a bot that lands each press with chance `p` (and parries with `parry`), stops the reels blind,
--- redraws a Skull or a dud, and finishes the weakest foe. Returns how many fights it won (3 is the run).
+-- A whole run by a bot that lands each press with chance `p` (and parries with `parry`), stops each reel on the card
+-- it wants with chance `p` / 2 (else anywhere) and Perfect with chance `p`², redraws a Skull or a dud, and finishes the
+-- weakest foe. Returns how many fights it won (3 is the run).
 local function play(seed: number, p: number, parry: number, solo: boolean?): number
 	local t, titan = team()
 	local r = W.new(if solo then {} else t, titan, seed)
@@ -57,12 +58,25 @@ local function play(seed: number, p: number, parry: number, solo: boolean?): num
 				local u = r.me[i]
 				if not u.down and not W.over(r) then
 					W.beginBeat(r, i)
-					W.land(r, math.floor(chance() * #u.top) + 1, math.floor(chance() * #u.bot) + 1)
+					local function stop(slot: string): number
+						local reel = u[slot]
+						local want = if slot == "top" then 0 else (table.find(reel, "amp3") or 0)
+						if slot == "top" then
+							repeat
+								want = math.floor(chance() * #reel) + 1
+							until reel[want] ~= "skull"
+						end
+						local at = if chance() < p / 2 then want else math.floor(chance() * #reel) + 1
+						local roll = chance()
+						W.stopped(r, slot, if roll < p * p then "perfect" elseif roll < p then "great" else "loose")
+						return at
+					end
+					W.land(r, stop("top"), stop("bot"))
 					local b = r.beat
 					if b.move.id == "skull" and W.redraw(r) then
-						W.land(r, math.floor(chance() * #u.top) + 1, b.bot)
+						W.land(r, stop("top"), b.bot)
 					elseif (b.card.id == "skull" or b.card.id == "fizzle") and W.redraw(r) then
-						W.land(r, b.top, math.floor(chance() * #u.bot) + 1)
+						W.land(r, b.top, stop("bot"))
 					end
 					if r.beat.move.id == "skull" then
 						W.whiff(r)
@@ -208,6 +222,30 @@ describe("WheelDuelRules", function()
 		r.me[2].st.brace = 0.3
 		local braced = struck(0)
 		expect(braced < full).toBeTruthy()
+	end)
+
+	it("grades a reel's stop by how centred it is, and Focus builds on Perfects and breaks on a Loose stop", function()
+		local r = run()
+		expect(W.stopGrade(0.05)).toBe("perfect")
+		expect(W.stopGrade(0.2)).toBe("great")
+		expect(W.stopGrade(0.4)).toBe("loose")
+		beat(r, 1, "swipe", "steady")
+		W.stopped(r, "top", "perfect")
+		W.stopped(r, "bot", "perfect")
+		expect(r.focus).toBe(2)
+		expect(math.abs(W.stopPay(r) - (1 + 2 * W.K.FOCUS + W.K.PERFECT_TWO)) < 1e-9).toBeTruthy()
+		local loose = run()
+		beat(loose, 1, "swipe", "steady")
+		W.stopped(loose, "top", "loose")
+		W.stopped(loose, "bot", "great")
+		expect(W.stopPay(loose)).toBe(1)
+		local _, a = W.resolve(r, 1, 1, 1)
+		local _, b = W.resolve(loose, 1, 1, 1)
+		expect(a[1].amount > b[1].amount).toBeTruthy() -- the same swipe, stopped better
+		r.focus = 3
+		beat(r, 1, "swipe", "steady")
+		W.stopped(r, "top", "loose")
+		expect(r.focus).toBe(0)
 	end)
 
 	it("offers three upgrades after a fight, and heals the team and raises the fallen", function()

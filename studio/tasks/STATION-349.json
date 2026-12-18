@@ -27,7 +27,7 @@
   ],
   "acceptance_criteria": [
     "An admin opens Wheel Duel from the admin menu's Spawn tab and plays a run of three fights with their own team",
-    "Each animal in turn stops a move reel and an effect reel of cards that run sideways and stop under a gold frame, with one redraw a round for the team",
+    "Each animal in turn stops a move reel and an effect reel of cards that run sideways; a stop snaps to the card under the gold frame and is graded by timing (Perfect, Great, Loose), building Focus; the team has one redraw a round",
     "The move decides the presses, a 3x card amplifies it, and the grade is the share of presses landed",
     "Each foe spins its own reels and its attack is parried",
     "After a won fight the player picks one of three reel upgrades",

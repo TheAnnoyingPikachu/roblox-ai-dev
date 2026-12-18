@@ -19,7 +19,7 @@ WheelDuelRules.K = {
 	BASE_DMG = 34, -- the sample's animal hit; a fighter here hits with its own damage, the Legion is scaled to match
 	BASE_EDMG = 28, -- the Legion's hit against an average health of BASE_HP: twice the sample's, which the bots found
 	-- far too soft against the game's animals (a sweep on 18 Dec)
-	FOE_HP = 1.6, -- the Legion's health over the sample's, from the same sweep
+	FOE_HP = 2.4, -- the Legion's health over the sample's: the same sweep, redone once the reels' stops became aimed
 	BASE_HP = 107.5,
 	CAP_P = 5, -- a move's multiplier at most
 	CAP_E = 3.5, -- a foe's at most
@@ -30,6 +30,14 @@ WheelDuelRules.K = {
 	HEAL = 0.4, -- after a won fight
 	RISE = 0.3, -- a fallen animal comes back at this share
 	TOP_MAX = 10,
+	-- stopping a reel is a timing skill (the first Wheel Duel prototype): a stop this close to a card's middle (in
+	-- cards) is Perfect or Great, any further is Loose. A Perfect adds a Focus star, a Loose one clears them.
+	STOP_PERFECT = 0.12,
+	STOP_GREAT = 0.28,
+	FOCUS_MAX = 5,
+	FOCUS = 0.05, -- the move pays this much more for each Focus star
+	PERFECT_ONE = 0.08, -- and this for one Perfect stop on its two reels
+	PERFECT_TWO = 0.2, -- or this for two
 	BOT_MAX = 11,
 }
 local K = WheelDuelRules.K
@@ -364,6 +372,12 @@ WheelDuelRules.CARD_POOL = {
 	"pass",
 }
 
+-- How fast the reels run in each fight, in cards a second, and how much later fights make them surge and slow (the
+-- first prototype's). The effect reel runs the other way, `BOT_SPIN` times faster.
+WheelDuelRules.SPIN = { 3.5, 4.3, 5.2 }
+WheelDuelRules.WOBBLE = { 0, 0.25, 0.42 }
+WheelDuelRules.BOT_SPIN = 1.17
+
 -- Starting reels by role (the sample's Tiger for attackers, Wolf for the Titan, Owl for support, Rhino for defence).
 WheelDuelRules.REELS = {
 	attack = {
@@ -479,7 +493,8 @@ function WheelDuelRules.new(team: { any }, titan: any?, seed: number): any?
 		-- the sample's fights are for four animals: a smaller team meets a Legion as much smaller, foe for foe
 		hpScale = dmg / #me / K.BASE_DMG * math.min(1, #me / 4),
 		edmg = K.BASE_EDMG * hp / #me / K.BASE_HP * math.min(1, #me / 4),
-		stats = { perfects = 0, amps = 0 },
+		focus = 0,
+		stats = { perfects = 0, amps = 0, stops = 0 },
 	}
 end
 
@@ -584,7 +599,7 @@ end
 
 -- Fighter `i`'s turn begins: its reels are `run.me[i].top` and `.bot`.
 function WheelDuelRules.beginBeat(run: any, i: number)
-	run.beat = { a = i, cheer = run.cheerNext, pass = run.passNext, first = run.acted == 0 }
+	run.beat = { a = i, cheer = run.cheerNext, pass = run.passNext, first = run.acted == 0, stops = {} }
 	run.cheerNext, run.passNext = false, false
 end
 
@@ -596,6 +611,32 @@ function WheelDuelRules.land(run: any, top: number, bot: number): any?
 	b.top, b.bot = top, bot
 	b.move, b.card = MOVES[u.top[top]], CARDS[u.bot[bot]]
 	return WheelDuelRules.ampOf(b.move, b.card)
+end
+
+-- How well a reel was stopped, from how far it was from a card's middle (in cards).
+function WheelDuelRules.stopGrade(off: number): string
+	return if off <= K.STOP_PERFECT then "perfect" elseif off <= K.STOP_GREAT then "great" else "loose"
+end
+
+-- The beat's reel `slot` ("top" or "bot") was stopped with `grade` (a redraw's stop replaces the first): a Perfect
+-- adds a Focus star, a Loose stop clears them.
+function WheelDuelRules.stopped(run: any, slot: string, grade: string)
+	run.beat.stops[slot] = grade
+	if grade == "perfect" then
+		run.focus = math.min(K.FOCUS_MAX, run.focus + 1)
+		run.stats.stops += 1
+	elseif grade == "loose" then
+		run.focus = 0
+	end
+end
+
+-- What the beat's stops add to its move: each Focus star, and one or two Perfect stops.
+function WheelDuelRules.stopPay(run: any): number
+	local n = 0
+	for _, g in run.beat.stops do
+		n += if g == "perfect" then 1 else 0
+	end
+	return 1 + K.FOCUS * run.focus + (if n >= 2 then K.PERFECT_TWO elseif n == 1 then K.PERFECT_ONE else 0)
 end
 
 -- Spends the round's redraw (on either reel). False if it is spent.
@@ -745,7 +786,7 @@ function WheelDuelRules.resolve(run: any, hits: number, n: number, target: numbe
 		cheer = b.cheer,
 		chain = run.chain,
 		pay = WheelDuelRules.PAY[grade],
-		cm = c.mult or 1,
+		cm = (c.mult or 1) * WheelDuelRules.stopPay(run),
 		ok = true,
 		str = 1,
 		spreadN = 0,
@@ -922,7 +963,7 @@ function WheelDuelRules.resolve(run: any, hits: number, n: number, target: numbe
 	if c.pass then
 		say(ev, "me", b.a, "PASS! next window +25%", "blue")
 	end
-	return grade, ev, { net = net, fizzled = amp ~= nil and not R.ok, amp = amp }
+	return grade, ev, { net = net, fizzled = amp ~= nil and not R.ok, amp = amp, stopPay = WheelDuelRules.stopPay(run) }
 end
 
 -- The Legion's turn begins: its Bleeds tick.
