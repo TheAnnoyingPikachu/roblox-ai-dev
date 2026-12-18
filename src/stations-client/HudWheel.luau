@@ -1,14 +1,16 @@
 --!strict
--- Wheel Duel (decision 0198), the rudimentary first build: the player's team against a squad of the Legion, on a
--- screen of its own. Every fighter has two reels of cards running sideways under a gold frame, the top one its
--- attack and the bottom one its power card (WheelDuelRules). Stop them all in a row, nudge one, then play the
--- chain: one press per fighter, the power card's kind (drawn by RumbleQte, judged here), then the Legion's turn
--- and its power attack's parry. Admins open it from the admin menu's Tests tab. It runs on this client alone and
--- pays and saves nothing: the server judges no press of it yet, so it must not pay before it does.
+-- Wheel Duel v3 (decision 0198), the rudimentary in-game build of the browser sample: a run of three fights against
+-- the Legion, on a screen of its own. Each animal in turn spins its two reels of cards in the middle of the screen,
+-- the MOVE reel and the EFFECT reel, running sideways under a gold frame. The player stops them, may spend the team's
+-- one redraw a round on either, picks a target and plays the move's presses (judged here, drawn by RumbleQte). Then
+-- each foe spins its own reels and the player parries. Between fights the player picks one of three reel upgrades.
+-- The rules are WheelDuelRules. Admins open it from the admin menu's Tests tab. It runs on this client alone and pays
+-- and saves nothing: the server judges no press of it, so it must not pay before it does.
 -- One part of the HUD: Hud.client.luau loads the parts in order, and HudApp holds what they share.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ContextActionService = game:GetService("ContextActionService")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -26,26 +28,30 @@ local screen = App.screen
 
 local W = WheelDuelRules
 local N = Style.N
-local WHITE = Color3.new(1, 1, 1)
+local WHITE, INK = Color3.new(1, 1, 1), Color3.fromRGB(20, 17, 10)
 local FONT = Enum.Font.FredokaOne
-local ROLE = {
-	attack = { colour = Color3.fromRGB(255, 116, 97), name = "Attacker" },
-	defense = { colour = Color3.fromRGB(104, 169, 255), name = "Defender" },
-	utility = { colour = Color3.fromRGB(82, 219, 161), name = "Support" },
-	titan = { colour = Color3.fromRGB(244, 184, 64), name = "Titan" },
-} :: { [string]: { colour: Color3, name: string } }
-local SYMBOL = {
-	fury = ROLE.attack.colour,
-	guard = ROLE.defense.colour,
-	spirit = ROLE.utility.colour,
-	storm = ROLE.titan.colour,
-	wild = Color3.fromRGB(255, 157, 232),
+local CLASS_COLOUR = {
+	ATTACK = Color3.fromRGB(255, 116, 97),
+	UTILITY = Color3.fromRGB(82, 219, 161),
+	DEFENCE = Color3.fromRGB(104, 169, 255),
+	SKULL = Color3.fromRGB(78, 70, 80),
+	ENEMY = Color3.fromRGB(205, 92, 128),
 } :: { [string]: Color3 }
-local SLOT_NAME = { top = "attack", bot = "power" } :: { [string]: string }
+local CAT_COLOUR = {
+	AMPLIFY = Color3.fromRGB(244, 184, 64),
+	QTE = Color3.fromRGB(176, 140, 255),
+	BONUS = Color3.fromRGB(255, 157, 90),
+	TEAM = Color3.fromRGB(82, 219, 161),
+	DUD = Color3.fromRGB(96, 88, 98),
+} :: { [string]: Color3 }
+local TONE = { good = N.good, bad = N.bad, gold = N.gold, blue = Color3.fromRGB(140, 190, 255) } :: { [string]: Color3 }
 local BOARD = Vector2.new(1100, 720) -- the screen is drawn at this size and scaled to fit
-local CW, CH, REEL_W = 84, 74, 249 -- a card on a reel, and a reel's window
-local SPIN, WOB, WOBW, DEAD = 3.1, 0.3, 2.3, 14 -- cards a second, its wobble, and when the reels stop themselves
-local BOT_SPIN = 1.25 -- the power reels run this much faster, the other way
+local CW, CH, STEP, WIN_W = 84, 104, 92, 640 -- a card on a reel, the gap from one to the next, and a reel's window
+local SPEED = { top = 7, bot = 7.6 } :: { [string]: number } -- cards a second (the sample's)
+local DEAD = 14 -- a reel left spinning this long stops itself
+local CLOSED = "wheel duel closed"
+local ARROWS = "WheelDuelArrows"
+local rng = Random.new()
 
 -- the screen ---------------------------------------------------------------------------------------------------
 local gui = Instance.new("ScreenGui")
@@ -94,37 +100,35 @@ local function text(parent: Instance, s: string, size: number, colour: Color3?, 
 	return l
 end
 local function button(parent: Instance, s: string, onClick: () -> (), kind: string?, size: Vector2?): TextButton
-	local b = Style.button(
-		parent,
-		s,
-		onClick,
-		kind or "primary",
-		UDim2.fromOffset((size or Vector2.new(180, 44)).X, (size or Vector2.new(180, 44)).Y)
-	)
-	b.ZIndex = 5
+	local sz = size or Vector2.new(180, 44)
+	local b = Style.button(parent, s, onClick, kind or "primary", UDim2.fromOffset(sz.X, sz.Y))
+	b.ZIndex, b.TextWrapped = 5, true
 	return b
 end
 local function row(parent: Instance, at: Vector2, size: Vector2): Frame
 	local f = box(parent, at, size, nil, 4)
-	local l = Style.list(f, 10, true)
+	local l = Style.list(f, 12, true)
 	l.HorizontalAlignment, l.VerticalAlignment = Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
 	return f
 end
 
 local top = box(board, Vector2.new(0, 0), Vector2.new(BOARD.X, 40))
-local titleL = text(top, "", 22, N.gold, Vector2.new(8, 0), Vector2.new(520, 40))
+local titleL = text(top, "", 22, N.gold, Vector2.new(8, 0), Vector2.new(640, 40))
 titleL.TextXAlignment = Enum.TextXAlignment.Left
-local infoL = text(top, "", 18, N.muted, Vector2.new(520, 0), Vector2.new(400, 40))
+local infoL = text(top, "", 18, N.muted, Vector2.new(660, 0), Vector2.new(430, 40))
 infoL.TextXAlignment = Enum.TextXAlignment.Right
 local foeRow = box(board, Vector2.new(0, 46), Vector2.new(BOARD.X, 112))
-local sayL = text(board, "", 18, N.text, Vector2.new(0, 162), Vector2.new(BOARD.X, 30))
-local middle = box(board, Vector2.new(70, 196), Vector2.new(BOARD.X - 140, 236), N.key, 3)
-Style.round(middle, 18)
-Style.stroke(middle, N.edge, 2)
-local qteLayer = box(board, Vector2.new(0, 150), Vector2.new(BOARD.X, 330), nil, 20)
-local teamRow = box(board, Vector2.new(0, 440), Vector2.new(BOARD.X, 280))
+local sayL = text(board, "", 18, N.text, Vector2.new(0, 162), Vector2.new(BOARD.X, 28))
+local stage = box(board, Vector2.new(40, 194), Vector2.new(BOARD.X - 80, 312), N.key, 3)
+Style.round(stage, 18)
+Style.stroke(stage, N.edge, 2)
+local reelGroup = box(stage, Vector2.zero, Vector2.new(BOARD.X - 80, 312), nil, 3)
+local panelGroup = box(stage, Vector2.zero, Vector2.new(BOARD.X - 80, 312), nil, 3)
+local qteLayer = box(board, Vector2.new(0, 160), Vector2.new(BOARD.X, 320), nil, 20) -- (its hint sits under it, above the team)
+local teamRow = box(board, Vector2.new(0, 514), Vector2.new(BOARD.X, 120))
+local hintL = text(board, "", 15, N.muted, Vector2.new(0, 642), Vector2.new(BOARD.X, 24))
 
--- the presses: RumbleQte draws, this judges (a press counts the moment its key or finger goes down)
+-- the presses' keys: RumbleQte draws, this judges (a press counts the moment its key or finger goes down)
 local queue: { { k: string, t: number } } = {}
 local holding = false
 local function push(k: string)
@@ -134,18 +138,24 @@ local function push(k: string)
 end
 local qte = RumbleQte.new(qteLayer, push)
 qte.compact(true)
+qte.root.Visible = false
 
--- the duel's state -------------------------------------------------------------------------------------------
-local D: any = nil -- the WheelDuelRules duel
-local phase = "closed" -- "setup" | "spin" | "review" | "chain" | "foe" | "end" | "closed"
-local squad = 1
-local pos: { [string]: number } = {} -- where each reel is, in cards, by "<slot><fighter>"
-local spinFrom: { [string]: { p0: number, phase: number, dir: number, mul: number } } = {}
-local spinAt = 0
-local reviewAt = 0
-local chosen: { any }? = nil -- the reel picked for a nudge
-local views: { [string]: any } = {} -- the drawn pieces: "me1".."me4", "foe1".., "reel<slot><u>"
+-- the run's state --------------------------------------------------------------------------------------------
+local run: any = nil -- the WheelDuelRules run
+local loopThread: thread? = nil -- the coroutine playing the run; any other one stops at its next guard
+local views: { [string]: any } = {} -- "me1".., "foe1"..
+local acting: { any }? = nil -- { "me" | "foe", index }
+local picking: { side: string, list: { number }, at: number }? = nil
 
+local function guard()
+	if coroutine.running() ~= loopThread then
+		error(CLOSED, 0)
+	end
+end
+local function pause(s: number)
+	task.wait(s)
+	guard()
+end
 local function say(s: string)
 	sayL.Text = s
 end
@@ -154,286 +164,303 @@ local function float(id: string, s: string, colour: Color3)
 	if v == nil then
 		return
 	end
-	local l = text(v.card, s, 26, colour, Vector2.new(0, 10), Vector2.new(v.card.Size.X.Offset, 30))
+	local l = text(v.card, s, 24, colour, Vector2.new(0, 8), Vector2.new(v.card.Size.X.Offset, 30))
 	l.ZIndex, l.TextStrokeTransparency = 30, 0
 	TweenService:Create(
 		l,
-		TweenInfo.new(0.9),
+		TweenInfo.new(1),
 		{ Position = UDim2.fromOffset(0, -30), TextTransparency = 1, TextStrokeTransparency = 1 }
 	):Play()
-	task.delay(0.95, function()
+	task.delay(1.05, function()
 		l:Destroy()
 	end)
 end
 
--- a fighter's column or a foe's card
-local function healthBar(parent: Frame, at: Vector2, w: number, colour: Color3): Frame
-	local track = box(parent, at, Vector2.new(w, 10), Color3.fromRGB(12, 8, 22), 2)
-	Style.round(track, 5)
-	local fill = box(track, Vector2.zero, Vector2.new(w, 10), colour, 3)
-	Style.round(fill, 5)
-	return fill
-end
-local function reelView(parent: Frame, u: number, slot: string, at: Vector2)
-	local f = D.me[u]
+-- the two reels in the middle ----------------------------------------------------------------------------------
+type Reel = { ids: { string }, move: boolean, strip: Frame, pos: number, mot: any? }
+local reels: { [string]: Reel } = {}
+local whoL = text(reelGroup, "", 22, WHITE, Vector2.new(18, 6), Vector2.new(560, 32))
+whoL.TextXAlignment = Enum.TextXAlignment.Left
+local ampL = text(reelGroup, "", 22, N.gold, Vector2.new(440, 6), Vector2.new(560, 32))
+ampL.TextXAlignment = Enum.TextXAlignment.Right
+local descL = text(reelGroup, "", 15, N.muted, Vector2.new(18, 282), Vector2.new(984, 26))
+for k, slot in { "top", "bot" } do
+	local y = 42 + (k - 1) * 120
+	local label = text(
+		reelGroup,
+		if slot == "top" then "MOVE" else "EFFECT",
+		16,
+		N.muted,
+		Vector2.new(14, y),
+		Vector2.new(110, CH + 8)
+	)
+	label.TextXAlignment = Enum.TextXAlignment.Left
 	local win = Instance.new("TextButton")
 	win.Position, win.Size, win.Text, win.AutoButtonColor =
-		UDim2.fromOffset(at.X, at.Y), UDim2.fromOffset(REEL_W, CH + 8), "", false
+		UDim2.fromOffset(120, y), UDim2.fromOffset(WIN_W, CH + 8), "", false
 	win.BackgroundColor3, win.BorderSizePixel, win.ClipsDescendants, win.ZIndex = Color3.fromRGB(27, 18, 11), 0, true, 3
-	win.Parent = parent
-	Style.round(win, 10)
-	local edge = Style.stroke(win, ROLE[f.role].colour, 3)
-	local strip = box(win, Vector2.new(0, 4), Vector2.new(CW * W.N * 3, CH), nil, 4)
-	for copy = 0, 2 do
-		for k, id in f[slot] do
-			local c = W.CARD[id]
-			local colour = if slot == "top"
-				then ROLE[f.role].colour:Lerp(Color3.fromRGB(42, 29, 18), ({ 0.66, 0.46, 0.22, 0 })[c.stars])
-				elseif c.sym then SYMBOL[c.sym]
-				else Color3.fromRGB(70, 88, 77)
-			local face = box(strip, Vector2.new((copy * W.N + k - 1) * CW + 3, 0), Vector2.new(CW - 6, CH), colour, 4)
-			Style.round(face, 9)
-			Style.stroke(face, Color3.fromRGB(13, 10, 6), 2)
-			local big = text(
-				face,
-				if slot == "top" then `{c.stars}★` else c.icon,
-				if slot == "top" then 26 else 30,
-				Color3.fromRGB(20, 17, 10),
-				Vector2.new(0, 4),
-				Vector2.new(CW - 6, 44)
-			)
-			big.ZIndex = 5
-			local name = text(face, c.name, 12, WHITE, Vector2.new(2, CH - 20), Vector2.new(CW - 10, 17))
-			name.ZIndex, name.BackgroundTransparency, name.BackgroundColor3, name.TextTruncate =
-				6, 0.2, Color3.fromRGB(13, 10, 6), Enum.TextTruncate.AtEnd
-			Style.round(name, 5)
-		end
-	end
-	for _, side in { 0, 1 } do -- the edges fade into the dark
-		local fade =
-			box(win, Vector2.new(side * (REEL_W - 56), 0), Vector2.new(56, CH + 8), Color3.fromRGB(10, 5, 0), 7)
+	win.Parent = reelGroup
+	Style.round(win, 12)
+	Style.stroke(win, N.edge, 2)
+	local strip = box(win, Vector2.new(0, 4), Vector2.new(STEP, CH), nil, 4)
+	for side = 0, 1 do -- the edges fade into the dark
+		local fade = box(win, Vector2.new(side * (WIN_W - 90), 0), Vector2.new(90, CH + 8), Color3.fromRGB(10, 5, 0), 7)
 		local g = Instance.new("UIGradient")
-		g.Transparency = NumberSequence.new(if side == 0 then 0.15 else 1, if side == 0 then 1 else 0.15)
+		g.Transparency = NumberSequence.new(if side == 0 then 0.1 else 1, if side == 0 then 1 else 0.1)
 		g.Parent = fade
 	end
-	local frameBox = box(win, Vector2.new((REEL_W - CW) / 2, 1), Vector2.new(CW, CH + 6), nil, 8)
-	Style.round(frameBox, 10)
-	local gold = Style.stroke(frameBox, N.gold, 3)
-	local tag = text(parent, "", 14, N.text, Vector2.new(at.X, at.Y + CH + 9), Vector2.new(REEL_W, 20))
-	views[`reel{slot}{u}`] = { win = win, strip = strip, gold = gold, edge = edge, tag = tag }
+	local mark = box(win, Vector2.new((WIN_W - CW) / 2 - 4, 0), Vector2.new(CW + 8, CH + 8), nil, 8)
+	Style.round(mark, 12)
+	Style.stroke(mark, N.gold, 4)
 	win.MouseButton1Down:Connect(function()
-		if phase == "spin" then
-			(App :: any).wheelStop(u, slot)
-		elseif phase == "review" and D.me[u].hp > 0 then
-			chosen = if chosen and chosen[1] == u and chosen[2] == slot then nil else { u, slot }
-			(App :: any).wheelReview()
-		end
+		push("press")
 	end)
+	reels[slot] = { ids = {}, move = slot == "top", strip = strip, pos = 0, mot = nil }
 end
-local function setPos(u: number, slot: string, p: number)
-	pos[`{slot}{u}`] = p
-	local v = views[`reel{slot}{u}`]
-	if v then
-		local m = p % W.N
-		v.strip.Position = UDim2.fromOffset(REEL_W / 2 - (m + W.N) * CW, 4)
+local function setPos(slot: string, p: number)
+	local r = reels[slot]
+	r.pos = p
+	local n = #r.ids
+	if n > 0 then
+		r.strip.Position = UDim2.fromOffset(WIN_W / 2 - (n + p % n + 0.5) * STEP, 4)
 	end
+end
+local function face(parent: Instance, x: number, id: string, isMove: boolean)
+	local m = if isMove then W.MOVES[id] else nil
+	local c = if isMove then nil else W.CARDS[id]
+	local colour = if m then CLASS_COLOUR[m.cls] else CAT_COLOUR[(c :: any).cat]
+	local f = box(parent, Vector2.new(x, 0), Vector2.new(CW, CH), colour, 4)
+	Style.round(f, 10)
+	Style.stroke(f, INK, 2)
+	text(
+		f,
+		if m then (W.PRESS_NAME :: any)[m.press] or "" else (c :: any).cat,
+		10,
+		INK,
+		Vector2.new(0, 4),
+		Vector2.new(CW, 12)
+	).ZIndex =
+		5
+	text(f, if m then m.icon else (c :: any).icon, 30, INK, Vector2.new(0, 16), Vector2.new(CW, 40)).ZIndex = 5
+	local name =
+		text(f, if m then m.name else (c :: any).name, 12, WHITE, Vector2.new(3, CH - 38), Vector2.new(CW - 6, 34))
+	name.ZIndex, name.BackgroundTransparency, name.BackgroundColor3 = 6, 0.2, INK
+	Style.round(name, 6)
+end
+local function fill(slot: string, ids: { string })
+	local r = reels[slot]
+	r.ids, r.mot = ids, nil
+	r.strip:ClearAllChildren()
+	local n = #ids
+	r.strip.Size = UDim2.fromOffset(3 * n * STEP, CH)
+	for copy = 0, 2 do
+		for k, id in ids do
+			face(r.strip, (copy * n + k - 1) * STEP + (STEP - CW) / 2, id, r.move)
+		end
+	end
+	setPos(slot, rng:NextInteger(0, n - 1))
+end
+local function spin(slot: string)
+	local r = reels[slot]
+	r.mot = { spin = true, t0 = os.clock(), p0 = r.pos }
+end
+-- Stops a reel: it coasts on two cards (the sample's), or to card `idx` for a foe's. Returns the card it lands on.
+local function stopReel(slot: string, idx: number?): number
+	local r = reels[slot]
+	local n = #r.ids
+	local to = math.ceil(r.pos) + 2
+	if idx then
+		to = math.ceil(r.pos + 1.5)
+		while to % n ~= idx - 1 do
+			to += 1
+		end
+	end
+	r.mot = { spin = false, t0 = os.clock(), from = r.pos, to = to }
+	return to % n + 1
+end
+RunService.RenderStepped:Connect(function()
+	for slot, r in reels do
+		local m = r.mot
+		if m and m.spin then
+			setPos(slot, m.p0 + SPEED[slot] * (os.clock() - m.t0))
+		elseif m then
+			local t = math.min(1, (os.clock() - m.t0) / 0.45)
+			setPos(slot, m.from + (m.to - m.from) * (1 - (1 - t) ^ 2))
+			if t >= 1 then
+				r.mot = nil
+			end
+		end
+	end
+end)
+
+local function onKey(k: string)
+	push(k)
+end
+local stopB = button(reelGroup, "STOP (Space)", function()
+	onKey("press")
+end, "primary", Vector2.new(196, 56))
+local goB = button(reelGroup, "GO (Space)", function()
+	onKey("press")
+end, "primary", Vector2.new(196, 56))
+local redrawTopB = button(reelGroup, "↻ Redraw move (R)", function()
+	onKey("redrawTop")
+end, "ghost", Vector2.new(196, 44))
+local redrawBotB = button(reelGroup, "↻ Redraw card (C)", function()
+	onKey("redrawBot")
+end, "ghost", Vector2.new(196, 44))
+stopB.Position, goB.Position = UDim2.fromOffset(808, 128), UDim2.fromOffset(808, 128)
+redrawTopB.Position, redrawBotB.Position = UDim2.fromOffset(808, 66), UDim2.fromOffset(808, 196)
+local function buttons(mode: string)
+	stopB.Visible = mode == "spin"
+	goB.Visible = mode == "landed"
+	redrawTopB.Visible = mode == "landed" and run ~= nil and run.redraws > 0
+	redrawBotB.Visible = redrawTopB.Visible
+	hintL.Text = if mode == "spin"
+		then "Space, or tap a reel: stop the move reel, then the effect reel"
+		elseif mode == "landed" then (if run and run.redraws > 0
+			then "Space: go  ·  R or C: the round's one redraw"
+			else "Space: go")
+		else ""
+end
+
+-- the fighters ---------------------------------------------------------------------------------------------------
+local function healthBar(parent: Instance, at: Vector2, w: number, colour: Color3): Frame
+	local track = box(parent, at, Vector2.new(w, 10), Color3.fromRGB(12, 8, 22), 2)
+	Style.round(track, 5)
+	local bar = box(track, Vector2.zero, Vector2.new(w, 10), colour, 3)
+	Style.round(bar, 5)
+	return bar
+end
+local function fighterCard(parent: Frame, key: string, x: number, w: number, colour: Color3): any
+	local card = Instance.new("TextButton")
+	card.Position, card.Size, card.Text, card.AutoButtonColor =
+		UDim2.fromOffset(x, 0), UDim2.fromOffset(w, 108), "", false
+	card.BackgroundColor3, card.BorderSizePixel, card.ZIndex = Color3.fromRGB(36, 30, 26), 0, 2
+	card.Parent = parent
+	Style.round(card, 14)
+	local edge = Style.stroke(card, colour, 2)
+	card.MouseButton1Down:Connect(function()
+		push(key)
+	end)
+	return { card = card, edge = edge, colour = colour, w = w - 80 }
 end
 local function build()
-	for _, f in { foeRow, teamRow } do
-		f:ClearAllChildren()
-	end
+	foeRow:ClearAllChildren()
+	teamRow:ClearAllChildren()
 	views = {}
-	local nf = #D.foe
+	local nf = #run.foe
 	local fw = math.min(250, (BOARD.X - 20) / nf - 10)
-	for j, F in D.foe do
+	for j, F in run.foe do
 		local x = (BOARD.X - nf * (fw + 10) + 10) / 2 + (j - 1) * (fw + 10)
-		local card = Instance.new("TextButton")
-		card.Position, card.Size, card.Text, card.AutoButtonColor =
-			UDim2.fromOffset(x, 0), UDim2.fromOffset(fw, 108), "", false
-		card.BackgroundColor3, card.BorderSizePixel, card.ZIndex = Color3.fromRGB(42, 30, 22), 0, 2
-		card.Parent = foeRow
-		Style.round(card, 14)
-		local edge = Style.stroke(card, ROLE[F.role].colour, 2)
-		Portrait.new(card, F.model, { size = UDim2.fromOffset(56, 56) }).Position = UDim2.fromOffset(8, 8)
-		local nm = text(card, F.name, 17, WHITE, Vector2.new(70, 6), Vector2.new(fw - 76, 22))
+		local v = fighterCard(foeRow, `foe{j}`, x, fw, CLASS_COLOUR.ENEMY)
+		Portrait.new(v.card, F.model, { size = UDim2.fromOffset(56, 56) }).Position = UDim2.fromOffset(8, 8)
+		local nm = text(v.card, `{j}. {F.name}`, 17, WHITE, Vector2.new(70, 6), Vector2.new(fw - 76, 22))
 		nm.TextXAlignment = Enum.TextXAlignment.Left
-		local rl = text(
-			card,
-			ROLE[F.role].name .. (if F.boss then " · boss" else ""),
-			13,
-			ROLE[F.role].colour,
-			Vector2.new(70, 28),
-			Vector2.new(fw - 76, 16)
-		)
-		rl.TextXAlignment = Enum.TextXAlignment.Left
-		local fill = healthBar(card, Vector2.new(70, 48), fw - 80, Color3.fromRGB(240, 138, 69))
-		local hp = text(card, "", 13, N.muted, Vector2.new(70, 60), Vector2.new(fw - 80, 16))
-		hp.TextXAlignment = Enum.TextXAlignment.Left
-		local chips = text(card, "", 13, N.text, Vector2.new(8, 78), Vector2.new(fw - 16, 24))
-		chips.TextXAlignment = Enum.TextXAlignment.Left
-		views[`foe{j}`] = { card = card, edge = edge, fill = fill, hp = hp, chips = chips, w = fw - 80 }
-		card.MouseButton1Down:Connect(function()
-			if (phase == "spin" or phase == "review") and F.hp > 0 then
-				D.mark = j;
-				(App :: any).wheelPaint()
-				if phase == "review" then
-					(App :: any).wheelReview()
-				end
-			end
-		end)
+		v.fill = healthBar(v.card, Vector2.new(70, 34), fw - 80, Color3.fromRGB(240, 138, 69))
+		v.hp = text(v.card, "", 13, N.muted, Vector2.new(70, 46), Vector2.new(fw - 80, 16))
+		v.hp.TextXAlignment = Enum.TextXAlignment.Left
+		v.chips = text(v.card, "", 13, N.text, Vector2.new(8, 70), Vector2.new(fw - 16, 32))
+		v.chips.TextXAlignment = Enum.TextXAlignment.Left
+		views[`foe{j}`] = v
 	end
-	local cw = REEL_W + 16
-	for u, f in D.me do
-		local x = (BOARD.X - #D.me * (cw + 8) + 8) / 2 + (u - 1) * (cw + 8)
-		local card = box(teamRow, Vector2.new(x, 0), Vector2.new(cw, 276), Color3.fromRGB(28, 58, 41), 2)
-		Style.round(card, 14)
-		local edge = Style.stroke(card, ROLE[f.role].colour, 2)
-		Portrait.new(card, StationRules.assetOf(f.s, f.v), { size = UDim2.fromOffset(44, 44) }).Position =
-			UDim2.fromOffset(8, 6)
-		local nm = text(card, f.name, 16, WHITE, Vector2.new(58, 4), Vector2.new(cw - 150, 20))
-		nm.TextXAlignment = Enum.TextXAlignment.Left
-		local rl = text(card, ROLE[f.role].name, 12, ROLE[f.role].colour, Vector2.new(58, 22), Vector2.new(90, 14))
-		rl.TextXAlignment = Enum.TextXAlignment.Left
-		local hp = text(card, "", 12, N.muted, Vector2.new(cw - 98, 6), Vector2.new(90, 14))
-		hp.TextXAlignment = Enum.TextXAlignment.Right
-		local fill = healthBar(card, Vector2.new(58, 38), cw - 66, ROLE[f.role].colour)
-		local chips = text(card, "", 12, N.gold, Vector2.new(130, 22), Vector2.new(cw - 138, 14))
-		chips.TextXAlignment = Enum.TextXAlignment.Right
-		views[`me{u}`] = { card = card, edge = edge, fill = fill, hp = hp, chips = chips, w = cw - 66 }
-		reelView(card, u, "top", Vector2.new(8, 54))
-		reelView(card, u, "bot", Vector2.new(8, 54 + CH + 8 + 30))
-		setPos(u, "top", 0.5)
-		setPos(u, "bot", 0.5)
+	local nm = #run.me
+	local mw = math.min(250, (BOARD.X - 20) / nm - 10)
+	for i, u in run.me do
+		local x = (BOARD.X - nm * (mw + 10) + 10) / 2 + (i - 1) * (mw + 10)
+		local v = fighterCard(teamRow, `me{i}`, x, mw, CLASS_COLOUR[u.cls])
+		v.card.BackgroundColor3 = Color3.fromRGB(28, 58, 41)
+		Portrait.new(v.card, StationRules.assetOf(u.s, u.v), { size = UDim2.fromOffset(56, 56) }).Position =
+			UDim2.fromOffset(8, 8)
+		local n = text(v.card, `{i}. {u.name}`, 17, WHITE, Vector2.new(70, 6), Vector2.new(mw - 76, 22))
+		n.TextXAlignment = Enum.TextXAlignment.Left
+		v.fill = healthBar(v.card, Vector2.new(70, 34), mw - 80, CLASS_COLOUR[u.cls])
+		v.hp = text(v.card, "", 13, N.muted, Vector2.new(70, 46), Vector2.new(mw - 80, 16))
+		v.hp.TextXAlignment = Enum.TextXAlignment.Left
+		v.chips = text(v.card, "", 13, N.gold, Vector2.new(8, 70), Vector2.new(mw - 16, 32))
+		v.chips.TextXAlignment = Enum.TextXAlignment.Left
+		views[`me{i}`] = v
 	end
 end
-
--- what is on screen, from the duel
-local function tagOf(u: number, slot: string): string
-	local c = W.card(D, u, slot)
-	if D.me[u].hp <= 0 then
-		return "Down"
-	elseif c == nil then
-		return if phase == "spin" then "spinning" else `{SLOT_NAME[slot]} reel`
-	elseif slot == "top" then
-		return `{c.name} <font color="#{N.gold:ToHex()}">{string.rep("★", c.stars)}</font>`
-	end
-	return `{c.icon} {c.name} · <font color="#{N.muted:ToHex()}">{if c.press then W.PRESS_NAME[c.press] else "no press"}</font>`
+local function pct(x: number): string
+	return `{math.floor(x * 100 + 0.5)}%`
 end
 local function paint()
-	if D == nil then
+	if run == nil then
 		return
 	end
-	titleL.Text = `WHEEL DUEL · {W.SQUADS[squad].name}{if D.round > 0 then ` · Round {D.round}` else ""}`
-	infoL.Text = `Chain ×{string.format("%.1f", 1 + W.K.LINK * D.links)}   Nudges {D.nudges}{if D.shield > 0
-		then `   Shield {D.shield}`
-		else ""}`
-	local live = phase ~= "setup" and phase ~= "end"
-	for j, F in D.foe do
-		local v = views[`foe{j}`]
-		v.fill.Size = UDim2.fromOffset(v.w * math.max(0, F.hp / F.maxHp), 10)
-		v.hp.Text = if F.hp > 0 then `{F.hp}/{F.maxHp}` else "Down"
-		v.card.BackgroundTransparency = if F.hp > 0 then 0 else 0.6
-		v.edge.Color = if live and D.mark == j and F.hp > 0 then N.gold else ROLE[F.role].colour
-		v.edge.Thickness = if live and D.mark == j and F.hp > 0 then 4 else 2
-		local it, out = D.intent[j], {}
-		if live and F.hp > 0 then
-			if D.mark == j then
-				table.insert(out, "🎯 Target")
+	local f = W.FIGHTS[run.fight]
+	titleL.Text = if f
+		then `WHEEL DUEL · FIGHT {run.fight}/{#W.FIGHTS}: {f.name}{if run.round > 0
+			then ` · Round {run.round}`
+			else ""}`
+		else "WHEEL DUEL"
+	infoL.Text = if f then `Chain +{pct(run.chain)}    Redraw {run.redraws}` else ""
+	for _, side in { "foe", "me" } do
+		for i, u in (if side == "foe" then run.foe else run.me) do
+			local v = views[`{side}{i}`]
+			if v == nil then
+				continue
 			end
-			if F.stun then
-				table.insert(out, if F.boss then "Shaken" else "Stunned")
-			elseif it then
-				local who = D.me[W.aimOf(D, j)]
-				table.insert(
-					out,
-					if it.kind == "heal"
-						then "Heals"
-						elseif it.kind == "power" then `<font color="#{N.bad:ToHex()}">⚠ Power → {if F.boss
-							then "all"
-							else who.name}</font>`
-						else `Hits → {who.name}`
-				)
-			end
-			for k, on in { Hexed = F.hex, Marked = F.mark, Bleeding = F.bleed ~= nil } do
-				if on then
-					table.insert(out, k)
+			v.fill.Size = UDim2.fromOffset(v.w * math.max(0, u.hp / u.maxHp), 10)
+			v.hp.Text = if u.down then "Down" else `{u.hp}/{u.maxHp}`
+			v.card.BackgroundTransparency = if u.down then 0.6 else 0
+			local st, out = u.st, {}
+			if side == "foe" then
+				if u.boss then
+					table.insert(out, "Boss")
+				end
+				if st.mark then
+					table.insert(out, `🎯 Marked +{pct(st.mark.bonus)}`)
+				end
+				if st.sap then
+					table.insert(out, `☁️ Sapped −{pct(st.sap.pct)}`)
+				end
+			else
+				table.insert(out, u.cls)
+				if st.brace then
+					table.insert(out, `🛡️ −{pct(st.brace)}`)
+				end
+				if (st.shield or 0) > 0 then
+					table.insert(out, `🔰 {st.shield}`)
+				end
+				if (st.taunt or 0) > 0 then
+					table.insert(out, `💢 Taunt {st.taunt}`)
+				end
+				if st.ram then
+					table.insert(out, "↔️ Ram")
 				end
 			end
-		end
-		v.chips.Text = table.concat(out, " · ")
-	end
-	for u, f in D.me do
-		local v = views[`me{u}`]
-		v.fill.Size = UDim2.fromOffset(v.w * math.max(0, f.hp / f.maxHp), 10)
-		v.hp.Text = if f.hp > 0 then `{f.hp}/{f.maxHp}` else "Down"
-		v.card.BackgroundTransparency = if f.hp > 0 then 0 else 0.6
-		local out = {}
-		if live and f.hp > 0 then
-			local e = if f.role == "titan" then 1 else W.edge(f.role, D.foe[W.fixMark(D)].role)
-			if e > 1 then
-				table.insert(out, "▲ Strong")
-			elseif e < 1 then
-				table.insert(out, "▼ Weak")
+			if st.bleed then
+				table.insert(out, "🩸 Bleeding")
 			end
-			if D.taunt == u then
-				table.insert(out, "Taunting")
-			end
-			if D.counter == u then
-				table.insert(out, "Counter")
-			end
-			if f.exposed then
-				table.insert(out, "Exposed")
-			end
-		end
-		v.chips.Text = table.concat(out, " · ")
-		local next = if phase == "spin" then W.pending(D)[1] else nil
-		for _, slot in { "top", "bot" } do
-			local r = views[`reel{slot}{u}`]
-			r.tag.Text = tagOf(u, slot)
-			local hit = slot == "bot" and W.card(D, u, slot) ~= nil and table.find(D.match.who, u) ~= nil
-			r.gold.Color = if next and next[1] == u and next[2] == slot then WHITE elseif hit then N.good else N.gold
-			r.edge.Color = if chosen and chosen[1] == u and chosen[2] == slot then WHITE else ROLE[f.role].colour
+			v.chips.Text = table.concat(out, " · ")
+			local on = acting and acting[1] == side and acting[2] == i
+			local can = picking and picking.side == side and table.find(picking.list, i) ~= nil
+			local cursor = can and picking and picking.list[picking.at] == i
+			v.edge.Color = if cursor then WHITE elseif can or on then N.gold else v.colour
+			v.edge.Thickness = if cursor or on then 4 elseif can then 3 else 2
 		end
 	end
 end
-App.wheelPaint = paint
 
--- each fight's events, one by one
-local WHY = {
-	up = "▲",
-	down = "▼",
-	splash = "🌋",
-	again = "🐾",
-	bleed = "🩸",
-	counter = "🔁",
-	jackpot = "🎰",
-} :: { [string]: string }
+-- what happened, one event at a time
 local function show(events: { any })
 	for _, e in events do
+		guard()
+		local id = `{e.side}{e.unit}`
 		if e.t == "dmg" then
-			local id = `{e.side}{e.unit}`
-			if e.amount > 0 then
-				float(id, `{WHY[e.why or ""] or ""}−{e.amount}`, if e.side == "foe" then WHITE else N.bad)
-			elseif e.shield then
-				float(id, "SHIELD", N.gold)
-			end
+			local blocked = if (e.blocked or 0) > 0 then ` ({e.blocked} blocked)` else ""
+			float(id, `{if e.big then "💥" else ""}−{e.amount}{blocked}`, if e.side == "foe" then WHITE else N.bad)
 			if e.ko then
-				task.delay(0.3, float, id, "DOWN", N.bad)
+				task.delay(0.35, float, id, "DOWN", N.bad)
 			end
 		elseif e.t == "heal" then
-			float(`{e.side or "me"}{e.unit}`, `+{e.amount}`, N.good)
-		elseif e.t == "status" then
-			float(`{e.side}{e.unit}`, e.text, N.gold)
-		elseif e.t == "shield" then
-			local a = W.alive(D.me)[1]
-			if a then
-				float(`me{a}`, `+{e.amount} shield`, N.gold)
-			end
-		elseif e.t == "nudge" then
-			say("A clean chain: +1 nudge.")
+			float(id, `+{e.amount}`, N.good)
+		else
+			float(id, e.text, TONE[e.tone or ""] or WHITE)
 		end
 		paint()
-		task.wait(if e.t == "dmg" then 0.25 else 0.15)
+		pause(if e.t == "dmg" then 0.3 else 0.2)
 	end
 	paint()
 end
@@ -442,463 +469,460 @@ end
 local function take(): { k: string, t: number }?
 	return table.remove(queue, 1)
 end
--- A ring closing on the gold (`stop`: the fire bar instead): pressed near `mark` seconds in.
-local function timed(kind: string, wide: number, foe: boolean?): string
-	local mark = if kind == "tap" then RumbleRules.MARK.tap else RumbleRules.MARK.stop
-	local draw = if kind == "tap"
-		then qte.ring({ wide = wide, mark = mark, foe = foe, block = foe })
-		else qte.stop({ wide = wide, mark = mark })
+local function waitKey(accept: { string }, limit: number?): string?
+	queue = {}
+	local t0 = os.clock()
+	while true do
+		guard()
+		local e = take()
+		while e do
+			if table.find(accept, e.k) then
+				return e.k
+			end
+			e = take()
+		end
+		if limit and os.clock() - t0 > limit then
+			return nil
+		end
+		task.wait()
+	end
+end
+-- the widget's gold band is RumbleRules' Good window times `wide`: this sets it to the spec's window
+local function wideOf(spec: WheelDuelRules.Spec): number
+	return spec.window * 1000 / RumbleRules.WINDOW.good
+end
+-- A ring (or the needle's fire bar): pressed within `window` of `mark` seconds in.
+local function timed(spec: WheelDuelRules.Spec, foe: boolean): boolean
+	local draw = if spec.type == "ring"
+		then qte.ring({ wide = wideOf(spec), mark = spec.mark, foe = foe, block = foe })
+		else qte.stop({ wide = wideOf(spec), mark = spec.mark })
 	qte.hint(
-		if kind == "tap"
+		if spec.type == "ring"
 			then "Press (Space) as the ring hits the gold"
 			else "Press (Space) as the fire reaches the gold"
 	)
 	queue = {}
 	local t0 = os.clock()
 	while true do
+		guard()
 		local e = take()
 		while e do
-			if e.k == "press" and (e.t - t0 - mark) * 1000 > -450 then
-				return RumbleRules.judge((e.t - t0 - mark) * 1000, wide)
+			if e.k == "press" then
+				return math.abs(e.t - t0 - spec.mark) <= spec.window
 			end
 			e = take()
 		end
 		local s = os.clock() - t0
-		if (s - mark) * 1000 > RumbleRules.WINDOW.good * wide + 40 then
-			return "miss"
+		if s > math.max(spec.limit, spec.mark + spec.window + 0.05) then
+			return false
 		end
-		draw(s / mark)
+		draw(s / spec.mark)
 		task.wait()
 	end
 end
 -- Hold: the fire runs while the key is down; let go in the gold.
-local function hold(wide: number): string
-	local mark = RumbleRules.MARK.stop
-	local draw = qte.stop({ wide = wide, mark = mark, hold = true })
+local function hold(spec: WheelDuelRules.Spec): boolean
+	local draw = qte.stop({ wide = wideOf(spec), mark = spec.mark, hold = true })
 	qte.hint("Hold (Space), and let go as the fire reaches the gold")
 	queue = {}
 	local wait0, t0 = os.clock(), nil :: number?
 	holding = true
 	while true do
+		guard()
 		local e = take()
 		while e do
 			if e.k == "press" and t0 == nil then
 				t0 = e.t
 			elseif e.k == "release" and t0 then
 				holding = false
-				return RumbleRules.judge((e.t - t0 - mark) * 1000, wide)
+				return math.abs(e.t - t0 - spec.mark) <= spec.window
 			end
 			e = take()
 		end
 		if t0 == nil then
-			if os.clock() - wait0 > 5 then
+			if os.clock() - wait0 > 3 then
 				holding = false
-				return "miss"
+				return false
 			end
 			draw(0)
 		else
 			local s = os.clock() - t0
-			if (s - mark) * 1000 > RumbleRules.WINDOW.good * wide + 40 then
+			if s > spec.mark + spec.window + 0.05 then
 				holding = false
-				return "miss"
+				return false
 			end
-			draw(s / mark)
+			draw(s / spec.mark)
 		end
 		task.wait()
 	end
 end
--- Arrows: `n` directions in order; a wrong one is a Miss.
-local function combo(n: number): string
+-- Arrows: each direction within its time; a wrong one misses that arrow.
+local function arrows(specs: { WheelDuelRules.Spec }): number
 	local keys = {}
-	for i = 1, n do
-		keys[i] = RumbleRules.KEYS[math.random(1, 4)]
+	for i, sp in specs do
+		keys[i] = sp.dir :: string
 	end
 	local c = qte.combo(keys)
-	qte.hint(`Press the {n} directions in order`)
+	qte.hint(`Press the {#keys} arrows in order`)
 	queue = {}
-	local t0, hit = os.clock(), 0
-	local limit = RumbleRules.COMBO_SECONDS.good * n / 3
-	while true do
-		local e = take()
-		while e do
-			if e.k == keys[hit + 1] then
-				hit += 1
-				c.hit(hit)
-				if hit == n then
-					return RumbleRules.comboGrade((e.t - t0) * 3 / n)
+	local hits = 0
+	for i, sp in specs do
+		local t0, done = os.clock(), false
+		while not done do
+			guard()
+			local e = take()
+			while e and not done do
+				if e.k == sp.dir then
+					hits += 1
+					c.hit(i)
+					done = true
+				elseif table.find(RumbleRules.KEYS, e.k) then
+					c.wrong(i)
+					done = true
+				else
+					e = take()
 				end
-			elseif table.find(RumbleRules.KEYS, e.k) then
-				c.wrong(hit + 1)
-				return "miss"
 			end
-			e = take()
+			if not done then
+				local s = os.clock() - t0
+				if s > sp.limit then
+					c.wrong(i)
+					done = true
+				else
+					c.draw(s / sp.limit * RumbleRules.COMBO_SECONDS.good)
+					task.wait()
+				end
+			end
 		end
-		local s = os.clock() - t0
-		if s > limit then
-			return "miss"
-		end
-		c.draw(s)
-		task.wait()
 	end
+	return hits
 end
--- Mash: as many presses as you can in MASH_SECONDS from the first one.
-local function mash(): string
-	local m = qte.mash({ title = "MASH!", goal = RumbleRules.MASH.perfect, colour = N.gold })
-	qte.hint("Press (Space) as fast as you can")
-	queue = {}
-	local wait0, t0, n = os.clock(), nil :: number?, 0
-	while true do
-		local e = take()
-		while e do
-			if e.k == "press" then
-				t0 = t0 or e.t
-				n += 1
-				m.count(n)
-			end
-			e = take()
-		end
-		if t0 == nil then
-			if os.clock() - wait0 > 5 then
-				return "miss"
-			end
-			m.draw(0)
-		else
-			local s = os.clock() - t0
-			if s >= RumbleRules.MASH_SECONDS then
-				return RumbleRules.mashGrade(n)
-			end
-			m.draw(s)
-		end
-		task.wait()
-	end
-end
-local function press(kind: string, title: string, wide: number, keys: number?, foe: boolean?): string
-	middle.Visible, qte.root.Visible = false, true
-	qte.title(title)
-	local g
-	if kind == "tap" or kind == "stop" then
-		g = timed(kind, wide, foe)
-	elseif kind == "hold" then
-		g = hold(wide)
-	elseif kind == "combo" then
-		g = combo(keys or 3)
+-- Plays a move's (or a parry's) presses. Returns how many landed.
+local function play(specs: { WheelDuelRules.Spec }, title: string, foe: boolean): number
+	stage.Visible, qte.root.Visible = false, true
+	hintL.Text, sayL.Text = "", ""
+	local hits = 0
+	if specs[1].type == "arrow" then
+		qte.title(title)
+		hits = arrows(specs)
 	else
-		g = mash()
+		for i, sp in specs do
+			qte.title(if #specs > 1 then `{title}  {i}/{#specs}` else title)
+			local ok = if sp.type == "hold" then hold(sp) else timed(sp, foe)
+			hits += if ok then 1 else 0
+			qte.words(if ok then "HIT!" else "MISS", if ok then N.good else N.bad, 0.3)
+			pause(0.35)
+		end
 	end
-	qte.grade(g)
-	task.wait(0.5)
 	qte.clear()
-	qte.root.Visible = false
-	return g
+	qte.grade(W.gradeOf(hits, #specs))
+	pause(0.6)
+	qte.clear()
+	qte.root.Visible, stage.Visible = false, true
+	return hits
 end
 
--- the round ---------------------------------------------------------------------------------------------------
+-- the panels in the middle -------------------------------------------------------------------------------------
 local function panel(): Frame
-	middle:ClearAllChildren()
-	Style.round(middle, 18)
-	Style.stroke(middle, N.edge, 2)
-	middle.Visible = true
-	return middle
+	panelGroup:ClearAllChildren()
+	reelGroup.Visible, panelGroup.Visible = false, true
+	hintL.Text = ""
+	return panelGroup
 end
+local function heading(p: Frame, s: string, colour: Color3)
+	text(p, s, 30, colour, Vector2.new(0, 14), Vector2.new(p.Size.X.Offset, 40)).ZIndex = 4
+end
+local function blurb(p: Frame, s: string, y: number)
+	text(p, s, 16, N.muted, Vector2.new(50, y), Vector2.new(p.Size.X.Offset - 100, 70)).ZIndex = 4
+end
+
 local context = Instance.new("InputContext") -- the keys, bound below
-local startSpin: () -> ()
-local review: () -> ()
-local finish: () -> ()
-
+local open: (go: boolean?) -> ()
 local function close()
-	phase, D = "closed", nil
-	gui.Enabled = false
+	loopThread, run, acting, picking = nil, nil, nil, nil
+	gui.Enabled, context.Enabled = false, false
 	holding, queue = false, {}
-	context.Enabled = false
+	reels.top.mot, reels.bot.mot = nil, nil
+	ContextActionService:UnbindAction(ARROWS)
+	qte.clear()
+	qte.root.Visible, stage.Visible = false, true
 end
 
-local function chainOf(): string
-	local out = {}
-	for _, u in W.alive(D.me) do
-		local c = W.card(D, u, "bot")
-		table.insert(out, `{D.me[u].name}: {if c and c.press then W.PRESS_NAME[c.press] else "no press"}`)
+-- A target from `list` (of "foe" or "ally"): tap one, press its number, or move with ◀ ▶ and press Space.
+local function chooseTarget(side: string, list: { number }): number
+	if #list == 1 then
+		return list[1]
 	end
-	return table.concat(out, "  →  ")
-end
-
-review = function()
-	phase = "review"
-	reviewAt = os.clock()
-	paint()
-	local p = panel()
-	local m = D.match
-	local line = if m.n >= 4
-		then `JACKPOT! Four {W.SYMBOLS[m.sym].icon}: +{math.floor((m.mult - 1) * 100 + 0.5)}% and a team finisher`
-		elseif m.n >= 2 then `{if m.n == 3 then "TRIPLE" else "PAIR"} {W.SYMBOLS[m.sym].icon}: +{math.floor(
-			(m.mult - 1) * 100 + 0.5
-		)}% for those animals`
-		else "No match on the power row"
-	text(p, line, 24, if m.n >= 2 then N.gold else N.muted, Vector2.new(0, 10), Vector2.new(p.Size.X.Offset, 30)).ZIndex =
-		4
-	text(p, chainOf(), 16, N.text, Vector2.new(10, 44), Vector2.new(p.Size.X.Offset - 20, 24)).ZIndex = 4
-	local F = D.foe[W.fixMark(D)]
-	text(
-		p,
-		`Target: {F.name} · tap an enemy to change`,
-		15,
-		N.muted,
-		Vector2.new(0, 70),
-		Vector2.new(p.Size.X.Offset, 22)
-	).ZIndex =
-		4
-	local r = row(p, Vector2.new(0, 98), Vector2.new(p.Size.X.Offset, 48))
-	if chosen and D.nudges > 0 then
-		local u, slot = chosen[1], chosen[2]
-		local k = D.land[u][slot]
-		local reel = D.me[u][slot]
-		for _, dir in { -1, 1 } do
-			local c = W.CARD[reel[W.wrap(k + dir)]]
-			local label = if slot == "top" then `{c.name} {string.rep("★", c.stars)}` else `{c.icon} {c.name}`
-			button(r, if dir < 0 then `◀ {label}` else `{label} ▶`, function()
-				if phase == "review" and W.nudge(D, u, slot, dir) then
-					chosen = nil
-					local v = views[`reel{slot}{u}`]
-					local from = pos[`{slot}{u}`]
-					local to = from + dir
-					TweenService:Create(
-						v.strip,
-						TweenInfo.new(0.2, Enum.EasingStyle.Back),
-						{ Position = UDim2.fromOffset(REEL_W / 2 - (to % W.N + W.N) * CW, 4) }
-					):Play()
-					pos[`{slot}{u}`] = to
-					task.delay(0.22, review)
-				end
-			end, "ghost", Vector2.new(260, 44))
-		end
-	else
-		text(
-			r,
-			if D.nudges > 0
-				then `Nudges: {D.nudges}. Tap a reel to move it one card.`
-				else "No nudges left. A chain of only Great or better earns one.",
-			15,
-			N.muted,
-			nil,
-			Vector2.new(600, 44)
-		)
+	local key = if side == "foe" then "foe" else "me"
+	picking = { side = key, list = list, at = 1 }
+	local accept = { "press", "left", "right" }
+	for _, i in list do
+		table.insert(accept, `{key}{i}`)
+		table.insert(accept, `n{i}`)
 	end
-	local go = row(p, Vector2.new(0, 160), Vector2.new(p.Size.X.Offset, 56))
-	button(go, "Play the chain", function()
-		(App :: any).wheelChain()
-	end, "primary", Vector2.new(240, 50))
 	say(
-		if m.n >= 4
-			then "Four of a kind!"
-			else "This is the chain you will play. Nudge a reel if the card next to it is better."
+		`Pick a target: tap {if side == "foe" then "an enemy" else "an animal"}, press its number, or ◀ ▶ and Space.`
 	)
-end
-App.wheelReview = review
-
-local function settle(u: number, slot: string)
-	local key = `{slot}{u}`
-	local from = spinFrom[key]
-	local p = pos[key]
-	local k = W.stop(D, u, slot, p % W.N)
-	local want = k - 0.5
-	local dir = from.dir
-	local to = p + dir * (((want - p % W.N) * dir) % W.N)
-	if math.abs(to - p) > W.N / 2 then -- (a coast backwards, not a lap forwards)
-		to -= dir * W.N
-	end
-	spinFrom[key] = nil
-	local v = views[`reel{slot}{u}`]
-	TweenService:Create(
-		v.strip,
-		TweenInfo.new(0.25, Enum.EasingStyle.Back),
-		{ Position = UDim2.fromOffset(REEL_W / 2 - (to % W.N + W.N) * CW, 4) }
-	):Play()
-	pos[key] = to
+	hintL.Text = "1-5: target  ·  ◀ ▶: move  ·  Space: pick"
 	paint()
-	if #W.pending(D) == 0 then
-		task.delay(0.45, function()
-			if phase == "spin" then
-				review()
-			end
-		end)
-	end
-end
-local function stopReel(u: number, slot: string)
-	if phase == "spin" and spinFrom[`{slot}{u}`] and D.me[u].hp > 0 then
-		settle(u, slot)
-	end
-end
-App.wheelStop = stopReel
-local function stopNext()
-	local n = W.pending(D)[1]
-	if n then
-		stopReel(n[1], n[2])
-	end
-end
-
-startSpin = function()
-	W.startRound(D)
-	phase, chosen = "spin", nil
-	spinAt = os.clock()
-	for _, u in W.alive(D.me) do
-		for _, slot in { "top", "bot" } do
-			spinFrom[`{slot}{u}`] = {
-				p0 = math.random() * W.N,
-				phase = math.random() * 6.28,
-				dir = if slot == "top" then 1 else -1,
-				mul = (if slot == "top" then 1 else BOT_SPIN) * (1 + 0.07 * u),
-			}
+	while true do
+		local k = waitKey(accept) :: string
+		local p = picking :: any
+		if k == "press" then
+			picking = nil
+			return p.list[p.at]
+		elseif k == "left" or k == "right" then
+			p.at = (p.at - 1 + (if k == "left" then -1 else 1)) % #list + 1
+			paint()
+		else
+			picking = nil
+			return tonumber(string.match(k, "%d+")) :: number
 		end
 	end
-	paint()
-	local p = panel()
-	text(p, `Round {D.round}: stop the reels`, 26, N.gold, Vector2.new(0, 14), Vector2.new(p.Size.X.Offset, 34)).ZIndex =
-		4
-	text(
-		p,
-		"Left to right: each animal's attack reel, then its power reel. Read the enemy plans: ⚠ Power is the one you will parry.",
-		15,
-		N.muted,
-		Vector2.new(30, 52),
-		Vector2.new(p.Size.X.Offset - 60, 40)
-	).ZIndex =
-		4
-	local r = row(p, Vector2.new(0, 110), Vector2.new(p.Size.X.Offset, 70))
-	local b = button(r, "STOP", stopNext, "primary", Vector2.new(260, 64))
-	b.TextSize = 30
-	text(
-		p,
-		"Space or STOP stops the glowing reel · or tap any reel",
-		14,
-		N.muted,
-		Vector2.new(0, 192),
-		Vector2.new(p.Size.X.Offset, 22)
-	).ZIndex =
-		4
-	say(`{W.SQUADS[squad].name}: round {D.round}.`)
 end
 
-local function chain()
-	if phase ~= "review" then
-		return
+local function landed(amp: any?)
+	local b = run.beat
+	descL.Text = `{b.move.icon} {b.move.name}: {b.move.about}     {b.card.icon} {b.card.name}: {b.card.about}`
+	ampL.Text = if amp then `{amp.K}x AMPLIFIED! {amp.name}!` else ""
+	if amp then
+		ampL.TextSize = 30
+		TweenService:Create(ampL, TweenInfo.new(0.4, Enum.EasingStyle.Back), { TextSize = 22 }):Play()
 	end
-	phase, chosen = "chain", nil
+end
+
+-- An animal's turn.
+local function myBeat(i: number)
+	local u = run.me[i]
+	W.beginBeat(run, i)
+	acting = { "me", i }
+	reelGroup.Visible, panelGroup.Visible = true, false
+	fill("top", u.top)
+	fill("bot", u.bot)
+	whoL.Text = `{u.name}'s turn · {u.cls}`
+	whoL.TextColor3 = CLASS_COLOUR[u.cls]
+	descL.Text, ampL.Text = "", ""
 	paint()
-	for _, u in W.alive(D.me) do
-		if #W.alive(D.foe) == 0 then
+	buttons("spin")
+	spin("top")
+	spin("bot")
+	say(`{u.name}: stop the move reel, then the effect reel.`)
+	waitKey({ "press" }, DEAD)
+	local topAt = stopReel("top")
+	waitKey({ "press" }, DEAD)
+	local botAt = stopReel("bot")
+	buttons("none")
+	pause(0.5)
+	landed(W.land(run, topAt, botAt))
+	while true do
+		buttons("landed")
+		paint()
+		say(
+			`{u.name}: {run.beat.move.name} with {run.beat.card.name}. Space to go{if run.redraws > 0
+				then ", or redraw a reel"
+				else ""}.`
+		)
+		local k = waitKey({ "press", "redrawTop", "redrawBot" })
+		if k == "press" then
 			break
 		end
-		local f, t, b = D.me[u], W.card(D, u, "top"), W.card(D, u, "bot")
-		local v = views[`me{u}`]
-		v.edge.Color, v.edge.Thickness = N.gold, 4
-		local g = nil
-		if b.press then
-			g = press(b.press, `{string.upper(f.name)} · {t.name} + {b.icon} {b.name}`, f.wide, b.keys)
-		end
-		local links = D.links
-		local ev = W.attack(D, u, g)
-		local total = 0
-		for _, e in ev do
-			if e.t == "dmg" then
-				total += e.amount
+		if W.redraw(run) then
+			local slot = if k == "redrawTop" then "top" else "bot"
+			buttons("spin")
+			paint()
+			spin(slot)
+			waitKey({ "press" }, DEAD)
+			local at = stopReel(slot)
+			buttons("none")
+			pause(0.5)
+			if slot == "top" then
+				topAt = at
+			else
+				botAt = at
 			end
-		end
-		say(
-			`{f.name}: {t.name}{if b.press then ` + {b.name}` else ", fumbled"} for {total}{if links > 0
-				then ` · chain ×{string.format("%.1f", 1 + W.K.LINK * links)}`
-				else ""}{if g == "miss" then " · the chain breaks" else ""}`
-		)
-		show(ev)
-		v.edge.Color, v.edge.Thickness = ROLE[f.role].colour, 2
-		task.wait(if b.press then 0.1 else 0.4)
-	end
-	local ev = W.chainEnd(D)
-	for _, e in ev do
-		if e.t == "jackpot" then
-			qte.root.Visible = true
-			qte.words("JACKPOT!", N.gold, 1)
-			task.wait(1)
-			qte.root.Visible = false
+			landed(W.land(run, topAt, botAt))
 		end
 	end
-	show(ev)
-	if W.over(D) then
-		return finish()
+	buttons("none")
+	local b = run.beat
+	if b.move.id == "skull" then
+		W.whiff(run)
+		say(`{u.name}: WHIFF! The chain breaks.`)
+		float(`me{i}`, "WHIFF", N.bad)
+		paint()
+		pause(0.9)
+		return
 	end
-	phase = "foe"
-	local p = panel()
-	text(p, "The Legion's turn", 26, N.bad, Vector2.new(0, 70), Vector2.new(p.Size.X.Offset, 40)).ZIndex = 4
-	for j, F in D.foe do
-		local it = D.intent[j]
-		if F.hp > 0 and it and #W.alive(D.me) > 0 then
-			local g = nil
-			if W.needsParry(D, j) then
-				local who = D.me[W.aimOf(D, j)]
-				say(`{F.name}: power attack at {if F.boss then "everyone" else who.name}. Parry!`)
-				g = press("tap", `{string.upper(F.name)} · POWER ATTACK · PARRY!`, who.wide, nil, true)
-				middle.Visible = true
-			elseif not F.stun or F.boss then
-				say(
-					if it.kind == "heal" then `{F.name} heals an ally.` else `{F.name} hits {D.me[W.aimOf(D, j)].name}.`
-				)
-			end
-			show(W.foeAct(D, j, g))
-			task.wait(0.25)
-		end
-	end
-	W.endRound(D)
+	local side, list = W.targets(run)
+	local target = if side == "none" then nil else chooseTarget(side, list)
 	paint()
-	if W.over(D, true) then
-		return finish()
-	end
-	startSpin()
-end
-App.wheelChain = function()
-	task.spawn(chain)
+	local amp = W.ampOf(b.move, b.card)
+	local specs = W.specs(run)
+	local hits = play(specs, `{string.upper(u.name)} · {if amp then amp.name else b.move.name}`, false)
+	local grade, ev, info = W.resolve(run, hits, #specs, target)
+	say(
+		`{u.name}: {b.move.name} · {string.upper(grade)}{if info.net then " (Safety Net)" else ""}{if info.fizzled
+			then " · the Clutch fizzles"
+			else ""}{if grade == "miss" then " · the chain breaks" else ""}`
+	)
+	show(ev)
+	pause(0.3)
 end
 
-finish = function()
-	phase = "end"
+-- A foe's turn: its reels land where the rules say, then the parry.
+local function foeBeat(j: number)
+	local F = run.foe[j]
+	acting = { "foe", j }
+	reelGroup.Visible, panelGroup.Visible = true, false
+	fill("top", F.top)
+	fill("bot", F.bot)
+	whoL.Text, whoL.TextColor3 = `{F.name}'s turn`, CLASS_COLOUR.ENEMY
+	descL.Text, ampL.Text = "", ""
+	buttons("none")
+	paint()
+	local b = W.enemyLand(run, j)
+	spin("top")
+	spin("bot")
+	pause(0.4)
+	stopReel("top", b.top)
+	pause(0.35)
+	stopReel("bot", b.bot)
+	pause(0.6)
+	descL.Text = `{b.move.icon} {b.move.name}: {b.move.about}     {b.card.icon} {b.card.name}: {b.card.about}`
+	ampL.Text = if b.amp then `{b.amp.K}x AMPLIFIED! {b.amp.name}!` else ""
+	if b.skip then
+		say(`{F.name} whiffs.`)
+		float(`foe{j}`, "WHIFF", N.muted)
+		pause(0.8)
+		return
+	end
+	local who = if #b.targets > 1 then "everyone" else run.me[b.primary].name
+	say(`{F.name}: {if b.amp then b.amp.name else b.move.name} at {who}. Parry!`)
+	pause(0.8)
+	local specs = W.parrySpecs(run)
+	local hits = play(specs, `{string.upper(F.name)} · PARRY!`, true)
+	local grade, ev = W.enemyResolve(run, hits, #specs)
+	say(`Parry: {string.upper(grade)}{if grade ~= "miss" then ` (−{pct(W.PARRY[grade])} damage)` else ""}.`)
+	show(ev)
+	pause(0.3)
+end
+
+local function fight(n: number): string?
+	W.startFight(run, n)
+	build()
+	acting = nil
 	paint()
 	local p = panel()
-	local won = D.won == true
+	heading(p, `FIGHT {n}: {W.FIGHTS[n].name}`, N.gold)
+	blurb(p, `{#run.foe} of the Legion stand in the way.`, 70)
+	pause(1.4)
+	while true do
+		show(W.startRound(run))
+		if W.over(run) then
+			break
+		end
+		say(`Round {run.round}.`)
+		for i, u in run.me do
+			if not u.down and not W.over(run) then
+				myBeat(i)
+			end
+		end
+		if W.over(run) then
+			break
+		end
+		acting = nil
+		show(W.enemyPhase(run))
+		for j, F in run.foe do
+			if not F.down and not W.over(run) then
+				foeBeat(j)
+			end
+		end
+		W.endRound(run)
+		acting = nil
+		paint()
+		if W.over(run) then
+			break
+		end
+	end
+	acting = nil
+	paint()
+	return W.over(run)
+end
+
+local function rewards()
+	local opts = W.picks(run)
+	local p = panel()
+	heading(p, "FIGHT WON · CHOOSE A REWARD", N.gold)
+	blurb(p, "The team heals 40% and the fallen return at 30% either way.", 56)
+	local r = row(p, Vector2.new(0, 110), Vector2.new(p.Size.X.Offset, 110))
+	local accept = { "press" }
+	for k, o in opts do
+		local word = if o.type == "widen" then "WIDEN SLICE" elseif o.type == "add" then "ADD CARD" else "SWAP A SKULL"
+		button(r, `{k}. {word}\n{o.text}`, function()
+			push(`pick{k}`)
+		end, "ghost", Vector2.new(300, 100))
+		table.insert(accept, `pick{k}`)
+		table.insert(accept, `n{k}`)
+	end
+	if #opts == 0 then
+		button(r, "Continue", function()
+			push("press")
+		end, "primary", Vector2.new(200, 50))
+	end
+	hintL.Text = if #opts > 0 then "1-3: choose" else "Space: continue"
+	say("Pick one upgrade for the next fight.")
+	local k = waitKey(accept) :: string
+	local idx = tonumber(string.match(k, "%d+"))
+	W.applyPick(run, if idx then opts[idx] else nil)
+	paint()
+end
+
+local function finish(won: boolean, reached: number)
+	local p = panel()
+	heading(p, if won then "VICTORY!" else "DEFEAT", if won then N.gold else N.bad)
+	local st = run.stats
 	text(
 		p,
-		if won then "VICTORY!" else "DEFEAT",
-		34,
-		if won then N.gold else N.bad,
-		Vector2.new(0, 10),
-		Vector2.new(p.Size.X.Offset, 44)
-	).ZIndex =
-		4
-	local st = D.stats
-	text(
-		p,
-		`Press grade {W.letter(D)} · {D.round} rounds · {st.pairs + st.triples + st.jackpots} matches ({st.jackpots} jackpot{if st.jackpots
-				== 1
-			then ""
-			else "s"}) · best hit {st.best}`,
-		17,
+		`Fights won {if won then #W.FIGHTS else reached - 1}/{#W.FIGHTS} · {st.perfects} Perfects · {st.amps} amplified moves`,
+		18,
 		N.text,
-		Vector2.new(0, 60),
+		Vector2.new(0, 64),
 		Vector2.new(p.Size.X.Offset, 26)
 	).ZIndex =
 		4
-	text(p, "A test: nothing is paid or saved.", 14, N.muted, Vector2.new(0, 90), Vector2.new(p.Size.X.Offset, 20)).ZIndex =
-		4
-	local r = row(p, Vector2.new(0, 130), Vector2.new(p.Size.X.Offset, 56))
-	button(r, "Fight again", function()
-		(App :: any).wheelOpen(squad, true)
+	blurb(p, "A test: nothing is paid or saved.", 96)
+	local r = row(p, Vector2.new(0, 190), Vector2.new(p.Size.X.Offset, 60))
+	button(r, "Run again", function()
+		open(true)
 	end, "primary", Vector2.new(200, 50))
-	if won and squad < #W.SQUADS then
-		button(r, `Next: {W.SQUADS[squad + 1].name}`, function()
-			(App :: any).wheelOpen(squad + 1, true)
-		end, "primary", Vector2.new(220, 50))
-	end
 	button(r, "Leave", close, "ghost", Vector2.new(140, 50))
-	say(if won then "The squad is beaten." else "Your team is down.")
+	say(if won then "The Captain falls. The run is won." else "Your team is down.")
 end
 
--- keys: Space or Enter stops, plays and presses; the arrows (and WASD) are the combo's
+local function loop()
+	for n = 1, #W.FIGHTS do
+		if fight(n) ~= "won" then
+			return finish(false, n)
+		end
+		if n < #W.FIGHTS then
+			rewards()
+		end
+	end
+	finish(true, #W.FIGHTS)
+end
+local function start()
+	task.spawn(function()
+		loopThread = coroutine.running()
+		local ok, err = xpcall(loop, function(e)
+			return if e == CLOSED then e else debug.traceback(tostring(e))
+		end)
+		if not ok and err ~= CLOSED then
+			warn(`Wheel Duel stopped: {err}`)
+		end
+	end)
+end
+
+-- keys: Space or Enter stops, goes and presses; R and C redraw; the numbers pick; the arrows (and WASD) the combo's
 context.Name, context.Priority, context.Sink, context.Enabled = "WheelDuelKeys", 2600, true, false
 local function action(name: string, keys: { Enum.KeyCode }, down: () -> (), up: (() -> ())?)
 	local a = Instance.new("InputAction")
@@ -914,52 +938,50 @@ local function action(name: string, keys: { Enum.KeyCode }, down: () -> (), up: 
 	a.Parent = context
 end
 action("Go", { Enum.KeyCode.Space, Enum.KeyCode.Return, Enum.KeyCode.ButtonA }, function()
-	if phase == "spin" then
-		stopNext()
-	elseif phase == "review" and os.clock() - reviewAt > 0.45 then -- (the last stop's key must not also play)
-		App.wheelChain()
-	else
-		push("press")
-	end
+	push("press")
 end, function()
 	push("release")
 end)
+action("RedrawMove", { Enum.KeyCode.R, Enum.KeyCode.ButtonX }, function()
+	push("redrawTop")
+end)
+action("RedrawCard", { Enum.KeyCode.C, Enum.KeyCode.ButtonY }, function()
+	push("redrawBot")
+end)
+for k, key in { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five } do
+	action(`Pick{k}`, { key }, function()
+		push(`n{k}`)
+	end)
+end
 for _, d in
 	{
-		{ "up", Enum.KeyCode.Up, Enum.KeyCode.W, Enum.KeyCode.DPadUp },
-		{ "down", Enum.KeyCode.Down, Enum.KeyCode.S, Enum.KeyCode.DPadDown },
-		{ "left", Enum.KeyCode.Left, Enum.KeyCode.A, Enum.KeyCode.DPadLeft },
-		{ "right", Enum.KeyCode.Right, Enum.KeyCode.D, Enum.KeyCode.DPadRight },
+		{ "up", Enum.KeyCode.W, Enum.KeyCode.DPadUp },
+		{ "down", Enum.KeyCode.S, Enum.KeyCode.DPadDown },
+		{ "left", Enum.KeyCode.A, Enum.KeyCode.DPadLeft },
+		{ "right", Enum.KeyCode.D, Enum.KeyCode.DPadRight },
 	}
 do
-	action(`Key_{d[1]}`, { d[2], d[3], d[4] }, function()
+	action(`Key_{d[1]}`, { d[2], d[3] }, function()
 		push(d[1] :: string)
 	end)
 end
+-- The arrow keys: the default camera's ContextActionService binding ("RbxCameraKeypress") takes them before any
+-- InputContext, so the duel binds them there too, above it, while it is open (bound in `open`, unbound in `close`).
+local ARROW_KEY = {
+	[Enum.KeyCode.Up] = "up",
+	[Enum.KeyCode.Down] = "down",
+	[Enum.KeyCode.Left] = "left",
+	[Enum.KeyCode.Right] = "right",
+} :: { [Enum.KeyCode]: string }
+local function onArrow(_: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
+	if state == Enum.UserInputState.Begin and ARROW_KEY[input.KeyCode] then
+		push(ARROW_KEY[input.KeyCode])
+	end
+	return Enum.ContextActionResult.Sink
+end
 context.Parent = ReplicatedStorage
 
--- the reels turn while they spin; a reel left spinning for DEAD seconds stops itself
-RunService.RenderStepped:Connect(function()
-	if phase ~= "spin" or D == nil then
-		return
-	end
-	local t = os.clock() - spinAt
-	for key, s in spinFrom do
-		local slot, u = string.sub(key, 1, 3), tonumber(string.sub(key, 4)) :: number
-		setPos(
-			u,
-			slot,
-			s.p0 + s.dir * SPIN * s.mul * (t + (WOB / WOBW) * (math.cos(s.phase) - math.cos(WOBW * t + s.phase)))
-		)
-	end
-	if t > DEAD then
-		while #W.pending(D) > 0 do
-			stopNext()
-		end
-	end
-end)
-
--- the way in: the team from the save, then a squad to fight
+-- the way in: the team from the save
 local function fielded(): ({ any }, any?)
 	local p = S.profile
 	if p == nil then
@@ -979,30 +1001,35 @@ local function fielded(): ({ any }, any?)
 	end
 	return team, titan
 end
-local function open(which: number, go: boolean?)
+open = function(go: boolean?)
 	if S.fighting then -- (a battle's own keys outrank these)
 		Style.toast(screen, "Leave the battle first.", 3, "bad")
 		return
 	end
-	squad = which
+	close()
 	local team, titan = fielded()
-	D = W.new(team, titan, squad, math.random(1, 1e6))
+	run = W.new(team, titan, math.random(1, 1e6))
 	gui.Enabled, context.Enabled = true, true
+	ContextActionService:BindActionAtPriority(
+		ARROWS,
+		onArrow,
+		false,
+		Enum.ContextActionPriority.High.Value + 1,
+		Enum.KeyCode.Up,
+		Enum.KeyCode.Down,
+		Enum.KeyCode.Left,
+		Enum.KeyCode.Right
+	)
 	refit()
-	if D == nil then
-		phase = "setup"
-		local p = panel()
-		text(
-			p,
-			"Put animals in your team first (the Animals menu).",
-			20,
-			N.text,
-			Vector2.new(0, 70),
-			Vector2.new(p.Size.X.Offset, 40)
-		).ZIndex =
-			4
+	foeRow:ClearAllChildren()
+	teamRow:ClearAllChildren()
+	views = {}
+	titleL.Text, infoL.Text, sayL.Text = "WHEEL DUEL", "", ""
+	local p = panel()
+	if run == nil then
+		blurb(p, "Put animals in your team first (the Animals menu).", 70)
 		button(
-			row(p, Vector2.new(0, 140), Vector2.new(p.Size.X.Offset, 56)),
+			row(p, Vector2.new(0, 170), Vector2.new(p.Size.X.Offset, 56)),
 			"Leave",
 			close,
 			"ghost",
@@ -1010,41 +1037,27 @@ local function open(which: number, go: boolean?)
 		)
 		return
 	end
-	build()
 	if go then
-		startSpin()
+		start()
 		return
 	end
-	phase = "setup"
-	paint()
-	local p = panel()
-	text(p, "WHEEL DUEL", 30, N.gold, Vector2.new(0, 8), Vector2.new(p.Size.X.Offset, 40)).ZIndex = 4
-	text(
+	heading(p, "WHEEL DUEL", N.gold)
+	blurb(
 		p,
-		"Every animal has two reels of cards: the top one picks its attack, the bottom one its power card, which decides the press you play. Matching symbols on the power row pay extra. A test: nothing is paid or saved.",
-		15,
-		N.muted,
-		Vector2.new(40, 48),
-		Vector2.new(p.Size.X.Offset - 80, 60)
-	).ZIndex =
-		4
-	local r = row(p, Vector2.new(0, 112), Vector2.new(p.Size.X.Offset, 50))
-	for k, sq in W.SQUADS do
-		button(r, sq.name, function()
-			open(k)
-		end, if k == squad then "primary" else "ghost", Vector2.new(170, 44))
-	end
-	local g = row(p, Vector2.new(0, 172), Vector2.new(p.Size.X.Offset, 56))
-	button(g, "Fight", startSpin, "primary", Vector2.new(200, 50))
-	button(g, "Leave", close, "ghost", Vector2.new(140, 50))
-	say(`{#D.me} animals against the {W.SQUADS[squad].name}. Tap a reel to read its cards.`)
+		"A run of three fights against the Legion. On each animal's turn, stop its MOVE reel and its EFFECT reel, redraw one if you like (the team has one redraw a round), pick a target and play the presses. A 3x card amplifies the move into more presses for more targets or more power. Then parry the Legion's attacks. A test: nothing is paid or saved.",
+		64
+	)
+	local r = row(p, Vector2.new(0, 190), Vector2.new(p.Size.X.Offset, 56))
+	button(r, "Start the run", start, "primary", Vector2.new(220, 50))
+	button(r, "Leave", close, "ghost", Vector2.new(140, 50))
+	hintL.Text = `{#run.me} animal{if #run.me == 1 then "" else "s"}: their roles pick their reels`
 end
 App.wheelOpen = open
 
 if App.adminTests then
 	Style.button(App.adminTests, "Wheel Duel", function()
 		App.show(nil)
-		open(squad)
+		open()
 	end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =
 		-3
 end

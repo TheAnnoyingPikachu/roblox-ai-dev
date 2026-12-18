@@ -1,11 +1,13 @@
 --!strict
--- Wheel Duel (decision 0198), the base of the combat SHANNON picked on 16 December 2026: every fighter has two
--- reels of cards, the top one its attack and the bottom one its power card. The player stops all of them in a row,
--- may nudge one a card, then plays a chain of presses, one per fighter, whose kind each power card decides. A run
--- of presses that are not a Miss is a chain (LINK more for every link), the same symbol on two to four power cards
--- pays like a slot line, and four of a kind is a jackpot. Then the Legion acts, and its power attack is parried.
--- Ported from the browser sample ("Wheel Duel: card chain", the combat concepts page); its numbers are drafts.
--- Pure: no Roblox APIs. Mutates the duel it is given, as RumbleRules does.
+-- Wheel Duel v3 (decision 0198), the base of the combat SHANNON picked on 16 December 2026, as the browser sample
+-- "Jungle Rumble - Wheel Duel (playable)" had it on 18 December: a run of three fights against the Legion. Each
+-- animal acts in turn: it stops its MOVE reel (what it does) and its EFFECT reel (a card that amplifies, eases or
+-- spoils it), may redraw one of the two (one redraw a round for the team), picks a target and plays the move's
+-- presses. Hitting every press is a Perfect; fewer hits grade lower and pay less. A 3x or 2x card turns the move into
+-- its amplified form, which hits more targets (`spread`) or harder (`scale`) with more presses. Then each foe spins
+-- its own reels and the player parries. After a won fight the team heals and the player picks one of three reel
+-- upgrades. Every number is the sample's draft.
+-- Pure: no Roblox APIs. The screen (HudWheel) judges each press and passes the hits here. Mutates the run it is given.
 
 local RumbleRules = require("./RumbleRules")
 local StationConfig = require("./StationConfig")
@@ -13,391 +15,438 @@ local Rng = require("./Rng")
 
 local WheelDuelRules = {}
 
-export type Grade = string -- "perfect" | "great" | "good" | "miss"
+WheelDuelRules.K = {
+	BASE_DMG = 34, -- the sample's animal hit; a fighter here hits with its own damage, the Legion is scaled to match
+	BASE_EDMG = 28, -- the Legion's hit against an average health of BASE_HP: twice the sample's, which the bots found
+	-- far too soft against the game's animals (a sweep on 18 Dec)
+	FOE_HP = 1.6, -- the Legion's health over the sample's, from the same sweep
+	BASE_HP = 107.5,
+	CAP_P = 5, -- a move's multiplier at most
+	CAP_E = 3.5, -- a foe's at most
+	CHAIN = 0.1, -- every press graded above a Miss adds this for the fighters after it this round
+	BONUS_CAP = 1,
+	FIGHT_UP = 0.25, -- the Legion hits this much harder in each later fight
+	REDRAWS = 1,
+	HEAL = 0.4, -- after a won fight
+	RISE = 0.3, -- a fallen animal comes back at this share
+	TOP_MAX = 10,
+	BOT_MAX = 11,
+}
+local K = WheelDuelRules.K
+WheelDuelRules.PAY = { perfect = 1.15, great = 0.95, good = 0.8, miss = 0.25 } :: { [string]: number }
+WheelDuelRules.PARRY = { perfect = 0.85, great = 0.55, good = 0.3, miss = 0 } :: { [string]: number }
+-- a press's window, either side of the mark, as a share of its run (ring, hold) or of the needle's sweep
+WheelDuelRules.HW = {
+	ring = { wide = 0.16, norm = 0.10, narrow = 0.06 },
+	needle = { wide = 0.30, norm = 0.20, narrow = 0.12 },
+	hold = { wide = 0.14, norm = 0.09, narrow = 0.055 },
+} :: { [string]: { [string]: number } }
+WheelDuelRules.PRESS_NAME = { ring = "RING", needle = "NEEDLE", hold = "HOLD", arrows = "ARROWS" }
+WheelDuelRules.CLASS = { attack = "ATTACK", titan = "ATTACK", defense = "DEFENCE", utility = "UTILITY" }
+
+export type Move = {
+	id: string,
+	name: string,
+	cls: string, -- "ATTACK" | "UTILITY" | "DEFENCE" | "SKULL" | "ENEMY"
+	icon: string,
+	press: string, -- "ring" | "needle" | "hold" | "arrows" | "none"
+	width: string, -- "wide" | "norm" | "narrow"
+	tgt: string, -- "foe" | "ally" | "self" | "none"
+	about: string,
+	pow: number,
+	amp: string?, -- the amplified form's name
+	ampType: string?, -- "spread" | "scale"
+}
 export type Card = {
 	id: string,
 	name: string,
-	slot: string, -- "top" | "bot"
+	cat: string, -- AMPLIFY QTE BONUS TEAM DUD
+	icon: string,
 	about: string,
-	-- top: the attack
-	stars: number?,
-	pow: number?,
-	finish: boolean?,
-	exposed: boolean?,
-	shield: number?,
-	hex: boolean?,
-	heal: number?,
-	all: boolean?,
-	-- bot: the power card
-	icon: string?,
-	sym: string?, -- "fury" | "guard" | "spirit" | "storm" | "wild"; nil: a Fumble
-	press: string?, -- "tap" | "stop" | "hold" | "combo" | "mash"; nil: no press
+	amp: number?, -- 3 or 2: amplifies the move
+	nSpread: number?,
+	nScale: number?,
+	clutch: boolean?,
 	mult: number?,
-	worth: number?, -- a rough worth, for the bot and the suggestion of what to nudge to
-	role: string?, -- only this role's reel holds it; nil: any
-	crit: { [string]: number }?,
-	twice: boolean?,
-	keys: number?, -- a combo's length
-	healAll: number?,
-	bleed: number?,
-	execute: number?,
-	again: number?,
-	taunt: number?,
-	counter: number?,
-	mark: boolean?,
-	encore: number?,
-	splash: number?,
-	stun: boolean?,
-	perLink: number?,
+	wide: number?,
+	slow: number?,
+	net: boolean?,
+	under: boolean?,
+	opener: boolean?,
+	hunter: boolean?,
+	vulture: boolean?,
+	ppay: boolean?,
+	cheer: boolean?,
+	pass: boolean?,
+	dud: boolean?,
 }
-export type Fighter = {
-	name: string,
-	s: string,
-	v: string?,
-	role: string, -- "attack" | "defense" | "utility" | "titan"
-	hp: number,
-	maxHp: number,
-	atk: number,
-	wide: number, -- Speed's wider windows (RumbleRules.unit)
-	exposed: boolean,
-	top: { string }, -- the reels: card ids, N each
-	bot: { string },
-}
-export type Foe = {
-	id: string,
-	name: string,
-	model: string,
-	role: string,
-	boss: boolean,
-	hp: number,
-	maxHp: number,
-	atk: number,
-	hex: boolean,
-	stun: boolean,
-	mark: boolean,
-	bleed: { amount: number, turns: number }?,
-}
-export type Intent = { kind: string, target: number } -- kind: "hit" | "power" | "heal"
-export type Match = { n: number, sym: string?, who: { number }, mult: number }
 export type Event = {
-	t: string, -- "dmg" | "heal" | "shield" | "status" | "jackpot" | "nudge"
+	t: string, -- "dmg" | "heal" | "text"
 	side: string?, -- "me" | "foe"
 	unit: number?,
 	amount: number?,
-	why: string?,
+	blocked: number?,
+	big: boolean?,
 	ko: boolean?,
 	text: string?,
-	shield: number?,
+	tone: string?, -- "good" | "bad" | "gold" | "blue"
 }
-export type Duel = {
-	rng: Rng.State,
-	squad: number,
-	round: number,
-	me: { Fighter },
-	foe: { Foe },
-	land: { { top: number?, bot: number? } },
-	match: Match,
-	links: number,
-	nudges: number,
-	shield: number,
-	mark: number,
-	taunt: number?,
-	counter: number?,
-	encore: number,
-	again: { number },
-	intent: { Intent? },
-	grades: { Grade },
-	pays: { number },
-	won: boolean?,
-	stats: { [string]: number },
+export type Spec = {
+	type: string, -- "ring" | "needle" | "hold" | "arrow"
+	mark: number, -- seconds from its start to the middle of its window
+	window: number, -- seconds either side of the mark
+	limit: number, -- seconds before it counts as a Miss
+	dir: string?, -- an arrow's: "up" | "down" | "left" | "right"
 }
 
-WheelDuelRules.N = 6 -- cards on a reel
-WheelDuelRules.K = {
-	EDGE = 1.25,
-	WEAK = 0.8,
-	ALL = 0.6,
-	LINK = 0.1,
-	PAIR = 1.15,
-	TRIPLE = 1.3,
-	JACK = 1.5,
-	JACKHIT = 1.2,
-	NUDGES = 2,
-	NUDGECAP = 3,
-	COAST = 0.45, -- how far a stopped reel may coast, in cards
-	POWER = 2.2, -- a foe's power attack, times its hit
-	BOSSALL = 0.7, -- a boss's power attack hits everyone at this share
-	BOSSSTUN = 0.5,
-	FINISH = 1.5,
-	EXPOSED = 1.3,
-	HEX = 0.75,
-	MARK = 1.25,
-	FHEAL = 0.15,
-	MAXR = 20,
-}
-local K = WheelDuelRules.K
-WheelDuelRules.SYMBOLS = {
-	fury = { icon = "🔥", name = "Fury" },
-	guard = { icon = "🛡️", name = "Guard" },
-	spirit = { icon = "✨", name = "Spirit" },
-	storm = { icon = "⚡", name = "Storm" },
-	wild = { icon = "⭐", name = "Wild" },
-}
-WheelDuelRules.PRESS_NAME = { tap = "Ring", stop = "Needle", hold = "Hold", combo = "Arrows", mash = "Mash" }
-
--- Top reels: the attack. The names are the game's moves (RumbleRules.MOVES), the stars their weight.
-local function top(role: string, w: number, pow: number, extra: { [string]: any }?): Card
-	local m = RumbleRules.MOVES[role][w]
-	local c: any = { id = `{role}_{w}`, name = m.name, slot = "top", stars = w, pow = pow, about = "A clean hit" }
-	for k, v in extra or {} do
-		c[k] = v
-	end
-	return c :: Card
-end
-WheelDuelRules.TOP = {
-	attack = {
-		top("attack", 1, 1),
-		top("attack", 2, 1.5),
-		top("attack", 3, 2, { finish = true, about = "Half again as hard on an enemy under half health" }),
-		top("attack", 4, 3, { exposed = true, about = "Huge, but this animal takes 30% more this turn" }),
-	},
-	defense = {
-		top("defense", 1, 1),
-		top("defense", 2, 1.4, { shield = 0.8, about = "Adds a small team shield" }),
-		top("defense", 3, 1.8, { shield = 1.6, about = "Adds a team shield" }),
-		top("defense", 4, 1.6, { all = true, about = "Hits every enemy" }),
-	},
-	utility = {
-		top("utility", 1, 1),
-		top("utility", 2, 1.4, { hex = true, about = "The target hits 25% softer this turn" }),
-		top("utility", 3, 0.8, { heal = 0.25, about = "Heals your weakest animal" }),
-		top("utility", 4, 1.7, { all = true, about = "Hits every enemy" }),
-	},
-	titan = {
-		top("titan", 1, 1),
-		top("titan", 2, 1.5),
-		top("titan", 3, 2.1),
-		top("titan", 4, 1.8, { all = true, about = "Hits every enemy" }),
-	},
-} :: { [string]: { Card } }
-
--- Bottom reels: the power card. It decides the press and adds an effect.
-local function bot(
+local MOVES: { [string]: Move } = {}
+local function move(
 	id: string,
 	name: string,
+	cls: string,
 	icon: string,
-	sym: string?,
-	press: string?,
-	mult: number,
-	worth: number,
+	press: string,
+	width: string,
+	tgt: string,
 	about: string,
-	extra: { [string]: any }?
-): Card
-	local c: any =
-		{ id = id, name = name, icon = icon, sym = sym, press = press, mult = mult, worth = worth, about = about }
-	c.slot = "bot"
-	for k, v in extra or {} do
+	pow: number,
+	amp: string?,
+	ampType: string?
+)
+	MOVES[id] = {
+		id = id,
+		name = name,
+		cls = cls,
+		icon = icon,
+		press = press,
+		width = width,
+		tgt = tgt,
+		about = about,
+		pow = pow,
+		amp = amp,
+		ampType = ampType,
+	}
+end
+move("swipe", "SWIPE", "ATTACK", "💨", "ring", "wide", "foe", "Plain hit. The free fallback.", 0.8, "SWEEP", "spread")
+move(
+	"open",
+	"OPENING SLASH",
+	"ATTACK",
+	"⚔️",
+	"needle",
+	"norm",
+	"foe",
+	"+50% against a full-health target.",
+	1,
+	"AMBUSH",
+	"scale"
+)
+move(
+	"claw",
+	"CLAW STRIKE",
+	"ATTACK",
+	"🐾",
+	"ring",
+	"norm",
+	"foe",
+	"Hits and applies Bleed for 2 turns.",
+	0.7,
+	"REND",
+	"spread"
+)
+move(
+	"close",
+	"CLOSING SLASH",
+	"ATTACK",
+	"🗡️",
+	"needle",
+	"norm",
+	"foe",
+	"+50% against a target under 40% health.",
+	1,
+	"EXECUTE",
+	"scale"
+)
+move(
+	"bite",
+	"BRUTAL BITE",
+	"ATTACK",
+	"🦷",
+	"hold",
+	"narrow",
+	"foe",
+	"The biggest single-target hit.",
+	2.5,
+	"MAUL",
+	"scale"
+)
+move("peck", "PECK", "UTILITY", "🐦", "ring", "wide", "foe", "Weak hit. The free fallback.", 0.5, "FLURRY", "scale")
+move(
+	"mend",
+	"MEND",
+	"UTILITY",
+	"❤️",
+	"ring",
+	"norm",
+	"ally",
+	"Heals one ally for 20% of their health.",
+	0,
+	"MEND ALL",
+	"spread"
+)
+move(
+	"mark",
+	"MARK",
+	"UTILITY",
+	"🎯",
+	"needle",
+	"norm",
+	"foe",
+	"One enemy takes +25% damage for 2 rounds.",
+	0,
+	"DEEP MARK",
+	"scale"
+)
+move(
+	"sap",
+	"SAP",
+	"UTILITY",
+	"☁️",
+	"ring",
+	"norm",
+	"foe",
+	"One enemy deals 25% less damage for 2 rounds.",
+	0,
+	"SAP ALL",
+	"spread"
+)
+move(
+	"revive",
+	"REVIVE",
+	"UTILITY",
+	"✨",
+	"arrows",
+	"norm",
+	"ally",
+	"Revives a fallen ally at 20% health.",
+	0,
+	"RESURGE",
+	"scale"
+)
+move(
+	"shove",
+	"SHOVE",
+	"DEFENCE",
+	"⏩",
+	"ring",
+	"wide",
+	"foe",
+	"Basic hit. The free fallback.",
+	0.8,
+	"BULLDOZE",
+	"scale"
+)
+move(
+	"brace",
+	"BRACE",
+	"DEFENCE",
+	"🛡️",
+	"needle",
+	"norm",
+	"self",
+	"The defender takes 30% less damage this round.",
+	0,
+	"SHIELD WALL",
+	"spread"
+)
+move(
+	"taunt",
+	"TAUNT",
+	"DEFENCE",
+	"💢",
+	"hold",
+	"norm",
+	"self",
+	"Single-target enemy attacks hit the defender.",
+	0,
+	"CHALLENGE",
+	"scale"
+)
+move(
+	"cover",
+	"COVER",
+	"DEFENCE",
+	"🔰",
+	"arrows",
+	"norm",
+	"ally",
+	"Shields one ally for 20% of the defender's health.",
+	0,
+	"BASTION",
+	"scale"
+)
+move(
+	"ram",
+	"RAM",
+	"DEFENCE",
+	"↔️",
+	"needle",
+	"norm",
+	"self",
+	"The defender's parry window is 40% wider.",
+	0,
+	"BATTERING LINE",
+	"spread"
+)
+move("skull", "SKULL", "SKULL", "💀", "none", "", "none", "A whiff. Nothing happens this turn.", 0)
+-- the Legion's
+move(
+	"eclaw",
+	"CLAW",
+	"ENEMY",
+	"🐾",
+	"ring",
+	"norm",
+	"foe",
+	"A plain slash at one animal.",
+	1,
+	"RAKING SWEEP",
+	"spread"
+)
+move("egore", "GORE", "ENEMY", "🩸", "ring", "norm", "foe", "Hits and leaves a Bleed.", 0.7, "RENDING HOWL", "spread")
+move("ebite", "BITE", "ENEMY", "🦷", "ring", "norm", "foe", "A heavy single hit.", 1.6, "MAUL", "scale")
+WheelDuelRules.MOVES = MOVES
+
+local CARDS: { [string]: Card } = {}
+local function card(id: string, name: string, cat: string, icon: string, about: string, o: { [string]: any })
+	local c: any = { id = id, name = name, cat = cat, icon = icon, about = about }
+	for k, v in o do
 		c[k] = v
 	end
-	return c :: Card
+	CARDS[id] = c :: Card
 end
-WheelDuelRules.BOT = {
-	bot("fumble", "Fumble", "💤", nil, nil, 0.6, 0, "No press. The attack lands at 60%"),
-	bot("strike", "Power Strike", "💥", "fury", "tap", 1.35, 2, "Hits 35% harder"),
-	bot("sure", "Sure Shot", "🎯", "fury", "stop", 1, 2, "A Perfect hits 80% harder, a Great 30%", {
-		crit = { perfect = 1.8, great = 1.3 },
-	}),
-	bot("flurry", "Flurry", "🌀", "storm", "combo", 0.7, 2.2, "The attack lands twice at 70%", { twice = true }),
-	bot("frenzy", "Frenzy", "🥁", "storm", "mash", 1.5, 2.4, "Hits 50% harder"),
-	bot("guard", "Guard", "🛡️", "guard", "hold", 1, 1.6, "Adds a team shield for this turn", { shield = 1.5 }),
-	bot("wind", "Second Wind", "💚", "spirit", "tap", 1, 1.6, "Heals your weakest animal", { heal = 0.25 }),
-	bot("wild", "Wild", "⭐", "wild", "tap", 1.25, 2.6, "Hits 25% harder and matches any symbol"),
-	bot(
-		"rend",
-		"Rend",
-		"🩸",
-		"fury",
-		"stop",
-		1.1,
-		2.3,
-		"The target bleeds for 35% of the hit on its next two turns",
-		{
-			bleed = 0.35,
-			role = "attack",
-		}
-	),
-	bot("finisher", "Finisher", "☠️", "fury", "hold", 1.2, 2.4, "Twice as hard on an enemy under half health", {
-		execute = 2,
-		role = "attack",
-	}),
-	bot("again", "Pounce Again", "🐾", "storm", "combo", 1, 2.5, "After the chain, half of the hit lands again", {
-		again = 0.5,
-		role = "attack",
-	}),
-	bot("wall", "Iron Wall", "🧱", "guard", "hold", 0.8, 2, "A big team shield for this turn", {
-		shield = 3.5,
-		role = "defense",
-	}),
-	bot(
-		"taunt",
-		"Taunt",
-		"📣",
-		"guard",
-		"stop",
-		1,
-		1.8,
-		"Enemies aim at this animal this turn, and it takes 40% less",
-		{
-			taunt = 0.6,
-			role = "defense",
-		}
-	),
-	bot(
-		"counter",
-		"Counter",
-		"🔁",
-		"guard",
-		"tap",
-		1,
-		2,
-		"A Great or better parry this turn hits the attacker back",
-		{
-			counter = 3,
-			role = "defense",
-		}
-	),
-	bot("bless", "Blessing", "🌿", "spirit", "combo", 0.8, 2, "Heals the whole team", {
-		healAll = 0.12,
-		keys = 4,
-		role = "utility",
-	}),
-	bot("mark", "Mark", "🔮", "spirit", "combo", 1, 2.1, "The target takes 25% more for the rest of the chain", {
-		mark = true,
-		role = "utility",
-	}),
-	bot("encore", "Encore", "🎶", "spirit", "stop", 1, 2, "The next animal in the chain hits 40% harder", {
-		encore = 1.4,
-		role = "utility",
-	}),
-	bot("after", "Aftershock", "🌋", "storm", "mash", 1, 2.5, "Every other enemy takes half of the hit", {
-		splash = 0.5,
-		role = "titan",
-	}),
-	bot(
-		"roar",
-		"Roar",
-		"🗯️",
-		"storm",
-		"mash",
-		1,
-		2.6,
-		"On a Good or better the target loses its turn (a boss hits at half)",
-		{
-			stun = true,
-			role = "titan",
-		}
-	),
-	bot("stampede", "Stampede", "💨", "fury", "mash", 1, 2.4, "20% harder for every link already in the chain", {
-		perLink = 0.2,
-		role = "titan",
-	}),
-} :: { Card }
-local CARD: { [string]: Card } = {}
-for _, list in WheelDuelRules.TOP do
-	for _, c in list do
-		CARD[c.id] = c
-	end
-end
-for _, c in WheelDuelRules.BOT do
-	CARD[c.id] = c
-end
-WheelDuelRules.CARD = CARD
--- A fresh reel pair for each role: top two ★, two ★★, one ★★★, one ★★★★; bottom four power cards and two Fumbles.
-WheelDuelRules.START_TOP = { 1, 3, 1, 2, 4, 2 }
-WheelDuelRules.START_BOT = {
-	attack = { "strike", "fumble", "finisher", "sure", "fumble", "flurry" },
-	defense = { "guard", "fumble", "wall", "strike", "fumble", "taunt" },
-	utility = { "wind", "fumble", "mark", "strike", "fumble", "bless" },
-	titan = { "frenzy", "fumble", "after", "strike", "fumble", "roar" },
-} :: { [string]: { string } }
+card("amp3", "3x", "AMPLIFY", "3x", "The move becomes its amplified form", { amp = 3, nSpread = 3, nScale = 3 })
+card("dbl", "2x", "AMPLIFY", "2x", "Damage, healing and shields x2", { mult = 2 })
+card("half", "HALF AMP", "AMPLIFY", "2x", "Amplified form at 2x, or +1 target", { amp = 2, nSpread = 1, nScale = 2 })
+card("clutch", "CLUTCH AMP", "AMPLIFY", "3x!", "Amplified, one press: below Perfect it fizzles", {
+	amp = 3,
+	nSpread = 1,
+	nScale = 1,
+	clutch = true,
+})
+card("steady", "STEADY HAND", "QTE", "↔️", "Every press window is 50% wider", { wide = 1.5 })
+card("slow", "SLOW MO", "QTE", "⏳", "The presses run 30% slower", { slow = 1.3 })
+card("net", "SAFETY NET", "QTE", "🥅", "A total Miss counts as a Good", { net = true })
+card("under", "UNDERDOG", "BONUS", "⬆️", "+60% if the user is under 40% health", { under = true })
+card("opener", "OPENER", "BONUS", "1st", "+50% if this animal acts first this round", { opener = true })
+card("hunter", "HUNTER", "BONUS", "🎯", "+40% against a Marked target", { hunter = true })
+card("vulture", "VULTURE", "BONUS", "🩸", "+40% against a Bleeding target", { vulture = true })
+card("ppay", "PERFECT PAY", "BONUS", "⭐", "+50% if you land a Perfect", { ppay = true })
+card("cheer", "CHEER", "TEAM", "🎉", "The next ally's move gets +25%", { cheer = true })
+card("pass", "STEADY PASS", "TEAM", "➡️", "The next ally's press window is 25% wider", { pass = true })
+card("fizzle", "FIZZLE", "DUD", "☁️", "The move pays only half its number", { mult = 0.5 })
+card("skull", "SKULL", "DUD", "💀", "Does nothing. A wasted slot.", { dud = true })
+WheelDuelRules.CARDS = CARDS
+WheelDuelRules.CARD_POOL = {
+	"amp3",
+	"dbl",
+	"half",
+	"clutch",
+	"steady",
+	"slow",
+	"net",
+	"under",
+	"opener",
+	"hunter",
+	"vulture",
+	"ppay",
+	"cheer",
+	"pass",
+}
 
--- The Legion's squads, each sized to the team that fights it: a foe's health is FOE_SIZE's `hp` times the team's
--- damage added up, its hit `atk` times the team's average health (the browser sample's balance at any level), then
--- times its squad's own `hp` and `atk`. One duel is one fight, so the squads are tougher than the sample's, whose
--- run of three carried the team's health from fight to fight; the spec's bots check the ladder.
-WheelDuelRules.FOE_SIZE = {
-	attack = { hp = 2.27, atk = 0.29 },
-	defense = { hp = 3.18, atk = 0.2 },
-	utility = { hp = 1.82, atk = 0.16 },
-	boss = { hp = 7.9, atk = 0.31 },
-} :: { [string]: { hp: number, atk: number } }
-WheelDuelRules.SQUADS = {
-	{ name = "Scouts", hp = 1.6, atk = 1.8, foes = { "shadow_knight", "shieldbearer", "battle_priest" } },
+-- Starting reels by role (the sample's Tiger for attackers, Wolf for the Titan, Owl for support, Rhino for defence).
+WheelDuelRules.REELS = {
+	attack = {
+		top = { "swipe", "swipe", "open", "claw", "close", "bite", "skull" },
+		bot = { "amp3", "amp3", "dbl", "opener", "vulture", "steady", "ppay", "fizzle", "skull" },
+	},
+	titan = {
+		top = { "swipe", "swipe", "open", "claw", "close", "bite", "skull" },
+		bot = { "amp3", "amp3", "dbl", "under", "hunter", "net", "clutch", "fizzle", "skull" },
+	},
+	utility = {
+		top = { "peck", "mend", "mend", "mark", "sap", "revive", "skull" },
+		bot = { "amp3", "amp3", "half", "cheer", "pass", "slow", "dbl", "fizzle", "skull" },
+	},
+	defense = {
+		top = { "shove", "brace", "taunt", "cover", "ram", "shove", "skull" },
+		bot = { "amp3", "amp3", "half", "pass", "net", "under", "dbl", "fizzle", "skull" },
+	},
+} :: { [string]: { top: { string }, bot: { string } } }
+
+-- The run's fights. A foe's health is the sample's, times the team's average damage over BASE_DMG.
+WheelDuelRules.FIGHTS = {
 	{
-		name = "Vanguard",
-		hp = 1.4,
-		atk = 1.5,
-		foes = { "shadow_knight", "shieldbearer", "battle_priest", "shadow_archer" },
+		name = "THE OUTER RING",
+		foes = { { "shadow_knight", 60 }, { "shadow_knight", 60 }, { "shadow_knight", 60 } },
+		top = { "eclaw", "eclaw", "egore", "ebite", "skull" },
+		bot = { "skull", "fizzle", "dbl", "amp3", "fizzle", "skull", "half", "fizzle" },
 	},
 	{
-		name = "Warband",
-		hp = 1.35,
-		atk = 1.45,
-		foes = { "heavy_knight", "ogre_enforcer", "battle_priest" },
-		boss = "ogre_enforcer",
+		name = "THE BARRICADE",
+		foes = { { "shadow_knight", 60 }, { "heavy_knight", 110 }, { "shadow_knight", 60 } },
+		top = { "eclaw", "egore", "ebite", "ebite", "skull" },
+		bot = { "skull", "fizzle", "dbl", "amp3", "amp3", "half", "fizzle", "skull" },
 	},
-} :: { { name: string, hp: number, atk: number, foes: { string }, boss: string? } }
+	{
+		name = "THE CAPTAIN",
+		foes = { { "shieldbearer", 90 }, { "ogre_enforcer", 260, true }, { "shieldbearer", 90 } },
+		top = { "eclaw", "egore", "ebite", "ebite", "eclaw", "skull" },
+		bot = { "fizzle", "dbl", "amp3", "amp3", "half", "amp3", "skull", "dbl" },
+	},
+} :: { { name: string, foes: { any }, top: { string }, bot: { string } } }
 
-local BEATS = { defense = "attack", attack = "utility", utility = "defense" } :: { [string]: string }
-function WheelDuelRules.edge(a: string, b: string): number
-	return if BEATS[a] == b then K.EDGE elseif BEATS[b] == a then K.WEAK else 1
-end
-
-local function roll(d: Duel): number
-	local x, s = Rng.next(d.rng)
-	d.rng = s
+local function roll(run: any): number
+	local x, s = Rng.next(run.rng)
+	run.rng = s
 	return x
 end
-local function pick<T>(d: Duel, list: { T }): T
-	return list[math.floor(roll(d) * #list) + 1]
+local function pick<T>(run: any, list: { T }): T
+	return list[math.floor(roll(run) * #list) + 1]
 end
 local function alive(list: { any }): { number }
 	local out = {}
 	for i, u in list do
-		if u.hp > 0 then
+		if not u.down then
 			table.insert(out, i)
 		end
 	end
 	return out
 end
 WheelDuelRules.alive = alive
-local function wrap(i: number): number
-	return (i - 1) % WheelDuelRules.N + 1
+local function ratio(u: any): number
+	return u.hp / u.maxHp
 end
-WheelDuelRules.wrap = wrap
 
--- A duel for `team` (owned animals in order, the Titan last) against squad `squad` (1 to 3). Nil if the team
--- is empty.
-function WheelDuelRules.new(team: { any }, titan: any?, squad: number, seed: number): Duel?
-	local me: { Fighter } = {}
+-- A run for `team` (owned animals, in order) and the Titan. Nil if there is no one to fight.
+function WheelDuelRules.new(team: { any }, titan: any?, seed: number): any?
+	local me = {}
 	local function add(a: any, isTitan: boolean)
 		local u = RumbleRules.unit(a, isTitan)
-		local tops = {}
-		for _, w in WheelDuelRules.START_TOP do
-			table.insert(tops, `{u.role}_{w}`)
-		end
+		local reels = WheelDuelRules.REELS[u.role]
 		table.insert(me, {
 			name = u.name,
 			s = u.s,
 			v = u.v,
 			role = u.role,
+			cls = WheelDuelRules.CLASS[u.role],
 			hp = u.hp,
 			maxHp = u.maxHp,
 			atk = u.dmg,
-			wide = u.wide,
-			exposed = false,
-			top = tops,
-			bot = table.clone(WheelDuelRules.START_BOT[u.role]),
+			top = table.clone(reels.top),
+			bot = table.clone(reels.bot),
+			st = {},
+			down = false,
 		})
 	end
 	for _, a in team do
@@ -406,8 +455,7 @@ function WheelDuelRules.new(team: { any }, titan: any?, squad: number, seed: num
 	if titan then
 		add(titan, true)
 	end
-	local sq = WheelDuelRules.SQUADS[squad]
-	if #me == 0 or sq == nil then
+	if #me == 0 then
 		return nil
 	end
 	local dmg, hp = 0, 0
@@ -415,502 +463,652 @@ function WheelDuelRules.new(team: { any }, titan: any?, squad: number, seed: num
 		dmg += u.atk
 		hp += u.maxHp
 	end
-	local foes: { Foe } = {}
-	for _, id in sq.foes do
-		local f = StationConfig.foe(id) :: any
-		local boss = sq.boss == id
-		local size = WheelDuelRules.FOE_SIZE[if boss then "boss" else f.role]
-		local h = math.max(1, math.floor(size.hp * sq.hp * dmg))
-		table.insert(foes, {
-			id = id,
-			name = f.name,
-			model = f.model,
-			role = if boss then "titan" else f.role,
-			boss = boss,
-			hp = h,
-			maxHp = h,
-			atk = size.atk * sq.atk * hp / #me,
-			hex = false,
-			stun = false,
-			mark = false,
-			bleed = nil,
-		})
-	end
-	local land = {}
-	for _ in me do
-		table.insert(land, {})
-	end
 	return {
-		rng = Rng.seed(seed, squad),
-		squad = squad,
-		round = 0,
+		rng = Rng.seed(seed, #me),
 		me = me,
-		foe = foes,
-		land = land,
-		match = { n = 0, who = {}, mult = 1 },
-		links = 0,
-		nudges = K.NUDGES,
-		shield = 0,
-		mark = 1,
-		encore = 0,
-		again = {},
-		intent = {},
-		grades = {},
-		pays = {},
-		won = nil,
-		stats = {
-			perfect = 0,
-			great = 0,
-			good = 0,
-			miss = 0,
-			pairs = 0,
-			triples = 0,
-			jackpots = 0,
-			fumbles = 0,
-			best = 0,
-		},
+		foe = {},
+		fight = 0,
+		round = 0,
+		chain = 0,
+		acted = 0,
+		redraws = K.REDRAWS,
+		cheerNext = false,
+		passNext = false,
+		beat = nil,
+		eb = nil,
+		-- the sample's fights are for four animals: a smaller team meets a Legion as much smaller, foe for foe
+		hpScale = dmg / #me / K.BASE_DMG * math.min(1, #me / 4),
+		edmg = K.BASE_EDMG * hp / #me / K.BASE_HP * math.min(1, #me / 4),
+		stats = { perfects = 0, amps = 0 },
 	}
 end
 
--- The card fighter `u` landed on reel `slot`, or nil before it stops.
-function WheelDuelRules.card(d: Duel, u: number, slot: string): Card?
-	local k = (d.land[u] :: any)[slot]
-	return if k then CARD[(d.me[u] :: any)[slot][k]] else nil
+function WheelDuelRules.startFight(run: any, n: number)
+	local f = WheelDuelRules.FIGHTS[n]
+	run.fight, run.round, run.foe = n, 0, {}
+	for _, d in f.foes do
+		local spec = StationConfig.foe(d[1]) :: any
+		local hp = math.max(1, math.floor(d[2] * run.hpScale * K.FOE_HP + 0.5))
+		table.insert(run.foe, {
+			id = d[1],
+			name = spec.name,
+			model = spec.model,
+			boss = d[3] == true,
+			hp = hp,
+			maxHp = hp,
+			top = f.top,
+			bot = f.bot,
+			st = {},
+			down = false,
+		})
+	end
+	for _, u in run.me do
+		u.st = {}
+	end
 end
 
-function WheelDuelRules.fixMark(d: Duel): number
-	local f = d.foe[d.mark]
-	if f == nil or f.hp <= 0 then
-		d.mark = alive(d.foe)[1] or 1
+local function hurt(run: any, ev: { Event }, side: string, i: number, amt: number, big: boolean?)
+	local t = (if side == "me" then run.me else run.foe)[i]
+	if t.down then
+		return
 	end
-	return d.mark
+	amt = math.max(0, math.floor(amt + 0.5))
+	local blocked = 0
+	if side == "me" and (t.st.shield or 0) > 0 then
+		blocked = math.min(t.st.shield, amt)
+		t.st.shield -= blocked
+		amt -= blocked
+	end
+	t.hp = math.max(0, t.hp - amt)
+	local ko = t.hp <= 0
+	if ko then
+		t.down, t.st = true, {}
+	end
+	table.insert(ev, { t = "dmg", side = side, unit = i, amount = amt, blocked = blocked, big = big, ko = ko })
 end
-
--- A new round: the reels clear and every live foe says what it will do (one of them its power attack).
-function WheelDuelRules.startRound(d: Duel)
-	d.round += 1
-	d.links, d.match, d.grades, d.again, d.encore = 0, { n = 0, who = {}, mult = 1 }, {}, {}, 0
-	for u in d.me do
-		d.land[u] = {}
-	end
-	local live, me = alive(d.foe), alive(d.me)
-	local power = if #live > 0 then pick(d, live) else 0
-	local hurt = false
-	for _, j in live do
-		hurt = hurt or d.foe[j].hp < d.foe[j].maxHp * 0.7
-	end
-	d.intent = {}
-	for j, f in d.foe do
-		if f.hp > 0 and #me > 0 then
-			d.intent[j] = {
-				kind = if j == power then "power" elseif f.role == "utility" and hurt then "heal" else "hit",
-				target = pick(d, me),
-			}
+local function heal(ev: { Event }, side: string, i: number, t: any, amt: number)
+	amt = math.max(1, math.floor(amt + 0.5))
+	local was = t.hp
+	t.hp = math.min(t.maxHp, t.hp + amt)
+	table.insert(ev, { t = "heal", side = side, unit = i, amount = t.hp - was })
+end
+local function say(ev: { Event }, side: string, i: number, text: string, tone: string?)
+	table.insert(ev, { t = "text", side = side, unit = i, text = text, tone = tone })
+end
+local function bleedTick(run: any, ev: { Event }, side: string)
+	for i, u in (if side == "me" then run.me else run.foe) do
+		if not u.down and u.st.bleed then
+			local b = u.st.bleed
+			hurt(run, ev, side, i, b.tick)
+			b.turns -= 1
+			if b.turns <= 0 and u.st.bleed == b then
+				u.st.bleed = nil
+			end
 		end
 	end
-	WheelDuelRules.fixMark(d)
 end
 
--- The reels still spinning, in the order they are stopped: each live fighter's top, then its bottom.
-function WheelDuelRules.pending(d: Duel): { { any } }
-	local out = {}
-	for _, u in alive(d.me) do
-		for _, slot in { "top", "bot" } do
-			if (d.land[u] :: any)[slot] == nil then
-				table.insert(out, { u, slot })
+-- Whether the fight is over: "won", "lost" or nil.
+function WheelDuelRules.over(run: any): string?
+	if #alive(run.foe) == 0 then
+		return "won"
+	elseif #alive(run.me) == 0 then
+		return "lost"
+	end
+	return nil
+end
+
+-- A new round: the chain, the redraw and the team's turn order start again, and the team's Bleeds tick.
+function WheelDuelRules.startRound(run: any): { Event }
+	run.round += 1
+	run.chain, run.acted, run.redraws, run.cheerNext, run.passNext = 0, 0, K.REDRAWS, false, false
+	local ev = {}
+	bleedTick(run, ev, "me")
+	return ev
+end
+
+-- The amplified form card `c` makes of move `m`, or nil.
+function WheelDuelRules.ampOf(m: Move?, c: Card?): any?
+	if c == nil or c.amp == nil or m == nil or m.amp == nil then
+		return nil
+	end
+	return {
+		K = c.amp,
+		type = m.ampType,
+		name = m.amp,
+		nSpread = c.nSpread,
+		nScale = c.nScale,
+		clutch = c.clutch == true,
+	}
+end
+
+-- Fighter `i`'s turn begins: its reels are `run.me[i].top` and `.bot`.
+function WheelDuelRules.beginBeat(run: any, i: number)
+	run.beat = { a = i, cheer = run.cheerNext, pass = run.passNext, first = run.acted == 0 }
+	run.cheerNext, run.passNext = false, false
+end
+
+-- The reels landed on card `top` of the move reel and `bot` of the effect reel (indices). Returns the amplified
+-- form, if any.
+function WheelDuelRules.land(run: any, top: number, bot: number): any?
+	local b = run.beat
+	local u = run.me[b.a]
+	b.top, b.bot = top, bot
+	b.move, b.card = MOVES[u.top[top]], CARDS[u.bot[bot]]
+	return WheelDuelRules.ampOf(b.move, b.card)
+end
+
+-- Spends the round's redraw (on either reel). False if it is spent.
+function WheelDuelRules.redraw(run: any): boolean
+	if run.redraws <= 0 then
+		return false
+	end
+	run.redraws -= 1
+	return true
+end
+
+-- Who the beat's move may target: "foe" (indices into `run.foe`), "ally" (into `run.me`) or "none" (self moves).
+function WheelDuelRules.targets(run: any): (string, { number })
+	local m = run.beat.move
+	if m.tgt == "foe" then
+		return "foe", alive(run.foe)
+	elseif m.id == "revive" then
+		local down = {}
+		for i, u in run.me do
+			if u.down then
+				table.insert(down, i)
 			end
+		end
+		return "ally", if #down > 0 then down else alive(run.me)
+	elseif m.tgt == "ally" then
+		return "ally", alive(run.me)
+	end
+	return "none", {}
+end
+
+local DIRS = { "up", "down", "left", "right" }
+-- The presses of the beat's move: one, or more for an amplified form.
+function WheelDuelRules.specs(run: any): { Spec }
+	local b = run.beat
+	local m, c = b.move, b.card
+	local amp = WheelDuelRules.ampOf(m, c)
+	local sl = c.slow or 1
+	local wm = (c.wide or 1) * (if b.pass then 1.25 else 1)
+	if amp and not amp.clutch and amp.type == "scale" then
+		wm *= 0.65
+	end
+	local out: { Spec } = {}
+	if m.press == "arrows" then
+		local n = if amp and not amp.clutch then 3 * amp.K else 3
+		for _ = 1, n do
+			table.insert(out, { type = "arrow", mark = 0, window = 0, limit = 0.95 * sl, dir = pick(run, DIRS) })
+		end
+		return out
+	end
+	local n = 1
+	if amp and not amp.clutch then
+		n = if amp.type == "spread" then amp.nSpread else amp.nScale
+	end
+	local half = WheelDuelRules.HW[m.press][m.width] * wm
+	for _ = 1, n do
+		if m.press == "ring" then
+			local dur = 1.25 * sl
+			table.insert(out, { type = "ring", mark = 0.6 * dur, window = half * dur, limit = dur })
+		elseif m.press == "needle" then
+			-- the sample's needle sweeps 2 units in 1.5 s: `half` units either side is 0.75 * half seconds
+			table.insert(out, { type = "needle", mark = 0.8, window = 0.75 * half, limit = 0.8 + 0.75 * half + 0.25 })
+		else
+			local dur = 1.25 * sl
+			local zone = 0.52 + roll(run) * 0.26
+			table.insert(out, { type = "hold", mark = zone * dur, window = half * dur, limit = dur })
 		end
 	end
 	return out
 end
 
--- The slot line on the power row: the same symbol on two, three or four fighters (a Wild matches any).
-function WheelDuelRules.matchOf(d: Duel): Match
-	local best: Match = { n = 0, who = {}, mult = 1 }
-	for _, sym in { "fury", "guard", "spirit", "storm" } do
-		local who = {}
-		for _, u in alive(d.me) do
-			local c = WheelDuelRules.card(d, u, "bot")
-			if c and (c.sym == sym or c.sym == "wild") then
-				table.insert(who, u)
+local function gradeOf(hits: number, n: number): string
+	local r = if n > 0 then hits / n else 0
+	return if r >= 0.999 then "perfect" elseif r >= 0.66 then "great" elseif r >= 0.33 then "good" else "miss"
+end
+WheelDuelRules.gradeOf = gradeOf
+
+local function bonusFor(run: any, R: any, t: any?): number
+	local c, b = R.c, R.chain
+	local a = run.me[R.a]
+	if c.under and a.hp < a.maxHp * 0.4 then
+		b += 0.6
+	end
+	if c.opener and R.first then
+		b += 0.5
+	end
+	if c.hunter and t and t.st.mark then
+		b += 0.4
+	end
+	if c.vulture and t and t.st.bleed then
+		b += 0.4
+	end
+	if c.ppay and R.grade == "perfect" then
+		b += 0.5
+	end
+	if R.cheer then
+		b += 0.25
+	end
+	if t and t.st.mark then
+		b += t.st.mark.bonus
+	end
+	return math.min(K.BONUS_CAP, b)
+end
+-- the extra targets of a spread form: the weakest others standing
+local function extras(list: { any }, primary: number, count: number, byRatio: boolean): { number }
+	local r = {}
+	for i, u in list do
+		if i ~= primary and not u.down then
+			table.insert(r, i)
+		end
+	end
+	table.sort(r, function(x, y)
+		local a, b = list[x], list[y]
+		if byRatio then
+			return ratio(a) < ratio(b)
+		end
+		return a.hp < b.hp
+	end)
+	local out = {}
+	for k = 1, math.min(count, #r) do
+		out[k] = r[k]
+	end
+	return out
+end
+
+-- A whiff (a Skull on the move reel): the chain breaks.
+function WheelDuelRules.whiff(run: any)
+	run.chain = 0
+	run.acted += 1
+end
+
+-- Resolves the beat's move after its presses (`hits` of `n` landed) on `target` (nil for self moves). Returns the
+-- grade, what the move did, and `{ net, fizzled, amp }`.
+function WheelDuelRules.resolve(run: any, hits: number, n: number, target: number?): (string, { Event }, any)
+	local b = run.beat
+	local m, c = b.move, b.card
+	local a = run.me[b.a]
+	local amp = WheelDuelRules.ampOf(m, c)
+	local grade, net = gradeOf(hits, n), false
+	if c.net and grade == "miss" then
+		grade, net = "good", true
+	end
+	local R = {
+		a = b.a,
+		c = c,
+		grade = grade,
+		first = b.first,
+		cheer = b.cheer,
+		chain = run.chain,
+		pay = WheelDuelRules.PAY[grade],
+		cm = c.mult or 1,
+		ok = true,
+		str = 1,
+		spreadN = 0,
+	}
+	if amp then
+		if amp.clutch then
+			R.ok = grade == "perfect"
+			R.str = if R.ok then amp.K else 1
+			if not R.ok then
+				R.pay = 0
+			end
+		elseif amp.type == "scale" then
+			R.str = 1 + (amp.K - 1) * hits / n
+		end
+		if amp.type == "spread" then
+			R.spreadN = if amp.clutch
+				then (if R.ok then 3 else 0)
+				else math.min(hits, if amp.nSpread == 1 then 1 else 3)
+		end
+	end
+	if grade == "perfect" then
+		run.stats.perfects += 1
+	end
+	if amp then
+		run.stats.amps += 1
+	end
+	run.chain = if grade == "miss" then 0 else run.chain + K.CHAIN
+	run.acted += 1
+	if c.cheer then
+		run.cheerNext = true
+	end
+	if c.pass then
+		run.passNext = true
+	end
+	local ev: { Event } = {}
+	local big = amp ~= nil and R.ok
+	local list = {}
+	if m.tgt == "foe" then
+		list = { target :: number }
+		if amp and amp.type == "spread" then
+			for _, j in extras(run.foe, target :: number, R.spreadN, false) do
+				table.insert(list, j)
 			end
 		end
-		if #who > best.n then
-			best = { n = #who, sym = sym, who = who, mult = 1 }
-		end
-	end
-	if best.n < 2 then
-		return { n = 0, who = {}, mult = 1 }
-	end
-	best.mult = if best.n >= 4 then K.JACK elseif best.n == 3 then K.TRIPLE else K.PAIR
-	return best
-end
-
--- Stops reel `slot` of fighter `u` where it was (`at`, in cards: 0 is the first card's left edge) when the
--- key went down; it coasts a little, which is the luck. Returns the card it lands on (1 to N).
-function WheelDuelRules.stop(d: Duel, u: number, slot: string, at: number): number
-	local coast = (roll(d) * 2 - 1) * K.COAST
-	local k = wrap(math.floor(at + coast) + 1);
-	(d.land[u] :: any)[slot] = k
-	d.match = WheelDuelRules.matchOf(d)
-	return k
-end
-
--- Moves a stopped reel one card (`dir` 1 or -1) for a nudge. False when none is left.
-function WheelDuelRules.nudge(d: Duel, u: number, slot: string, dir: number): boolean
-	local k = (d.land[u] :: any)[slot]
-	if d.nudges < 1 or k == nil or d.me[u].hp <= 0 then
-		return false
-	end
-	(d.land[u] :: any)[slot] = wrap(k + dir)
-	d.nudges -= 1
-	d.match = WheelDuelRules.matchOf(d)
-	return true
-end
-
-local function hurt(d: Duel, ev: { Event }, j: number, x: number, why: string?): number
-	local f = d.foe[j]
-	if f == nil or f.hp <= 0 then
-		return 0
-	end
-	local n = math.min(f.hp, math.max(1, math.floor(x + 0.5)))
-	f.hp -= n
-	table.insert(ev, { t = "dmg", side = "foe", unit = j, amount = n, why = why, ko = f.hp <= 0 })
-	return n
-end
-local function weakest(d: Duel): number?
-	local best: number? = nil
-	for _, i in alive(d.me) do
-		if best == nil or d.me[i].hp / d.me[i].maxHp < d.me[best].hp / d.me[best].maxHp then
-			best = i
-		end
-	end
-	return best
-end
-local function heal(d: Duel, ev: { Event }, i: number?, share: number)
-	local u = if i then d.me[i] else nil
-	if u == nil or u.hp <= 0 then
-		return
-	end
-	local h = math.min(u.maxHp - u.hp, math.floor(u.maxHp * share + 0.5))
-	if h > 0 then
-		u.hp += h
-		table.insert(ev, { t = "heal", side = "me", unit = i, amount = h })
-	end
-end
-local function status(ev: { Event }, side: string, i: number, text: string)
-	table.insert(ev, { t = "status", side = side, unit = i, text = text })
-end
-
--- Fighter `u`'s link of the chain, its press graded `g` (nil when its power card has no press).
-function WheelDuelRules.attack(d: Duel, u: number, g: Grade?): { Event }
-	local A, ev = d.me[u], {} :: { Event }
-	local t, b = WheelDuelRules.card(d, u, "top"), WheelDuelRules.card(d, u, "bot")
-	if A.hp <= 0 or t == nil or b == nil or #alive(d.foe) == 0 then
-		return ev
-	end
-	WheelDuelRules.fixMark(d)
-	local pressed = b.press ~= nil
-	local grade = g or "miss"
-	local pay = if pressed then RumbleRules.pay(grade) else 1
-	local ok = pressed and grade ~= "miss"
-	local mult = (b.mult :: number) * pay * (1 + K.LINK * d.links)
-	if b.crit and b.crit[grade] then
-		mult *= b.crit[grade]
-	end
-	if b.perLink then
-		mult *= 1 + b.perLink * d.links
-	end
-	if table.find(d.match.who, u) then
-		mult *= d.match.mult
-	end
-	if d.encore > 0 then
-		mult *= d.encore
-		d.encore = 0
-	end
-	local target = d.mark
-	local list = if t.all then alive(d.foe) else { target }
-	local total = 0
-	for _ = 1, if b.twice then 2 else 1 do
-		for _, j in list do
-			local F = d.foe[j]
-			if F.hp > 0 then
-				local e = WheelDuelRules.edge(A.role, F.role)
-				local x = A.atk * (t.pow :: number) * mult * (if t.all then K.ALL else 1) * e
-				x *= if F.mark then K.MARK else 1
-				if t.finish and F.hp * 2 < F.maxHp then
-					x *= K.FINISH
-				end
-				if b.execute and F.hp * 2 < F.maxHp then
-					x *= b.execute
-				end
-				total += hurt(d, ev, j, x, if e > 1 then "up" elseif e < 1 then "down" else nil)
-			end
-		end
-	end
-	if b.splash then
-		for _, j in alive(d.foe) do
-			if not table.find(list, j) then
-				hurt(d, ev, j, total * b.splash, "splash")
-			end
-		end
-	end
-	d.stats.best = math.max(d.stats.best, total)
-	local sh = math.floor(A.atk * ((t.shield or 0) + (b.shield or 0)) * pay + 0.5)
-	if sh > 0 then
-		d.shield += sh
-		table.insert(ev, { t = "shield", amount = sh })
-	end
-	if t.heal then
-		heal(d, ev, weakest(d), t.heal * pay)
-	end
-	if b.heal then
-		heal(d, ev, weakest(d), b.heal * pay)
-	end
-	if b.healAll then
-		for _, i in alive(d.me) do
-			heal(d, ev, i, b.healAll * pay)
-		end
-	end
-	local F = d.foe[target]
-	if t.hex and F.hp > 0 then
-		F.hex = true
-		status(ev, "foe", target, "HEXED")
-	end
-	if t.exposed then
-		A.exposed = true
-		status(ev, "me", u, "EXPOSED")
-	end
-	if ok then
-		if b.taunt then
-			d.taunt = u
-			status(ev, "me", u, "TAUNT")
-		end
-		if b.counter then
-			d.counter = u
-			status(ev, "me", u, "COUNTER SET")
-		end
-		if b.encore then
-			d.encore = 1 + (b.encore - 1) * pay
-			status(ev, "me", u, "ENCORE")
-		end
-		if b.mark and F.hp > 0 then
-			F.mark = true
-			status(ev, "foe", target, "MARKED")
-		end
-		if b.stun and F.hp > 0 then
-			F.stun = true
-			status(ev, "foe", target, if F.boss then "SHAKEN" else "STUNNED")
-		end
-		if b.bleed and F.hp > 0 and total > 0 then
-			F.bleed = { amount = math.max(1, math.floor(total * b.bleed + 0.5)), turns = 2 }
-			status(ev, "foe", target, "BLEEDING")
-		end
-		if b.again and total > 0 then
-			table.insert(d.again, math.floor(total * b.again + 0.5))
-		end
-	end
-	if pressed then
-		d.links = if ok then d.links + 1 else 0
-		table.insert(d.grades, grade)
-		table.insert(d.pays, RumbleRules.pay(grade))
-		d.stats[grade] += 1
 	else
-		d.stats.fumbles += 1
-	end
-	return ev
-end
-
--- After the last link: Pounce Again's echoes, a jackpot's team hit, and a nudge for a chain of only Great or better.
-function WheelDuelRules.chainEnd(d: Duel): { Event }
-	local ev, m = {} :: { Event }, d.match
-	for _, x in d.again do
-		if #alive(d.foe) > 0 then
-			hurt(d, ev, WheelDuelRules.fixMark(d), x, "again")
-		end
-	end
-	d.again = {}
-	if m.n >= 4 and #alive(d.foe) > 0 then
-		local pay = 1
-		if #d.grades > 0 then
-			pay = 0
-			for _, g in d.grades do
-				pay += RumbleRules.pay(g)
-			end
-			pay /= #d.grades
-		end
-		local x = 0
-		for _, i in alive(d.me) do
-			x += d.me[i].atk
-		end
-		table.insert(ev, { t = "jackpot" })
-		for _, j in alive(d.foe) do
-			hurt(d, ev, j, x * K.JACKHIT * pay, "jackpot")
-		end
-	end
-	if m.n >= 2 then
-		local k = if m.n >= 4 then "jackpots" elseif m.n == 3 then "triples" else "pairs"
-		d.stats[k] += 1
-	end
-	local clean = #d.grades > 0
-	for _, g in d.grades do
-		clean = clean and (g == "perfect" or g == "great")
-	end
-	if clean and d.nudges < K.NUDGECAP then
-		d.nudges += 1
-		table.insert(ev, { t = "nudge" })
-	end
-	for _, f in d.foe do
-		f.mark = false
-	end
-	d.encore = 0
-	return ev
-end
-
--- Whether foe `j`'s act this turn is its power attack, which the player parries.
-function WheelDuelRules.needsParry(d: Duel, j: number): boolean
-	local f, it = d.foe[j], d.intent[j]
-	return it ~= nil and f.hp > 0 and it.kind == "power" and not (f.stun and not f.boss) and #alive(d.me) > 0
-end
-
--- Who foe `j` hits: a taunting fighter, else the one it said, else the first one standing.
-function WheelDuelRules.aimOf(d: Duel, j: number): number
-	local it = d.intent[j]
-	if d.taunt and d.me[d.taunt].hp > 0 then
-		return d.taunt
-	elseif it and d.me[it.target].hp > 0 then
-		return it.target
-	end
-	return alive(d.me)[1] or 1
-end
-
--- Foe `j` acts; `g` grades the parry of its power attack.
-function WheelDuelRules.foeAct(d: Duel, j: number, g: Grade?): { Event }
-	local F, it, ev = d.foe[j], d.intent[j], {} :: { Event }
-	if it == nil or F.hp <= 0 then
-		return ev
-	end
-	if F.bleed then
-		hurt(d, ev, j, F.bleed.amount, "bleed")
-		F.bleed.turns -= 1
-		if F.bleed.turns <= 0 then
-			F.bleed = nil
-		end
-		if F.hp <= 0 then
-			return ev
-		end
-	end
-	local soft = 1
-	if F.stun then
-		F.stun = false
-		if not F.boss then
-			status(ev, "foe", j, "LOSES ITS TURN")
-			return ev
-		end
-		soft = K.BOSSSTUN
-	end
-	if #alive(d.me) == 0 then
-		return ev
-	end
-	if it.kind == "heal" then
-		local live = alive(d.foe)
-		local low = live[1]
-		for _, k in live do
-			if d.foe[k].hp / d.foe[k].maxHp < d.foe[low].hp / d.foe[low].maxHp then
-				low = k
+		local first = if m.tgt == "self" then b.a else target :: number
+		list = { first }
+		if amp and amp.type == "spread" then
+			for _, j in extras(run.me, first, R.spreadN, true) do
+				table.insert(list, j)
 			end
 		end
-		local X = d.foe[low]
-		local h = math.min(X.maxHp - X.hp, math.floor(X.maxHp * K.FHEAL + 0.5))
-		if h > 0 then
-			X.hp += h
-			table.insert(ev, { t = "heal", side = "foe", unit = low, amount = h })
-		end
-		return ev
 	end
-	local power = it.kind == "power"
-	local all = power and F.boss
-	local list = if all then alive(d.me) else { WheelDuelRules.aimOf(d, j) }
-	for _, i in list do
-		local U = d.me[i]
-		local x = F.atk * soft * WheelDuelRules.edge(F.role, U.role)
-		x *= (if F.hex then K.HEX else 1) * (if U.exposed then K.EXPOSED else 1)
-		if d.taunt == i then
-			x *= CARD.taunt.taunt :: number
-		end
-		if power then
-			x *= K.POWER * (if all then K.BOSSALL else 1) * RumbleRules.LET[g or "miss"]
-		end
-		local n = math.floor(x + 0.5)
-		local sh = math.min(d.shield, n)
-		d.shield -= sh
-		n = math.min(U.hp, n - sh)
-		U.hp -= n
-		table.insert(ev, { t = "dmg", side = "me", unit = i, amount = n, shield = sh, ko = U.hp <= 0 })
+	local function dmg(t: any, pow: number, useStr: boolean, extraB: number?): number
+		local bonus = math.min(1, bonusFor(run, R, t) + (extraB or 0))
+		local mult = pow * (1 + bonus) * R.pay * R.cm * (if useStr then R.str else 1)
+		local d = a.atk * math.min(K.CAP_P, mult)
+		return if amp and not R.ok then 0 else d
 	end
-	local c = d.counter
-	if power and c and d.me[c].hp > 0 and (g == "perfect" or g == "great") then
-		hurt(d, ev, j, d.me[c].atk * (CARD.counter.counter :: number), "counter")
+	local failed = grade == "miss"
+	local id = m.id
+	if id == "swipe" or id == "shove" or id == "peck" or id == "bite" then
+		for _, j in list do
+			local d = dmg(run.foe[j], m.pow, m.ampType == "scale")
+			hurt(run, ev, "foe", j, d, big or d >= a.atk * 1.3)
+		end
+	elseif id == "claw" then
+		for _, j in list do
+			local t = run.foe[j]
+			local d = dmg(t, m.pow, false)
+			hurt(run, ev, "foe", j, d, big)
+			if not failed and not t.down then
+				t.st.bleed = { tick = math.max(2, math.floor(d * 0.3 + 0.5)), turns = 2 }
+				say(ev, "foe", j, "BLEEDING", "bad")
+			end
+		end
+	elseif id == "open" then
+		for _, j in list do
+			local t = run.foe[j]
+			local extraB = if t.hp >= t.maxHp then 0.5 * R.str else 0
+			hurt(run, ev, "foe", j, dmg(t, m.pow, false, extraB), big or extraB > 0.5)
+			if extraB > 0 then
+				say(ev, "foe", j, `AMBUSH +{math.floor(extraB * 100 + 0.5)}%`, "gold")
+			end
+		end
+	elseif id == "close" then
+		local j = list[1]
+		local t = run.foe[j]
+		local low = t.hp < t.maxHp * 0.4
+		if amp and R.ok and low and not t.boss and (grade == "perfect" or grade == "great") then
+			say(ev, "foe", j, "EXECUTED", "gold")
+			hurt(run, ev, "foe", j, t.hp, true)
+		else
+			if amp and low and t.boss then
+				say(ev, "foe", j, "BOSS RESISTS")
+			end
+			hurt(run, ev, "foe", j, dmg(t, m.pow, false, if low then 0.5 else 0), big or low)
+		end
+	elseif id == "mend" then
+		for _, j in list do
+			local t = run.me[j]
+			heal(ev, "me", j, t, t.maxHp * 0.2 * R.pay * R.cm * (1 + math.min(1, bonusFor(run, R, nil))))
+		end
+	elseif id == "mark" then
+		local j = list[1]
+		if failed then
+			say(ev, "foe", j, "FAILED", "bad")
+		else
+			local bonus = 0.25 * R.str * R.cm
+			run.foe[j].st.mark = { turns = 2, bonus = bonus }
+			say(ev, "foe", j, `MARKED +{math.floor(bonus * 100 + 0.5)}%`, "gold")
+		end
+	elseif id == "sap" then
+		for _, j in list do
+			if failed then
+				say(ev, "foe", j, "FAILED", "bad")
+			else
+				local pct = math.min(0.6, 0.25 * R.cm)
+				run.foe[j].st.sap = { turns = 2, pct = pct }
+				say(ev, "foe", j, `SAPPED -{math.floor(pct * 100 + 0.5)}%`, "blue")
+			end
+		end
+	elseif id == "revive" then
+		local j = list[1]
+		local t = run.me[j]
+		if t.down then
+			t.down, t.st = false, {}
+			t.hp = math.max(1, math.floor(t.maxHp * 0.2 * R.pay * R.str * R.cm + 0.5))
+			say(ev, "me", j, "REVIVED!", "good")
+			table.insert(ev, { t = "heal", side = "me", unit = j, amount = t.hp })
+		else
+			heal(ev, "me", j, t, t.maxHp * 0.15 * R.pay * R.cm)
+		end
+	elseif id == "brace" then
+		for _, j in list do
+			if failed then
+				say(ev, "me", j, "FAILED", "bad")
+			else
+				run.me[j].st.brace = math.min(0.6, 0.3 * R.cm)
+				say(ev, "me", j, `BRACED -{math.floor(run.me[j].st.brace * 100 + 0.5)}%`, "blue")
+			end
+		end
+	elseif id == "taunt" then
+		if failed then
+			say(ev, "me", b.a, "FAILED", "bad")
+		else
+			a.st.taunt = 1 + math.floor(2 * (if amp then hits / n else 0) + 0.5)
+			if amp and amp.clutch and R.ok then
+				a.st.taunt = 3
+			end
+			say(ev, "me", b.a, `TAUNT x{a.st.taunt}`, "gold")
+		end
+	elseif id == "cover" then
+		local j = list[1]
+		if failed and not amp then
+			say(ev, "me", j, "FAILED", "bad")
+		end
+		local v = math.floor(a.maxHp * 0.2 * R.pay * R.str * R.cm * (1 + math.min(1, bonusFor(run, R, nil))) + 0.5)
+		run.me[j].st.shield = (run.me[j].st.shield or 0) + v
+		say(ev, "me", j, `+{v} SHIELD`, "blue")
+	elseif id == "ram" then
+		for _, j in list do
+			if failed then
+				say(ev, "me", j, "FAILED", "bad")
+			else
+				run.me[j].st.ram = 1.4
+				say(ev, "me", j, "PARRY +40%", "gold")
+			end
+		end
 	end
+	if c.cheer then
+		say(ev, "me", b.a, "CHEER! next ally +25%", "gold")
+	end
+	if c.pass then
+		say(ev, "me", b.a, "PASS! next window +25%", "blue")
+	end
+	return grade, ev, { net = net, fizzled = amp ~= nil and not R.ok, amp = amp }
+end
+
+-- The Legion's turn begins: its Bleeds tick.
+function WheelDuelRules.enemyPhase(run: any): { Event }
+	local ev = {}
+	bleedTick(run, ev, "foe")
 	return ev
 end
 
--- The end of the Legion's turn: shields, Taunt, Counter, Exposed, Hex and stuns last no longer.
-function WheelDuelRules.endRound(d: Duel)
-	d.taunt, d.counter, d.shield = nil, nil, 0
-	for _, u in d.me do
-		u.exposed = false
+-- Foe `j` spins its reels (they land where the rng says) and picks who it hits. Returns its beat: `move`, `card`,
+-- `amp`, `targets` (indices into `run.me`), `primary`, `top` and `bot` (the landed indices), and `skip` for a whiff.
+function WheelDuelRules.enemyLand(run: any, j: number): any
+	local e = run.foe[j]
+	local top, bot = math.floor(roll(run) * #e.top) + 1, math.floor(roll(run) * #e.bot) + 1
+	local m, c = MOVES[e.top[top]], CARDS[e.bot[bot]]
+	local amp = if c.clutch then nil else WheelDuelRules.ampOf(m, c)
+	local b: any = { j = j, move = m, card = c, amp = amp, top = top, bot = bot, targets = {} }
+	run.eb = b
+	if m.id == "skull" then
+		b.skip = true
+		return b
 	end
-	for _, f in d.foe do
-		f.hex, f.stun = false, false
-	end
-end
-
--- Whether the duel is over (sets `won`). `turnEnd`: after the Legion's turn, when running out of rounds loses.
-function WheelDuelRules.over(d: Duel, turnEnd: boolean?): boolean
-	if #alive(d.foe) == 0 then
-		d.won = true
-	elseif #alive(d.me) == 0 or (turnEnd and d.round >= K.MAXR) then
-		d.won = false
-	end
-	return d.won ~= nil
-end
-
--- The worth of a card, for the bot and the nudge's hint: stars on top, `worth` below.
-function WheelDuelRules.worth(c: Card): number
-	return if c.slot == "top" then c.stars :: number else c.worth :: number
-end
-
--- A bot's stop: aims at the reel's best card and misses by `sigma` cards (a normal spread).
-function WheelDuelRules.botStop(d: Duel, u: number, slot: string, sigma: number): number
-	local reel = (d.me[u] :: any)[slot] :: { string }
-	local best = 1
-	for k, id in reel do
-		if WheelDuelRules.worth(CARD[id]) > WheelDuelRules.worth(CARD[reel[best]]) then
-			best = k
+	local al, taunter = alive(run.me), nil
+	for _, i in al do
+		if (run.me[i].st.taunt or 0) > 0 then
+			taunter = i
 		end
 	end
-	local a, b = math.max(roll(d), 1e-9), roll(d)
-	local spread = math.sqrt(-2 * math.log(a)) * math.cos(2 * math.pi * b)
-	return WheelDuelRules.stop(d, u, slot, best - 0.5 + spread * sigma)
+	b.primary = taunter or pick(run, al)
+	b.targets = if amp and amp.type == "spread" then al else { b.primary }
+	return b
 end
 
--- A bot's nudges: off a Fumble to the better neighbour, while it has some.
-function WheelDuelRules.botNudge(d: Duel)
-	for _, u in alive(d.me) do
-		local c = WheelDuelRules.card(d, u, "bot")
-		if d.nudges > 0 and c and c.id == "fumble" then
-			local k = d.land[u].bot :: number
-			local reel = d.me[u].bot
-			local up, down = CARD[reel[wrap(k + 1)]], CARD[reel[wrap(k - 1)]]
-			WheelDuelRules.nudge(d, u, "bot", if (up.worth :: number) >= (down.worth :: number) then 1 else -1)
+-- The parry's presses: rings, more of them against an amplified attack.
+function WheelDuelRules.parrySpecs(run: any): { Spec }
+	local b = run.eb
+	local amp, n, wm = b.amp, 1, 1
+	if amp then
+		n = if amp.type == "spread" then amp.nSpread else amp.nScale
+		if amp.type == "scale" then
+			wm *= 0.7
+		end
+		if amp.type == "spread" and n < 3 and amp.K == 3 then
+			n = 3
+		end
+	end
+	for _, i in b.targets do
+		if run.me[i].st.ram then
+			wm *= run.me[i].st.ram
+		end
+	end
+	if run.me[b.primary].cls == "DEFENCE" then
+		wm *= 1.4
+	end
+	local out = {}
+	for _ = 1, n do
+		local dur = 1.2
+		table.insert(
+			out,
+			{ type = "ring", mark = 0.6 * dur, window = WheelDuelRules.HW.ring.norm * wm * dur, limit = dur }
+		)
+	end
+	return out
+end
+
+-- The foe's attack lands, cut by the parry (`hits` of `n`). Returns the parry's grade and what happened.
+function WheelDuelRules.enemyResolve(run: any, hits: number, n: number): (string, { Event })
+	local b = run.eb
+	local e, m, c, amp = run.foe[b.j], b.move, b.card, b.amp
+	local grade = gradeOf(hits, n)
+	local red = WheelDuelRules.PARRY[grade]
+	local str = if amp and amp.type == "scale" then amp.K else 1
+	local ev: { Event } = {}
+	for _, i in b.targets do
+		local t = run.me[i]
+		local pow = m.pow
+		if amp and amp.type == "spread" and m.id == "eclaw" then
+			pow *= 0.8
+		end
+		local d = run.edmg * math.min(K.CAP_E, pow * str * (c.mult or 1)) * (1 + K.FIGHT_UP * (run.fight - 1))
+		if e.st.sap then
+			d *= 1 - e.st.sap.pct
+		end
+		d *= 1 - red
+		if t.st.brace then
+			d *= 1 - t.st.brace
+		end
+		hurt(run, ev, "me", i, d, d >= run.edmg * 1.7 or amp ~= nil)
+		if m.id == "egore" and not t.down then
+			t.st.bleed = { tick = math.max(2, math.floor(run.edmg * m.pow * 0.3 + 0.5)), turns = 2 }
+			say(ev, "me", i, "BLEEDING", "bad")
+		end
+	end
+	return grade, ev
+end
+
+-- The round's end: braces, shields and rams go; taunts, marks and saps count down.
+function WheelDuelRules.endRound(run: any)
+	for _, u in run.me do
+		u.st.brace, u.st.shield, u.st.ram = nil, nil, nil
+		if (u.st.taunt or 0) > 0 then
+			u.st.taunt -= 1
+		end
+	end
+	for _, e in run.foe do
+		for _, k in { "mark", "sap" } do
+			if e.st[k] then
+				e.st[k].turns -= 1
+				if e.st[k].turns <= 0 then
+					e.st[k] = nil
+				end
+			end
 		end
 	end
 end
 
--- The press grade's letter for the whole duel (RumbleRules.letter).
-function WheelDuelRules.letter(d: Duel): string
-	return RumbleRules.letter(d.pays)
+-- Three reel upgrades to choose from after a won fight: a second slice of a move, a new effect card, or a Skull
+-- swapped for either.
+function WheelDuelRules.picks(run: any): { any }
+	local opts, used, tries = {}, {}, 0
+	local types = { "widen", "add", "swap" }
+	local function topPool(u: any): { string }
+		local r = {}
+		for _, id in u.top do
+			if id ~= "skull" and not table.find(r, id) then
+				table.insert(r, id)
+			end
+		end
+		return r
+	end
+	local standing = alive(run.me)
+	while #opts < 3 and tries < 60 and #standing > 0 do
+		tries += 1
+		local t = if tries > 12 then pick(run, types) else types[#opts % 3 + 1]
+		local who = pick(run, standing)
+		local u = run.me[who]
+		local o = nil
+		if t == "widen" and #u.top < K.TOP_MAX then
+			local id = pick(run, topPool(u))
+			o = { type = t, who = who, id = id, reel = "top", text = `{u.name} gets a second {MOVES[id].name} slice.` }
+		elseif t == "add" and #u.bot < K.BOT_MAX then
+			local id = pick(run, WheelDuelRules.CARD_POOL)
+			o = {
+				type = t,
+				who = who,
+				id = id,
+				reel = "bot",
+				text = `{u.name} adds {CARDS[id].name} to the effect reel.`,
+			}
+		elseif t == "swap" then
+			local reel = if roll(run) < 0.5 then "top" else "bot"
+			if table.find(u[reel], "skull") then
+				local id = if reel == "top" then pick(run, topPool(u)) else pick(run, WheelDuelRules.CARD_POOL)
+				local nm = if reel == "top" then MOVES[id].name else CARDS[id].name
+				o = { type = t, who = who, id = id, reel = reel, text = `{u.name}: a Skull becomes {nm}.` }
+			end
+		end
+		if o then
+			local key = `{o.type}{o.who}{o.id}`
+			if not used[key] then
+				used[key] = true
+				table.insert(opts, o)
+			end
+		end
+	end
+	return opts
+end
+
+-- Takes upgrade `o` (or none), then the team heals for the next fight and the fallen come back.
+function WheelDuelRules.applyPick(run: any, o: any?)
+	if o then
+		local u = run.me[o.who]
+		if o.type == "swap" then
+			u[o.reel][table.find(u[o.reel], "skull") :: number] = o.id
+		else
+			table.insert(u[o.reel], o.id)
+		end
+	end
+	for _, u in run.me do
+		if u.down then
+			u.down, u.hp = false, math.floor(u.maxHp * K.RISE + 0.5)
+		else
+			u.hp = math.min(u.maxHp, u.hp + math.floor(u.maxHp * K.HEAL + 0.5))
+		end
+		u.st = {}
+	end
 end
 
 return WheelDuelRules

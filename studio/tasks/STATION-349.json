@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "A rudimentary in-game Wheel Duel: horizontal card reels for every fighter, a chain of presses decided by the power cards, and the Legion's turn, as an admin test that pays and saves nothing.",
+  "objective": "A rudimentary in-game Wheel Duel, as the 18 December browser sample has it: each animal stops a move reel and an effect reel of cards running sideways, redraws, targets and plays the move's presses, the Legion spins and is parried, over a run of three fights with reel upgrades between, as an admin test that pays and saves nothing.",
   "inputs": [
     "docs/decisions/0198-animal-stations-wheel-duel.md"
   ],
@@ -26,13 +26,14 @@
     "WheelDuelRules.spec.luau"
   ],
   "acceptance_criteria": [
-    "An admin opens Wheel Duel from the admin menu's Tests tab and fights a squad with their own team",
-    "Each fighter has an attack reel and a power reel of cards that run sideways and stop under a gold frame",
-    "The power cards decide the chain's presses, matches pay extra and nudges move a stopped reel one card",
-    "The Legion acts after the chain and its power attack is parried",
+    "An admin opens Wheel Duel from the admin menu's Spawn tab and plays a run of three fights with their own team",
+    "Each animal in turn stops a move reel and an effect reel of cards that run sideways and stop under a gold frame, with one redraw a round for the team",
+    "The move decides the presses, a 3x card amplifies it, and the grade is the share of presses landed",
+    "Each foe spins its own reels and its attack is parried",
+    "After a won fight the player picks one of three reel upgrades",
     "Nothing is paid or saved"
   ],
-  "verification": "lune run tests/run; a duel played in Studio.",
+  "verification": "lune run tests/run; a run played in Studio.",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review"
