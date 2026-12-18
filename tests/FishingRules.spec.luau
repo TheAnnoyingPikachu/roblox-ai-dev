@@ -1,9 +1,11 @@
 --!strict
 local T = require("./framework")
 local FishingRules = require("../src/shared/FishingRules")
+local Rng = require("../src/shared/Rng")
 local StationConfig = require("../src/shared/StationConfig")
 local StationProgress = require("../src/shared/StationProgress")
 local StationRewards = require("../src/shared/StationRewards")
+local StationRules = require("../src/shared/StationRules")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
@@ -81,6 +83,27 @@ describe("FishingRules catches and the reel", function()
 		local p = at(0)
 		p.best = 100
 		expect(table.concat(FishingRules.items(p, 7).eggs, " ")).toBe("divine") -- the Lost Egg with the Celestial Egg open
+	end)
+
+	it("catches the secret Ocean Egg, which hatches the Lionfish Lion or the Orca Elephant (0197)", function()
+		local ocean
+		for k, c in FishingRules.CATCHES do
+			if c.id == "ocean" then
+				ocean = k
+			end
+		end
+		expect(ocean).toBeTruthy()
+		expect(table.concat(FishingRules.items(at(0), ocean :: number).eggs, " ")).toBe(StationConfig.OCEAN_EGG)
+		local rng = Rng.seed(11)
+		local seen = {}
+		for _ = 1, 60 do
+			local a
+			a, rng = StationRules.hatch(StationConfig.OCEAN_EGG, rng)
+			local got = `{(a :: StationRules.Owned).s} {(a :: StationRules.Owned).v}`
+			expect(got == "lion ocean_lion" or got == "elephant ocean_elephant").toBe(true)
+			seen[got] = true
+		end
+		expect(seen["lion ocean_lion"] and seen["elephant ocean_elephant"]).toBe(true) -- 70 / 30: both turn up in 60
 	end)
 
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()

@@ -241,6 +241,7 @@ HALO = (255, 214, 110)
 STARLIGHT = (190, 220, 255)
 PRISM = (255, 255, 255)
 VENOM = (150, 255, 60)
+SEAGLOW = (90, 240, 255)
 RAINBOW = ((240, 40, 50), (255, 140, 30), (255, 220, 40), (50, 200, 80), (40, 140, 255), (90, 60, 220), (200, 70, 230))
 FLAT = (Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))  # a frame lying on the ground
 
@@ -694,6 +695,54 @@ def dino_egg():
     return {name: parts for name, parts in g.items() if parts}, {}  # no empty pieces
 
 
+def ocean_egg():
+    """Ocean Egg (the secret one, from the Fishing Hole): a teal shell scaled like a fish with a fin up its back,
+    a branch of pink coral and three pearls up one side, and a starfish on its front with a Neon heart."""
+    rng, g = new_egg(43)
+    body, lit, glow = g["body"], g["body_glow"], k.glow(SEAGLOW)
+    egg = shell(tone((40, 150, 150), F.COOL), rng)
+    grade(egg, (22, 86, 112), (112, 214, 190), F.COOL, rng)
+    body.append(egg)
+    scales = [tone(c, F.COOL) for c in ((30, 118, 132), (52, 168, 160), (84, 196, 176))]
+    for row, el in enumerate(range(-62, 74, 17)):  # rows of scales, each row half a scale along from the last
+        n = max(7, round(16 * math.cos(math.radians(el))))
+        for i in range(n):
+            p, frame = on_shell(egg, i * 360 / n + (row % 2) * 180 / n, el, 0.0)
+            body.append(plate("scale", p, frame, ngon(0.23, 6, math.pi / 6 * rng.uniform(-0.4, 0.4)), 0.02, scales[(i + row) % 3], rng, lift=0.0))
+    fins = (tone((54, 150, 204), F.COOL), tone((150, 226, 236), F.PALE))
+    for i, (az, el) in enumerate([(180, e) for e in (-38, -18, 2, 22, 44, 66)] + [(0, 80)]):  # a fin up the back
+        at, n = k.land(egg, CENTRE, out(az, el))
+        tall = (0.26, 0.34, 0.42, 0.5, 0.46, 0.38, 0.3)[i]
+        side = Vector((0.12 if i % 2 else -0.12, 0, 0))
+        body.append(shard(at - n * 0.08 + side * 0.5, at + n * tall + side * 2.0 + Vector((0, 0.08, 0.02)), tall * 0.9, 0.14, fins, rng, face=(1, 0, 0), at=0.32, name="fin"))
+    coral, tip = tone((238, 104, 132), F.WARM), tone((255, 170, 176), F.WARM)
+
+    def spot(az, h, push):
+        return out(az, 0) * (radius(h) + push) + Vector((0, 0, h))
+
+    for trunk in (
+        [(78, 0.3, 0.1), (74, 0.7, 0.12), (68, 1.1, 0.16), (60, 1.5, 0.2), (52, 1.85, 0.2)],
+        [(74, 0.7, 0.12), (88, 1.0, 0.3), (98, 1.35, 0.36)],
+        [(68, 1.1, 0.16), (78, 1.5, 0.34), (74, 1.9, 0.34)],
+        [(60, 1.5, 0.2), (44, 1.7, 0.36)],
+    ):
+        pts = [spot(*s) for s in trunk]
+        body.append(F.colour(k.tube(pts, [0.12 * (1 - i / (len(pts) - 1)) ** 0.6 + 0.03 for i in range(len(pts))], m=F.material(surface="horn"), n=8, name="coral"), coral, rng))
+        body.append(lump(pts[-1], (0.07, 0.07, 0.07), tip, rng, surface=None))
+    pearl = tone((246, 240, 232), F.PALE)
+    for az, el, r in ((50, -56, 0.1), (92, -58, 0.13), (112, -46, 0.09)):  # pearls at the coral's foot
+        at, n = k.land(egg, CENTRE, out(az, el))
+        body.append(lump(at + n * r * 0.6, (r, r, r), pearl, rng, surface=None))
+    p, frame = on_shell(egg, 0, 8, 0.03)
+    ex, ey, ez = frame
+    body.append(plate("starfish", p, frame, star(0.4, 0.5), 0.07, tone((255, 150, 96), F.WARM), rng, lift=0.0))
+    for arm in range(5):  # a row of pale dots down each arm
+        a = math.pi / 2 + arm * math.tau / 5
+        for d in (0.17, 0.27):
+            body.append(plate("dot", p + (ex * math.cos(a) + ey * math.sin(a)) * d + ez * 0.045, frame, ngon(0.025, 6), 0.012, pearl, rng, lift=0.0))
+    lit.append(plate("heart", p + ez * 0.05, frame, ngon(0.075, 8), 0.02, None, rng, lift=0.0, m=glow))
+    return {name: parts for name, parts in g.items() if parts}, {}  # no empty pieces
+
 ASSETS = [
     F.asset("egg_meadow", meadow_egg, 1.0, {}, "Meadow Egg: cream dappled green, a flowering vine, a ladybird."),
     F.asset("egg_wild", wild_egg, 1.0, {}, "Wild Egg: leaf-green with bark spots and claw marks, wound with a thorned vine and broad leaves."),
@@ -708,4 +757,5 @@ ASSETS = [
     F.asset("egg_celestial", celestial_egg, 1.0, {"body_glow": STARLIGHT}, "Celestial Egg: a night sky of Neon stars and constellations, a silver orbit with planets, a Neon star on top."),
     F.asset("egg_crown", crown_egg, 1.0, {"body_glow": PRISM}, "Crown Egg: ruby in a gold cage, rainbow gems, a tall arched crown round a Neon diamond."),
     F.asset("egg_dino", dino_egg, 1.0, {"body_glow": VENOM}, "Dino Egg (secret): speckled sandstone, fossil ribs, rust back plates, a Neon eye and cracks, claws."),
+    F.asset("egg_ocean", ocean_egg, 1.0, {"body_glow": SEAGLOW}, "Ocean Egg (secret): teal scales, a fin up the back, pink coral, pearls, a starfish with a Neon heart."),
 ]

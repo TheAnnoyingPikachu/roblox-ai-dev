@@ -302,6 +302,7 @@ StationConfig.SPECIES = {
 			v("moon_lion", "Moon Lion", "divine", "mana", 3.85), -- decision 0136
 			v("sahara_lion", "Sahara Guardian", "eternal", "strength", 7, true), -- decision 0117
 			v("dino_lion", "Dino Lion", "mythic", "strength", 3.2), -- the Dino Egg's (decision 0187)
+			v("ocean_lion", "Lionfish Lion", "legendary", "strength", 2.4), -- the Ocean Egg's (decision 0197)
 		},
 	},
 	{ -- decision 0079: draft numbers, a little over the Lion's total
@@ -329,6 +330,7 @@ StationConfig.SPECIES = {
 			v("frost_elephant", "Frost Mammoth", "divine", "health", 2.65),
 			v("war_elephant", "War Elephant", "mythic", "strength", 2),
 			v("dino_elephant", "Dino-Elephant", "celestial", "stamina", 3.8), -- decision 0136
+			v("ocean_elephant", "Orca Elephant", "mythic", "strength", 2.2), -- the Ocean Egg's (decision 0196)
 			v("sahara_elephant", "Sahara Mammoth", "eternal", "strength", 5, true), -- decision 0117
 		},
 	},
@@ -886,6 +888,7 @@ StationConfig.EGGS = {
 -- (RumbleRules), a row here (the ppm add up to a million), its model and rainbow coat. The Dino-Elephant is meant
 -- to stay the egg's best drop (SHANNON): give it the smallest share once there are others.
 StationConfig.DINO_EGG = "dino"
+StationConfig.OCEAN_EGG = "ocean"
 StationConfig.SECRET_EGGS = {
 	egg({
 		id = StationConfig.DINO_EGG,
@@ -906,6 +909,22 @@ StationConfig.SECRET_EGGS = {
 			w("rhino", "dino_rhino", 90000),
 			w("lion", "dino_lion", 90000),
 			w("elephant", "dino_elephant", 60000), -- the egg's best drop
+		},
+	}),
+	-- The Ocean Egg (decision 0196): the Fishing Hole's rare catch (FishingRules.CATCHES) and the only way to an ocean
+	-- animal. A new one: its variant on its species, a row here (the ppm add up to a million), its model and coats.
+	egg({
+		id = StationConfig.OCEAN_EGG,
+		name = "Ocean Egg",
+		price = 0,
+		xp = 0,
+		hatch = 6 * 3600,
+		secret = true,
+		only = true,
+		odds = {},
+		rare = {
+			w("lion", "ocean_lion", 700000),
+			w("elephant", "ocean_elephant", 300000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
