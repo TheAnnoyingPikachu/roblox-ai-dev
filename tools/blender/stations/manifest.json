@@ -7755,9 +7755,9 @@
       13.94,
       34.0
     ],
-    "tris": 14249,
+    "tris": 15894,
     "parts": {
-      "creature_elephant_dino_forge_body": 14249
+      "creature_elephant_dino_forge_body": 15894
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
@@ -15754,9 +15754,9 @@
       11.69,
       9.0
     ],
-    "tris": 9624,
+    "tris": 11494,
     "parts": {
-      "creature_flamingo_dino_forge_body": 9624
+      "creature_flamingo_dino_forge_body": 11494
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
