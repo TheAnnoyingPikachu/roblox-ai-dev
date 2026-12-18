@@ -100,10 +100,13 @@ describe("FishingRules catches and the reel", function()
 			local a
 			a, rng = StationRules.hatch(StationConfig.OCEAN_EGG, rng)
 			local got = `{(a :: StationRules.Owned).s} {(a :: StationRules.Owned).v}`
-			expect(got == "lion ocean_lion" or got == "elephant ocean_elephant").toBe(true)
+			expect(got == "lion ocean_lion" or got == "rhino ocean_rhino" or got == "elephant ocean_elephant").toBe(
+				true
+			)
 			seen[got] = true
 		end
-		expect(seen["lion ocean_lion"] and seen["elephant ocean_elephant"]).toBe(true) -- 70 / 30: both turn up in 60
+		-- 40 / 40 / 20: all three turn up in 60
+		expect(seen["lion ocean_lion"] and seen["rhino ocean_rhino"] and seen["elephant ocean_elephant"]).toBe(true)
 	end)
 
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()

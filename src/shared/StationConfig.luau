@@ -272,6 +272,7 @@ StationConfig.SPECIES = {
 			v("earth_rhino", "Earth Rhino", "epic", "health", 1.55), -- decision 0136
 			v("sahara_rhino", "Molten Sun Rhino", "eternal", "strength", 8, true), -- decision 0117
 			v("dino_rhino", "Ankylo Rhino", "mythic", "defence", 3.2), -- the Dino Egg's (decision 0184)
+			v("ocean_rhino", "Anglerfish Rhino", "legendary", "defence", 2.4), -- the Ocean Egg's (decision 0198)
 		},
 	},
 	{
@@ -923,8 +924,9 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("lion", "ocean_lion", 700000),
-			w("elephant", "ocean_elephant", 300000), -- the egg's best drop
+			w("lion", "ocean_lion", 400000),
+			w("rhino", "ocean_rhino", 400000),
+			w("elephant", "ocean_elephant", 200000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }

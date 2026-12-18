@@ -16,7 +16,7 @@ Tasks: STATION-348. Extends 0196 (the Ocean Egg).
 
 ## The Ocean Egg
 
-- Its drops are now the Lionfish Lion at 700,000 in a million and the Orca Elephant at 300,000. The Orca Elephant is
+- Its drops are now the Lionfish Lion at 700,000 in a million and the Orca Elephant at 300,000 (decision 0198 added the Anglerfish Rhino and moved them to 400,000 / 400,000 / 200,000). The Orca Elephant is
   the egg's best drop and keeps the smallest share, as the Dino-Elephant does in the Dino Egg.
 
 ## The model

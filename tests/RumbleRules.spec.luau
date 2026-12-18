@@ -2529,6 +2529,7 @@ local NO_OWN_TRAIT = {
 	dino_giraffe = true,
 	ocean_elephant = true,
 	ocean_lion = true,
+	ocean_rhino = true,
 }
 describe("RumbleRules: traits (decision 0177)", function()
 	it("gives every version of every animal a trait, its versions each their own, no Titan one that heals", function()
