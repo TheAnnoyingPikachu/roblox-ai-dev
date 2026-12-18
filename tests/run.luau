@@ -38,6 +38,9 @@ local SPECS = {
 	["RumbleCampaign.spec.luau"] = function()
 		require("./RumbleCampaign.spec")
 	end,
+	["WheelDuelRules.spec.luau"] = function()
+		require("./WheelDuelRules.spec")
+	end,
 	["PowerFlipbooks.spec.luau"] = function()
 		require("./PowerFlipbooks.spec")
 	end,
