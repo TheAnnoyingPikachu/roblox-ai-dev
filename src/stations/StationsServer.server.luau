@@ -2467,7 +2467,7 @@ local router = Router.new({
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
-		-- `items` as rumble_start's ("pods,horn"). Admins only until StationConfig.RUMBLE_OPEN.
+		-- `items` as rumble_start's ("pods,horn"). Everyone since StationConfig.RUMBLE_OPEN (true); admins always.
 		rumble_campaign = {
 			args = {
 				Payload.int({ min = 1, max = #RumbleRules.STAGES }),
