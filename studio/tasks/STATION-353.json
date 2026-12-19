@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-353",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the nine first Wheel Duel v5 QTEs (strike, charge, flurry, block, chain, skill, triple, reverse, echo) in the game as a pure judge plus an admin QTE Lab, client only, paying and saving nothing.",
+  "inputs": [
+    "Wheel Duel v5 prototype (artifact aa0cb1c2): the QTE patterns and their windows",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md (how the server judges presses today)"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/WheelQte.luau",
+    "src/stations-client/WheelQteView.luau",
+    "src/stations-client/HudWheelLab.luau",
+    "src/stations-client/Hud.client.luau",
+    "stations.project.json",
+    "tests/WheelQte.spec.luau",
+    "tests/run.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-353.json"
+  ],
+  "tests": [
+    "WheelQte.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelQte holds the nine patterns as a pure state machine (no Roblox API) fed with press times, so one judge serves the Lab now and the server later; WheelQte.spec proves every kind can be won with perfect presses, lost with none, and replays to the same result from the same seed",
+    "The admin menu's Tests tab has a QTE Lab where each of the nine can be tried, with a count of 1 to 9 and a window choice; it pays and saves nothing and sends no remote",
+    "StationRelease.spec still passes: no new OnServerEvent listener, the one Press event is not used by the Lab"
+  ],
+  "verification": "CI (lune run tests/run); the owner plays the Lab in Studio and says how the nine feel (screenshots with the build stamp in the PR).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Depends on STATION-352 (decision 0199), which is PR #185 and not on main yet, so no dependency is listed. Half-windows have a floor (WheelQte.MIN_HALF, 0.09 s) where v5's narrowest windows reach 0.05 s: the hypothesis in decision 0199 that windows under about 90 ms are not fair at Roblox latency."
+}
