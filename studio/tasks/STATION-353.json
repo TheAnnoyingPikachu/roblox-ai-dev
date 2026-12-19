@@ -33,6 +33,11 @@
   "verification": "CI (lune run tests/run); the owner plays the Lab in Studio and says how the nine feel (screenshots with the build stamp in the PR).",
   "output_artifacts": [],
   "risk_level": "low",
-  "status": "in_progress",
-  "notes": "Depends on STATION-352 (decision 0199), which is PR #185 and not on main yet, so no dependency is listed. Half-windows have a floor (WheelQte.MIN_HALF, 0.09 s) where v5's narrowest windows reach 0.05 s: the hypothesis in decision 0199 that windows under about 90 ms are not fair at Roblox latency."
+  "status": "in_review",
+  "notes": "Depends on STATION-352 (decision 0199), which is PR #185 and not on main yet, so no dependency is listed. Half-windows have a floor (WheelQte.MIN_HALF, 0.09 s) where v5's narrowest windows reach 0.05 s: the hypothesis in decision 0199 that windows under about 90 ms are not fair at Roblox latency.",
+  "evidence": [
+    "lune run tests/run: 1177 passed, 0 failed (WheelQte.spec: 16)",
+    "selene 0 warnings; stylua clean",
+    "Studio check of the QTE Lab in a throwaway place (build dev): a real Space hold on Charge scored 1/1 PERFECT; Up arrow on a 9-beat Block hit only the Up prompts (2/9); mouse mashing filled Flurry's gauge (4 taps, need 7 at the wide window); Triple, Echo, Ring and Prompt Chain draw and play"
+  ]
 }
