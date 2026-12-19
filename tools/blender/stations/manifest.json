@@ -16497,5 +16497,143 @@
       5.356,
       -6.202
     ]
+  },
+  "creature_jackal_ocean_forge": {
+    "fbx": "build/blender/stations/creature_jackal_ocean_forge.fbx",
+    "png": "build/blender/stations/creature_jackal_ocean_forge.png",
+    "preview": "build/blender/stations/previews/creature_jackal_ocean_forge_rest.png",
+    "size_studs": [
+      2.2,
+      5.94,
+      8.0
+    ],
+    "tris": 13498,
+    "parts": {
+      "creature_jackal_ocean_forge_body": 13498
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_jackal_ocean_forge_body": [
+        0.0,
+        2.972,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_jackal_ocean_forge_root": [
+        0.0,
+        0.003,
+        -0.017
+      ],
+      "creature_jackal_ocean_forge_spine": [
+        0.0,
+        2.802,
+        0.153
+      ],
+      "creature_jackal_ocean_forge_chest": [
+        0.0,
+        2.887,
+        1.227
+      ],
+      "creature_jackal_ocean_forge_neck1": [
+        0.0,
+        2.972,
+        2.31
+      ],
+      "creature_jackal_ocean_forge_head": [
+        0.0,
+        3.335,
+        2.851
+      ],
+      "creature_jackal_ocean_forge_leg_fl": [
+        0.533,
+        2.549,
+        2.081
+      ],
+      "creature_jackal_ocean_forge_lower_fl": [
+        0.592,
+        1.28,
+        1.929
+      ],
+      "creature_jackal_ocean_forge_foot_fl": [
+        0.609,
+        0.307,
+        2.183
+      ],
+      "creature_jackal_ocean_forge_leg_fr": [
+        -0.533,
+        2.549,
+        2.081
+      ],
+      "creature_jackal_ocean_forge_lower_fr": [
+        -0.592,
+        1.28,
+        1.929
+      ],
+      "creature_jackal_ocean_forge_foot_fr": [
+        -0.609,
+        0.307,
+        2.183
+      ],
+      "creature_jackal_ocean_forge_tail": [
+        0.0,
+        2.523,
+        -1.023
+      ],
+      "creature_jackal_ocean_forge_tail2": [
+        0.0,
+        2.498,
+        -1.776
+      ],
+      "creature_jackal_ocean_forge_tail3": [
+        0.0,
+        2.354,
+        -2.571
+      ],
+      "creature_jackal_ocean_forge_tail4": [
+        0.0,
+        2.422,
+        -3.155
+      ],
+      "creature_jackal_ocean_forge_leg_bl": [
+        0.55,
+        2.549,
+        -0.676
+      ],
+      "creature_jackal_ocean_forge_lower_bl": [
+        0.609,
+        1.28,
+        -0.524
+      ],
+      "creature_jackal_ocean_forge_foot_bl": [
+        0.651,
+        0.307,
+        -0.642
+      ],
+      "creature_jackal_ocean_forge_leg_br": [
+        -0.55,
+        2.549,
+        -0.676
+      ],
+      "creature_jackal_ocean_forge_lower_br": [
+        -0.609,
+        1.28,
+        -0.524
+      ],
+      "creature_jackal_ocean_forge_foot_br": [
+        -0.651,
+        0.307,
+        -0.642
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      2.633,
+      -0.93
+    ]
   }
 }
