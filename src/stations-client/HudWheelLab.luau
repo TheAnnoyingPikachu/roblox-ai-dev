@@ -146,7 +146,7 @@ local windowButtons: { [string]: TextButton } = {}
 local speedButtons: { [number]: TextButton } = {}
 local beatsL: TextLabel
 
-local function paint()
+local function paintNow()
 	for k, b in kindButtons do
 		Style.kind(b, if k == kind then "gold" else "night")
 	end
@@ -156,8 +156,12 @@ local function paint()
 	for k, b in speedButtons do
 		Style.kind(b, if k == slow then "gold" else "night")
 	end
+end
+local function paint()
 	beatsL.Text = tostring(beats)
 	historyL.Text = if #history == 0 then "" else "Last: " .. table.concat(history, "  ")
+	paintNow()
+	task.defer(paintNow) -- (Style.button puts a button's colour back as its click ends)
 end
 
 local function start()

@@ -16,6 +16,7 @@ local W, H = 560, 340 -- the view's size
 local CX, CY = W / 2, 178 -- the middle of the ring and the dial
 local DIAL = 96 -- the dial's radius
 local RING = 232 -- the closing ring's diameter at its widest
+local PROMPT = 136 -- a prompt's closing ring, at its widest
 local BAR_W, BAR_H = 440, 44
 local SWIPE = 26 -- pixels a finger or mouse moves before it counts as a swipe
 local GLYPH = { U = "▲", R = "▶", D = "▼", L = "◀" } :: { [string]: string }
@@ -122,7 +123,8 @@ function WheelQteView.new(parent: Instance, input: Input): View
 		p.Visible = false
 		table.insert(pips, p)
 	end
-	local popL = label(root, "", 30, WHITE, Vector2.new(0, 74), Vector2.new(W, 40))
+	local popL = label(root, "", 28, WHITE, Vector2.new(W - 274, 40), Vector2.new(260, 32))
+	popL.TextXAlignment = Enum.TextXAlignment.Right
 	popL.TextStrokeTransparency = 0
 	popL.ZIndex = 10
 
@@ -155,17 +157,17 @@ function WheelQteView.new(parent: Instance, input: Input): View
 
 	-- the prompts: an arrow with a closing ring, the next ones, and the pad ---------------------------------------
 	local promptG = frame(root, Vector2.zero, Vector2.new(W, H))
-	local timer = circle(promptG, 150, nil, WHITE, 6)
+	local timer = circle(promptG, PROMPT, nil, WHITE, 6)
 	local timerStroke = timer:FindFirstChildOfClass("UIStroke") :: UIStroke
-	timer.Position = UDim2.fromOffset(CX, 130)
-	local arrowL = label(promptG, "", 96, WHITE, Vector2.new(CX - 60, 130 - 60), Vector2.new(120, 120))
-	local nextL = label(promptG, "", 30, N.muted, Vector2.new(0, 214), Vector2.new(W, 34))
+	timer.Position = UDim2.fromOffset(CX, 124)
+	local arrowL = label(promptG, "", 84, WHITE, Vector2.new(CX - 60, 124 - 55), Vector2.new(120, 110))
+	local nextL = label(promptG, "", 28, N.muted, Vector2.new(0, 192), Vector2.new(W, 32))
 	nextL.RichText = true
 	local padAt = {
-		U = Vector2.new(CX, 262),
-		L = Vector2.new(CX - 54, 300),
-		D = Vector2.new(CX, 300),
-		R = Vector2.new(CX + 54, 300),
+		U = Vector2.new(CX, 250),
+		L = Vector2.new(CX - 54, 296),
+		D = Vector2.new(CX, 296),
+		R = Vector2.new(CX + 54, 296),
 	}
 	for d, at in padAt do
 		local b = Instance.new("TextButton")
@@ -311,7 +313,7 @@ function WheelQteView.new(parent: Instance, input: Input): View
 		timer.Visible, arrowL.Visible = showing, showing
 		if showing and d then
 			arrowL.Text, arrowL.TextColor3 = GLYPH[d], ARROW_COLOUR[d]
-			local size = 150 * math.clamp(frac, 0.2, 1)
+			local size = PROMPT * math.clamp(frac, 0.2, 1)
 			timer.Size = UDim2.fromOffset(size, size)
 			timerStroke.Color = if frac < 0.35 then N.bad else WHITE
 		end
