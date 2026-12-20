@@ -302,9 +302,9 @@ function WheelPlanView.new(
 				Style.stroke(b, N.gold, 5)
 				b.Parent = overlay
 				local arrow = text(b, "▼", 34, N.gold, Vector2.new(0, -42), Vector2.new(96, 40))
-				arrow.TextXAlignment = Enum.TextXAlignment.Center
+				arrow.TextXAlignment, arrow.AnchorPoint = Enum.TextXAlignment.Center, Vector2.new(0.5, 0)
 				local num = text(b, tostring(k), 18, Color3.new(1, 1, 1), Vector2.new(0, 98), Vector2.new(96, 22))
-				num.Visible = not Style.touch()
+				num.Visible, num.AnchorPoint = not Style.touch(), Vector2.new(0.5, 0)
 				b.Activated:Connect(function()
 					pick(t)
 				end)
@@ -346,8 +346,8 @@ function WheelPlanView.new(
 				for i, r in rings do
 					r.btn.Size = UDim2.fromOffset(size, size)
 					r.btn.Position = UDim2.fromOffset(at[i].X, at[i].Y)
-					r.arrow.Position = UDim2.fromOffset(0, -38 + 5 * math.sin(now * 8))
-					r.num.Position = UDim2.fromOffset(0, size + 2)
+					r.arrow.Position = UDim2.new(0.5, 0, 0, -38 + 5 * math.sin(now * 8))
+					r.num.Position = UDim2.new(0.5, 0, 0, size + 2)
 				end
 			end
 		end

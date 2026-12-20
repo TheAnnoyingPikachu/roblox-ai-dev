@@ -173,10 +173,10 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
 		while token == mine and live do
-			task.wait(BEAT_SECONDS)
-			if token == mine and live and (play == nil or os.clock() - lastInput < IDLE_BEAT) then
+			if play == nil or os.clock() - lastInput < IDLE_BEAT then
 				pcall(request.InvokeServer, request, "wheel_beat")
 			end
+			task.wait(BEAT_SECONDS)
 		end
 	end)
 	task.spawn(function()

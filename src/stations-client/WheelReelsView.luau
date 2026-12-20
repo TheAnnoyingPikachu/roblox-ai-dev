@@ -55,7 +55,15 @@ type Reel = {
 	tgt: number,
 	stopT: number,
 }
-type Card = { group: CanvasGroup, body: Frame, name: TextLabel, tag: TextLabel, coin: TextLabel, id: string }
+type Card = {
+	group: CanvasGroup,
+	body: Frame,
+	zoom: UIScale,
+	name: TextLabel,
+	tag: TextLabel,
+	coin: TextLabel,
+	id: string,
+}
 type Strip = { kind: string, clip: Frame, cards: { Card }, centre: number }
 
 export type View = {
@@ -79,10 +87,13 @@ end
 
 local function newCard(parent: Instance): Card
 	local g = Instance.new("CanvasGroup")
-	g.AnchorPoint, g.BackgroundTransparency, g.Size = Vector2.new(0.5, 0.5), 1, UDim2.fromOffset(CARD_W, CARD_H)
+	g.AnchorPoint, g.BackgroundTransparency, g.Size = Vector2.new(0.5, 0.5), 1, UDim2.fromOffset(CARD_W + 8, CARD_H + 8) -- (room for the outline)
 	g.Parent = parent
 	local body = Instance.new("Frame")
-	body.Size, body.BorderSizePixel = UDim2.fromScale(1, 1), 0
+	body.AnchorPoint, body.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	body.Size, body.BorderSizePixel = UDim2.fromOffset(CARD_W, CARD_H), 0
+	local zoom = Instance.new("UIScale")
+	zoom.Parent = body
 	Style.round(body, 12)
 	Style.stroke(body, INK, 3)
 	body.Parent = g
@@ -98,7 +109,7 @@ local function newCard(parent: Instance): Card
 	coin.Text = ""
 	Style.round(coin, 12)
 	coin.Parent = body
-	return { group = g, body = body, name = name, tag = tag, coin = coin, id = "" }
+	return { group = g, body = body, zoom = zoom, name = name, tag = tag, coin = coin, id = "" }
 end
 
 local function paint(c: Card, kind: string, id: string)
@@ -223,8 +234,10 @@ function WheelReelsView.new(
 			phase = "landing" -- (until the rules say the roll stands: a redraw is left, or it locks itself)
 		end
 	end
-	tapArea.Activated:Connect(function()
-		tap(now0)
+	tapArea.InputBegan:Connect(function(i: InputObject)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			tap(os.clock())
+		end
 	end)
 
 	local redrawMove = button("REDRAW MOVE", 230, 220, "night", function()
@@ -242,11 +255,22 @@ function WheelReelsView.new(
 			send({ t = "lock" })
 		end
 	end)
-	local spinIt = button("SPIN INSTEAD", 330, 260, "night", function()
-		send({ t = "spin" })
+	local spinIt: TextButton
+	local unleash: TextButton
+	local function answerChoose(input: any)
+		if phase ~= "choose" or now0 < readyAt then
+			return
+		end
+		phase = "" -- (the run is already past this roller: nothing here reads it until the next ask)
+		choose.Visible, spinIt.Visible, unleash.Visible = false, false, false
+		line1.Text, line2.Text = "", ""
+		send(input)
+	end
+	spinIt = button("SPIN INSTEAD", 330, 260, "night", function()
+		answerChoose({ t = "spin" })
 	end)
-	local unleash = button("UNLEASH", 700, 340, "gold", function()
-		send({ t = "special", level = pick })
+	unleash = button("UNLEASH", 700, 340, "gold", function()
+		answerChoose({ t = "special", level = pick })
 	end)
 
 	local function paintPicks()
@@ -329,6 +353,7 @@ function WheelReelsView.new(
 			line1.Text, line1.TextColor3 = `{who} HAS POWER!`, N.gold
 			line2.Text = "Spend power on a guaranteed special, or spin as usual."
 			spinIt.Visible, unleash.Visible = true, true
+			readyAt = now + GUARD
 			return
 		end
 		strips.Visible, choose.Visible = true, false
@@ -377,7 +402,7 @@ function WheelReelsView.new(
 					local d = i - pos
 					local scale, alpha = WheelShow.cardLook(d)
 					paint(c, s.kind, WheelShow.slotId(r.ids, i))
-					c.group.Size = UDim2.fromOffset(CARD_W * scale, CARD_H * scale)
+					c.zoom.Scale = scale
 					c.group.Position = UDim2.new(0.5, d * PITCH, 0.5, 8)
 					c.group.GroupTransparency, c.group.ZIndex = 1 - alpha, 20 - math.floor(math.abs(d) * 3)
 				end
@@ -415,9 +440,9 @@ function WheelReelsView.new(
 					pick = n
 					paintPicks()
 				elseif k == "go" then
-					send({ t = "special", level = pick })
+					answerChoose({ t = "special", level = pick })
 				elseif k == "s" then
-					send({ t = "spin" })
+					answerChoose({ t = "spin" })
 				end
 			end
 		end,
