@@ -201,6 +201,45 @@ describe("WheelShow.shown", function()
 	end)
 end)
 
+describe("WheelShow.shown across fights", function()
+	it("starts the foes and the power over with each new fight", function()
+		local fights = 0
+		for seed = 1, 8 do
+			local run = W.new(W.DEFAULT_TEAM, seed) -- (v5's three default fights)
+			assert(run, "the default team must make a run")
+			local rnd = dice(seed)
+			local shown = WheelShow.shown(run)
+			local function check(batch: { any })
+				for _, e in batch do
+					if e.t == "fightStart" then
+						fights += 1
+					end
+					WheelShow.apply(shown, e)
+				end
+				expect(#shown.foe).toBe(#run.foe)
+				for j, u in run.foe do
+					expect(shown.foe[j].hp).toBe(u.hp)
+					expect(shown.foe[j].down).toBe(u.down == true)
+				end
+				for i, u in run.me do
+					expect(shown.me[i].hp).toBe(u.hp)
+					expect(shown.me[i].pw).toBe(u.pw)
+				end
+			end
+			check(run.opening)
+			for _ = 1, 5000 do
+				if run.phase == "over" or run.round > 60 then
+					break
+				end
+				local ok, ev = W.apply(run, WheelShow.bot(run, POLICIES[1 + seed % 3], rnd))
+				assert(ok, "the bot's input was refused")
+				check(ev)
+			end
+		end
+		expect(fights > 8).toBeTruthy() -- (some run won its first fight)
+	end)
+end)
+
 describe("the act event", function()
 	it("names each unit that plays, in the order it did its QTE", function()
 		local acts = 0

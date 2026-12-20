@@ -124,9 +124,11 @@ local hooks: WheelRound.Hooks = {
 			end
 		end
 	end,
-	finished = function(result)
-		line.Text = if result == "won" then "ROUND WON" elseif result == "lost" then "ROUND LOST" else "ROUND OVER"
-		small.Text = "AGAIN stands the stage afresh"
+	finished = function(result) -- (a round that could not play keeps its own caption)
+		if result == "won" or result == "lost" then
+			line.Text, small.Text =
+				if result == "won" then "ROUND WON" else "ROUND LOST", "AGAIN stands the stage afresh"
+		end
 		again.Visible = true
 	end,
 }

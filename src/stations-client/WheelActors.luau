@@ -112,7 +112,7 @@ function WheelActors.say(side: number, slot: number, text: string, tone: string?
 		:Create(g, TweenInfo.new(1.3, Enum.EasingStyle.Quad), { StudsOffset = g.StudsOffset + Vector3.new(0, 3, 0) })
 		:Play()
 	task.delay(0.8, function()
-		TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1 }):Play()
+		TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
 	end)
 	task.delay(1.4, function()
 		g:Destroy()

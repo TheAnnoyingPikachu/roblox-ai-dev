@@ -228,10 +228,21 @@ function WheelShow.shown(run: any): Shown
 	return { me = units(run.me), foe = units(run.foe) }
 end
 
--- Take one event in: hp falls and rises with `dmg` and `heal`, `revive` stands one up, `power` sets the bar.
+-- Take one event in: hp falls and rises with `dmg` and `heal`, `revive` stands one up, `power` sets the bar, and a
+-- new fight brings its foes and starts the team's power over.
 function WheelShow.apply(s: Shown, e: W.Event)
 	local list = if e.side == "foe" then s.foe else s.me
-	if e.t == "dmg" then
+	if e.t == "fightStart" then
+		for i = #s.foe, 1, -1 do
+			s.foe[i] = nil
+		end
+		for i, hp in e.hp do
+			s.foe[i] = { hp = hp, maxHp = hp, down = false, pw = 0 }
+		end
+		for i, pw in e.pw do
+			s.me[i].pw = pw
+		end
+	elseif e.t == "dmg" then
 		local u = list[e.unit]
 		u.hp = math.max(0, u.hp - e.amount)
 		u.down = u.down or e.ko == true

@@ -814,7 +814,15 @@ function startFight(run: any, ev: { Event }, n: number)
 		u.pw = u.start
 	end
 	run.reels, run.qte, run.eb = {}, nil, nil
-	table.insert(ev, { t = "fightStart", fight = n, name = f.name, foes = #run.foe })
+	-- (the foes' health and the team's power are here so a screen can start its bars over: nothing else evented them)
+	local foeHp, power = {}, {}
+	for i, d in run.foe do
+		foeHp[i] = d.hp
+	end
+	for i, u in run.me do
+		power[i] = u.pw
+	end
+	table.insert(ev, { t = "fightStart", fight = n, name = f.name, foes = #run.foe, hp = foeHp, pw = power })
 	startRound(run, ev)
 end
 

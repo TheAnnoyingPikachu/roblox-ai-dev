@@ -48,6 +48,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	local run, why = W.new(show.fighters, seed, { fights = { show.fight } })
 	if run == nil then
 		hooks.caption("Could not start a round", why)
+		hooks.finished("stopped")
 		return
 	end
 	token += 1
@@ -151,9 +152,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	end
 
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
-		while token == mine do
+		while token == mine and live do
 			task.wait(BEAT_SECONDS)
-			if token == mine then
+			if token == mine and live then
 				pcall(request.InvokeServer, request, "wheel_beat")
 			end
 		end
@@ -172,7 +173,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 					task.wait(g)
 				end
 			end
-			if run.phase == "over" then
+			if token ~= mine then
+				return
+			elseif run.phase == "over" then
 				break
 			elseif run.round > ROUND_CAP then
 				hooks.caption("TOO LONG", `no end after {ROUND_CAP} rounds`)
