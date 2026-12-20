@@ -33,7 +33,8 @@
         "TrainFx": { "$path": "src/shared/TrainFx.luau" },
         "UiLayout": { "$path": "src/shared/UiLayout.luau" },
         "ValleyMap": { "$path": "src/shared/ValleyMap.luau" },
-        "WaveRuns": { "$path": "src/shared/WaveRuns.luau" }
+        "WaveRuns": { "$path": "src/shared/WaveRuns.luau" },
+        "WheelQte": { "$path": "src/shared/WheelQte.luau" }
       },
       "Kit": { "$path": "src/kit" },
       "KitRoblox": { "$path": "src/kit-roblox/modules" },

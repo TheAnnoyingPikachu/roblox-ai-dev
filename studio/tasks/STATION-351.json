@@ -1,0 +1,33 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-351",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Fix the Dino Flamingo's and the Dino Elephant's models: faces drawn inside out and see-through gaps, as the owner saw in Studio.",
+  "inputs": [
+    "docs/decisions/0194-animal-stations-ptero-flamingo.md",
+    "docs/decisions/0184-animal-stations-ankylo-rhino.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "assets/stations/creature_flamingo_dino_forge.fbx",
+    "assets/stations/creature_elephant_dino_forge.fbx",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "docs/assets/register.md",
+    "studio/tasks/STATION-351.json"
+  ],
+  "tests": [
+    "StationAssets.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Seen from outside as Roblox draws it (one side of a face), under 0.5% of either model's pixels show a face's back, in views the fix did not use (before: 5.3% and 3.7%)",
+    "Both stay under Roblox's 20,000 triangles, with the same rig, clips, size and coats"
+  ],
+  "verification": "lune run tests/run; the two animals seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
