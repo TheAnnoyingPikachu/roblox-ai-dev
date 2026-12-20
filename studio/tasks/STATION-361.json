@@ -1,0 +1,47 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-361",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P5b of the Wheel Duel v5 plan: the player's own screens for a round on the admin stage preview, in the bot's place: the drawn reels with the aimed stop-tap and the power panel, redraw and lock, the order board, the aim rings, the QTEs and the parry over WheelQteView. The rules still judge every input on the client (P6 puts a judge over them); nothing is paid or saved and nothing reaches RumbleCampaign.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P5, the P5a and P5b notes)",
+    "src/shared/WheelDuelRules.luau (the phases and the inputs each takes)",
+    "src/stations-client/WheelRound.luau, HudWheelStage.luau, WheelQteView.luau, HudWheelLab.luau (P5a and the QTE Lab)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-360"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelPlanView.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations-client/WheelReelsView.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-361.json",
+    "tests/WheelShow.spec.luau"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "On the stage preview PLAY ROUND lets the person play a whole round: the reels spin and a tap stops each (the card it lands on is the one the rules land it on), REDRAW MOVE, REDRAW CARD and LOCK IN work, an animal with power can unleash a special or spin instead, the order can be set by tap-swap or drag, a target is picked on a ring over the foe or ally, and the QTEs and the parry are played with WheelQte over WheelQteView; the round ends in ROUND WON or ROUND LOST",
+    "WATCH BOT keeps P5a's bot round; AGAIN stands the stage afresh; LEAVE during any screen stops the round, unbinds the keys and gives the camera back",
+    "Every input a screen sends is one the rules accept (a tap no earlier than 0.15 s and never before the last, an order that is a permutation of the plans' animals, an aim from run.aim.list, a QTE's hits and n)",
+    "WheelShow's new helpers (tapAt, slotId, slide, slideTime, cardLook, moveTo, qteSeed, PLAY_GAP and gap(e, play)) are pure and in WheelShow.spec",
+    "No contract change: no new request, remote, rules event or listener; the round pays and saves nothing and calls no RumbleCampaign function; every button is admin-only"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio Play check of a whole round by hand (desk and a phone) with the build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P5b of two (decision 0199, P5b note). Plain boxes and text, as v5's own panels are; card art, banners and fire are P7, a gamepad's focus and a phone's full-screen swipe zone are P14. Client-judged until P6.",
+  "evidence": []
+}
