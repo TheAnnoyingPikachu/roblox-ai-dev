@@ -122,6 +122,9 @@ local SPECS = {
 	["WheelRules.spec.luau"] = function()
 		require("./WheelRules.spec")
 	end,
+	["WheelDuelRules.spec.luau"] = function()
+		require("./WheelDuelRules.spec")
+	end,
 	["StationRules.spec.luau"] = function()
 		require("./StationRules.spec")
 	end,
