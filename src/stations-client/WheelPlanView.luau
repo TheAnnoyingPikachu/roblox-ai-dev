@@ -174,6 +174,10 @@ function WheelPlanView.new(
 			local head = text(b, "", 18, Color3.new(1, 1, 1), Vector2.zero, Vector2.new(COL_W, 28))
 			head.BackgroundTransparency, head.BackgroundColor3 = 0, colour
 			Style.round(head, 12)
+			head.TextScaled = true
+			local fit = Instance.new("UITextSizeConstraint")
+			fit.MaxTextSize, fit.MinTextSize = 18, 10
+			fit.Parent = head
 			local move = text(
 				b,
 				plan.move.name,
