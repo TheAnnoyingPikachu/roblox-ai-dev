@@ -22,6 +22,7 @@
 
 local BattleRules = require("./BattleRules")
 local LevelRules = require("./LevelRules")
+local RumbleData = require("./RumbleData")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
@@ -29,7 +30,7 @@ local RumbleRules = {}
 
 type Owned = StationRules.Owned
 export type Grade = string -- "perfect" | "great" | "good" | "miss"
-export type Card = { id: number, suit: string, stars: number, move: string? } -- a move card: suit "move", stars 1
+export type Card = RumbleData.Card
 export type Move = {
 	name: string,
 	weight: number,
@@ -43,30 +44,7 @@ export type Move = {
 	hex: boolean?,
 	refund: boolean?,
 }
-export type Unit = {
-	name: string,
-	s: string,
-	v: string?,
-	coat: string?,
-	role: string, -- "attack" | "defense" | "utility" | "titan"
-	hp: number,
-	maxHp: number,
-	dmg: number,
-	def: number,
-	wide: number, -- Speed: its dodge windows times this
-	mana: number, -- Mana: its cards' damage times this
-	guard: boolean?,
-	-- this turn's, from its move: takes more (Savage Rush), takes less (Ram), draws the hits (Bulwark Slam)
-	exposed: boolean?,
-	brace: boolean?,
-	taunt: boolean?,
-	roared: boolean?, -- the Titan roared this turn, so it is `tired` in the next: no Roar then
-	tired: boolean?,
-	spectral: boolean?, -- the Spectral coat: once a level a hit that would knock it out leaves 1 health (`spared`)
-	spared: boolean?,
-	charged: boolean?, -- a coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as a level begins
-	trait: string?, -- of TRAITS (none in a scripted battle)
-}
+export type Unit = RumbleData.Unit
 export type Hit = { name: string, kind: string, hits: number, mult: number } -- kind "dir" or "stop"
 export type Foe = {
 	id: string,
@@ -98,20 +76,7 @@ export type Segment = { unit: number, kind: string, presses: { Press }, need: nu
 export type Strike = { foe: number, dmg: number, ko: boolean? }
 export type Dodge = { foe: number, unit: number, press: Press, dmg: number, name: string, rush: boolean? }
 export type Event = { [string]: any }
--- A level's start, small and plain enough for a save (decision 0167 H): `hp` is each animal's health share, `hand`
--- the kinds of the cards held (CARD_KINDS), `stars` those of each level won so far this run.
-export type Snapshot = {
-	stage: number,
-	level: number,
-	seed: number,
-	hp: { number },
-	hand: { string },
-	points: number,
-	sets: number,
-	charge: number,
-	stars: { number },
-	retry: boolean?, -- the run is on its second go at the boss's level: the next loss ends it (decision 0168, batch 4)
-}
+export type Snapshot = RumbleData.Snapshot
 -- A scripted battle, the intro's (decision 0167 J): one wave of `foes` (ids, "!" before an elite's, "*" before a
 -- boss's) sized from the team, and when it falls the battle is "cleared". Nothing else in it is drawn by chance but
 -- who each foe attacks and the keys of the presses.
@@ -129,9 +94,8 @@ export type Script = {
 	dmg: number?, -- the foes' hits times this
 	floor: number?, -- a Miss press of a move still pays this share of its damage (it adds nothing to the chain)
 }
--- The daily bounty's battle (decision 0174): the one level `level` of the stage, then "cleared", under `twist` (one
--- of TWISTS). `day` is the UTC day it is the bounty of.
-export type Bounty = { day: number, level: number, twist: string }
+export type Bounty = RumbleData.Bounty
+export type Stage = RumbleData.Stage
 -- What `new` may be given (decision 0167). Nothing: the admin test, stage 1.
 export type Options = {
 	stage: number?, -- which of STAGES (1 when not given, the last when past it)
@@ -187,6 +151,50 @@ export type Battle = {
 	start: { Unit }, -- the team as the stage began, for a restart
 }
 
+-- What moved to RumbleData (the data other modules read, which needs none of the combat), kept here under its old
+-- names so the combat below, the screens and the specs read it as they did. Deleted with the combat. These are copies
+-- taken at load: a write here never reaches RumbleData's own code (`unit` reads RumbleData.LEVEL_BONUS), so set a
+-- value there; RumbleData.spec fails a write through RumbleRules.
+RumbleRules.LEVELS = RumbleData.LEVELS
+RumbleRules.NEEDS = RumbleData.NEEDS
+RumbleRules.STAGES = RumbleData.STAGES
+RumbleRules.ITEMS = RumbleData.ITEMS
+RumbleRules.TWISTS = RumbleData.TWISTS
+RumbleRules.SUITS = RumbleData.SUITS
+RumbleRules.CHAIN = RumbleData.CHAIN
+RumbleRules.DECK = RumbleData.DECK
+RumbleRules.MOVE_DECK = RumbleData.MOVE_DECK
+RumbleRules.CARD_KINDS = RumbleData.CARD_KINDS
+RumbleRules.CHARGE = RumbleData.CHARGE
+RumbleRules.FULL = RumbleData.FULL
+RumbleRules.HAND_START = RumbleData.HAND_START
+RumbleRules.OFFER = RumbleData.OFFER
+RumbleRules.PICKS = RumbleData.PICKS
+RumbleRules.DRUMS = RumbleData.DRUMS
+RumbleRules.HUNTER = RumbleData.HUNTER
+RumbleRules.AMBUSH = RumbleData.AMBUSH
+RumbleRules.BREAKER = RumbleData.BREAKER
+RumbleRules.HIDE = RumbleData.HIDE
+RumbleRules.NIMBLE = RumbleData.NIMBLE
+RumbleRules.THORNS = RumbleData.THORNS
+RumbleRules.WIND = RumbleData.WIND
+RumbleRules.LEECH = RumbleData.LEECH
+RumbleRules.TRAITS = RumbleData.TRAITS
+RumbleRules.TRAIT_OF = RumbleData.TRAIT_OF
+RumbleRules.PRESS = RumbleData.PRESS
+RumbleRules.ODDS = RumbleData.ODDS
+RumbleRules.REFERENCE = RumbleData.REFERENCE
+RumbleRules.LEVEL_BONUS = RumbleData.LEVEL_BONUS
+RumbleRules.number = RumbleData.number
+RumbleRules.headStart = RumbleData.headStart
+RumbleRules.traitOf = RumbleData.traitOf
+RumbleRules.kindOf = RumbleData.kindOf
+RumbleRules.ofKind = RumbleData.ofKind
+RumbleRules.teamLevel = RumbleData.teamLevel
+RumbleRules.odds = RumbleData.odds
+RumbleRules.unit = RumbleData.unit
+local OF_KIND, TEST_DECK = RumbleData.OF_KIND, RumbleData.TEST_DECK
+
 -- Grades (gp_grades: the play-by-play's) and their windows in ms (gp_windows: wide). What each pays is close
 -- together (decision 0188): levels decide a fight more than a press does.
 RumbleRules.PAY = { perfect = 1, great = 0.92, good = 0.85, miss = 0.4 } :: { [string]: number }
@@ -207,15 +215,10 @@ RumbleRules.TIMING = { gap = 0.05, early = 0.3, jitter = 0.15, lag = 0.36 }
 
 -- Cards (gp_numbers, gp_stam_costs, gp_sell_value, gp_power): the chain each needs, its stamina, what selling
 -- it gives back, and its damage as times the animal's own 4-press move.
-RumbleRules.CHAIN = { 3, 6, 9 }
 RumbleRules.COST = { 2, 4, 6 }
 RumbleRules.SELL = { 1, 2, 3 }
 RumbleRules.POWER = { 2, 3.5, 6 }
-RumbleRules.SUITS = { "attack", "defense", "utility" }
 RumbleRules.POWER_FLOOR = 0.3 -- a card that fired with every press missed still hits this hard
--- The test deck (gp_starter's three ★ of each suit is the game's; this one lets every star be tried).
-RumbleRules.DECK = { 1, 1, 2, 3 } -- the stars of each suit's cards
-RumbleRules.HAND_START, RumbleRules.OFFER, RumbleRules.PICKS = 4, 4, 2 -- gp_hand
 
 -- Stamina (gp_stam_pool, gp_stam_flow; decision 0168, "Moves cost stamina"): one team pool that moves and cards
 -- both spend, +2 a turn, kept up to CAP and one more room for every STAMINA_ROOM of the team's Stamina stat, with
@@ -230,12 +233,6 @@ RumbleRules.GUARD_BACK, RumbleRules.GUARD_ROOM = 2, 250
 RumbleRules.STREAK, RumbleRules.REFLECT, RumbleRules.BOON_HEAL = 3, 2, 0.2
 -- A turn's planning clock (decision 0186): when it runs out the team misses its turn (`skip`). The server keeps it.
 RumbleRules.TURN_SECONDS = 120
--- Each animal level (StationRules.animalLevel) is this much more hit and health here, on top of its stats: a stat
--- level buys less and less, so without it most of the training changed nothing in a battle (decision 0188).
-RumbleRules.LEVEL_BONUS = 0.02
--- The animal level each region asks for, as the War Map says it: what a team of rare animals pressing Great clears
--- it at (the spec holds the foes to it). Region 2's is a new player's commons, before the first Titan.
-RumbleRules.NEEDS = { 0, 4, 8, 12, 16, 20, 25, 30, 36, 42 }
 -- The Guard order by class (decision 0186, SHANNON): an Attack animal parries (a Great or Perfect press on a hit
 -- takes nothing and hits back; anything less takes it nearly in full), a Defence animal takes less and draws the
 -- hits to itself, a Utility animal rests for stamina. A Titan roars instead (below).
@@ -250,14 +247,12 @@ RumbleRules.ROAR_CUT = { perfect = 0.3, great = 0.25, good = 0.15 } :: { [string
 -- STAMINA_GAIN of the team's Stamina, GAIN_MAX at most. A team with a Titan has 600 at about level 25 and 1,200
 -- at about level 100, in its stars. A scripted battle keeps +2: the intro's lessons count its stamina.
 RumbleRules.STAMINA_GAIN, RumbleRules.GAIN_MAX = 600, 2
--- What three things bought for the wave fights do here (QA sweep, ECO-11; drafts). The War Drums: a stage starts
--- with DRUMS points of RUMBLE!'s charge for each percent of the upgrade over 100 (`headStart`: 5 to 25 of the 100
--- it needs). A coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as each level begins, for each
+-- What three things bought for the wave fights do here (QA sweep, ECO-11; drafts). The War Drums are DRUMS, in
+-- RumbleData. A coat that "starts charged" (Galaxy): CHARGED_STAMINA more stamina as each level begins, for each
 -- animal in one, never past the cap. The Spectral coat is in `dodge`.
-RumbleRules.DRUMS, RumbleRules.CHARGED_STAMINA = 0.5, 1
+RumbleRules.CHARGED_STAMINA = 1
 
 -- Points (gp_rumble_*): scored most by cards. FULL is the charge RUMBLE! needs.
-RumbleRules.FULL = 100
 RumbleRules.FILL = { card = { 10, 16, 22 }, perfect = 2, great = 1, combo = 6, ko = 2, dodge = 3 }
 -- the team's damage x RUMBLE_MULT on every foe, up to x2 by mashing: full at the mash that already scores Perfect
 -- (QA sweep, RUM-22: it was 30, more than one button gives in two seconds)
@@ -280,27 +275,12 @@ RumbleRules.RANKS = {
 	{ name = "ZZ", at = 96 },
 	{ name = "ZZZ", at = 120 },
 } :: { { name: string, at: number } }
--- RUMBLE! (SHANNON, 2026-12-07: it unlocks from the running points): ready at FULL charge, and a charge kept
--- past it makes RUMBLE! stronger by `power`; at the last the standing Titan joins with its ★★★. The steps ask the
--- points decision 0164's slower meter did (S 100, SS 128 ... ZZZ 500).
-RumbleRules.CHARGE = {
-	{ at = 100, power = 1 },
-	{ at = 130, power = 1.3 },
-	{ at = 165, power = 1.6 },
-	{ at = 250, power = 2.2 },
-	{ at = 365, power = 2.6 },
-	{ at = 500, power = 3, titan = true },
-} :: { { at: number, power: number, titan: boolean? } }
 RumbleRules.S_TIER = 5 -- S: the gauge's last named block, and the first limit break
 -- The rank a level's third star asks for: S, and A in the first STAR_EASY regions, where no item or RUMBLE! helps
 -- and S took every press Perfect (QA sweep, ECO-14).
 RumbleRules.STAR_EASY = 2
 function RumbleRules.starTier(stage: number): number
 	return if stage <= RumbleRules.STAR_EASY then RumbleRules.S_TIER - 1 else RumbleRules.S_TIER
-end
--- RUMBLE!'s charge at a stage's start for War Drums at `charge` percent (StationProgress.value's, 100 with none).
-function RumbleRules.headStart(charge: number): number
-	return math.max(0, charge - 100) * RumbleRules.DRUMS
 end
 
 -- Combos (gp_combo_*; SHANNON: for now the same stars on two or more animals): after all the cards, a joint
@@ -340,90 +320,7 @@ RumbleRules.MOVES = {
 		{ name = "Earthshaker", weight = 4, cost = 4, all = true },
 	},
 } :: { [string]: { Move } }
--- The daily bounty's twists (decision 0174): the foes' health (`hp`) or hits (`dmg`) times this, or the stamina that
--- comes back a turn (`gain`).
-RumbleRules.TWISTS = {
-	iron = { name = "Iron Legion", about = "Enemies have half again as much health", hp = 1.5 },
-	fury = { name = "Fury", about = "Enemies hit 40% harder", dmg = 1.4 },
-	drought = { name = "Drought", about = "Only 1 stamina comes back a turn", gain = 1 },
-} :: { [string]: { name: string, about: string, hp: number?, dmg: number?, gain: number? } }
 RumbleRules.FINISH, RumbleRules.EXPOSED, RumbleRules.BRACE, RumbleRules.HEX = 1.5, 1.5, 0.75, 1.25
-
--- Traits (decision 0177): one for every version of every animal, read from its species or variant, never saved.
--- `HUNTER`, `AMBUSH` and `BREAKER` multiply what its moves and cards deal (not a combo's or RUMBLE!'s joint hit).
--- Small on purpose: the wall of regions 8 to 10 (ECO-2) moves with the team's strength.
-RumbleRules.HUNTER, RumbleRules.AMBUSH, RumbleRules.BREAKER = 1.15, 1.1, 1.1
-RumbleRules.HIDE, RumbleRules.NIMBLE = 0.92, 1.2
-RumbleRules.THORNS, RumbleRules.WIND, RumbleRules.LEECH = 0.2, 0.02, 0.08 -- THORNS: times the animal's damage
-local function pct(share: number): number
-	return math.floor(share * 100 + 0.5)
-end
-RumbleRules.TRAITS = {
-	hunter = { name = "Hunter", about = `Hits enemies under half health {pct(RumbleRules.HUNTER - 1)}% harder` },
-	ambusher = { name = "Ambusher", about = `Hits enemies at full health {pct(RumbleRules.AMBUSH - 1)}% harder` },
-	breaker = {
-		name = "Breaker",
-		about = `Goes through armour, and hits ELITE and BOSS enemies {pct(RumbleRules.BREAKER - 1)}% harder`,
-	},
-	hide = { name = "Thick Hide", about = `Takes {pct(1 - RumbleRules.HIDE)}% less damage` },
-	nimble = { name = "Nimble", about = `Its dodges are {pct(RumbleRules.NIMBLE - 1)}% easier to time` },
-	thorns = { name = "Thorns", about = "When a hit hurts it, it hits back" },
-	wind = { name = "Second Wind", about = `Gets back {pct(RumbleRules.WIND)}% of its health after each turn` },
-	leech = { name = "Life Drain", about = `Heals itself by {pct(RumbleRules.LEECH)}% of the damage its moves deal` },
-} :: { [string]: { name: string, about: string } }
--- By species id (its plain version) and variant id (a spec checks that none is missing). A Titan never heals
--- itself (Second Wind, Life Drain): its health is so large that it outlasted whole waves alone.
-RumbleRules.TRAIT_OF = {
-	jackal = "hunter",
-	pharaoh_jackal = "wind",
-	sphinx_jackal = "breaker",
-	odin_jackal = "ambusher",
-	zeus_jackal = "thorns",
-	tortoise = "thorns",
-	gemshell_tortoise = "hide",
-	island_tortoise = "wind",
-	woodland_tortoise = "leech",
-	mesa_tortoise = "breaker",
-	sahara_tortoise = "ambusher",
-	meerkat = "nimble",
-	storm_meerkat = "ambusher",
-	star_meerkat = "hunter",
-	blackhole_meerkat = "leech",
-	cheetah = "nimble",
-	lightning_cheetah = "ambusher",
-	fire_cheetah = "hunter",
-	hurricane_cheetah = "breaker",
-	rhino = "breaker",
-	lava_rhino = "thorns",
-	crystal_rhino = "hide",
-	earth_rhino = "wind",
-	sahara_rhino = "hunter",
-	dino_rhino = "ambusher",
-	flamingo = "wind",
-	phoenix_flamingo = "leech",
-	peacock_flamingo = "nimble",
-	thunderbird_flamingo = "breaker",
-	frost_flamingo = "hide",
-	lion = "hunter",
-	sun_lion = "leech",
-	shadow_lion = "ambusher",
-	moon_lion = "nimble",
-	sahara_lion = "breaker",
-	dino_lion = "thorns",
-	giraffe = "wind",
-	diamond_giraffe = "hide",
-	acacia_giraffe = "leech",
-	amber_giraffe = "thorns",
-	elephant = "breaker",
-	frost_elephant = "hide",
-	war_elephant = "hunter",
-	dino_elephant = "thorns",
-	sahara_elephant = "ambusher",
-} :: { [string]: string }
-
-function RumbleRules.traitOf(s: string, v: string?): string?
-	return RumbleRules.TRAIT_OF[v or s] or RumbleRules.TRAIT_OF[s]
-end
 
 -- Enemy types (decision 0177), each asking for its own answer. `from`: the first battle number (`number`) they show
 -- in, so region 1 has none and they come one at a time. A boss never has one. `rgb`: the colour of its mark.
@@ -464,7 +361,6 @@ RumbleRules.FOE_HEAL = 0.4 -- a healer's heal, times its own full health; one he
 RumbleRules.WINDUP = { name = "Winding up", kind = "dir", hits = 0, mult = 0 } :: Hit
 RumbleRules.RUSH = { name = "Full Charge", kind = "stop", hits = 1, mult = 2.6 } :: Hit
 RumbleRules.RUSH_GUARD = 0.25
-RumbleRules.PRESS = { attack = "tap", defense = "stop", utility = "combo", titan = "mash" } :: { [string]: string }
 -- A move's damage in its animal's damage, by its weight (1 to 4 presses), and what a card and the Titan joining
 -- are times. Moves cost stamina (decision 0168), so the free one is most of a team's damage and hits hard enough
 -- on its own; the dearer ones add to it.
@@ -479,46 +375,8 @@ RumbleRules.MOVE_CARDS = {
 	double = { name = "Double", cost = 2, extra = 2, about = "The move hits twice" },
 	drain = { name = "Drain", cost = 1, extra = 1, about = "Heals your team by half the damage dealt" },
 } :: { [string]: { name: string, cost: number, extra: number, about: string } }
-RumbleRules.MOVE_DECK = { "sweep", "double", "drain" }
 RumbleRules.DRAIN_SHARE = 0.5
 
--- A card's kind, as a save counts the cards a player owns (decision 0167 F): its suit's letter and its stars ("a1"
--- to "u3"), or a move card's id.
-RumbleRules.CARD_KINDS = {} :: { string }
-local OF_KIND: { [string]: { suit: string, stars: number, move: string? } } = {}
-local TEST_DECK: { string } = {}
-for _, suit in RumbleRules.SUITS do
-	for stars = 1, #RumbleRules.CHAIN do
-		local kind = string.sub(suit, 1, 1) .. stars
-		table.insert(RumbleRules.CARD_KINDS, kind)
-		OF_KIND[kind] = { suit = suit, stars = stars }
-	end
-	for _, stars in RumbleRules.DECK do
-		table.insert(TEST_DECK, string.sub(suit, 1, 1) .. stars)
-	end
-end
-for _, move in RumbleRules.MOVE_DECK do
-	table.insert(RumbleRules.CARD_KINDS, move)
-	table.insert(TEST_DECK, move)
-	OF_KIND[move] = { suit = "move", stars = 1, move = move }
-end
-function RumbleRules.kindOf(c: Card): string
-	return c.move or (string.sub(c.suit, 1, 1) .. c.stars)
-end
--- A card of kind `kind` (in no deck: its id is 0), for showing a chest's cards; nil for an unknown kind.
-function RumbleRules.ofKind(kind: string): Card?
-	local of = OF_KIND[kind]
-	return if of then { id = 0, suit = of.suit, stars = of.stars, move = of.move } else nil
-end
-
--- Items (gp_item_*): two slots filled before a stage, one use each a level; an animal uses one on top of its
--- attack or Guard, before it (decision 0164: "Yes, all three").
-RumbleRules.ITEMS = {
-	feather = { name = "Revive Feather", about = "A fallen animal gets back up at half health" },
-	pods = { name = "Acacia Pods", about = "Heals an animal by 30% of its health" },
-	gourd = { name = "Smoke Gourd", about = "Wider dodge windows on the Legion's turn" },
-	horn = { name = "War Horn", about = "This turn's cards need 2 fewer in the chain" },
-} :: { [string]: { name: string, about: string } }
 RumbleRules.HEAL_PODS, RumbleRules.HORN, RumbleRules.SMOKE = 0.3, 2, 1.5
 RumbleRules.FLOOR = 0.25 -- gp_hp: each level of a stage starts every animal on at least this share
 
@@ -536,7 +394,6 @@ RumbleRules.SLIGHT = 0.05
 -- The Legion (gp_foes: ten levels, two waves of 3 to 6 at first, a few waves of three and a boss at the end).
 -- A foe is sized from the team: its health is HITS of the team's average damage, a hit SHARE of its average
 -- health, both growing a level, times its kind's numbers.
-RumbleRules.LEVELS = 10
 RumbleRules.HITS, RumbleRules.HITS_LEVEL = 3, 0.35
 RumbleRules.SHARE, RumbleRules.SHARE_LEVEL = 0.1, 0.012
 RumbleRules.ELITE, RumbleRules.BOSS = { hp = 1.5, dmg = 1.2 }, { hp = 3.5, dmg = 1.5 }
@@ -551,116 +408,6 @@ RumbleRules.KINDS = {
 } :: { [string]: { hp: number, dmg: number, attack: Hit } }
 RumbleRules.CARD = { name = "Doom Slam", kind = "stop", hits = 2, mult = 1.6 } :: Hit -- an elite's or boss's card
 RumbleRules.CARD_EVERY = 2 -- it plays it every second turn
--- The campaign (decision 0166): ten stages, a region of the War Map each (LevelRules.STAGE_NAMES names them), every
--- one ten levels of WAVES. `pools`: the foes of its levels 1 to 3, 4 to 6 and 7 to 10 (the last one given serves the
--- rest). `elites`: who leads the last wave of levels 4 to 9, else a foe of the pool does. `boss` ends level 10
--- (decision 0167 B: nine bosses, so the Ogre Commander leads regions 5 and 8). `ease`: its foes' health and hits
--- times this (decision 0167 D: regions 1 to 3 are softer). `campaign`: times this as well, in a campaign battle only
--- (decision 0188: what makes each region ask for the animal level in NEEDS; the spec holds them there. Regions 1 and
--- 2 are a new player's, three animals and no Titan yet, so they are hardly raised). The admin
--- test sizes foes from the team, so it is left as it was. Each region's trick (decision 0166) is not built.
-export type Stage = { pools: { { string } }, elites: { string }?, boss: string, ease: number?, campaign: number? }
-RumbleRules.STAGES = {
-	{ -- 1 The Vanguard
-		-- levels 1 to 3, 4 to 6 and 7 to 10: each special enemy arrives one at a time (INTRODUCES)
-		pools = {
-			{ "shadow_knight", "shadow_archer", "heavy_knight" },
-			{ "shadow_knight", "shadow_archer", "heavy_knight", "cavalry" },
-			{ "shadow_knight", "shadow_archer", "heavy_knight", "cavalry", "battle_priest" },
-		},
-		boss = "ogre_enforcer",
-		ease = 0.5, -- set with a bot (decision 0167, Built): a trio at an even match pressing Good clears it 18 of 20
-	},
-	{ -- 2 The Charge
-		pools = {
-			{ "shadow_knight", "shadow_archer", "cavalry" },
-			{ "cavalry", "berserker", "shadow_archer" },
-			{ "cavalry", "berserker", "shadow_archer", "heavy_knight" },
-		},
-		boss = "cavalry_commander",
-		campaign = 1.25,
-		ease = 0.55, -- the highest at which three trios pressing Good clear it 12 of 20 (decision 0167, Built)
-	},
-	{ -- 3 The Siege
-		pools = {
-			{ "shadow_knight", "shieldbearer", "shadow_archer" },
-			{ "shieldbearer", "crossbow_troop", "berserker" },
-			{ "shieldbearer", "crossbow_troop", "cavalry", "heavy_knight" },
-		},
-		boss = "dark_drake",
-		campaign = 3.2,
-		ease = 0.8, -- halfway from region 2's to full strength; measured with a team of four and a Titan
-	},
-	{ -- 4 The Dark Host
-		pools = {
-			{ "shadow_knight", "darkcaster", "battle_priest" },
-			{ "darkcaster", "battle_priest", "shieldbearer", "berserker" },
-			{ "darkcaster", "battle_priest", "crossbow_troop", "cavalry", "shieldbearer" },
-		},
-		boss = "necromancer",
-		campaign = 3.05,
-	},
-	{ -- 5 The Black Banners
-		pools = {
-			{ "berserker", "shadow_archer", "battle_priest" },
-			{ "berserker", "ogre_enforcer", "crossbow_troop", "battle_priest" },
-			{ "ogre_enforcer", "cavalry", "darkcaster", "shieldbearer", "battle_priest" },
-		},
-		boss = "ogre_commander",
-		campaign = 2.2,
-	},
-	{ -- 6 The Drake's Shadow
-		pools = {
-			{ "shadow_archer", "darkcaster", "berserker" },
-			{ "darkcaster", "crossbow_troop", "cavalry", "ogre_enforcer" },
-			{ "darkcaster", "crossbow_troop", "ogre_enforcer", "cavalry", "battle_priest" },
-		},
-		elites = { "dark_drake", "necromancer" },
-		boss = "shadow_dragon",
-		campaign = 2.4,
-	},
-	{ -- 7 The Iron Tide
-		pools = {
-			{ "heavy_knight", "shieldbearer", "crossbow_troop" },
-			{ "heavy_knight", "shieldbearer", "crossbow_troop", "cavalry", "battle_priest" },
-			{ "heavy_knight", "shieldbearer", "crossbow_troop", "cavalry", "darkcaster", "battle_priest" },
-		},
-		elites = { "cavalry_commander" },
-		boss = "shieldbearer_commander",
-		campaign = 2.65,
-	},
-	{ -- 8 The Ogre March
-		pools = {
-			{ "ogre_enforcer", "berserker", "shadow_archer" },
-			{ "ogre_enforcer", "berserker", "crossbow_troop", "battle_priest" },
-			{ "ogre_enforcer", "berserker", "cavalry", "darkcaster", "battle_priest" },
-		},
-		elites = { "ogre_enforcer", "necromancer" },
-		boss = "ogre_commander",
-		campaign = 1.75,
-	},
-	{ -- 9 The Golem Wall
-		pools = {
-			{ "heavy_knight", "shieldbearer", "darkcaster" },
-			{ "shieldbearer", "ogre_enforcer", "crossbow_troop", "battle_priest" },
-			{ "ogre_enforcer", "shieldbearer", "darkcaster", "cavalry", "battle_priest" },
-		},
-		elites = { "ogre_commander", "shieldbearer_commander" },
-		boss = "siege_golem",
-		campaign = 1.43,
-	},
-	{ -- 10 The Burning Fields
-		pools = {
-			{ "berserker", "cavalry", "darkcaster", "crossbow_troop" },
-			{ "ogre_enforcer", "cavalry", "darkcaster", "shieldbearer", "battle_priest" },
-			{ "ogre_enforcer", "cavalry", "crossbow_troop", "shieldbearer", "darkcaster", "battle_priest" },
-		},
-		elites = { "cavalry_commander", "shieldbearer_commander", "ogre_commander", "necromancer", "siege_golem" },
-		boss = "ancient_alpha_dragon",
-		campaign = 1.45,
-		-- the same team at level 60 (0.45 until decision 0177: its traits made it stronger; the wall stays put)
-	},
-} :: { Stage }
 -- Region 1's levels that bring a new enemy type in, so it is met for sure: the first foe of the first wave.
 RumbleRules.INTRODUCES = { [3] = "cavalry", [5] = "heavy_knight", [7] = "battle_priest" }
 RumbleRules.WAVES = { -- foes in each wave of each level
@@ -682,11 +429,6 @@ RumbleRules.WAVES = { -- foes in each wave of each level
 -- damage: fitted over the starter teams and trios of one of each class at every stat level (the spec checks it).
 RumbleRules.SIZE = { hp = { 1.77, 0.57 }, dmg = { 0.2, 0.58 } }
 
--- The battle number of level `level` of stage `stage`: the wave of the same number's on the War Map.
-function RumbleRules.number(stage: number, level: number): number
-	return (stage - 1) * RumbleRules.LEVELS + level
-end
-
 -- A battle apart from the campaign (the daily bounty's, the weekly tower's): no run to keep, nothing banked a level.
 function RumbleRules.aside(b: Battle): boolean
 	return b.bounty ~= nil or b.tower == true
@@ -697,54 +439,6 @@ end
 function RumbleRules.sized(n: number): (number, number)
 	local p, size = LevelRules.power(n), RumbleRules.SIZE
 	return size.hp[1] * p ^ size.hp[2], size.dmg[1] * p ^ size.dmg[2]
-end
-
--- How a campaign region looks for `team` (the fighters, the Titan among them), for the War Map's colour: "easy",
--- "even" or "hard". The team's summed damage and health (Defence counted as the health it saves, its animals' levels
--- in) against as many rare animals at the level the region asks for (NEEDS; three in regions 1 and 2, before the
--- first Titan, else all four): rarer animals read easier at the same
--- level. A region that asks for none is easy. It is a hint, not a gate.
-RumbleRules.ODDS = { even = 0.93, easy = 1.15 }
-RumbleRules.REFERENCE = { "lion", "rhino", "flamingo", "elephant" }
-local function strength(team: { Owned }): number
-	local ours, hits = 0, 0
-	for _, a in team do
-		local u = RumbleRules.unit(a)
-		ours += u.maxHp * (1 + u.def / BattleRules.DEF_HALF)
-		hits += u.dmg
-	end
-	return math.sqrt(hits * ours)
-end
-
--- The team's animal level as the War Map says it: its fighters' levels averaged, rounded down.
-function RumbleRules.teamLevel(team: { Owned }): number
-	local sum = 0
-	for _, a in team do
-		sum += StationRules.animalLevel(a)
-	end
-	return sum // math.max(1, #team)
-end
-
-function RumbleRules.odds(team: { Owned }, stage: number): string
-	local need = RumbleRules.NEEDS[stage]
-	if #team == 0 then
-		return "hard"
-	elseif need == 0 then
-		return "easy"
-	end
-	local rare = {}
-	for k, s in RumbleRules.REFERENCE do
-		if stage <= 2 and k > 3 then -- (no Titan yet)
-			break
-		end
-		local trained = {} :: any
-		for _, stat in StationConfig.STATS do
-			trained[stat] = need
-		end
-		table.insert(rare, { s = s, stats = StationRules.versionStats(s) :: StationConfig.Stats, trained = trained })
-	end
-	local match = strength(team) / strength(rare)
-	return if match >= RumbleRules.ODDS.easy then "easy" elseif match >= RumbleRules.ODDS.even then "even" else "hard"
 end
 
 -- The plan as the client sends it: a short string the server parses strictly (the router
@@ -858,32 +552,6 @@ function RumbleRules.letter(pays: { number }): string
 	end
 	local avg = sum / #pays
 	return if avg >= 0.97 then "S" elseif avg >= 0.9 then "A" elseif avg >= 0.84 then "B" else "C"
-end
-
--- An animal's battle numbers: health, damage and Defence as in a wave fight (BattleRules.fighter); Speed
--- widens its dodges and Mana strengthens its cards (gp_stats). `titan`: it is the team's Titan.
-function RumbleRules.unit(animal: Owned, titan: boolean?): Unit
-	local f = BattleRules.fighter(animal, 1, 1)
-	local sp = StationConfig.species(animal.s)
-	local speed, mana = StationRules.stat(animal, "speed"), StationRules.stat(animal, "mana")
-	local grown = 1 + RumbleRules.LEVEL_BONUS * StationRules.animalLevel(animal)
-	local maxHp = math.floor(f.maxHp * grown)
-	return {
-		name = if sp then sp.name else animal.s,
-		s = animal.s,
-		v = animal.v,
-		coat = StationRules.coatOf(animal) and (animal :: any).coat or nil,
-		role = if titan then "titan" else StationRules.role(animal),
-		hp = maxHp,
-		maxHp = maxHp,
-		dmg = math.floor(f.dmg * grown),
-		def = f.def,
-		wide = 1 + 0.5 * speed / (speed + 100),
-		mana = 1 + mana / (mana + 100),
-		spectral = f.spectral,
-		charged = if f.energy > 0 then true else nil, -- (the wave fight's head start: its coat is `charged`)
-		trait = RumbleRules.traitOf(animal.s, animal.v),
-	}
 end
 
 -- The damage of `u`'s move of weight `w` with every press Perfect: times its animal's damage, MOVE_DAMAGE.

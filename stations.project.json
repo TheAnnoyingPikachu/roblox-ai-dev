@@ -20,6 +20,7 @@
         "PowerFlipbooks": { "$path": "src/shared/PowerFlipbooks.luau" },
         "Rng": { "$path": "src/shared/Rng.luau" },
         "RumbleCampaign": { "$path": "src/shared/RumbleCampaign.luau" },
+        "RumbleData": { "$path": "src/shared/RumbleData.luau" },
         "RumbleRules": { "$path": "src/shared/RumbleRules.luau" },
         "StationAssets": { "$path": "src/shared/StationAssets.luau" },
         "StationConfig": { "$path": "src/shared/StationConfig.luau" },

@@ -2,6 +2,7 @@
 local T = require("./framework")
 local BattleRules = require("../src/shared/BattleRules")
 local LevelRules = require("../src/shared/LevelRules")
+local RumbleData = require("../src/shared/RumbleData")
 local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationRules = require("../src/shared/StationRules")
@@ -1729,10 +1730,10 @@ describe("RumbleRules: strength by battle number (decision 0167)", function()
 					end
 					a.trained = trained
 					table.insert(team, a)
-					local bonus = RumbleRules.LEVEL_BONUS -- SIZE is fitted to the stats alone (decision 0188)
-					RumbleRules.LEVEL_BONUS = 0
+					local bonus = RumbleData.LEVEL_BONUS -- SIZE is fitted to the stats alone (decision 0188)
+					RumbleData.LEVEL_BONUS = 0
 					local u = RumbleRules.unit(a)
-					RumbleRules.LEVEL_BONUS = bonus
+					RumbleData.LEVEL_BONUS = bonus
 					hp, dmg = hp + u.maxHp / #names, dmg + u.dmg / #names
 				end
 				local p = BattleRules.teamPower(team)
@@ -2829,10 +2830,10 @@ describe("RumbleRules: levels and warnings (decision 0188)", function()
 		(a.trained :: any).speed = 4 -- (54 of 60 levels: rounded down)
 		expect(StationRules.animalLevel(a)).toBe(9)
 		local with = RumbleRules.unit(levelled("lion", 10))
-		local bonus = RumbleRules.LEVEL_BONUS
-		RumbleRules.LEVEL_BONUS = 0
+		local bonus = RumbleData.LEVEL_BONUS
+		RumbleData.LEVEL_BONUS = 0
 		local without = RumbleRules.unit(levelled("lion", 10))
-		RumbleRules.LEVEL_BONUS = bonus
+		RumbleData.LEVEL_BONUS = bonus
 		expect(with.dmg).toBe(math.floor(without.dmg * 1.2))
 		expect(with.maxHp).toBe(math.floor(without.maxHp * 1.2))
 		expect(with.hp).toBe(with.maxHp)
