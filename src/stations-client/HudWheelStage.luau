@@ -40,6 +40,14 @@ local title = label(24, 14, 34, N.text)
 title.Text = "STAGE PREVIEW"
 local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
 
+-- a phone's lines are smaller and higher, clear of the HUD's Admin button
+local function tighten()
+	local tight = Style.compact(screen.AbsoluteSize.Y)
+	title.TextSize, title.Position = if tight then 18 else 24, UDim2.new(0.5, 0, 0, if tight then 6 else 14)
+	line.TextSize, line.Position = if tight then 20 else 28, UDim2.new(0.5, 0, 0, if tight then 32 else 50)
+	small.TextSize, small.Position = if tight then 14 else 18, UDim2.new(0.5, 0, 0, if tight then 56 else 86)
+end
+
 -- each animal's power bar (v5: 100 a level, three levels), bottom left
 local power = Instance.new("Frame")
 power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -18), UDim2.fromOffset(210, 0)
@@ -148,6 +156,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		return
 	end
 	WheelRound.stop()
+	tighten()
 	title.Text = `STAGE PREVIEW  ·  {payload.team} animals, {payload.foes} foes`
 	line.Text, small.Text = "", ""
 	show, seed = payload.show, payload.seed
