@@ -196,7 +196,11 @@ local function label()
 			corner.CornerRadius = UDim.new(0.5, 0)
 			corner.Parent = t
 			t.Parent = g
-			g.Parent = hit -- (a billboard under a model is not drawn; under its part it is)
+			g.MaxDistance = 400
+			g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui") -- (a billboard in the model is not drawn: Creatures.client's note)
+			m.Destroying:Once(function()
+				g:Destroy()
+			end)
 			table.insert(R.pills, g)
 		end
 	end
