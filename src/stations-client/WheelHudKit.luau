@@ -154,7 +154,7 @@ function WheelHudKit.paint(c: Card, kind: string, row: { [string]: any })
 	c.windowEdge.Color = dark
 	c.glyph.Text = Look.glyph(kind, row)
 	c.nameBar.BackgroundColor3, c.name.Text = dark, row.name
-	c.rule.Text = Look.RULES[row.id] or ""
+	c.rule.Text = Look.rule(kind, row)
 	c.pill.BackgroundColor3, c.pill.TextColor3, c.pill.Text = dark, light, look.word
 	if look.effect then
 		c.badge.BackgroundColor3, c.badge.TextColor3 = rgb(Look.EFFECT_BADGE), rgb(Look.EFFECT_BADGE_TEXT)

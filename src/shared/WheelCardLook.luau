@@ -148,10 +148,19 @@ function WheelCardLook.glyph(kind: string, row: { [string]: any }): string
 	return WheelCardLook.GLYPHS[row.id] or WheelCardLook.GLYPH_FALLBACK[key] or "?"
 end
 
+-- A rule is keyed by row id, and the move and the card called "skull" share one: the card is a dud with no effect on
+-- the move (a move that rolled Skull is a different thing).
+local CARD_RULES = { skull = "No effect on the move" }
+
+-- The one line a move or card says of itself.
+function WheelCardLook.rule(kind: string, row: { [string]: any }): string
+	return (if kind == "card" then CARD_RULES[row.id] else nil) or WheelCardLook.RULES[row.id] or ""
+end
+
 -- The text over a panel's right edge: the card's name, what it adds, what it does (the boards: "3x: +3 QTEs, amplified
 -- move"; "Opening Slash: +50% vs a full-health foe").
 function WheelCardLook.head(kind: string, row: { [string]: any }): string
-	local rule = WheelCardLook.RULES[row.id] or ""
+	local rule = WheelCardLook.rule(kind, row)
 	-- (the rules' names are capitals: the boards write "Opening Slash", and leave "3x" as it is)
 	local name = string.gsub(row.name, "%f[%w]%a%w*", function(word: string)
 		return string.upper(string.sub(word, 1, 1)) .. string.lower(string.sub(word, 2))

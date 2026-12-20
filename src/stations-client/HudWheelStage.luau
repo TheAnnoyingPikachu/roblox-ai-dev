@@ -200,6 +200,15 @@ again = Style.button(gui, "AGAIN", function()
 end, "primary", UDim2.fromOffset(190, 44))
 again.AnchorPoint, again.Position, again.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), false
 
+local viewCam = Workspace.CurrentCamera
+if viewCam then
+	viewCam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		if gui.Enabled then
+			tighten() -- (the deck refits itself; the round line, the captions and the buttons follow it)
+		end
+	end)
+end
+
 fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if kind ~= "wheel" then
 		return
