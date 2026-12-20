@@ -201,4 +201,28 @@ describe("RumbleData", function()
 		scan("tests")
 		expect(table.concat(bad, ", ")).toBe("")
 	end)
+
+	-- STATION-356: these read only data, so they read it here and never load the 2,700-line combat (a combat name added
+	-- to one of them is a new require of RumbleRules, which this fails; the two modules that also use combat are left out).
+	it("is the only Rumble module the data-only readers load", function()
+		local readers = {
+			"src/shared/StationProgress.luau",
+			"src/shared/StationGoals.luau",
+			"src/shared/StationRewards.luau",
+			"src/stations/Analytics.luau",
+			"src/stations-client/Hud.client.luau",
+			"src/stations-client/HudAnimals.luau",
+			"src/stations-client/HudRanch.luau",
+			"src/stations-client/HudIntro.luau",
+			"src/stations-client/HudWaveMenu.luau",
+			"tests/StationProgress.spec.luau",
+		}
+		local bad = {}
+		for _, path in readers do
+			if string.find(code(path), "RumbleRules", 1, true) then
+				table.insert(bad, path)
+			end
+		end
+		expect(table.concat(bad, ", ")).toBe("")
+	end)
 end)

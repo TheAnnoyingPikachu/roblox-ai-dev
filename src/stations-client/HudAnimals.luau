@@ -9,7 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleRules = require(Shared:WaitForChild("BattleRules"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
@@ -257,11 +257,11 @@ function Hud.animalDetail(col: Instance, a: any, lead: Instance?) -- `lead`: a p
 	local touch = Style.touch()
 	local rumble = StationConfig.RUMBLE_OPEN or Players.LocalPlayer:GetAttribute("Admin") == true
 	local words = if rumble
-		then string.format(PRESS_WORDS.rumble[RumbleRules.PRESS[role]] or "", if touch then "tap" else "press")
+		then string.format(PRESS_WORDS.rumble[RumbleData.PRESS[role]] or "", if touch then "tap" else "press")
 		else PRESS_WORDS[if touch then "touch" else "keys"][BattleRules.pressOf(a)] or ""
 	local press = Style.small(col, words, 13, C.muted, UDim2.new(1, -8, 0, 18))
 	press.LayoutOrder = 2
-	local trait = if rumble then RumbleRules.TRAITS[RumbleRules.traitOf(a.s, a.v) or ""] else nil
+	local trait = if rumble then RumbleData.TRAITS[RumbleData.traitOf(a.s, a.v) or ""] else nil
 	if trait then -- (decision 0177; two lines on a narrow column)
 		local t = Style.small(col, `Trait · {trait.name}: {trait.about}.`, 13, C.text, UDim2.new(1, -8, 0, 34))
 		t.LayoutOrder, t.TextWrapped = 3, true

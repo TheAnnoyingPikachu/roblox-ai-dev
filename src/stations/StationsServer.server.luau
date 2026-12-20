@@ -756,6 +756,7 @@ local WaveShow = require(script.Parent:WaitForChild("WaveShow"))
 local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
 local Breach = require(script.Parent:WaitForChild("Breach"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
 local LOOKS: { Look } = {}
@@ -1132,7 +1133,7 @@ local function bountyStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase ~= "cleared" then
 		return nil
 	end
-	local stage, bounty, state, first = b.stage, b.bounty :: RumbleRules.Bounty, rng, true
+	local stage, bounty, state, first = b.stage, b.bounty :: RumbleData.Bounty, rng, true
 	local friend = player:GetAttribute("Friend") == true
 	local prize: RumbleCampaign.Prize? = nil
 	Analytics.because(player, "rumble_pay")
@@ -1155,7 +1156,7 @@ local function towerStep(player: Player, b: RumbleRules.Battle): any?
 	end
 	local week = RumbleCampaign.week(StationRewards.day(os.time()))
 	if b.phase ~= "lost" then
-		local floor, coins, first = RumbleRules.number(b.stage, b.level), 0, true
+		local floor, coins, first = RumbleData.number(b.stage, b.level), 0, true
 		local friend = player:GetAttribute("Friend") == true
 		Analytics.because(player, "rumble_pay")
 		saves.apply(player, function(q)
@@ -1179,7 +1180,7 @@ end
 local function rumbleItems(text: string): { string }
 	local picked = {}
 	for id in string.gmatch(text, "[%a]+") do
-		if RumbleRules.ITEMS[id] and #picked < 2 then
+		if RumbleData.ITEMS[id] and #picked < 2 then
 			table.insert(picked, id)
 		end
 	end
@@ -2470,7 +2471,7 @@ local router = Router.new({
 		-- `items` as rumble_start's ("pods,horn"). Everyone since StationConfig.RUMBLE_OPEN (true); admins always.
 		rumble_campaign = {
 			args = {
-				Payload.int({ min = 1, max = #RumbleRules.STAGES }),
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
 				Payload.optional(Payload.string({ max = 40 })),
 			},
 			handler = function(player, stage: number, items: string?)
@@ -3018,8 +3019,8 @@ saves = Saves.start({
 		-- The funnel's steps a save shows (decision 0113; QA sweep, REL-11). Only the furthest is logged: Roblox
 		-- counts the steps before it as done. `best` is the battle number in the campaign and in the waves; the
 		-- campaign moves it only when a boss falls, so its battles before the first boss are logged by campaignStep.
-		local step = if profile.best >= RumbleRules.LEVELS
-			then Analytics.BOSS + math.min(profile.best // RumbleRules.LEVELS, #RumbleRules.STAGES)
+		local step = if profile.best >= RumbleData.LEVELS
+			then Analytics.BOSS + math.min(profile.best // RumbleData.LEVELS, #RumbleData.STAGES)
 			elseif profile.best >= 1 then Analytics.BATTLE + profile.best
 			elseif profile.intro and profile.tour == 0 then Analytics.INTRO_DONE
 			elseif #profile.animals > 0 then Analytics.ANIMAL
