@@ -6,7 +6,7 @@
 -- as arguments, so SaveStore can run it twice. No Roblox APIs; the server owns the Rng and the clock.
 
 local LevelRules = require("./LevelRules")
-local RumbleRules = require("./RumbleRules")
+local RumbleData = require("./RumbleData")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
@@ -61,7 +61,7 @@ export type Rewards = {
 }
 -- A campaign run of Rumble Turns left without backing out (decision 0167 H): the level it was on as that level
 -- began (RumbleRules.snapshot) and when it was kept (os.time).
-export type Run = RumbleRules.Snapshot & { at: number }
+export type Run = RumbleData.Snapshot & { at: number }
 export type Profile = {
 	version: number,
 	coins: number,
@@ -92,7 +92,7 @@ export type Profile = {
 	-- used, and the UTC day of the last one
 	sound: Sound, -- the player's volumes (decision 0122)
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
-	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleRules.CARD_KINDS
+	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleData.CARD_KINDS
 	run: Run?, -- the campaign run to resume (decision 0167 H, RumbleCampaign); nil when there is none
 	-- the campaign battles whose replay share was banked on UTC `day` (decision 0168, RumbleCampaign.bank: a level
 	-- banks once a day): their numbers, each once; a new day starts the list again
@@ -167,11 +167,11 @@ StationProgress.MAX_CODES, StationProgress.CODE_LENGTH = 100, 24 -- redeemed cod
 StationProgress.MAX_CARDS = 99
 StationProgress.STARTER_CARDS = { a1 = 3, d1 = 3, u1 = 3 } :: { [string]: number }
 StationProgress.RUN_SECONDS = 3600
-StationProgress.MAX_HAND = RumbleRules.HAND_START + RumbleRules.PICKS * (RumbleRules.LEVELS - 1)
+StationProgress.MAX_HAND = RumbleData.HAND_START + RumbleData.PICKS * (RumbleData.LEVELS - 1)
 local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer matters
 
 local NO_CARDS: { [string]: number } = {}
-for _, kind in RumbleRules.CARD_KINDS do
+for _, kind in RumbleData.CARD_KINDS do
 	NO_CARDS[kind] = 0
 end
 
@@ -229,7 +229,7 @@ end
 -- Add `cards` (a count for each kind) to those `p` owns, each kind up to MAX_CARDS; an unknown kind is left out.
 function StationProgress.addCards(p: Profile, cards: { [string]: number }): Profile
 	p.cards = table.clone(p.cards)
-	for _, kind in RumbleRules.CARD_KINDS do
+	for _, kind in RumbleData.CARD_KINDS do
 		local n = math.max(0, math.floor(cards[kind] or 0))
 		p.cards[kind] = math.min(StationProgress.MAX_CARDS, (p.cards[kind] or 0) + n)
 	end
@@ -334,18 +334,18 @@ local function cleanRun(x: any, now: number?): Run?
 		end
 		return n == #v -- nothing but the list
 	end
-	local good = whole(x.stage, 1, #RumbleRules.STAGES)
-		and whole(x.level, 1, RumbleRules.LEVELS)
+	local good = whole(x.stage, 1, #RumbleData.STAGES)
+		and whole(x.level, 1, RumbleData.LEVELS)
 		and whole(x.seed, 1, 2147483646)
 		and whole(x.at, 0, MAX_TIME)
 		and real(x.points, 0, 1e7)
 		and whole(x.sets, 0, 1e5)
-		and real(x.charge, 0, RumbleRules.CHARGE[#RumbleRules.CHARGE].at)
+		and real(x.charge, 0, RumbleData.CHARGE[#RumbleData.CHARGE].at)
 		and list(x.hp, 1, StationProgress.TEAM_SIZE + 1, function(v)
 			return real(v, 0, 1)
 		end)
 		and list(x.hand, 0, StationProgress.MAX_HAND, function(v)
-			return type(v) == "string" and table.find(RumbleRules.CARD_KINDS, v) ~= nil
+			return type(v) == "string" and table.find(RumbleData.CARD_KINDS, v) ~= nil
 		end)
 		and list(x.stars, x.level - 1, x.level - 1, function(v) -- one for every level won so far
 			return whole(v, 1, 3)
@@ -572,7 +572,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	-- Rumble Turns' cards (decision 0167 F): known kinds, capped. A save that finished the intro before there were
 	-- cards gets the starter cards here, once: from then on the save holds `cards`.
 	if type(record.cards) == "table" then
-		for _, kind in RumbleRules.CARD_KINDS do
+		for _, kind in RumbleData.CARD_KINDS do
 			p.cards[kind] = int(record.cards[kind], 0, StationProgress.MAX_CARDS, 0)
 		end
 	elseif p.intro then
@@ -582,7 +582,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	-- the levels banked today (decision 0168): real battle numbers, each once, so never more than there are battles;
 	-- a save from before it has none
 	local banked = if type(record.banked) == "table" then record.banked else {}
-	local last = RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS)
+	local last = RumbleData.number(#RumbleData.STAGES, RumbleData.LEVELS)
 	p.banked.day = int(banked.day, 0, 1e7, 0)
 	for _, n in if type(banked.list) == "table" then banked.list else {} do
 		local whole = type(n) == "number" and n == math.floor(n)

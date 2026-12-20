@@ -6,7 +6,7 @@
 -- is worth the same at any point of the game), and the HUD draws the log from the same functions.
 
 local LevelRules = require("./LevelRules")
-local RumbleRules = require("./RumbleRules")
+local RumbleData = require("./RumbleData")
 local StationProgress = require("./StationProgress")
 local StationRewards = require("./StationRewards")
 local StationRules = require("./StationRules")
@@ -41,7 +41,7 @@ StationGoals.BOSS_EGG_EVERY = 5 -- every fifth region's boss pays the egg below 
 -- 110 boss" for ever, twenty goals nobody could reach). A region's boss pays what its own stage always paid. What
 -- the goals of stages 11 to 30 paid is cut (QA sweep, ECO-4; decision 0168, batch 6: folded into the ten, a boss
 -- goal paid 2.4 times its region's first clear), and an egg here is the one below the best, not the best.
-StationGoals.REGIONS = #RumbleRules.STAGES
+StationGoals.REGIONS = #RumbleData.STAGES
 local function bossPay(region: number): StationRewards.Spec
 	return if region == 1
 		then { egg = "safari" } -- the first boss: a taste of the egg it has just opened

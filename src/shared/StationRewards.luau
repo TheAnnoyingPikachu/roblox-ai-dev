@@ -8,7 +8,7 @@
 -- animals inside won eggs (rolled with StationRules.hatch), so a save change can run twice.
 
 local LevelRules = require("./LevelRules")
-local RumbleRules = require("./RumbleRules")
+local RumbleData = require("./RumbleData")
 local StationConfig = require("./StationConfig")
 local StationProgress = require("./StationProgress")
 local StationRules = require("./StationRules")
@@ -542,7 +542,7 @@ function StationRewards.badges(p: Profile): { string }
 			break
 		end
 	end
-	for region = 1, math.min(p.best // RumbleRules.LEVELS, #RumbleRules.STAGES) do
+	for region = 1, math.min(p.best // RumbleData.LEVELS, #RumbleData.STAGES) do
 		table.insert(out, `region{region}`)
 	end
 	return out

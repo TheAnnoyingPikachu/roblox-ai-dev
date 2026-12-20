@@ -8,7 +8,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -191,7 +191,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local what = if share then string.upper(string.sub(u.gives, 3, 3)) .. string.sub(u.gives, 4) else u.gives
 	local function said(v: number): string
 		if u.id == "drums" then -- what the War Drums are worth in a battle (QA sweep, ECO-11)
-			v = RumbleRules.headStart(v)
+			v = RumbleData.headStart(v)
 		end
 		return if share then `{v}%` else tostring(v)
 	end

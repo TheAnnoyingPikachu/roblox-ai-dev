@@ -2,7 +2,7 @@
 local T = require("./framework")
 local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
-local RumbleRules = require("../src/shared/RumbleRules")
+local RumbleData = require("../src/shared/RumbleData")
 local StationConfig = require("../src/shared/StationConfig")
 local StationRules = require("../src/shared/StationRules")
 local StationProgress = require("../src/shared/StationProgress")
@@ -162,7 +162,7 @@ local function contentIds(): { string }
 	for _, st in StationConfig.STATIONS do
 		table.insert(ids, "t:" .. st.id)
 	end
-	for _, kind in RumbleRules.CARD_KINDS do -- Rumble Turns' cards (decision 0167)
+	for _, kind in RumbleData.CARD_KINDS do -- Rumble Turns' cards (decision 0167)
 		table.insert(ids, "k:" .. kind)
 	end
 	table.sort(ids)
@@ -1386,7 +1386,7 @@ describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", fun
 
 	it("starts with no cards, counts each known kind up to MAX_CARDS, and drops the rest", function()
 		local p = fresh()
-		for _, kind in RumbleRules.CARD_KINDS do
+		for _, kind in RumbleData.CARD_KINDS do
 			expect(p.cards[kind]).toBe(0)
 		end
 		expect(p.run).toBeNil()

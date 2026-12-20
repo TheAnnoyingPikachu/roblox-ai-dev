@@ -16,7 +16,7 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local ValleyMap = require(Shared:WaitForChild("ValleyMap"))
@@ -434,7 +434,7 @@ local RAILS: { [string]: (v: any, R: any) -> ({ string }?, string?) } = {
 		return { "tab:moves" }, STEP.attack
 	end,
 	rumble = function(_, R)
-		if R.plan.rumble or R.b.rumble < RumbleRules.FULL then
+		if R.plan.rumble or R.b.rumble < RumbleData.FULL then
 			return nil
 		end
 		return { "rumble" }, STEP.rumble

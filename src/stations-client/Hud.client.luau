@@ -19,7 +19,7 @@ local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
@@ -717,7 +717,7 @@ do
 		local now = math.floor(game:GetService("Workspace"):GetServerTimeNow())
 		local wins, cards = RumbleCampaign.ahead(p, #StationProgress.fighters(p), now)
 		aheadText.Text = `{Format.plural(wins, "win")} to the boss: {Format.plural(cards, "new card")}`
-		setAhead(1 - wins / RumbleRules.LEVELS)
+		setAhead(1 - wins / RumbleData.LEVELS)
 	end
 end
 
@@ -1571,7 +1571,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		local u = StationConfig.upgrade(payload)
 		if u and S.profile then
 			local v = StationProgress.value(S.profile, u.id)
-			v = if u.id == "drums" then RumbleRules.headStart(v) else v -- (QA sweep, ECO-11)
+			v = if u.id == "drums" then RumbleData.headStart(v) else v -- (QA sweep, ECO-11)
 			local gap = if string.sub(u.gives, 1, 1) == "%" then "" else " " -- "115% training speed" (HUD-25)
 			local what = if u.id == "fishing"
 				then `holds {FishingRules.bucket(v)} bait, with a stronger line and rarer catches`
