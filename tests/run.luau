@@ -170,6 +170,9 @@ local SPECS = {
 	["WheelCardLook.spec.luau"] = function()
 		require("./WheelCardLook.spec")
 	end,
+	["WheelJudge.spec.luau"] = function()
+		require("./WheelJudge.spec")
+	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")
 	end,
