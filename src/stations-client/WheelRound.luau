@@ -1,0 +1,212 @@
+--!strict
+-- A Wheel Duel round on the stage preview, played by a bot and watched (decision 0199, P5): the run is
+-- `WheelDuelRules`' own, made here from the sheet and the seed the server sent with the "wheel" message (the rules are
+-- the client's to judge for now; P6 puts a judge over them). Each input `apply` takes returns a batch of events, and
+-- the run is already at the end of it, so the batch is played as a queue: every event does its bit on the models
+-- (`WheelActors`), says it on the screen (`hooks.caption`), updates what the screen has reached (`hooks.shown`), and
+-- holds the stage for `WheelShow.gap` seconds. The bot gives the next input only when the queue is empty. The rules have
+-- no round limit, so this ends a fight that passes ROUND_CAP rounds. P5b puts the player's own screens in the bot's place.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local W = require(Shared:WaitForChild("WheelDuelRules"))
+local WheelShow = require(Shared:WaitForChild("WheelShow"))
+local WheelActors = require(script.Parent:WaitForChild("WheelActors"))
+local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
+local request = ReplicatedStorage:WaitForChild("StationsRemotes"):WaitForChild("Request") :: RemoteFunction
+
+export type Hooks = {
+	caption: (line: string, small: string?) -> (),
+	shown: (s: WheelShow.Shown) -> (),
+	finished: (result: string) -> (),
+}
+
+local WheelRound = {}
+
+local ROUND_CAP = 12
+local BEAT_SECONDS = 40 -- how often the server is told a round is under way (its idle limit is 300 s)
+local POLICY: WheelShow.Policy = { hit = 0.75, aim = 0.6 } -- the bot: 3 beats in 4 land, 3 taps in 5 are aimed
+local GRADE_TONE = { perfect = "gold", great = "blue", good = "good", miss = "bad" } :: { [string]: string }
+
+local token = 0
+local live = false
+
+local function dice(seed: number): () -> number
+	local x = seed * 7919 + 1
+	return function()
+		x = (x * 48271) % 2147483647
+		return x / 2147483647
+	end
+end
+
+local side = { me = 1, foe = 2 } :: { [string]: number }
+
+-- Play a round of `show` (WheelShow.setup's sheet) from `seed`, until it ends or `stop`.
+function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
+	WheelRound.stop()
+	local run, why = W.new(show.fighters, seed, { fights = { show.fight } })
+	if run == nil then
+		hooks.caption("Could not start a round", why)
+		hooks.finished("stopped")
+		return
+	end
+	token += 1
+	live = true
+	local mine = token
+	local rnd = dice(seed)
+	local shown = WheelShow.shown(run)
+
+	local function name(s: string, i: number): string
+		if s == "me" then
+			local m = WheelStage.model(1, i)
+			return (m and m:GetAttribute("StageName") :: string?) or show.fighters[i].id
+		end
+		return show.fight.foes[i].name or show.fight.foes[i].id
+	end
+	-- the foe now striking and who it strikes (foeRoll names them; the parry's events follow it)
+	local striker, primary = 0, 1
+
+	local function handle(e: W.Event)
+		local t = e.t
+		if t == "fightStart" then
+			hooks.caption(e.name, `{e.foes} foes`)
+		elseif t == "roundStart" then
+			hooks.caption(`ROUND {e.round}`)
+		elseif t == "rollOffer" then
+			hooks.caption(`{name("me", e.unit)}: power ready`, `level {e.level}: unleash it, or spin`)
+		elseif t == "spin" then
+			hooks.caption(`{name("me", e.unit)} spins`)
+		elseif t == "special" then
+			hooks.caption(`{name("me", e.unit)} unleashes`, WheelShow.label(e.id))
+			WheelActors.say(1, e.unit, WheelShow.label(e.id), "gold")
+		elseif t == "stop" then
+			hooks.caption(
+				`{name("me", e.unit)}: {WheelShow.label(e.card)}`,
+				if e.slot == "move" then "move reel" else "card reel"
+			)
+		elseif t == "rolled" then
+			hooks.caption(`{name("me", e.unit)}: {WheelShow.label(e.move)}`, WheelShow.label(e.card))
+		elseif t == "redraw" then
+			hooks.caption(`{name("me", e.unit)} redraws the {e.which} reel`)
+		elseif t == "phase" then
+			hooks.caption(
+				if e.name == "order" then "ORDER" elseif e.name == "play" then "THE PLAYS" else "THE LEGION STRIKES"
+			)
+		elseif t == "order" then
+			local names = {}
+			for _, u in e.list do
+				table.insert(names, name("me", u))
+			end
+			hooks.caption("ORDER", table.concat(names, "  >  "))
+		elseif t == "qteStart" then
+			local s = e.spec
+			if s.parry then
+				hooks.caption(`PARRY {name("foe", s.foe)}`, `{string.upper(s.kind)} x{s.n}`)
+			else
+				hooks.caption(`{name("me", s.unit)}: {string.upper(s.kind)} x{s.n}`)
+			end
+		elseif t == "grade" then
+			local word = string.upper(e.grade)
+			hooks.caption(`{name("me", e.unit)}: {word}`, `{e.hits} of {e.n}`)
+			WheelActors.say(1, e.unit, word, GRADE_TONE[e.grade])
+		elseif t == "act" then
+			WheelActors.lunge(1, e.unit, if e.side then side[e.side] else nil, e.to, if e.special then "magic" else nil)
+		elseif t == "dmg" then
+			WheelShow.apply(shown, e)
+			local s = side[e.side]
+			local u = (if s == 1 then shown.me else shown.foe)[e.unit]
+			WheelActors.hit(s, e.unit, e.amount, e.big, e.ko, u.hp)
+		elseif t == "heal" then
+			WheelShow.apply(shown, e)
+			if e.amount > 0 then
+				local s = side[e.side]
+				WheelActors.heal(s, e.unit, (if s == 1 then shown.me else shown.foe)[e.unit].hp)
+			end
+		elseif t == "revive" then
+			WheelShow.apply(shown, e)
+			WheelActors.revive(e.unit, e.hp)
+		elseif t == "power" then
+			WheelShow.apply(shown, e)
+		elseif t == "text" then
+			WheelActors.say(side[e.side], e.unit, e.text, e.tone)
+		elseif t == "foeRoll" then
+			striker, primary = e.foe, e.primary or 1
+			if e.skip then
+				hooks.caption(`{name("foe", e.foe)}: SKULL`, "nothing happens")
+			else
+				hooks.caption(`{name("foe", e.foe)}: {WheelShow.label(e.move)}`, WheelShow.label(e.card))
+				WheelActors.say(2, e.foe, WheelShow.label(e.move), "bad")
+			end
+		elseif t == "foeStun" then
+			hooks.caption(`{name("foe", e.foe)} is stunned`)
+			WheelActors.say(2, e.foe, "STUNNED", "blue")
+		elseif t == "parryResult" then
+			hooks.caption(`PARRY: {string.upper(e.grade)}`, `{e.hits} of {e.n}`)
+			WheelActors.say(1, primary, `PARRY {string.upper(e.grade)}`, GRADE_TONE[e.grade])
+			WheelActors.lunge(2, striker, 1, primary)
+		elseif t == "fightEnd" then
+			hooks.caption(if e.result == "won" then "VICTORY" else "DEFEAT")
+		end
+		hooks.shown(shown)
+	end
+
+	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
+		while token == mine and live do
+			task.wait(BEAT_SECONDS)
+			if token == mine and live then
+				pcall(request.InvokeServer, request, "wheel_beat")
+			end
+		end
+	end)
+	task.spawn(function()
+		hooks.shown(shown)
+		local batch = run.opening
+		while token == mine do
+			for _, e in batch do
+				if token ~= mine then
+					return
+				end
+				handle(e)
+				local g = WheelShow.gap(e)
+				if g > 0 then
+					task.wait(g)
+				end
+			end
+			if token ~= mine then
+				return
+			elseif run.phase == "over" then
+				break
+			elseif run.round > ROUND_CAP then
+				hooks.caption("TOO LONG", `no end after {ROUND_CAP} rounds`)
+				break
+			end
+			local ok, input = pcall(WheelShow.bot, run, POLICY, rnd)
+			local taken, ev = false, {} :: { W.Event }
+			if ok then
+				taken, ev = W.apply(run, input :: W.Input)
+			end
+			if not taken then
+				hooks.caption("The bot got stuck", if ok then tostring(ev[1] and ev[1].why) else tostring(input))
+				break
+			end
+			batch = ev
+		end
+		if token == mine then
+			live = false
+			hooks.finished(run.result or "stopped")
+		end
+	end)
+end
+
+function WheelRound.running(): boolean
+	return live
+end
+
+-- End the round on the screen at once (it does not touch the models: a new stage replaces them).
+function WheelRound.stop()
+	token += 1
+	live = false
+end
+
+return WheelRound

@@ -814,7 +814,15 @@ function startFight(run: any, ev: { Event }, n: number)
 		u.pw = u.start
 	end
 	run.reels, run.qte, run.eb = {}, nil, nil
-	table.insert(ev, { t = "fightStart", fight = n, name = f.name, foes = #run.foe })
+	-- (the foes' health and the team's power are here so a screen can start its bars over: nothing else evented them)
+	local foeHp, power = {}, {}
+	for i, d in run.foe do
+		foeHp[i] = d.hp
+	end
+	for i, u in run.me do
+		power[i] = u.pw
+	end
+	table.insert(ev, { t = "fightStart", fight = n, name = f.name, foes = #run.foe, hp = foeHp, pw = power })
 	startRound(run, ev)
 end
 
@@ -1053,6 +1061,8 @@ local function applyMove(run: any, ev: { Event }, plan: any)
 			end
 		end
 	end
+	-- (a screen needs who acts, to lunge it at its first target; the play-out had no marker, and nothing replays events)
+	table.insert(ev, { t = "act", unit = R.unit, id = m.id, side = if m.tgt == "foe" then "foe" else "me", to = tg[1] })
 	local big = amp ~= nil and R.ok
 	local function dmg(t: any, pow: number, useStr: boolean, extraB: number?): number
 		local b = math.min(K.bonus.CAP, bonusFor(run, R, t) + (extraB or 0))
@@ -1238,6 +1248,10 @@ local function applySpecial(run: any, ev: { Event }, plan: any)
 	else
 		others = en
 	end
+	table.insert(
+		ev,
+		{ t = "act", unit = R.unit, id = sp.id, side = if main ~= nil then "foe" else nil, to = main, special = true }
+	)
 	for i, u in run.me do
 		if u.down then
 			if sp.revive ~= nil then

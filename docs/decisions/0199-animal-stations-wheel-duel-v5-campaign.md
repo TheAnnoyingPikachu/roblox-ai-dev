@@ -141,6 +141,20 @@ the stage preview and the round of P5 can never reach `RumbleCampaign`.
 
 P4 adds one admin request, `wheel_stage` (region, foes, boss or not), on the existing `Request` remote: no new remote and no new listener, so the `Press` event stays the one `OnServerEvent`. The server stands the player's own team (else the strongest test team) and a region's foes in a free arena through `Rumble.wheel`, from a sheet and no battle, and tells the client on the existing `Fx` event as kind "wheel" (`HudRumble` ignores kinds that are not "rumble"). It is admin-only, pays and saves nothing, holds an arena like a battle, ends with `rumble_leave` or the idle sweep, and cannot reach `RumbleCampaign`. `WheelDuelRules` is not required yet, so it is still not in `stations.project.json`; P5 puts a run in the same `Stage` and lists it.
 
+## P5a: a round on the stage, played by a bot (STATION-360)
+
+P5 is two pull requests, both on main. **P5a** (this one) puts a whole round of `WheelDuelRules` on the stage preview, played by a bot and watched: the reels are said in a caption, not drawn; the plays lunge and strike, the Legion's turn and the parry come, the power bars fill, the fight ends. **P5b** puts the player's own screens in the bot's place (the reels, the order drag, the aim and the QTEs over `WheelQteView`, the parry). Splitting it keeps each at about ten files and lets the owner judge the look of the round before any input is built.
+
+What changes for the contract (rule 8):
+
+- One new admin request, `wheel_beat` (no arguments), on the existing `Request` remote: it only refreshes the preview's idle clock, so the idle sweep spares a round that lasts longer than five minutes of server silence. The client sends it every 40 s while a round runs. No new remote and no new listener.
+- The "wheel" message on the `Fx` event now also carries `show` (the fighters and the fight, `WheelShow.setup`) and `seed`. The round is the client's to judge for now, as decided (client-judged and admin-only first); P6 puts a judge over the same sheet and seed. It pays and saves nothing and cannot reach `RumbleCampaign`.
+- The stage is now stood at v5's own health (animals 100, 140 and 90 by class, foes 60, 90 and 260), not at the animals' real health as P4 said: a round at real health would need a normaliser, and the real numbers are P8's and P9's. The Titan counts as a fourth attacker, and two attackers take v5's tiger and wolf reels in turn.
+- `WheelDuelRules` gains one event, `act` (the unit that plays, what it plays, and its first target), so a screen can lunge the right animal: the play-out had no such marker. Events are not in the replay log, so no replay changes.
+- `WheelDuelRules` and `WheelShow` are now in `stations.project.json` (`WheelShow` requires the rules).
+
+Not in P5a: a drawn reel, the order drag, aiming, the QTEs and the parry as the player's inputs (P5b), the power-bar level playing the animal's own N-star attack (P7), stat hooks (P8), the campaign's data (P9).
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and

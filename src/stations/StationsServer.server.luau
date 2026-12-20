@@ -2516,6 +2516,19 @@ local router = Router.new({
 				end)
 			end,
 		},
+		-- A round on the stage preview is under way (P5): the client reports it every minute or so, and the idle sweep
+		-- leaves the preview alone. Admins only, and only while a preview is up.
+		wheel_beat = {
+			args = {},
+			handler = function(player)
+				if not isAdmin(player) then
+					return false, "admin"
+				elseif not Rumble.beat(player) then
+					return false, "none"
+				end
+				return true, nil
+			end,
+		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
 		-- `items` as rumble_start's ("pods,horn"). Everyone since StationConfig.RUMBLE_OPEN (true); admins always.
 		rumble_campaign = {

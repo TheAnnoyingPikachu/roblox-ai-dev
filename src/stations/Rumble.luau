@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
-local RumbleData = require(Shared:WaitForChild("RumbleData"))
+local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
@@ -662,9 +662,10 @@ end
 
 -- The Wheel Duel stage preview (decision 0199, P4; admins only, StationsServer's `wheel_stage`): `team` (its Titan at
 -- `titan`) and `foes` (Legion ids, a boss marked) stand in arena `arena` as a battle stands them, from a sheet of
--- numbers and no battle: the team at its animals' real health, the foes at a full bar. Nothing can be pressed, no clock
--- runs, and nothing is saved or paid (no campaign, no `on`); it ends with `Rumble.stop` and the idle sweep, like a
--- battle. `send` takes the "wheel" message: `{ folder, centre, team, foes }`, and `{ closed, why }` at its end.
+-- numbers and no battle, at v5's own health (`WheelShow.setup`). Nothing can be pressed, no clock runs, and nothing is
+-- saved or paid (no campaign, no `on`); it ends with `Rumble.stop` and the idle sweep (`Rumble.beat` holds that off
+-- during a round), like a battle. `send` takes the "wheel" message: `{ folder, centre, team, foes, show, seed }` (the
+-- fighters and the fight a round runs from, and its seed), and `{ closed, why }` at its end.
 function Rumble.wheel(
 	player: Player,
 	team: { Owned },
@@ -687,14 +688,15 @@ function Rumble.wheel(
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
 	local sheet =
 		{ level = 1, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
+	local setup = WheelShow.setup(team, titan, foes) -- (v5's own health: the animals' real stats come with P8)
 	for i, a in team do
-		local u = RumbleData.unit(a, i == titan)
 		local va = if a.v then StationConfig.variant(a.s, a.v) else nil -- (Odin Jackal, not Jackal)
-		sheet.team[i] = { hp = u.hp, maxHp = u.maxHp, name = if va then va.name else u.name }
+		local sp = StationConfig.species(a.s)
+		local hp = setup.fighters[i].hp
+		sheet.team[i] = { hp = hp, maxHp = hp, name = if va then va.name elseif sp then sp.name else a.s }
 	end
-	for i, f in foes do
-		local cfg = StationConfig.foe(f.id)
-		sheet.foes[i] = { id = f.id, boss = f.boss, name = if cfg then cfg.name else f.id, hp = 100, maxHp = 100 }
+	for i, f in setup.fight.foes do
+		sheet.foes[i] = { id = f.id, boss = f.boss, name = f.name, hp = f.hp, maxHp = f.hp }
 	end
 	local W: Stage = {
 		battle = sheet,
@@ -730,8 +732,26 @@ function Rumble.wheel(
 			player.Character:PivotTo(to)
 		end
 	end)
-	send({ folder = folder.Name, centre = W.centre, team = #team, foes = #foes })
+	-- (the round is the client's to run for now, so it gets the sheet and a seed; P6 puts a judge over them)
+	send({
+		folder = folder.Name,
+		centre = W.centre,
+		team = #team,
+		foes = #foes,
+		show = setup,
+		seed = math.random(1, 2 ^ 31 - 2),
+	})
 	return true, nil
+end
+
+-- A stage preview's round is under way: the idle sweep must not end it (the client reports every minute or so).
+function Rumble.beat(player: Player): boolean
+	local W = wheels[player]
+	if W == nil then
+		return false
+	end
+	W.at = os.clock()
+	return true
 end
 
 -- `player`'s live battle, if any (the campaign's owner reads its phase, stage and stars).

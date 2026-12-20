@@ -2,6 +2,7 @@
 local T = require("./framework")
 local fs = require("@lune/fs")
 local W = require("../src/shared/WheelDuelRules")
+local WheelShow = require("../src/shared/WheelShow")
 
 local describe, it, expect = T.describe, T.it, T.expect
 local K = W.K
@@ -226,89 +227,8 @@ local BOTS: { Bot } = {
 	{ name = "25% hits", hit = 0.25, aim = 0.25 },
 	{ name = "none", hit = 0, aim = 0 },
 }
--- What each class wants on its reels, best first (the effect reel's list is the same for all).
-local WANT_MOVE: { [string]: { string } } = {
-	attack = { "bite", "close", "open", "claw", "swipe" },
-	utility = { "mark", "sap", "peck", "mend", "revive" },
-	defense = { "shove", "cover", "brace", "taunt", "ram" },
-}
-local WANT_CARD = {
-	"amp3",
-	"clutch",
-	"half",
-	"dbl",
-	"ppay",
-	"under",
-	"opener",
-	"hunter",
-	"vulture",
-	"cheer",
-	"pass",
-	"steady",
-	"net",
-	"slow",
-}
-
-local function bestOf(reel: { string }, list: { string }): string?
-	for _, id in list do
-		if table.find(reel, id) then
-			return id
-		end
-	end
-	return nil
-end
-
--- The input a bot gives to the run as it stands: it aims its taps at the card it wants (`aim` of the time), redraws a
--- Skull, never skips a special it can afford, aims at the weakest foe and lands each QTE with chance `hit`.
-local function botInput(run: any, bot: Bot, rnd: () -> number): any
-	local ph = run.phase
-	if ph == "choose" then
-		return { t = "special", level = W.powerLevel(run.me[run.cur.unit]) }
-	elseif ph == "spin" then
-		local slot = if run.reels.move.state == "spin" then "move" else "effect"
-		local u = run.me[run.cur.unit]
-		local id = if slot == "move" then bestOf(u.top, WANT_MOVE[u.class]) else bestOf(u.bot, WANT_CARD)
-		local from = math.max(K.reel.TAP_GUARD, run.tapAt)
-		local at = if id and rnd() < bot.aim then W.stopTime(run, slot, id, from) else nil
-		return { t = "stop", at = at or from + rnd() * 1.3 }
-	elseif ph == "landed" then
-		local plan = run.cur
-		if plan.move.id == "skull" and run.redraws > 0 then
-			return { t = "redraw", which = "move" }
-		elseif (plan.card.id == "skull" or plan.card.id == "fizzle") and run.redraws > 0 then
-			return { t = "redraw", which = "effect" }
-		end
-		return { t = "lock" }
-	elseif ph == "order" then
-		local list = {}
-		for _, plan in run.plans do
-			table.insert(list, plan.unit)
-		end
-		return { t = "order", list = list }
-	elseif ph == "aim" then
-		local best, bestKey = run.aim.list[1], math.huge
-		for _, j in run.aim.list do
-			local u = if run.aim.side == "foe" then run.foe[j] else run.me[j]
-			local key = if run.aim.side == "foe" then u.hp else u.hp / u.maxHp
-			if key < bestKey then
-				best, bestKey = j, key
-			end
-		end
-		return { t = "aim", target = best }
-	elseif ph == "qte" or ph == "parry" then
-		local n = run.qte.n
-		local hits = 0
-		for _ = 1, n do
-			if rnd() < bot.hit then
-				hits += 1
-			end
-		end
-		return { t = ph, hits = hits, n = n }
-	elseif ph == "pick" then
-		return { t = "pick", choice = 1 }
-	end
-	error(`stuck in {ph}`)
-end
+-- The bot is WheelShow's (the stage's watched round plays with it too).
+local botInput = WheelShow.bot
 
 -- Plays a run to its end, or until a fight passes `maxRounds` rounds (a loss). Returns every event.
 local function drive(run: any, bot: Bot, seed: number, maxRounds: number): { any }
