@@ -96,17 +96,25 @@ describe("FishingRules catches and the reel", function()
 		expect(table.concat(FishingRules.items(at(0), ocean :: number).eggs, " ")).toBe(StationConfig.OCEAN_EGG)
 		local rng = Rng.seed(11)
 		local seen = {}
-		for _ = 1, 60 do
+		for _ = 1, 100 do
 			local a
 			a, rng = StationRules.hatch(StationConfig.OCEAN_EGG, rng)
 			local got = `{(a :: StationRules.Owned).s} {(a :: StationRules.Owned).v}`
-			expect(got == "lion ocean_lion" or got == "rhino ocean_rhino" or got == "elephant ocean_elephant").toBe(
-				true
-			)
+			expect(
+				got == "jackal ocean_jackal"
+					or got == "lion ocean_lion"
+					or got == "rhino ocean_rhino"
+					or got == "elephant ocean_elephant"
+			).toBe(true)
 			seen[got] = true
 		end
-		-- 40 / 40 / 20: all three turn up in 60
-		expect(seen["lion ocean_lion"] and seen["rhino ocean_rhino"] and seen["elephant ocean_elephant"]).toBe(true)
+		-- 30 / 27.5 / 27.5 / 15: all four turn up in 100
+		expect(
+			seen["jackal ocean_jackal"]
+				and seen["lion ocean_lion"]
+				and seen["rhino ocean_rhino"]
+				and seen["elephant ocean_elephant"]
+		).toBe(true)
 	end)
 
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()

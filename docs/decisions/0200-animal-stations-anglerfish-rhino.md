@@ -1,8 +1,8 @@
-# 0198: Animal Stations: the Anglerfish Rhino
+# 0200: Animal Stations: the Anglerfish Rhino
 
 Date: 2026-12-18. Status: proposed (the owner picked the left-hand concept of the pair; every number is a first
 guess, not playtested).
-Tasks: STATION-349. Extends 0196 (the Ocean Egg) and 0197 (the Lionfish Lion).
+Tasks: STATION-358. Extends 0196 (the Ocean Egg) and 0197 (the Lionfish Lion).
 
 ## The Anglerfish Rhino
 
@@ -19,7 +19,8 @@ Tasks: STATION-349. Extends 0196 (the Ocean Egg) and 0197 (the Lionfish Lion).
 ## The Ocean Egg
 
 - Its drops are now the Lionfish Lion at 400,000 in a million, the Anglerfish Rhino at 400,000 and the Orca Elephant at
-  200,000 (0197 had 700,000 and 300,000). The Orca Elephant is the egg's best drop and keeps the smallest share.
+  200,000 (0197 had 700,000 and 300,000). The Orca Elephant is the egg's best drop and keeps the smallest share. Decision
+  0201 adds the Shark Jackal in the same release and sets the final shares.
 
 ## The model
 

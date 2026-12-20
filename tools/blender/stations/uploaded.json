@@ -4173,5 +4173,60 @@
     "model": null,
     "decal": 114627769299027,
     "texture": 124831288988590
+  },
+  "creature_jackal_ocean_forge": {
+    "model": 140134044557654,
+    "decal": 137210093166687,
+    "texture": 122902896440218
+  },
+  "creature_jackal_ocean_forge_ember": {
+    "model": null,
+    "decal": 95878168437750,
+    "texture": 121869803158474
+  },
+  "creature_jackal_ocean_forge_frost": {
+    "model": null,
+    "decal": 98090206734574,
+    "texture": 120192113515536
+  },
+  "creature_jackal_ocean_forge_galaxy": {
+    "model": null,
+    "decal": 84843924432533,
+    "texture": 83221808129915
+  },
+  "creature_jackal_ocean_forge_gilded": {
+    "model": null,
+    "decal": 89919873572014,
+    "texture": 106221354698428
+  },
+  "creature_jackal_ocean_forge_obsidian": {
+    "model": null,
+    "decal": 95128753187628,
+    "texture": 88524489568704
+  },
+  "creature_jackal_ocean_forge_prismatic": {
+    "model": null,
+    "decal": 118414821563449,
+    "texture": 112212199740982
+  },
+  "creature_jackal_ocean_forge_rainbow": {
+    "model": null,
+    "decal": 109334672431746,
+    "texture": 72274663240442
+  },
+  "creature_jackal_ocean_forge_spectral": {
+    "model": null,
+    "decal": 94040919124550,
+    "texture": 90634126932974
+  },
+  "creature_jackal_ocean_forge_storm": {
+    "model": null,
+    "decal": 102989284363242,
+    "texture": 102109098351010
+  },
+  "creature_jackal_ocean_forge_verdant": {
+    "model": null,
+    "decal": 76093591009067,
+    "texture": 111861293009583
   }
 }

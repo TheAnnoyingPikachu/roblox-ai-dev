@@ -1,20 +1,20 @@
 {
   "project_id": "STATION-001",
-  "task_id": "STATION-349",
+  "task_id": "STATION-359",
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "Put the Anglerfish Rhino in the game as the Ocean Egg's third drop, beside the Lionfish Lion and the Orca Elephant.",
+  "objective": "Put the Shark Jackal in the game as the Ocean Egg's fourth drop, beside the Lionfish Lion, the Anglerfish Rhino and the Orca Elephant.",
   "inputs": [
-    "docs/decisions/0198-animal-stations-anglerfish-rhino.md",
-    "docs/decisions/0197-animal-stations-lionfish-lion.md",
+    "docs/decisions/0201-animal-stations-shark-jackal.md",
+    "docs/decisions/0200-animal-stations-anglerfish-rhino.md",
     "docs/decisions/0196-animal-stations-ocean-egg.md"
   ],
   "dependencies": [
-    "STATION-348"
+    "STATION-358"
   ],
   "files": [
-    "assets/stations/creature_rhino_ocean_forge*",
+    "assets/stations/creature_jackal_ocean_forge*",
     "tools/blender/stations/manifest.json",
     "tools/blender/stations/uploaded.json",
     "src/shared/StationAssets.luau",
@@ -22,14 +22,14 @@
     "src/shared/StationConfig.luau",
     "src/shared/StationRules.luau",
     "src/shared/StationProgress.luau",
-    "src/stations-client/Clips/creature_rhino_ocean_forge.luau",
-    "docs/decisions/0197-animal-stations-lionfish-lion.md",
-    "docs/decisions/0198-animal-stations-anglerfish-rhino.md",
+    "src/stations-client/Clips/creature_jackal_ocean_forge.luau",
+    "docs/decisions/0200-animal-stations-anglerfish-rhino.md",
+    "docs/decisions/0201-animal-stations-shark-jackal.md",
     "docs/assets/register.md",
     "tests/FishingRules.spec.luau",
     "tests/RumbleRules.spec.luau",
     "tests/StationProgress.spec.luau",
-    "studio/tasks/STATION-349.json"
+    "studio/tasks/STATION-359.json"
   ],
   "tests": [
     "FishingRules.spec.luau",
@@ -39,9 +39,9 @@
     "RumbleRules.spec.luau"
   ],
   "acceptance_criteria": [
-    "The Ocean Egg hatches the Lionfish Lion 4 times in 10, the Anglerfish Rhino 4 in 10 and the Orca Elephant 2 in 10",
-    "The Anglerfish Rhino has its model, ten coats, clips and the Rhino's power attacks",
-    "It fights with the Rhino's trait until one is picked, and its power is in the legendary band"
+    "The Ocean Egg hatches the Shark Jackal 30 times in 100, the Lionfish Lion and the Anglerfish Rhino 27.5 in 100 each and the Orca Elephant 15 in 100",
+    "The Shark Jackal has its model, ten coats, clips and the Jackal's power attacks",
+    "It fights with the Jackal's trait until one is picked, and its power is in the legendary band"
   ],
   "verification": "lune run tests/run; the animal seen in Studio.",
   "output_artifacts": [],

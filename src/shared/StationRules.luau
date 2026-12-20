@@ -237,6 +237,7 @@ StationRules.FORGE = {
 	ocean_elephant = "creature_elephant_ocean_forge",
 	ocean_lion = "creature_lion_ocean_forge",
 	ocean_rhino = "creature_rhino_ocean_forge",
+	ocean_jackal = "creature_jackal_ocean_forge",
 	dino_jackal = "creature_jackal_dino_forge",
 	dino_tortoise = "creature_tortoise_dino_forge",
 	dino_lion = "creature_lion_dino_forge",
