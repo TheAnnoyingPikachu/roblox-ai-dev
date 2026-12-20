@@ -1,0 +1,49 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-355",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Split the data other modules read out of RumbleRules (the 2,729-line card combat) into a new leaf module, RumbleData, with no change in behaviour: RumbleRules re-exports every moved name, so the combat, the HUD and the specs work unchanged, and the data survives the combat's later deletion.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P3; PR #185, not on main yet)",
+    "src/shared/RumbleRules.luau (the data block, `unit`, `odds`)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/RumbleData.luau",
+    "src/shared/RumbleRules.luau",
+    "tests/RumbleData.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/run.luau",
+    "stations.project.json",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-355.json"
+  ],
+  "tests": [
+    "RumbleData.spec.luau",
+    "RumbleRules.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "RumbleData holds the 38 moved names (30 values, 8 functions: LEVELS, NEEDS, STAGES, ITEMS, TWISTS, SUITS, CHAIN, DECK, MOVE_DECK, CARD_KINDS, kindOf, ofKind, CHARGE, FULL, HAND_START, OFFER, PICKS, DRUMS, headStart, the trait constants, TRAITS, TRAIT_OF, traitOf, PRESS, number, LEVEL_BONUS, unit, ODDS, REFERENCE, teamLevel, odds) and the types Unit, Card, Stage, Snapshot, Bounty; RumbleRules sets each name from it by an explicit assignment and aliases the types, so every importer, HudRumble and the specs read the same values",
+    "RumbleData requires only BattleRules, StationConfig and StationRules, and reaches RumbleRules, RumbleCampaign, StationProgress, StationRewards, StationGoals and StationIntro through none of them; RumbleData.spec reads the source to pin that, checks RumbleRules[name] == RumbleData[name] for every moved name, and fails a write to a moved name through RumbleRules in src or tests (the re-exports are copies taken at load)",
+    "No behaviour changes: the whole suite passes, and a one-off deep comparison of the old RumbleRules (origin/main) against the new modules finds no difference"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P3a of the Wheel Duel v5 plan (decision 0199, PR #185, not on main yet, so no dependency is listed). P3b, which switches the importers to RumbleData, is a separate PR from main after this one merges. Kept in RumbleRules on purpose: CHARGED_STAMINA (split off DRUMS's shared line), SIZE and sized, WAVES, INTRODUCES, KINDS and the rest of the foe sizing, and all combat. The one spec change: RumbleRules.spec set RumbleRules.LEVEL_BONUS = 0 around calls to RumbleRules.unit (6 lines, 2 tests); `unit` now reads the leaf's LEVEL_BONUS, so those lines set RumbleData.LEVEL_BONUS instead (one require added). No other scalar is assigned on RumbleRules anywhere in src or tests; the STAGES[n].ease and .campaign writes go through the shared table and still work. The leaf's TEST_DECK and OF_KIND (file locals before) are exposed on RumbleData because RumbleRules.new reads them. The re-exported numbers and functions are copies taken when RumbleRules loads, so a write through RumbleRules would not reach the leaf: RumbleData.spec fails one (a source scan of src and tests), and a comment above the re-exports says so. P3b reads the leaf's names directly. Review tip: git diff --color-moved shows the blocks leaving RumbleRules.",
+  "evidence": [
+    "lune run tests/run on origin/main before the change: 1161 passed, 0 failed, 0 load errors",
+    "lune run tests/run after: 1168 passed, 0 failed, 0 load errors (RumbleData.spec: 7 new tests; RumbleRules.spec unchanged but for the 6 LEVEL_BONUS lines)",
+    "One-off deep comparison (not committed): origin/main's RumbleRules.luau with its sibling modules in a scratch directory against the new RumbleRules and RumbleData, 3,233,523 comparisons, 0 differences. All 165 exported keys of the old RumbleRules are present in the new one with deep-equal tables and scalars; the 38 moved names are deep-equal (tables) or the leaf's own value (functions); number over stages -1 to 12 and levels -1 to 12, headStart over 0 to 400 percent in halves, traitOf and unit over all 9 species and 53 versions at 4 animal levels, 10 coats and none, Titan or not, ofKind and kindOf over every card kind and unknown ones, teamLevel and odds over 98 teams and stages -1 to 12 (easy, even and hard all seen), and 6,912 battles from new with six option sets and 12 seeds (whole battle, snapshot, public and aside tables compared)",
+    "RumbleData loads alone: with only BattleRules, StationConfig, StationRules, Rng and RumbleData on disk (no RumbleRules, LevelRules, RumbleCampaign or save module), its functions run",
+    "Mutation checks on the purity pin in RumbleData.spec, each run in a scratch copy and reverted: a lazy require(\"./StationProgress\") in the leaf, an aliased `local req = require` with a lazy req(\"./StationProgress\"), and a top-level require(\"./LevelRules\") each make the spec fail (6 of 7 pass); a write RumbleRules.DRUMS = 1 in a spec and RumbleRules.LEVELS = 3 in src each fail the new write guard; a type annotation `local x: RumbleRules.Plan =` and `RumbleRules.LEVELS == 3` do not. A top-level require(\"./StationProgress\") in the leaf is a cycle through RumbleRules and makes lune hang (run killed after 40 s), so the spec notes it instead of catching it",
+    "selene src tests: 0 errors, 0 warnings; stylua --check src tests: clean; node tools/validate-tasks.mjs: valid; check-scope's checkScope on the 8 staged files (the CLI diffs committed changes, and nothing is committed yet): ok, none outside the task's files",
+    "rojo build stations.project.json then node tools/check-place.mjs: build/stations.rbxl matches stations.project.json (169 scripts, no problems); build/ removed afterwards",
+    "RumbleRules.luau went from 2,729 to 2,397 lines (385 lines removed, 53 added: the re-exports, the type aliases and a comment that they are copies); RumbleData.luau is 416 lines; every file written with LF"
+  ]
+}
