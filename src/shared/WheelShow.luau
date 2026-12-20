@@ -326,7 +326,8 @@ function WheelShow.moveTo(list: { number }, from: number, to: number): { number 
 end
 
 -- A seed for the QTE the run waits for now: it differs for every input of the run (the log grows), so no two QTEs of
--- a run play the same pattern, and the same run asks the same seed again. P6's judge replaces it with its own.
+-- a run play the same pattern, and the same run asks the same seed again. P6's judge uses it too (it comes from the
+-- run, so the client and the server make the same one).
 function WheelShow.qteSeed(run: any): number
 	local n = (run.seed % 1000003) * 7919 + #run.log * 40503 + run.fight * 97 + run.round * 31
 	return n % 2147483646 + 1

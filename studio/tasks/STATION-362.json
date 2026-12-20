@@ -17,6 +17,7 @@
   "files": [
     "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
     "src/shared/WheelJudge.luau",
+    "src/shared/WheelShow.luau",
     "src/stations/CLAUDE.md",
     "studio/tasks/STATION-362.json",
     "tests/WheelJudge.spec.luau",
@@ -30,16 +31,22 @@
   ],
   "acceptance_criteria": [
     "A judge and a client's mirror run play whole runs together (14 seeds, charged and not): every input the screens would send is taken, the two runs are equal after each, and they end in the same result",
-    "A QTE is reported as presses on a fixed 120 Hz tick clock and the judge's replay gives the very hits the client's own live run got, for all nine kinds, with a smart bot and with random presses; the hits a client names are never used",
-    "A reel stop is refused 'early' past the seconds since the reels were let go (a first stop keeps the clock, a redraw restarts it); a QTE press later than the seconds gone by is refused 'early'",
+    "A QTE is reported as presses on a fixed 120 Hz tick clock (at most 160, three to a tick, in order, the list only) and the judge replays them as the client's host steps them (the presses of a tick, then one step), so its hits are the client's own live run's, for all nine kinds, with a smart bot and with random presses (300 mashed echo runs among them); the hits a client names are never used",
+    "A reel stop is refused 'early' past the seconds since the reels were let go, to a hair (0.04 s over is let by, 0.06 s over is not); a first stop keeps the clock, a redraw, a lock and a stop that hands the reels to the next roller restart it; a QTE press later than the seconds gone by is refused 'early'; a clock that is not a number is refused 'bad'",
     "A skipped, repeated or old seq, an input after the run is over, a wrong phase, an unknown kind, a malformed or oversized QTE report and a forged order, aim, level or pick are all refused with the run and the count untouched",
     "encode and decode round-trip every input through a kind, a number and a text, and decode refuses what is not shaped like one",
     "No game code calls it: nothing is added to stations.project.json, no request, remote or listener changes (P6b)"
   ],
-  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; mutation checks of the spec (stop time bound, QTE time bound, seq, the clock reset on a first stop, the tick scale, hits taken from the client each make a spec fail).",
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; mutation checks of the spec (13 mutants of WheelJudge, each makes a spec fail: the clock hand-on, the replay, the list-only read, the clock check, the per-tick limit up and down, the order check, LATE up and down, MAX_LOG up and down, TEXT_MAX, the second stop's bound).",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review",
   "notes": "P6a of two (decision 0199, P6 note). The channel is the existing Request remote, not the Press event the plan row named (the note says why); a human is not checked for, as on the card combat's press channel (decision 0168).",
-  "evidence": []
+  "evidence": [
+    "lune run tests/run: 1359/1359 passed (1338 before, 21 new: 13 of the judge's first spec, 8 added after the review)",
+    "selene: 0 errors, 0 warnings; stylua --check clean; validate-tasks: 431 valid; check-scope: every changed file is in this task's files",
+    "Adversarial review (3 lenses, 22 raw findings, verified): 15 confirmed and fixed or recorded (the stale clock when a stop hands the reels on; the replay differing from the tick host on rare echo ties, now the same loop; the list read by pairs; a clock that is not a number; presses per tick; the second stop's bound, the same-tick, limit-by-number and 0-against-0 spec gaps; the answer's carrier and the stale seed wording in the note, CLAUDE.md and WheelShow's comment), 3 refuted, the rest no defect",
+    "Mutation checks, run after the fixes: 13 mutants of WheelJudge.luau (no hand-on check, the old WheelQte.replay, pairs over the log, no finite-now check, MAX_PER_TICK 4 and 2, strict order loosened, LATE 0.09 and 0, MAX_LOG 159 and 161, TEXT_MAX 2399, the stop bound on a first stop only) each fail the spec; the file was restored and is byte-equal to the committed one",
+    "Not checked: the replay's worst-case CPU (7200 ticks of a never-ending QTE are bounded by the QTE's own timers, which end every kind well inside a minute); Payload.number on a double like 1.2345678901 and on NaN (P6b); no Studio check, nothing in the game calls the judge yet"
+  ]
 }

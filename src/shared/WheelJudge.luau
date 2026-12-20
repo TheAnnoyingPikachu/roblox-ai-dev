@@ -48,6 +48,7 @@ WheelJudge.KINDS = { "spin", "special", "stop", "redraw", "lock", "order", "aim"
 WheelJudge.TICK = WheelQte.STEP -- a QTE's clock: the press times are whole ticks of this
 WheelJudge.MAX_LOG = 160 -- presses in one QTE's report (a flurry of nine taps needs a few dozen)
 WheelJudge.MAX_TICK = math.round(60 / WheelQte.STEP) -- a minute: the replay's own end
+WheelJudge.MAX_PER_TICK = 3 -- presses on one tick (a tap and its release, or two arrows pressed in one frame, are a hand's most)
 WheelJudge.MAX_LIST = 8
 WheelJudge.LATE = 0.05 -- seconds of grace on a time bound (a clock's rounding, not latency: a client's time only counts from after the answer it heard)
 WheelJudge.TEXT_MAX = 2400 -- the longest `text` the wire takes (160 presses of the longest code)
@@ -147,28 +148,52 @@ function WheelJudge.new(fighters: { W.Fighter }, fight: W.Fight, seed: number, n
 	return { run = run, seq = 0, askedAt = now, over = false }, nil
 end
 
--- A QTE's report checked and replayed: the hits the server's own pattern gives those presses. Nil and a reason when it
--- is not a report that could have been played.
+-- A QTE's report checked and replayed: the hits the run's QTE gives those presses. Nil and a reason when it is not a
+-- report that could have been played. The replay is the client host's own loop, a tick at a time (the presses of a
+-- tick, then one `WheelQte.step` of a tick), so the two do the same float sums and cannot differ by a tie.
 local function judgeLog(j: Judge, log: any, elapsed: number): (number?, string?)
-	if type(log) ~= "table" or #log > WheelJudge.MAX_LOG then
+	local n = if type(log) == "table" then #log else 0
+	if type(log) ~= "table" or n > WheelJudge.MAX_LOG then
 		return nil, "bad"
 	end
-	local inputs: { WheelQte.Input } = {}
-	local last = 0
-	for _, p in log do
+	local last, same = 0, 0
+	for i = 1, n do -- (the array part only: a key a hand added to the table is not a press)
+		local p = log[i]
 		if type(p) ~= "table" or PRESS[p.e] ~= true or not finite(p.k) then
 			return nil, "bad"
 		elseif p.k ~= math.floor(p.k) or p.k < last or p.k > WheelJudge.MAX_TICK then
 			return nil, "bad"
 		end
+		same = if i > 1 and p.k == last then same + 1 else 1
+		if same > WheelJudge.MAX_PER_TICK then
+			return nil, "bad"
+		end
 		last = p.k
-		table.insert(inputs, { t = p.k * WheelJudge.TICK, e = p.e })
 	end
 	if last * WheelJudge.TICK > elapsed + WheelJudge.LATE then
 		return nil, "early" -- (a press the QTE could not have had the time for)
 	end
 	local spec = j.run.qte
-	return WheelQte.replay(spec.kind, spec.n, WheelShow.qteSeed(j.run), spec.wm, spec.sl, inputs).hits, nil
+	local q = WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(j.run), spec.wm, spec.sl)
+	local i = 1
+	for tick = 0, WheelJudge.MAX_TICK do
+		while i <= n and log[i].k == tick do
+			local e = log[i].e
+			if e == "tap" then
+				WheelQte.tap(q)
+			elseif e == "release" then
+				WheelQte.release(q)
+			else
+				WheelQte.dir(q, e :: WheelQte.Dir)
+			end
+			i += 1
+		end
+		if q.done then
+			break
+		end
+		WheelQte.step(q, WheelJudge.TICK)
+	end
+	return WheelQte.hits(q), nil
 end
 
 -- Takes the person's `seq`-th input at server time `now`. Returns (true, nil, the input as the rules took it) or
@@ -179,10 +204,11 @@ function WheelJudge.input(j: Judge, seq: any, input: any, now: number): (boolean
 		return false, "over", nil
 	elseif seq ~= j.seq + 1 then
 		return false, "seq", nil
-	elseif type(input) ~= "table" or type(input.t) ~= "string" then
+	elseif type(input) ~= "table" or type(input.t) ~= "string" or not finite(now) then
 		return false, "bad", nil
 	end
 	local run = j.run
+	local rolling = run.cur -- (who is rolling now: a stop that hands the reels on is not a first stop)
 	local elapsed = math.max(0, now - j.askedAt)
 	local applied: any
 	if input.t == "qte" or input.t == "parry" then
@@ -209,7 +235,7 @@ function WheelJudge.input(j: Judge, seq: any, input: any, now: number): (boolean
 		return false, events[1].why, nil
 	end
 	j.seq += 1
-	if not (applied.t == "stop" and run.phase == "spin") then
+	if not (applied.t == "stop" and run.phase == "spin" and run.cur == rolling) then
 		j.askedAt = now -- (a first stop leaves the other reel running on the same clock; anything else asks for something new)
 	end
 	j.over = run.phase == "over"

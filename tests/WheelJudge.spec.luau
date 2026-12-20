@@ -334,24 +334,24 @@ describe("WheelJudge: what it refuses", function()
 
 	it("replays a QTE over its own pattern, and refuses presses that could not have had the time", function()
 		local s = reach("qte", 10)
-		local spec = s.mirror.qte
-		local seed = WheelShow.qteSeed(s.mirror)
 		local good = { { k = 120, e = "tap" }, { k = 240, e = "release" } }
-		local want = WheelQte.replay(
-			spec.kind,
-			spec.n,
-			seed,
-			spec.wm,
-			spec.sl,
-			{ { t = 120 * J.TICK, e = "tap" }, { t = 240 * J.TICK, e = "release" } }
-		).hits
 		local t0 = s.j.askedAt
 		local ok, why = J.input(s.j, s.j.seq + 1, { t = "qte", log = good }, t0 + 1.9) -- (a press at 2.0 s, answered at 1.9)
 		expect(ok).toBeFalsy()
 		expect(why).toBe("early")
-		local ok2, _, applied = J.input(s.j, s.j.seq + 1, { t = "qte", log = good }, t0 + 2.04)
+		local ok2 = J.input(s.j, s.j.seq + 1, { t = "qte", log = good }, t0 + 2.04)
 		expect(ok2).toBeTruthy()
-		expect((applied :: any).hits).toBe(want)
+		-- and a score above nothing: the bot's own presses, that scored, are scored the same by the judge
+		local scored = 0
+		for seed = 10, 40 do
+			local r = reach("qte", seed)
+			local log, live = playQte(r.mirror, dice(seed), false)
+			local ok3, _, applied = J.input(r.j, r.j.seq + 1, { t = "qte", log = log }, r.j.askedAt + 70)
+			expect(ok3).toBeTruthy()
+			expect((applied :: any).hits).toBe(live)
+			scored += if live > 0 then 1 else 0
+		end
+		expect(scored > 10).toBeTruthy()
 	end)
 
 	it("refuses a QTE report that is not a list of whole, ordered ticks of known presses", function()
@@ -486,4 +486,139 @@ describe("WheelJudge: the wire", function()
 		end
 		expect(#J.KINDS).toBe(10)
 	end)
+end)
+
+describe("WheelJudge: the review's cases", function()
+	it("starts the next roller's clock when a stop hands the reels on, not only after a redraw", function()
+		local s = reach("spin", 8)
+		local t0 = s.j.askedAt
+		expect(J.input(s.j, s.j.seq + 1, { t = "stop", at = 0.4 }, t0 + 0.5)).toBeTruthy()
+		-- the second stop: the reels have run 5 s, and a second reel stop is bound by the clock too
+		local ok, why = J.input(s.j, s.j.seq + 1, { t = "stop", at = 5 }, t0 + 1.0)
+		expect(ok).toBeFalsy()
+		expect(why).toBe("early")
+		expect(J.input(s.j, s.j.seq + 1, { t = "stop", at = 0.9 }, t0 + 1.0)).toBeTruthy()
+		expect(s.j.run.phase).toBe("landed")
+		local again = t0 + 1.1
+		expect(J.input(s.j, s.j.seq + 1, { t = "redraw", which = "move" }, again)).toBeTruthy()
+		local rolling = s.j.run.cur
+		local late = again + 9.05
+		expect(J.input(s.j, s.j.seq + 1, { t = "stop", at = 9.0 }, late)).toBeTruthy() -- (the redrawn reel's long wait)
+		expect(s.j.run.phase).toBe("spin") -- (the roll locked itself and the next roller's reels are loose)
+		expect(s.j.run.cur ~= rolling).toBeTruthy()
+		expect(s.j.askedAt).toBe(late)
+		for _, at in { 8.0, 1.0 } do -- (the next roller has had no time at all)
+			local ok2, why2 = J.input(s.j, s.j.seq + 1, { t = "stop", at = at }, late)
+			expect(ok2).toBeFalsy()
+			expect(why2).toBe("early")
+		end
+	end)
+
+	it("holds a time bound to a hair: 0.04 s over is let by, 0.06 s over is not", function()
+		local a = reach("spin", 6)
+		expect(J.input(a.j, a.j.seq + 1, { t = "stop", at = 1.04 }, a.j.askedAt + 1.0)).toBeTruthy()
+		local b = reach("spin", 6)
+		local ok, why = J.input(b.j, b.j.seq + 1, { t = "stop", at = 1.06 }, b.j.askedAt + 1.0)
+		expect(ok).toBeFalsy()
+		expect(why).toBe("early")
+		local c = reach("qte", 10)
+		local late = { { k = 120, e = "tap" } } -- (a press at 1.0 s)
+		expect(J.input(c.j, c.j.seq + 1, { t = "qte", log = late }, c.j.askedAt + 0.96)).toBeTruthy()
+		local d = reach("qte", 10)
+		local ok2, why2 = J.input(d.j, d.j.seq + 1, { t = "qte", log = late }, d.j.askedAt + 0.94)
+		expect(ok2).toBeFalsy()
+		expect(why2).toBe("early")
+	end)
+
+	it("takes presses on a tick and at tick 0, up to three on one, and refuses a fourth", function()
+		for _, log in
+			{
+				{ { k = 0, e = "tap" }, { k = 0, e = "release" } },
+				{ { k = 5, e = "tap" }, { k = 5, e = "release" } },
+				{ { k = 5, e = "U" }, { k = 5, e = "R" }, { k = 5, e = "tap" }, { k = 6, e = "tap" } },
+			} :: { any }
+		do
+			local s = reach("qte", 10)
+			expect(J.input(s.j, s.j.seq + 1, { t = "qte", log = log }, s.j.askedAt + 70)).toBeTruthy()
+		end
+		local s = reach("qte", 10)
+		local four = { { k = 5, e = "tap" }, { k = 5, e = "tap" }, { k = 5, e = "tap" }, { k = 5, e = "tap" } }
+		local ok, why = J.input(s.j, s.j.seq + 1, { t = "qte", log = four }, s.j.askedAt + 70)
+		expect(ok).toBeFalsy()
+		expect(why).toBe("bad")
+	end)
+
+	it("takes exactly MAX_LOG presses and a press at MAX_TICK, and not one more of either", function()
+		local function spread(n: number): { any }
+			local log = {}
+			for i = 1, n do
+				table.insert(log, { k = 50 + i, e = "tap" })
+			end
+			return log
+		end
+		local a = reach("qte", 10)
+		expect(J.MAX_LOG).toBe(160)
+		expect(J.input(a.j, a.j.seq + 1, { t = "qte", log = spread(160) }, a.j.askedAt + 70)).toBeTruthy()
+		local b = reach("qte", 10)
+		local ok, why = J.input(b.j, b.j.seq + 1, { t = "qte", log = spread(161) }, b.j.askedAt + 70)
+		expect(ok).toBeFalsy()
+		expect(why).toBe("bad")
+		local c = reach("qte", 10)
+		expect(J.MAX_TICK).toBe(7200)
+		expect(J.input(c.j, c.j.seq + 1, { t = "qte", log = { { k = 7200, e = "tap" } } }, c.j.askedAt + 70)).toBeTruthy()
+	end)
+
+	it("reads only the list in a report, so a key added to the table is not a press", function()
+		local plain = reach("qte", 10)
+		local extra = reach("qte", 10)
+		local log = { { k = 130, e = "tap" }, { k = 200, e = "release" } }
+		local padded: any = { log[1], log[2] }
+		for i = 1, 500 do
+			padded[`x{i}`] = { k = 1, e = "tap" }
+		end
+		padded[1000] = { k = 3, e = "tap" }
+		local _, _, a = J.input(plain.j, plain.j.seq + 1, { t = "qte", log = log }, plain.j.askedAt + 70)
+		local _, _, b = J.input(extra.j, extra.j.seq + 1, { t = "qte", log = padded }, extra.j.askedAt + 70)
+		expect((b :: any).hits).toBe((a :: any).hits)
+	end)
+
+	it("refuses a clock that is not a number, and keeps the run and the clock it had", function()
+		local s = reach("spin", 6)
+		local before, at = state(s.j.run), s.j.askedAt
+		for _, now in { 0 / 0, math.huge, -math.huge } do
+			local ok, why = J.input(s.j, s.j.seq + 1, { t = "stop", at = 1 }, now)
+			expect(ok).toBeFalsy()
+			expect(why).toBe("bad")
+		end
+		expect(state(s.j.run)).toBe(before)
+		expect(s.j.askedAt).toBe(at)
+	end)
+
+	it("limits what the wire text may be, to the byte", function()
+		expect(J.decode("spin", 0, string.rep(",", J.TEXT_MAX)) ~= nil).toBeTruthy()
+		expect(J.decode("spin", 0, string.rep(",", J.TEXT_MAX + 1))).toBeNil()
+		expect(J.TEXT_MAX).toBe(2400)
+		local j, why = J.new({}, FIGHT, 1, 0)
+		expect(j).toBeNil()
+		expect(type(why)).toBe("string")
+	end)
+
+	it(
+		"scores a QTE the way a person's tick clock did, mashing and all, in every kind that has a title card",
+		function()
+			-- echo had 6 mismatches in 100 runs with the replay that sliced float seconds, and none with the tick loop
+			local seen = 0
+			for seed = 1, 300 do
+				local s = reach("qte", seed)
+				local run = s.j.run
+				run.qte = { kind = "echo", n = 9, wm = 1.55, sl = 1 } -- (the QTE the review found a tie in)
+				local log, live = playQte(run, dice(seed * 31), true)
+				local ok, _, applied = J.input(s.j, s.j.seq + 1, { t = "qte", log = log }, s.j.askedAt + 70)
+				expect(ok).toBeTruthy()
+				expect((applied :: any).hits).toBe(live)
+				seen += if live > 0 then 1 else 0
+			end
+			expect(seen > 20).toBeTruthy() -- (not 0 against 0)
+		end
+	)
 end)
