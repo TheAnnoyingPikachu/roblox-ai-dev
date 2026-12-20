@@ -26,7 +26,7 @@ local FOV = 48 -- (SHANNON, 2026-12-06: "zoom out from the animals slightly")
 -- middle as far as that allows. The reels' HUD (P5) sets its own with `enter`'s `rect`.
 local HOME_YAW, HOME_PITCH = -math.rad(64), math.rad(26)
 local HOME_RECT = { 0.05, 0.95, 0.14, 0.8 }
-local PHONE_RECT = { 0.1, 0.9, 0.2, 0.74 }
+local PHONE_RECT = { 0.1, 0.9, 0.3, 0.76 } -- (the level and coins chips take the top left)
 local STEP = "WheelStage"
 
 type State = {
@@ -52,8 +52,9 @@ local R: State = {
 	pills = {},
 }
 
-local function phone(): boolean
-	return game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled
+local function phone(): boolean -- the phone layout: a touch screen, or one too short for the desk (Style.compact)
+	local cam = Workspace.CurrentCamera
+	return cam ~= nil and Style.compact(cam.ViewportSize.Y)
 end
 
 -- The character stands still while the stage is up (the server stands it out of shot); `still` false gives its speeds back.
