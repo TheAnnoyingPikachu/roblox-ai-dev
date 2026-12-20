@@ -186,8 +186,10 @@ local function label()
 			m:FindFirstChild("Hit") :: BasePart?, m:GetAttribute("StageName"), m:GetAttribute("Side")
 		if hit and type(name) == "string" then
 			local g = Instance.new("BillboardGui")
-			g.Name, g.Adornee, g.AlwaysOnTop, g.LightInfluence = "StagePill", hit, true, 0
-			g.Size, g.StudsOffset = UDim2.fromOffset(150, 24), Vector3.new(0, hit.Size.Y / 2 + 4.2, 0)
+			g.Name, g.Adornee, g.LightInfluence = "StagePill", hit, 0 -- (not AlwaysOnTop: Studio drew none that way)
+			-- on the health bar's anchor, lifted by its own height so it stands just over the bar at any distance
+			g.Size, g.StudsOffset = UDim2.fromOffset(150, 24), Vector3.new(0, hit.Size.Y / 2 + 1.2, 0)
+			g.SizeOffset = Vector2.new(0, -0.8)
 			local t = Instance.new("TextLabel")
 			t.Size, t.BackgroundColor3, t.BackgroundTransparency = UDim2.fromScale(1, 1), N.glass, 0.25
 			t.Text, t.Font, t.TextSize = name, Enum.Font.FredokaOne, 16
