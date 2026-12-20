@@ -18,6 +18,7 @@ local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
 local N = Style.N
 local FONT = Enum.Font.FredokaOne
 local COL_W, PITCH = 142, 150 -- an order column and the step between two
+local RING, RING_MIN = 96, 44 -- an aim ring's widest, and the least a finger can hit
 local GRAB = 8 -- screen pixels a pointer moves before a press is a drag
 local READY = 0.35 -- seconds after a screen opens that it ignores presses (v5: 0.35)
 local CLASS = {
@@ -265,7 +266,7 @@ function WheelPlanView.new(
 	end)
 
 	-- the aim
-	local rings: { { btn: TextButton, hit: BasePart, arrow: TextLabel } } = {}
+	local rings: { { btn: TextButton, hit: BasePart, arrow: TextLabel, num: TextLabel } } = {}
 	local function clearRings()
 		for _, r in rings do
 			r.btn:Destroy()
@@ -295,7 +296,7 @@ function WheelPlanView.new(
 			if hit and hit:IsA("BasePart") then
 				local b = Instance.new("TextButton")
 				b.Size, b.AnchorPoint, b.AutoButtonColor, b.Text =
-					UDim2.fromOffset(96, 96), Vector2.new(0.5, 0.5), false, ""
+					UDim2.fromOffset(RING, RING), Vector2.new(0.5, 0.5), false, ""
 				b.BackgroundColor3, b.BackgroundTransparency = Color3.fromRGB(255, 220, 80), 0.82
 				Style.round(b, 48)
 				Style.stroke(b, N.gold, 5)
@@ -307,7 +308,7 @@ function WheelPlanView.new(
 				b.Activated:Connect(function()
 					pick(t)
 				end)
-				table.insert(rings, { btn = b, hit = hit, arrow = arrow })
+				table.insert(rings, { btn = b, hit = hit, arrow = arrow, num = num })
 			end
 		end
 		orderF.Visible, aimF.Visible = false, true
@@ -327,12 +328,26 @@ function WheelPlanView.new(
 		end
 		if #rings > 0 then
 			local cam = Workspace.CurrentCamera
-			for _, r in rings do
-				if cam then
+			if cam then
+				local at: { Vector2 } = {}
+				for i, r in rings do
 					local p, on = cam:WorldToViewportPoint(r.hit.Position + Vector3.new(0, 1, 0))
 					r.btn.Visible = on
-					r.btn.Position = UDim2.fromOffset(p.X, p.Y)
-					r.arrow.Position = UDim2.fromOffset(0, -42 + 5 * math.sin(now * 8))
+					at[i] = Vector2.new(p.X, p.Y)
+				end
+				-- a ring never reaches the next one (on a phone the foes stand close), nor falls under a thumb's size
+				local near = RING
+				for i = 1, #at do
+					for j = i + 1, #at do
+						near = math.min(near, (at[i] - at[j]).Magnitude)
+					end
+				end
+				local size = math.clamp(near * 0.9, RING_MIN, RING)
+				for i, r in rings do
+					r.btn.Size = UDim2.fromOffset(size, size)
+					r.btn.Position = UDim2.fromOffset(at[i].X, at[i].Y)
+					r.arrow.Position = UDim2.fromOffset(0, -38 + 5 * math.sin(now * 8))
+					r.num.Position = UDim2.fromOffset(0, size + 2)
 				end
 			end
 		end

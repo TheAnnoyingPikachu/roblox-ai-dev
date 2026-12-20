@@ -81,7 +81,7 @@ end
 -- What of the screen the stage may use when the deck is up: x from, x to, y from, y to, as fractions of the view.
 function WheelPlay.rect(v: Vector2): { number }
 	local bottom = math.max(0.5, 1 - (DECK.Y + MARGIN) * scaleFor(v) / v.Y - 0.02)
-	return if Style.compact(v.Y) then { 0.1, 0.9, 0.26, bottom } else { 0.05, 0.95, 0.14, bottom }
+	return if Style.compact(v.Y) then { 0.1, 0.9, 0.2, bottom } else { 0.05, 0.95, 0.14, bottom }
 end
 
 -- `gui` is the preview's own screen: the deck, the rings over the models and the QTE all go on it.

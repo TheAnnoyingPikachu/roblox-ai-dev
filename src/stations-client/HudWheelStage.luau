@@ -43,17 +43,20 @@ local title = label(24, 14, 34, N.text)
 title.Text = "STAGE PREVIEW"
 local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
 
--- a phone's lines are smaller and higher, clear of the HUD's Admin button
+local power: Frame -- (below)
+
+-- a phone's lines are smaller and higher, and its title and power rows are left out for the room
 local function tighten()
 	local tight = Style.compact(screen.AbsoluteSize.Y)
-	title.TextSize, title.Position = if tight then 18 else 24, UDim2.new(0.5, 0, 0, if tight then 6 else 14)
-	line.TextSize, line.Position = if tight then 20 else 28, UDim2.new(0.5, 0, 0, if tight then 32 else 50)
-	small.TextSize, small.Position = if tight then 14 else 18, UDim2.new(0.5, 0, 0, if tight then 56 else 86)
+	title.TextSize, title.Position = 24, UDim2.new(0.5, 0, 0, 14)
+	line.TextSize, line.Position = if tight then 22 else 28, UDim2.new(0.5, 0, 0, if tight then 6 else 50)
+	small.TextSize, small.Position = if tight then 15 else 18, UDim2.new(0.5, 0, 0, if tight then 32 else 86)
+	title.Visible, power.Visible = not tight, not tight -- (a phone's stage keeps the room for the round)
 end
 
--- each animal's power bar (v5: 100 a level, three levels), top left
-local power = Instance.new("Frame")
-power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 0), UDim2.fromOffset(14, 10), UDim2.fromOffset(210, 0)
+-- each animal's power bar (v5: 100 a level, three levels), left, under the HUD's level and coins
+power = Instance.new("Frame")
+power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 0), UDim2.fromOffset(14, 146), UDim2.fromOffset(210, 0)
 power.AutomaticSize, power.BackgroundTransparency = Enum.AutomaticSize.Y, 1
 power.Parent = gui
 local list = Instance.new("UIListLayout")
