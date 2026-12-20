@@ -2,10 +2,11 @@
 -- A person's turn at a Wheel Duel round (decision 0199, P5b): the deck along the bottom of the screen that the player's
 -- own inputs come from, in a bot's place. `WheelRound` plays each batch of events on the stage and then `ask`s for the
 -- next input; `ask` opens the screen for the phase the run waits in (the reels, the order board, the aim rings, a QTE),
--- yields until the person has answered, and returns the input the rules take. The rules judge it; nothing here pays,
--- saves or reaches the server. A QTE is `WheelQte` stepped here every frame and drawn by `WheelQteView`, with its seed
--- from `WheelShow.qteSeed` kept in this one place, and only its hits sent. Every key goes through `onKey`, so the
--- gamepad pass (P14) has one place to move to the Input Action System.
+-- yields until the person has answered, and returns the input to send (`WheelRound` sends it, and the server's judge
+-- takes it: nothing here pays, saves or judges). A QTE is `WheelQte` run by `WheelJudge.host`, in whole ticks of its own
+-- clock, and drawn by `WheelQteView`, with its seed from `WheelShow.qteSeed` kept in this one place; what is sent is
+-- the presses it took, by tick, and not the hits, which the judge scores itself. Every key goes through `onKey`, so
+-- the gamepad pass (P14) has one place to move to the Input Action System.
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 local WheelQte = require(Shared:WaitForChild("WheelQte"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -134,24 +136,23 @@ function WheelPlay.new(gui: ScreenGui): Play
 	local plan = WheelPlanView.new(deck, overlay, submit, name)
 
 	-- the QTE
-	local q: WheelQte.Run? = nil
-	local qSpec: any = nil
+	local host: WheelJudge.Host? = nil
 	local qKind = "qte"
 	local sent = false
 	local view = WheelQteView.new(holder, {
 		tap = function()
-			if q then
-				WheelQte.tap(q)
+			if host then
+				WheelJudge.press(host, "tap")
 			end
 		end,
 		release = function()
-			if q then
-				WheelQte.release(q)
+			if host then
+				WheelJudge.press(host, "release")
 			end
 		end,
 		dir = function(d: string)
-			if q then
-				WheelQte.dir(q, d :: WheelQte.Dir)
+			if host then
+				WheelJudge.press(host, d)
 			end
 		end,
 	})
@@ -165,7 +166,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 		end
 		if which ~= "qte" then
 			view.hide()
-			holder.Visible, q = false, nil
+			holder.Visible, host = false, nil
 		end
 		active = which
 	end
@@ -174,17 +175,13 @@ function WheelPlay.new(gui: ScreenGui): Play
 		local code = input.KeyCode
 		local now = os.clock()
 		if active == "qte" then
-			local r = q
-			if r == nil then
+			local h = host
+			if h == nil then
 				return Enum.ContextActionResult.Sink
 			elseif code == Enum.KeyCode.Space or code == Enum.KeyCode.Return or code == Enum.KeyCode.ButtonA then
-				if state == Enum.UserInputState.Begin then
-					WheelQte.tap(r)
-				else
-					WheelQte.release(r)
-				end
+				WheelJudge.press(h, if state == Enum.UserInputState.Begin then "tap" else "release")
 			elseif state == Enum.UserInputState.Begin and QTE_DIR[code] then
-				WheelQte.dir(r, QTE_DIR[code] :: WheelQte.Dir)
+				WheelJudge.press(h, QTE_DIR[code])
 			end
 		elseif state == Enum.UserInputState.Begin and KEY_ACTION[code] then
 			local k = KEY_ACTION[code]
@@ -204,15 +201,15 @@ function WheelPlay.new(gui: ScreenGui): Play
 		local now = os.clock()
 		reels.step(now)
 		plan.step(now)
-		local r = q
-		if r then
-			WheelQte.step(r, dt)
+		local h = host
+		if h then
+			WheelJudge.advance(h, dt)
 			view.draw()
-			if r.done and r.doneT > 0.22 and not sent then
+			if h.q.done and h.q.doneT > 0.22 and not sent then
 				sent = true
-				local hits = WheelQte.hits(r)
+				local log = h.log
 				show("") -- (the batch the answer brings plays on the bare stage)
-				submit({ t = qKind, hits = hits, n = qSpec.n })
+				submit({ t = qKind, log = log })
 			end
 		end
 	end)
@@ -237,9 +234,10 @@ function WheelPlay.new(gui: ScreenGui): Play
 			plan.openAim(run, now)
 		elseif ph == "qte" or ph == "parry" then
 			show("qte")
-			qSpec, qKind, sent = run.qte, ph, false
-			local started = WheelQte.start(qSpec.kind, qSpec.n, WheelShow.qteSeed(run), qSpec.wm, qSpec.sl)
-			q = started
+			qKind, sent = ph, false
+			local spec = run.qte
+			local started = WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(run), spec.wm, spec.sl)
+			host = WheelJudge.host(started)
 			holder.Visible = true
 			view.show(started)
 		else

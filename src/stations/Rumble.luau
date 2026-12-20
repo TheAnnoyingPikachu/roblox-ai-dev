@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
@@ -40,7 +41,7 @@ type Phase = {
 -- What the models of a battle need and nothing of its rules: where they stand, whose they are, and a `battle` read for
 -- its team's and foes' `hp`, `maxHp`, `id`, `name`, `boss`, `elite` and `tactic`, and its `level` and `wave`. A Live is a
 -- Stage with a RumbleRules battle behind it; the Wheel Duel stage preview (decision 0199, P4) is one with a plain
--- sheet and nothing else (P5 puts a WheelDuelRules run there).
+-- sheet and a judge (decision 0199, P6) and nothing else.
 type Stage = {
 	battle: any,
 	arena: number,
@@ -57,6 +58,9 @@ type Stage = {
 	send: (payload: any) -> (),
 	player: Player,
 }
+-- A stage preview: a Stage and the judge of the person's round on it (decision 0199, P6): the run its inputs are
+-- judged against.
+type Preview = Stage & { judge: WheelJudge.Judge }
 type Live = {
 	battle: Battle,
 	press: Phase?, -- the press phase open now
@@ -96,7 +100,7 @@ Rumble.GRACE = 1.5 -- a GO pressed as the clock shows 0:00 still has this long t
 Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
-local wheels: { [Player]: Stage } = {} -- the stage previews: models only, no battle, so no turn or press reaches one
+local wheels: { [Player]: Preview } = {} -- the stage previews: models only, no battle, so no turn or press reaches one
 local counter = 0
 local random = Random.new() -- (seeded by the engine: nothing a client can work out)
 
@@ -662,10 +666,13 @@ end
 
 -- The Wheel Duel stage preview (decision 0199, P4; admins only, StationsServer's `wheel_stage`): `team` (its Titan at
 -- `titan`) and `foes` (Legion ids, a boss marked) stand in arena `arena` as a battle stands them, from a sheet of
--- numbers and no battle, at v5's own health (`WheelShow.setup`). Nothing can be pressed, no clock runs, and nothing is
--- saved or paid (no campaign, no `on`); it ends with `Rumble.stop` and the idle sweep (`Rumble.beat` holds that off
--- during a round), like a battle. `send` takes the "wheel" message: `{ folder, centre, team, foes, show, seed }` (the
--- fighters and the fight a round runs from, and its seed), and `{ closed, why }` at its end.
+-- numbers and no battle, at v5's own health (`WheelShow.setup`). No turn clock runs, and nothing is saved or paid (no
+-- campaign, no `on`); it ends with `Rumble.stop` and the idle sweep (`Rumble.beat` holds that off during a round),
+-- like a battle. A person's round on it is judged (P6): the stage holds the round's `WheelJudge`, and
+-- `Rumble.wheelInput` takes each input of it. `send` takes the "wheel" message: `{ folder, centre, team, foes, show,
+-- seed }` (the fighters and the fight a round runs from, and its seed), `{ answer = { seq, applied } }` for each input
+-- the judge takes (`applied` is the input as the rules took it: a QTE's hits are the server's), and `{ closed, why }`
+-- at its end.
 function Rumble.wheel(
 	player: Player,
 	team: { Owned },
@@ -689,6 +696,12 @@ function Rumble.wheel(
 	local sheet =
 		{ level = 1, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
 	local setup = WheelShow.setup(team, titan, foes) -- (v5's own health: the animals' real stats come with P8)
+	local roundSeed = seed()
+	local judge = WheelJudge.new(setup.fighters, setup.fight, roundSeed, clock())
+	if judge == nil then
+		folder:Destroy()
+		return false, "judge"
+	end
 	for i, a in team do
 		local va = if a.v then StationConfig.variant(a.s, a.v) else nil -- (Odin Jackal, not Jackal)
 		local sp = StationConfig.species(a.s)
@@ -698,7 +711,7 @@ function Rumble.wheel(
 	for i, f in setup.fight.foes do
 		sheet.foes[i] = { id = f.id, boss = f.boss, name = f.name, hp = f.hp, maxHp = f.hp }
 	end
-	local W: Stage = {
+	local W: Preview = {
 		battle = sheet,
 		arena = arena,
 		folder = folder,
@@ -713,6 +726,7 @@ function Rumble.wheel(
 		titan = titan,
 		send = send,
 		player = player,
+		judge = judge,
 	}
 	wheels[player] = W
 	standTeam(W)
@@ -732,25 +746,51 @@ function Rumble.wheel(
 			player.Character:PivotTo(to)
 		end
 	end)
-	-- (the round is the client's to run for now, so it gets the sheet and a seed; P6 puts a judge over them)
+	-- (the client plays a mirror of the round from the sheet and the seed, and takes what the judge answers)
 	send({
 		folder = folder.Name,
 		centre = W.centre,
 		team = #team,
 		foes = #foes,
 		show = setup,
-		seed = math.random(1, 2 ^ 31 - 2),
+		seed = roundSeed,
 	})
 	return true, nil
 end
 
+-- The input a person's screens send for the round on their stage preview (decision 0199, P6): `seq` is its count and
+-- (`kind`, `number`, `text`) is `WheelJudge.encode`'s wire. Taken, the judge's answer goes out on the "wheel" message
+-- with its `seq`, and the preview counts as busy. Refused, the reason comes back and the run is as it was.
+function Rumble.wheelInput(player: Player, seq: number, kind: string, number: number, text: string): (boolean, string?)
+	local W = wheels[player]
+	if W == nil then
+		return false, "none"
+	end
+	local input = WheelJudge.decode(kind, number, text)
+	if input == nil then
+		return false, "bad"
+	end
+	local ok, why, applied = WheelJudge.input(W.judge, seq, input, clock())
+	if not ok then
+		return false, why
+	end
+	W.at = os.clock()
+	W.send({ answer = { seq = seq, applied = applied } })
+	return true, nil
+end
+
 -- A stage preview's round is under way: the idle sweep must not end it (the client reports every minute or so).
-function Rumble.beat(player: Player): boolean
+-- `begun` is the report a round makes as it starts: its reels' clock starts then (not when the stage stood, which
+-- may be minutes before the person pressed PLAY), if no input of it has been taken yet.
+function Rumble.beat(player: Player, begun: boolean?): boolean
 	local W = wheels[player]
 	if W == nil then
 		return false
 	end
 	W.at = os.clock()
+	if begun and W.judge.seq == 0 then
+		W.judge.askedAt = clock()
+	end
 	return true
 end
 

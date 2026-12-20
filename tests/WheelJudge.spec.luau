@@ -43,25 +43,22 @@ local function state(run: any): string
 	return table.concat(parts, "|")
 end
 
--- A person on the tick clock: plays a QTE the way a client does (a fixed step, an input applied before the step that
--- follows it) and reports the presses by tick, with the hits the client's own run got.
-local function playQte(run: any, rand: () -> number, noisy: boolean): ({ { k: number, e: string } }, number)
+-- A person at the client's own QTE host (`WheelJudge.host`, the code WheelPlay runs): a press a frame, the frames a
+-- tick long or the `frame` seconds each time. Reports the presses by tick, with the hits the host's own run got.
+local function playQte(
+	run: any,
+	rand: () -> number,
+	noisy: boolean,
+	frame: (() -> number)?
+): ({ { k: number, e: string } }, number)
 	local spec = run.qte
-	local q = WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(run), spec.wm, spec.sl)
-	local log: { { k: number, e: string } } = {}
-	local k = 0
+	local h = J.host(WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(run), spec.wm, spec.sl))
+	local q = h.q
 	local function send(e: string)
-		table.insert(log, { k = k, e = e })
-		if e == "tap" then
-			WheelQte.tap(q)
-		elseif e == "release" then
-			WheelQte.release(q)
-		else
-			WheelQte.dir(q, e :: WheelQte.Dir)
-		end
+		J.press(h, e)
 	end
 	local kind = spec.kind
-	while not q.done and k < J.MAX_TICK do
+	while not q.done and h.k < J.MAX_TICK do
 		local s = q.st :: any
 		if q.ph == "run" then
 			if noisy then
@@ -84,7 +81,7 @@ local function playQte(run: any, rand: () -> number, noisy: boolean): ({ { k: nu
 					send("release")
 				end
 			elseif kind == "flurry" then
-				if k % 6 == 0 then
+				if h.k % 6 == 0 then
 					send("tap")
 				end
 			elseif kind == "block" then
@@ -109,10 +106,9 @@ local function playQte(run: any, rand: () -> number, noisy: boolean): ({ { k: nu
 				end
 			end
 		end
-		WheelQte.step(q, J.TICK)
-		k += 1
+		J.advance(h, if frame then frame() else J.TICK)
 	end
-	return log, WheelQte.hits(q)
+	return h.log, WheelQte.hits(q)
 end
 
 local K_GUARD = W.K.reel.TAP_GUARD
@@ -123,6 +119,7 @@ type Sim = {
 	now: number,
 	rand: () -> number,
 	noisy: boolean,
+	frame: (() -> number)?, -- the person's frames, if not a tick each
 	qtes: number,
 	same: number,
 	kinds: { [string]: boolean },
@@ -131,7 +128,17 @@ type Sim = {
 local function sim(seed: number, charge: number, noisy: boolean): Sim
 	local j = J.new(fighters(charge), FIGHT, seed, 0) :: J.Judge
 	local mirror = W.new(fighters(charge), seed, { fights = { FIGHT } })
-	return { j = j, mirror = mirror, now = 0, rand = dice(seed), noisy = noisy, qtes = 0, same = 0, kinds = {} }
+	return {
+		j = j,
+		mirror = mirror,
+		now = 0,
+		rand = dice(seed),
+		noisy = noisy,
+		frame = nil,
+		qtes = 0,
+		same = 0,
+		kinds = {},
+	}
 end
 
 -- What the person's screens send in the mirror's phase, after `think` seconds of the person's own time.
@@ -165,7 +172,7 @@ local function nextInput(s: Sim): (any, number)
 	elseif ph == "aim" then
 		return { t = "aim", target = M.aim.list[math.floor(rand() * #M.aim.list) + 1] }, 0.5
 	elseif ph == "qte" or ph == "parry" then
-		local log, hits = playQte(M, rand, s.noisy)
+		local log, hits = playQte(M, rand, s.noisy, s.frame)
 		s.qtes += 1
 		s.kinds[M.qte.kind] = true
 		local last = if #log > 0 then log[#log].k else 0
@@ -241,6 +248,46 @@ describe("WheelJudge: a round the judge and the person's mirror play together", 
 			end
 		end
 	)
+
+	it("replays a QTE hosted over uneven frames to the hits the host's own run got", function()
+		local seen: { [string]: boolean } = {}
+		local lens = { 1 / 30, 1 / 60, 1 / 144, 0.0123, 1 / 240 }
+		for seed = 101, 170 do
+			local s = sim(seed, if seed % 3 == 0 then 250 else 0, seed % 2 == 0)
+			local pick = dice(seed + 7)
+			s.frame = function()
+				return lens[math.floor(pick() * #lens) + 1]
+			end
+			playOut(s)
+			for kind in s.kinds do
+				seen[kind] = true
+			end
+		end
+		for _, kind in WheelQte.KINDS do
+			expect(seen[kind]).toBeTruthy()
+		end
+	end)
+
+	it("keeps a host's presses inside what the judge takes, a slow frame's mash among them", function()
+		local s = reach("qte", 5)
+		local spec = s.mirror.qte
+		local h = J.host(WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(s.mirror), spec.wm, spec.sl))
+		for _ = 1, 400 do -- (a mash all in one frame: nine presses to a tick)
+			J.press(h, "tap")
+			J.press(h, "release")
+		end
+		J.press(h, "sideways") -- (not a press)
+		expect(#h.log).toBe(J.MAX_PER_TICK)
+		J.advance(h, 1 / 30) -- (four ticks)
+		expect(h.k).toBe(4)
+		for _ = 1, 400 do
+			J.press(h, "tap")
+			J.advance(h, J.TICK)
+		end
+		expect(#h.log <= J.MAX_LOG).toBeTruthy()
+		local ok = J.input(s.j, s.j.seq + 1, { t = "qte", log = h.log }, s.now + 60)
+		expect(ok).toBeTruthy()
+	end)
 
 	it("takes the hits from the presses and never from a number the client names", function()
 		local s = reach("qte", 5)

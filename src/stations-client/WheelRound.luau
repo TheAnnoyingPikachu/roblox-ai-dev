@@ -1,17 +1,21 @@
 --!strict
 -- A Wheel Duel round on the stage preview, played by a bot and watched, or by a person (decision 0199, P5): the run is
--- `WheelDuelRules`' own, made here from the sheet and the seed the server sent with the "wheel" message (the rules are
--- the client's to judge for now; P6 puts a judge over them). Each input `apply` takes returns a batch of events, and
--- the run is already at the end of it, so the batch is played as a queue: every event does its bit on the models
--- (`WheelActors`), says it on the screen (`hooks.caption`), updates what the screen has reached (`hooks.shown`), and
--- holds the stage for `WheelShow.gap` seconds. The bot gives the next input only when the queue is empty. The rules have
--- no round limit, so this ends a fight that passes ROUND_CAP rounds. With `hooks.play` (P5b) the input comes from the
--- person's own screens (`WheelPlay`) in the bot's place, and the holds that come before an input are shorter.
+-- `WheelDuelRules`' own, made here from the sheet and the seed the server sent with the "wheel" message. Each input
+-- `apply` takes returns a batch of events, and the run is already at the end of it, so the batch is played as a queue:
+-- every event does its bit on the models (`WheelActors`), says it on the screen (`hooks.caption`), updates what the
+-- screen has reached (`hooks.shown`), and holds the stage for `WheelShow.gap` seconds. The bot gives the next input only
+-- when the queue is empty, and the client's rules judge it (it pays nothing). The rules have no round limit, so this
+-- ends a fight that passes ROUND_CAP rounds. With `hooks.play` (P5b) the input comes from the person's own screens
+-- (`WheelPlay`) in the bot's place, and the holds that come before an input are shorter. A person's round is judged by
+-- the server (P6): this run is a mirror of the server's, each input is sent (`wheel_input`), and the run takes what the
+-- judge answers (`WheelRound.answer`, from the "wheel" message), so a QTE counts the server's hits and a refusal ends
+-- the round.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local W = require(Shared:WaitForChild("WheelDuelRules"))
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local WheelActors = require(script.Parent:WaitForChild("WheelActors"))
 local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
@@ -33,9 +37,11 @@ local POLICY: WheelShow.Policy = { hit = 0.75, aim = 0.6 } -- the bot: 3 beats i
 local GRADE_TONE = { perfect = "gold", great = "blue", good = "good", miss = "bad" } :: { [string]: string }
 
 local IDLE_BEAT = 240 -- a person's round stops telling the server it lives after this long without an input
+local ANSWER_WAIT = 10 -- seconds the judge's answer is waited for, once the server has taken an input
 local token = 0
 local live = false
 local playing: WheelPlay.Play? = nil
+local answers: { [number]: any } = {} -- the judge's answers by `seq`, as they arrive (the round takes its own)
 
 local function dice(seed: number): () -> number
 	local x = seed * 7919 + 1
@@ -60,10 +66,12 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	token += 1
 	live = true
 	playing = play
+	table.clear(answers)
 	if play then
 		play.start()
 	end
 	local mine = token
+	local seq = 0 -- inputs sent to the judge
 	local lastInput = os.clock()
 	local rnd = dice(seed)
 	local shown = WheelShow.shown(run)
@@ -171,11 +179,35 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 		hooks.shown(shown)
 	end
 
+	-- A person's input, judged: sent with its count, then the judge's answer is waited for. Gives the input as the rules
+	-- took it, or nil and the reason.
+	local function judged(input: any): (any?, string)
+		seq += 1
+		local n = seq
+		local kind, num, text = WheelJudge.encode(input)
+		local called, ok, code = pcall(request.InvokeServer, request, "wheel_input", n, kind, num, text)
+		if not called then
+			return nil, tostring(ok)
+		elseif not ok then
+			return nil, tostring(code)
+		end
+		local deadline = os.clock() + ANSWER_WAIT
+		while answers[n] == nil do
+			if token ~= mine or os.clock() > deadline then
+				return nil, "no answer"
+			end
+			task.wait()
+		end
+		return answers[n], ""
+	end
+
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
+		local first = true -- (the first report says the round has begun: its reels' clock starts)
 		while token == mine and live do
 			if play == nil or os.clock() - lastInput < IDLE_BEAT then
-				pcall(request.InvokeServer, request, "wheel_beat")
+				pcall(request.InvokeServer, request, "wheel_beat", if first then 1 else nil)
 			end
+			first = false
 			task.wait(BEAT_SECONDS)
 		end
 	end)
@@ -211,7 +243,14 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 					break
 				end
 				lastInput = os.clock()
-				taken, ev = W.apply(run, input :: W.Input)
+				local applied, refused = judged(input)
+				if token ~= mine then
+					return
+				elseif applied == nil then
+					hooks.caption("The server did not take that", refused)
+					break
+				end
+				taken, ev = W.apply(run, applied :: W.Input)
 				refusal = tostring(ev[1] and ev[1].why)
 			else
 				local ok, input = pcall(WheelShow.bot, run, POLICY, rnd)
@@ -235,6 +274,12 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			hooks.finished(run.result or "stopped")
 		end
 	end)
+end
+
+-- The judge's answer to input `seq` (the "wheel" message's `answer`): what the server's rules took, to be applied to the
+-- run here.
+function WheelRound.answer(n: number, applied: any)
+	answers[n] = applied
 end
 
 function WheelRound.running(): boolean

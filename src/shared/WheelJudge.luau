@@ -135,6 +135,53 @@ function WheelJudge.decode(t: any, num: any, text: any): any?
 end
 
 ---------------------------------------------------------------------------------------------------------------------
+-- The person's QTE (the client's host: WheelPlay runs it, and the spec runs the same code)
+---------------------------------------------------------------------------------------------------------------------
+
+-- A QTE stepped in whole ticks (`WheelJudge.TICK`) whatever the frames' length, with each press applied at once and
+-- logged with the tick it came in on (the ticks stepped so far): the judge's replay of that log does the same sums, so
+-- it scores what the person saw. `log` is what `WheelJudge.encode` sends.
+export type Host = { q: WheelQte.Run, k: number, rest: number, log: { Press }, here: number }
+
+function WheelJudge.host(q: WheelQte.Run): Host
+	return { q = q, k = 0, rest = 0, log = {}, here = 0 }
+end
+
+-- `e` (a tap, a release or an arrow) pressed now. A press the judge would refuse is dropped, and not applied either:
+-- one after the QTE is done, one past the log's or a tick's limit (a hand does not press four times in a tick; a slow
+-- frame that brings four at once keeps the first three), or one that is not a press.
+function WheelJudge.press(h: Host, e: string)
+	local q = h.q
+	if q.done or PRESS[e] ~= true or #h.log >= WheelJudge.MAX_LOG or h.k > WheelJudge.MAX_TICK then
+		return
+	end
+	local last = h.log[#h.log]
+	if last and last.k == h.k and h.here >= WheelJudge.MAX_PER_TICK then
+		return
+	end
+	h.here = if last and last.k == h.k then h.here + 1 else 1
+	table.insert(h.log, { k = h.k, e = e })
+	if e == "tap" then
+		WheelQte.tap(q)
+	elseif e == "release" then
+		WheelQte.release(q)
+	else
+		WheelQte.dir(q, e :: WheelQte.Dir)
+	end
+end
+
+-- `dt` seconds on: its whole ticks are stepped, and the rest is kept for the next frame (the QTE keeps stepping once
+-- done, as its screen's own timings need).
+function WheelJudge.advance(h: Host, dt: number)
+	h.rest += dt
+	while h.rest >= WheelJudge.TICK do
+		WheelQte.step(h.q, WheelJudge.TICK)
+		h.k += 1
+		h.rest -= WheelJudge.TICK
+	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
 -- The judge
 ---------------------------------------------------------------------------------------------------------------------
 
