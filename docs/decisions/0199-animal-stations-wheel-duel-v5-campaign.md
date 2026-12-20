@@ -155,6 +155,25 @@ What changes for the contract (rule 8):
 
 Not in P5a: a drawn reel, the order drag, aiming, the QTEs and the parry as the player's inputs (P5b), the power-bar level playing the animal's own N-star attack (P7), stat hooks (P8), the campaign's data (P9).
 
+## P5b: the player's own screens (STATION-361)
+
+**P5b** puts the player's own screens in the bot's place on the stage preview. PLAY ROUND now plays a round by hand and WATCH BOT keeps P5a's bot. Nothing in the contract changes (rule 8): no request, no remote, no rules event, no listener; the rules still judge every input on the client, as P5a decided, and P6 puts a judge over them.
+
+What the player sees, along the bottom of the screen on a deck that scales like the QTE Lab's board (the stage keeps clear of it by the camera's rect):
+
+- **Choose** (an animal with 100 power or more): three special cards (a level is unavailable until its power is there), UNLEASH LEVEL n and SPIN INSTEAD.
+- **Spin**: the move reel and the effect reel as two strips of plain cards. A tap anywhere on the strips stops the move reel, a second tap the effect reel; a tap is `at` seconds on the reels' clock from when they were released, so the card it lands on is the rules' (`WheelShow.slide` settles it on the slot `landAt` names). A tap in the first 0.15 s does nothing.
+- **Landed** (a redraw is left): REDRAW MOVE, REDRAW CARD, LOCK IN. A redraw restarts only the reel redrawn, on a fresh clock.
+- **Order**: the rolled moves as columns, in v5's own start order (Utility, Defence, Attack); tap two to swap or drag one along, RESET, CONFIRM ORDER.
+- **Aim**: a ring over each foe or ally the move may hit; the ring is as wide as the room between the foes allows, at least 44 pixels across.
+- **QTE and parry**: `WheelQteView` over the stage, scaled to the screen, stepped here with `WheelQte`; only `hits` and `n` are sent.
+
+Keys, in one place (`WheelPlay`'s `onKey`, so the gamepad pass has one binder to move): Space, Enter or A is the main action of each screen (stop a reel, lock in, unleash or spin by default, confirm the order, take the first target, or a QTE tap), 1 to 4 pick a level, a column or a target, R and C redraw, S spins instead, and the arrows and WASD are the QTE's block and chain.
+
+Decisions: a screen reads the run only when it is asked for an input, never between (the run is already at the end of the batch the stage is still playing), so each keeps its own copy of what its reels or columns show; the QTE's seed is made in one place (`WheelShow.qteSeed`, different for every input of a run) and is the placeholder P6's judge replaces; on a phone the title and power rows are left out and the camera's rect leaves the HUD's level and coins alone.
+
+Not in P5b: a gamepad's focus and a full-screen swipe zone for block and chain on a phone (P14); card art, the long card texts, the banners and the burn and fire effects (P7); the parry's red frame; the pick screen between fights (P9 to P11).
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and

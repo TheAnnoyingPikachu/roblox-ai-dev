@@ -1,11 +1,12 @@
 --!strict
--- A Wheel Duel round on the stage preview, played by a bot and watched (decision 0199, P5): the run is
+-- A Wheel Duel round on the stage preview, played by a bot and watched, or by a person (decision 0199, P5): the run is
 -- `WheelDuelRules`' own, made here from the sheet and the seed the server sent with the "wheel" message (the rules are
 -- the client's to judge for now; P6 puts a judge over them). Each input `apply` takes returns a batch of events, and
 -- the run is already at the end of it, so the batch is played as a queue: every event does its bit on the models
 -- (`WheelActors`), says it on the screen (`hooks.caption`), updates what the screen has reached (`hooks.shown`), and
 -- holds the stage for `WheelShow.gap` seconds. The bot gives the next input only when the queue is empty. The rules have
--- no round limit, so this ends a fight that passes ROUND_CAP rounds. P5b puts the player's own screens in the bot's place.
+-- no round limit, so this ends a fight that passes ROUND_CAP rounds. With `hooks.play` (P5b) the input comes from the
+-- person's own screens (`WheelPlay`) in the bot's place, and the holds that come before an input are shorter.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local W = require(Shared:WaitForChild("WheelDuelRules"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local WheelActors = require(script.Parent:WaitForChild("WheelActors"))
+local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
 local request = ReplicatedStorage:WaitForChild("StationsRemotes"):WaitForChild("Request") :: RemoteFunction
 
@@ -20,6 +22,7 @@ export type Hooks = {
 	caption: (line: string, small: string?) -> (),
 	shown: (s: WheelShow.Shown) -> (),
 	finished: (result: string) -> (),
+	play: WheelPlay.Play?, -- a person's screens; none means the bot
 }
 
 local WheelRound = {}
@@ -29,8 +32,10 @@ local BEAT_SECONDS = 40 -- how often the server is told a round is under way (it
 local POLICY: WheelShow.Policy = { hit = 0.75, aim = 0.6 } -- the bot: 3 beats in 4 land, 3 taps in 5 are aimed
 local GRADE_TONE = { perfect = "gold", great = "blue", good = "good", miss = "bad" } :: { [string]: string }
 
+local IDLE_BEAT = 240 -- a person's round stops telling the server it lives after this long without an input
 local token = 0
 local live = false
+local playing: WheelPlay.Play? = nil
 
 local function dice(seed: number): () -> number
 	local x = seed * 7919 + 1
@@ -45,6 +50,7 @@ local side = { me = 1, foe = 2 } :: { [string]: number }
 -- Play a round of `show` (WheelShow.setup's sheet) from `seed`, until it ends or `stop`.
 function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	WheelRound.stop()
+	local play = hooks.play
 	local run, why = W.new(show.fighters, seed, { fights = { show.fight } })
 	if run == nil then
 		hooks.caption("Could not start a round", why)
@@ -53,7 +59,12 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	end
 	token += 1
 	live = true
+	playing = play
+	if play then
+		play.start()
+	end
 	local mine = token
+	local lastInput = os.clock()
 	local rnd = dice(seed)
 	local shown = WheelShow.shown(run)
 
@@ -72,6 +83,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 		if t == "fightStart" then
 			hooks.caption(e.name, `{e.foes} foes`)
 		elseif t == "roundStart" then
+			if play then
+				play.clear()
+			end
 			hooks.caption(`ROUND {e.round}`)
 		elseif t == "rollOffer" then
 			hooks.caption(`{name("me", e.unit)}: power ready`, `level {e.level}: unleash it, or spin`)
@@ -90,6 +104,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 		elseif t == "redraw" then
 			hooks.caption(`{name("me", e.unit)} redraws the {e.which} reel`)
 		elseif t == "phase" then
+			if play then
+				play.clear()
+			end
 			hooks.caption(
 				if e.name == "order" then "ORDER" elseif e.name == "play" then "THE PLAYS" else "THE LEGION STRIKES"
 			)
@@ -146,6 +163,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			WheelActors.say(1, primary, `PARRY {string.upper(e.grade)}`, GRADE_TONE[e.grade])
 			WheelActors.lunge(2, striker, 1, primary)
 		elseif t == "fightEnd" then
+			if play then
+				play.clear()
+			end
 			hooks.caption(if e.result == "won" then "VICTORY" else "DEFEAT")
 		end
 		hooks.shown(shown)
@@ -153,10 +173,10 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
 		while token == mine and live do
-			task.wait(BEAT_SECONDS)
-			if token == mine and live then
+			if play == nil or os.clock() - lastInput < IDLE_BEAT then
 				pcall(request.InvokeServer, request, "wheel_beat")
 			end
+			task.wait(BEAT_SECONDS)
 		end
 	end)
 	task.spawn(function()
@@ -168,7 +188,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 					return
 				end
 				handle(e)
-				local g = WheelShow.gap(e)
+				local g = WheelShow.gap(e, play ~= nil)
 				if g > 0 then
 					task.wait(g)
 				end
@@ -181,19 +201,37 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 				hooks.caption("TOO LONG", `no end after {ROUND_CAP} rounds`)
 				break
 			end
-			local ok, input = pcall(WheelShow.bot, run, POLICY, rnd)
-			local taken, ev = false, {} :: { W.Event }
-			if ok then
+			local taken, ev, refusal = false, {} :: { W.Event }, ""
+			if play then
+				local input = play.ask(run, name)
+				if token ~= mine then
+					return
+				elseif input == nil then
+					hooks.caption("The round stopped")
+					break
+				end
+				lastInput = os.clock()
 				taken, ev = W.apply(run, input :: W.Input)
+				refusal = tostring(ev[1] and ev[1].why)
+			else
+				local ok, input = pcall(WheelShow.bot, run, POLICY, rnd)
+				if ok then
+					taken, ev = W.apply(run, input :: W.Input)
+				end
+				refusal = if ok then tostring(ev[1] and ev[1].why) else tostring(input)
 			end
 			if not taken then
-				hooks.caption("The bot got stuck", if ok then tostring(ev[1] and ev[1].why) else tostring(input))
+				hooks.caption(if play then "That did not work" else "The bot got stuck", refusal)
 				break
 			end
 			batch = ev
 		end
 		if token == mine then
 			live = false
+			playing = nil
+			if play then
+				play.stop()
+			end
 			hooks.finished(run.result or "stopped")
 		end
 	end)
@@ -207,6 +245,11 @@ end
 function WheelRound.stop()
 	token += 1
 	live = false
+	local play = playing
+	playing = nil
+	if play then
+		play.stop()
+	end
 end
 
 return WheelRound

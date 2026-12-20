@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-361",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P5b of the Wheel Duel v5 plan: the player's own screens for a round on the admin stage preview, in the bot's place: the drawn reels with the aimed stop-tap and the power panel, redraw and lock, the order board, the aim rings, the QTEs and the parry over WheelQteView. The rules still judge every input on the client (P6 puts a judge over them); nothing is paid or saved and nothing reaches RumbleCampaign.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P5, the P5a and P5b notes)",
+    "src/shared/WheelDuelRules.luau (the phases and the inputs each takes)",
+    "src/stations-client/WheelRound.luau, HudWheelStage.luau, WheelQteView.luau, HudWheelLab.luau (P5a and the QTE Lab)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-360"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelPlanView.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations-client/WheelReelsView.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-361.json",
+    "tests/WheelShow.spec.luau"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "On the stage preview PLAY ROUND lets the person play a whole round: the reels spin and a tap stops each (the card it lands on is the one the rules land it on), REDRAW MOVE, REDRAW CARD and LOCK IN work, an animal with power can unleash a special or spin instead, the order can be set by tap-swap or drag, a target is picked on a ring over the foe or ally, and the QTEs and the parry are played with WheelQte over WheelQteView; the round ends in ROUND WON or ROUND LOST",
+    "WATCH BOT keeps P5a's bot round; AGAIN stands the stage afresh; LEAVE during any screen stops the round, unbinds the keys and gives the camera back",
+    "Every input a screen sends is one the rules accept (a tap no earlier than 0.15 s and never before the last, an order that is a permutation of the plans' animals, an aim from run.aim.list, a QTE's hits and n)",
+    "WheelShow's new helpers (tapAt, slotId, slide, slideTime, cardLook, moveTo, qteSeed, PLAY_GAP and gap(e, play)) are pure and in WheelShow.spec",
+    "No contract change: no new request, remote, rules event or listener; the round pays and saves nothing and calls no RumbleCampaign function; every button is admin-only"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio Play check of a whole round by hand (desk and a phone) with the build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P5b of two (decision 0199, P5b note). Plain boxes and text, as v5's own panels are; card art, banners and fire are P7, a gamepad's focus and a phone's full-screen swipe zone are P14. Client-judged until P6.",
+  "evidence": [
+    "lune run tests/run: 1338 passed, 0 failed, 0 load errors (origin/main eb6c38b9: 1332; +6 in WheelShow.spec for a person's screens: a tap is always one the rules accept over 10 seeds of whole runs, the reel slide lands on the rules' card, slot ids and the card look, moveTo, distinct repeatable QTE seeds, the shorter play-mode holds)",
+    "selene src tests: 0 errors, 0 warnings, 0 parse errors; stylua --check: clean; node tools/validate-tasks.mjs: 430 valid; node tools/check-scope.mjs origin/main: all 10 files in scope; rojo build then check-place: build/stations.rbxl matches stations.project.json; luau-lsp strict analysis of the six touched modules: clean (one 'Run?' upvalue error found and fixed)",
+    "Adversarial review, read-only, three lenses (rules and input logic; client and UI; lifecycle and keys) then verifiers that tried to refute each finding, plus a 3200-run simulation of whole rounds (bosses, a Titan, redraws of either reel, specials, shuffled orders, random aims, QTE results) driven through the screens' own tap, sync, order, aim and QTE code against the real rules: 0 refused inputs, every reel's landed slot equal to the rules'. 14 findings, 6 confirmed and fixed: a mouse or touch stop was stamped on release while a key was stamped on press (now InputBegan); the power panel stayed up and answerable while the batch played (it now answers once, after a 0.25 s guard, and hides); reel cards were clipped when they shrank (a UIScale inside a fixed group); the aim ring's arrow and number drifted off-centre on a small ring; the keepalive's first beat came 40 s after PLAY ROUND (now at once). Refuted or left as documented scope: a gamepad can only confirm the default order and aim at the first target (P14), the view of a model with no Hit part (the server always builds one), no pcall on the person path (no throw path found), the QTE panel covering the lowest strip of the stage, the deck's phone scale, and the already-fixed strict-type error",
+    "Studio, a throwaway unsaved place (build stamp: [Build] dev (place 0), local build, no CI stamp), the branch's six changed modules put in by script from commit 31a85fe6 (raw files fetched by sha; lengths equal the repo's), Play on the client, admin stage_preview via wheel_stage, PLAY ROUND on a desk viewport (1736 x 764): a whole round played by hand to ROUND WON with AGAIN showing, the deck gone and the WheelPlayKeys action unbound afterwards. A mouse press on the strips stopped the move reel and then the effect reel on the cards the gold frame showed; side cards keep their names and QTE badges at every size; with the power bar charged (a Studio-only 250 start, not in the repo) the power panel offered LV1 and LV2 (LV3 'needs 300'), UNLEASH hid the panel at once and a second click 0.3 s later did nothing, and the next animal's panel opened afterwards; the aim rings, the order board drag, the QTEs (charge and release, flurry, block prompt) and the parry were hosted over WheelQteView. Earlier on commit 794bdeea the same round was also played on the device simulator (iPhone 14, 749 x 388) by keyboard to ROUND WON, LEAVE mid-aim restored the camera and unbound the keys, and WATCH BOT still played a bot round to the end. The phone pass was not repeated on 31a85fe6. Console: no script errors (only the offline place's DataStore, ContentId and LiveConfig notices)",
+    "Not checked: a gamepad, a real phone or tablet, a Titan unit in a person's round, an ally-aim move (Cover, Revive), a boss preview played by hand, the 300 s idle sweep during a long round, LEAVE during an order drag or a live QTE, a 21:9 screen. The QTE panel is the QTE Lab's 560 x 340 view scaled to the screen (no full-screen swipe zone for block and chain on a phone, and no red frame on the parry), and keys still go through ContextActionService (the gamepad pass P14 moves them in one place)."
+  ]
+}

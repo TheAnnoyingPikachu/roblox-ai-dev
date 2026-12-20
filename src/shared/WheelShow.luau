@@ -198,8 +198,25 @@ WheelShow.GAP = {
 
 local BEAT = 0.7 -- one QTE ring, seconds
 
-function WheelShow.gap(e: W.Event): number
-	if e.t == "qteStart" then
+-- When a person plays, the events that come before one of their inputs must not hold it up (a second tap on the other
+-- reel comes at once), and a QTE's ring is the view's to time, not this hold's.
+WheelShow.PLAY_GAP = {
+	spin = 0,
+	rollOffer = 0,
+	stop = 0,
+	redraw = 0,
+	aim = 0.1,
+	locked = 0.4,
+	rolled = 0.6,
+	qteStart = 0.4,
+} :: { [string]: number }
+
+-- `play`: a person is giving the inputs (else a bot is).
+function WheelShow.gap(e: W.Event, play: boolean?): number
+	local own = if play then WheelShow.PLAY_GAP[e.t] else nil
+	if own then
+		return own
+	elseif e.t == "qteStart" then
 		return 0.5 + BEAT * e.spec.n
 	end
 	return WheelShow.GAP[e.t] or 0
@@ -258,6 +275,61 @@ function WheelShow.apply(s: Shown, e: W.Event)
 	elseif e.t == "power" then
 		s.me[e.unit].pw = e.total
 	end
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- What a person's screens need (P5b)
+---------------------------------------------------------------------------------------------------------------------
+
+-- A tap `elapsed` seconds after the reels were released, kept inside what the rules accept (no earlier than their
+-- guard or the first tap, no later than their bound): a screen never sends a tap the run would refuse.
+function WheelShow.tapAt(elapsed: number, run: any): number
+	local r = K.reel
+	return math.min(math.max(elapsed, r.TAP_GUARD, run.tapAt or 0), r.MAX_T - 0.1)
+end
+
+-- The card on a reel's slot `i` (a reel is a ring of its ids; slots count on from 0, and `i` may be anywhere).
+function WheelShow.slotId(ids: { string }, i: number): string
+	return ids[i % #ids + 1]
+end
+
+-- How long a reel tapped at slot `from` takes to settle on slot `to` (v5: ease-out, so twice the straight-line time).
+function WheelShow.slideTime(from: number, to: number, speed: number): number
+	return 2 * math.max(0, to - from) / speed
+end
+
+-- Where that reel is `elapsed` seconds after the tap, and whether it has settled.
+function WheelShow.slide(from: number, to: number, speed: number, elapsed: number): (number, boolean)
+	local dur = WheelShow.slideTime(from, to, speed)
+	if elapsed >= dur then
+		return to, true
+	end
+	local u = elapsed / dur
+	return from + (to - from) * (1 - (1 - u) ^ 2), false
+end
+
+-- How a card `d` slots from the marker is drawn on a strip: its scale and its opacity.
+function WheelShow.cardLook(d: number): (number, number)
+	local a = math.abs(d)
+	return math.clamp(1.04 - a * 0.16, 0.6, 1.04), math.clamp(1.05 - a * 0.28, 0.3, 1)
+end
+
+-- `list` with the entry at `from` taken out and put back at `to`, the others closing up: a drag's live re-order.
+function WheelShow.moveTo(list: { number }, from: number, to: number): { number }
+	local out = table.clone(list)
+	if from < 1 or from > #out then
+		return out
+	end
+	local v = table.remove(out, from) :: number
+	table.insert(out, math.clamp(to, 1, #out + 1), v)
+	return out
+end
+
+-- A seed for the QTE the run waits for now: it differs for every input of the run (the log grows), so no two QTEs of
+-- a run play the same pattern, and the same run asks the same seed again. P6's judge replaces it with its own.
+function WheelShow.qteSeed(run: any): number
+	local n = (run.seed % 1000003) * 7919 + #run.log * 40503 + run.fight * 97 + run.round * 31
+	return n % 2147483646 + 1
 end
 
 return WheelShow

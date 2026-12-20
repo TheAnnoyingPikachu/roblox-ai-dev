@@ -1,8 +1,8 @@
 --!strict
 -- The Wheel Duel stage preview (decision 0199, P4) and its round (P5): the team and a region's foes standing in a free
--- arena as a battle stands them, the camera on them (`WheelStage`), a name over each, a LEAVE and, from P5, a PLAY ROUND
--- that has a bot play one whole round of Wheel Duel on the stage (`WheelRound`) while this says what is happening and
--- how charged each animal's power bar is. Admins open it from the admin menu's Spawn tab ("Stage Preview", or "Boss
+-- arena as a battle stands them, the camera on them (`WheelStage`), a name over each, a LEAVE and, from P5, a round of
+-- Wheel Duel on the stage (`WheelRound`): PLAY ROUND for the person's own screens along the bottom (`WheelPlay`, P5b) or
+-- WATCH BOT for a bot's play, while this says what is happening and how charged each animal's power bar is. Admins open it from the admin menu's Spawn tab ("Stage Preview", or "Boss
 -- Preview" for a region's boss and two guards). The server stands the models (`Rumble.wheel`, the `wheel_stage`
 -- request) and sends "wheel" on the Fx event; nothing here pays, saves or reaches a run. LEAVE is `rumble_leave`, and
 -- an idle preview ends as an idle battle does. One part of the HUD: Hud.client.luau loads the parts in order, and
@@ -10,7 +10,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Workspace = game:GetService("Workspace")
+
 local Style = require(script.Parent:WaitForChild("Style"))
+local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelRound = require(script.Parent:WaitForChild("WheelRound"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
@@ -40,22 +43,25 @@ local title = label(24, 14, 34, N.text)
 title.Text = "STAGE PREVIEW"
 local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
 
--- a phone's lines are smaller and higher, clear of the HUD's Admin button
+local power: Frame -- (below)
+
+-- a phone's lines are smaller and higher, and its title and power rows are left out for the room
 local function tighten()
 	local tight = Style.compact(screen.AbsoluteSize.Y)
-	title.TextSize, title.Position = if tight then 18 else 24, UDim2.new(0.5, 0, 0, if tight then 6 else 14)
-	line.TextSize, line.Position = if tight then 20 else 28, UDim2.new(0.5, 0, 0, if tight then 32 else 50)
-	small.TextSize, small.Position = if tight then 14 else 18, UDim2.new(0.5, 0, 0, if tight then 56 else 86)
+	title.TextSize, title.Position = 24, UDim2.new(0.5, 0, 0, 14)
+	line.TextSize, line.Position = if tight then 22 else 28, UDim2.new(0.5, 0, 0, if tight then 6 else 50)
+	small.TextSize, small.Position = if tight then 15 else 18, UDim2.new(0.5, 0, 0, if tight then 32 else 86)
+	title.Visible, power.Visible = not tight, not tight -- (a phone's stage keeps the room for the round)
 end
 
--- each animal's power bar (v5: 100 a level, three levels), bottom left
-local power = Instance.new("Frame")
-power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 1), UDim2.new(0, 14, 1, -18), UDim2.fromOffset(210, 0)
+-- each animal's power bar (v5: 100 a level, three levels), left, under the HUD's level and coins
+power = Instance.new("Frame")
+power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 0), UDim2.fromOffset(14, 146), UDim2.fromOffset(210, 0)
 power.AutomaticSize, power.BackgroundTransparency = Enum.AutomaticSize.Y, 1
 power.Parent = gui
 local list = Instance.new("UIListLayout")
 list.Padding, list.VerticalAlignment, list.SortOrder =
-	UDim.new(0, 4), Enum.VerticalAlignment.Bottom, Enum.SortOrder.LayoutOrder
+	UDim.new(0, 4), Enum.VerticalAlignment.Top, Enum.SortOrder.LayoutOrder
 list.Parent = power
 local rows: { { fill: (f: number) -> (), lvl: TextLabel } } = {}
 
@@ -90,9 +96,12 @@ local function build(fighters: { any })
 end
 
 local play: TextButton
+local watch: TextButton
 local again: TextButton
 local last = { stage = 1, n = 3, boss = 0 } -- the request that stood this stage, for AGAIN
 local show: any, seed = nil, 0 -- the last "wheel" message's sheet and seed
+
+local deck = WheelPlay.new(gui) -- the player's own screens, along the bottom while a round runs
 
 local function close()
 	if not gui.Enabled then
@@ -108,10 +117,10 @@ end
 local leave = Style.button(gui, "LEAVE", function()
 	request:InvokeServer("rumble_leave") -- (the server's closed message comes too: close is safe twice)
 	close()
-end, "ghost", UDim2.fromOffset(160, 44))
-leave.AnchorPoint, leave.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18)
+end, "ghost", UDim2.fromOffset(120, 44))
+leave.AnchorPoint, leave.Position, leave.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 10), 50 -- (over the deck)
 
-local hooks: WheelRound.Hooks = {
+local watchHooks: WheelRound.Hooks = {
 	caption = function(a, b)
 		line.Text, small.Text = a, b or ""
 	end,
@@ -132,19 +141,32 @@ local hooks: WheelRound.Hooks = {
 		again.Visible = true
 	end,
 }
+local playHooks: WheelRound.Hooks = {
+	caption = watchHooks.caption,
+	shown = watchHooks.shown,
+	finished = watchHooks.finished,
+	play = deck,
+}
 
-play = Style.button(gui, "PLAY ROUND", function()
+local function begin(hooks: WheelRound.Hooks)
 	if show then
-		play.Visible = false
+		play.Visible, watch.Visible = false, false
 		WheelRound.begin(show, seed, hooks)
 	end
-end, "primary", UDim2.fromOffset(190, 44))
-play.AnchorPoint, play.Position, play.Visible = Vector2.new(0, 1), UDim2.new(0.5, 92, 1, -18), false
+end
+play = Style.button(gui, "PLAY ROUND", function()
+	begin(playHooks)
+end, "primary", UDim2.fromOffset(200, 44))
+play.AnchorPoint, play.Position, play.Visible = Vector2.new(0, 1), UDim2.new(0.5, 6, 1, -18), false
+watch = Style.button(gui, "WATCH BOT", function()
+	begin(watchHooks)
+end, "night", UDim2.fromOffset(170, 44))
+watch.AnchorPoint, watch.Position, watch.Visible = Vector2.new(1, 1), UDim2.new(0.5, -6, 1, -18), false
 again = Style.button(gui, "AGAIN", function()
 	again.Visible = false
 	request:InvokeServer("wheel_stage", last.stage, last.n, last.boss) -- (stands it afresh: the models are whole again)
 end, "primary", UDim2.fromOffset(190, 44))
-again.AnchorPoint, again.Position, again.Visible = Vector2.new(0, 1), UDim2.new(0.5, 92, 1, -18), false
+again.AnchorPoint, again.Position, again.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), false
 
 fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if kind ~= "wheel" then
@@ -163,10 +185,14 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	line.Text, small.Text = "", ""
 	show, seed = payload.show, payload.seed
 	build(if show then show.fighters else {})
-	play.Visible, again.Visible = show ~= nil, false
+	play.Visible, watch.Visible, again.Visible = show ~= nil, show ~= nil, false
 	gui.Enabled = true
 	S.fighting = true
 	Hud.navShown()
+	local cam = Workspace.CurrentCamera
+	if cam then
+		payload.rect = WheelPlay.rect(cam.ViewportSize) -- (the stage keeps clear of the deck the round draws)
+	end
 	WheelStage.enter(payload)
 end)
 
