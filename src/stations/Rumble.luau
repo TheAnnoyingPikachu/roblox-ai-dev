@@ -689,7 +689,8 @@ function Rumble.wheel(
 		{ level = 1, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
 	for i, a in team do
 		local u = RumbleData.unit(a, i == titan)
-		sheet.team[i] = { hp = u.hp, maxHp = u.maxHp, name = u.name }
+		local va = if a.v then StationConfig.variant(a.s, a.v) else nil -- (Odin Jackal, not Jackal)
+		sheet.team[i] = { hp = u.hp, maxHp = u.maxHp, name = if va then va.name else u.name }
 	end
 	for i, f in foes do
 		local cfg = StationConfig.foe(f.id)
