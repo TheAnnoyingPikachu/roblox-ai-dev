@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-354",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the rules of Wheel Duel v5's combat in the game as one pure module, WheelDuelRules: the round, the power bar, the tuning table and the bots that play it. Nothing calls it yet and it pays and saves nothing.",
+  "inputs": [
+    "Wheel Duel v5 prototype (artifact aa0cb1c2): the rules and the numbers, ported as they play",
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 1 to 22; this is its PR P2)"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/WheelDuelRules.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/run.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-354.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelDuelRules is a pure module (no Roblox API; only ./Rng is required, not WheelQte or RumbleRules) that holds one run as a state machine: apply(run, input) takes the single input the run waits for, gives back the events, and leaves the run untouched when it refuses one; replay(team, seed, opts, run.log) rebuilds a run from its inputs; every random draw comes from the run's Rng in a fixed order, and a reel is a pure function of its start (drawn once when it is released, so it depends on the draws before it) and a time",
+    "The moves (19), the effect cards (19, with the three power cards), the specials (12), the reels, the default team and the three default fights are v5's, and every number is in the one exported table K, each with a line saying why; foe health and foe damage are run options that default to 1",
+    "v5 is ported as it plays: each quirk is marked '-- v5 quirk:' in the code and not fixed, and the two changes the owner asked for (the power bar starts over each fight; an empty reel-upgrade list skips the pick and still heals) are marked '-- owner:'",
+    "WheelDuelRules.spec holds a test for each rule and worked example (data, reels, QTE counts, damage, every status, parry, power bar, specials, picks and heal, win and lose, determinism, replay, odd teams, a fuzz run that never loops or breaks a bound), plays five bots (perfect, 70%, 40%, 25%, none): the perfect one wins all of 30 seeds, the 25% one wins some but not all of them, the one that lands nothing loses all of them, the win rate never rises as they land less, and it prints their numbers; it also pins the rules the review found loose (Revive's rounding, shields, the parry's primary, spreads, picks, statuses, the order of the draws, the log's fields, NaN and infinite options)",
+    "StationRelease.spec still passes: the module is not in stations.project.json because nothing requires it yet (that spec lists exactly the modules the place requires), and its spec is in tests/run.luau"
+  ],
+  "verification": "CI (lune run tests/run); the bot table printed by WheelDuelRules.spec is pasted in the PR for the owner to judge the difficulty.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Depends on STATION-352 (decision 0199), which is PR #185 and not on main yet, so no dependency is listed. Whoever first requires WheelDuelRules from the server or a HUD must add it to stations.project.json (StationRelease.spec fails for a listed module nothing requires, and for a required one that is not listed). The QTE result is passed in as (hits, n); WheelDuelRules.BASE_N is a copy of WheelQte.BASE_N (STATION-353) and the two must stay equal. The row in src/stations/CLAUDE.md sits before the Rumble row and the \"Pure rules in src/shared\" sentence is left alone, so this PR merges with STATION-353 (PR #186) without a conflict in either order. The \"L123\" line numbers in the comments are lines of artifact aa0cb1c2 as it was when this was ported.",
+  "evidence": [
+    "lune run tests/run: 1297 passed, 0 failed, 0 load errors (WheelDuelRules.spec: 136, about 0.9 s; StationRelease.spec: 12)",
+    "selene src tests: 0 errors, 0 warnings; stylua --check src tests clean; luau-lsp analyze of WheelDuelRules.luau: 0 errors (the spec: only the unresolved @lune/fs require and framework.luau's, as in every spec)",
+    "node tools/validate-tasks.mjs: 420 task files valid; check-scope run as checkScope() on the staged diff against origin/main (the script diffs committed history): ok, 5 files, none outside; rojo build and check-place: ok (matches stations.project.json)",
+    "review fixes: Revive grouped as v5 (103, was 104, for a 150-health ally); NaN, infinity and missing tables refused in new(); the log keeps only each input's own fields; 22 tests added; 56 hand-made mutants of the module (the review's and more) all fail the spec, none survive (47 of them survived before the new tests)",
+    "merge with STATION-352 (decision 0199) and STATION-353 (the QTE Lab): git merge-file of src/stations/CLAUDE.md and tests/run.luau is clean against each and against both together",
+    "bots on the default team and three fights, 200 seeds each: perfect wins 100.0% (1.33 rounds a fight, 7.6 damage taken a run); 70% hits 100.0% (1.91, 52.0); 40% hits 100.0% (3.42, 257.8); 25% hits 68.0% (5.25, 567.2; 19 of the first 30 seeds); no hits 0.0% (8.08, 716.5); none gave up at the 60-round cap"
+  ]
+}
