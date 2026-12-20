@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-359",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Shark Jackal in the game as the Ocean Egg's fourth drop, beside the Lionfish Lion, the Anglerfish Rhino and the Orca Elephant.",
+  "inputs": [
+    "docs/decisions/0201-animal-stations-shark-jackal.md",
+    "docs/decisions/0200-animal-stations-anglerfish-rhino.md",
+    "docs/decisions/0196-animal-stations-ocean-egg.md"
+  ],
+  "dependencies": [
+    "STATION-358"
+  ],
+  "files": [
+    "assets/stations/creature_jackal_ocean_forge*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/Clips/creature_jackal_ocean_forge.luau",
+    "docs/decisions/0200-animal-stations-anglerfish-rhino.md",
+    "docs/decisions/0201-animal-stations-shark-jackal.md",
+    "docs/assets/register.md",
+    "tests/FishingRules.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "studio/tasks/STATION-359.json"
+  ],
+  "tests": [
+    "FishingRules.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Ocean Egg hatches the Shark Jackal 30 times in 100, the Lionfish Lion and the Anglerfish Rhino 27.5 in 100 each and the Orca Elephant 15 in 100",
+    "The Shark Jackal has its model, ten coats, clips and the Jackal's power attacks",
+    "It fights with the Jackal's trait until one is picked, and its power is in the legendary band"
+  ],
+  "verification": "lune run tests/run; the animal seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}
