@@ -1,0 +1,45 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-362",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P6a of the Wheel Duel v5 plan: WheelJudge, the pure half of the server's judge: it owns the authoritative WheelDuelRules run, takes a person's inputs in seq order, believes a reel stop and a QTE's presses only as far as the server's own seconds since it last asked, replays a QTE for the hits instead of taking any, leaves the rest to the rules, and defines the wire (a kind, a number and a text). Nothing in the game calls it yet: P6b wires it to the stage preview, one admin request and the client's person path. The decision note records the contract P6b will make.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P6, 'Server judging, said plainly')",
+    "src/shared/WheelDuelRules.luau (apply and its refusals), src/shared/WheelQte.luau (replay), src/shared/WheelShow.luau (qteSeed)",
+    "src/stations/Rumble.luau, src/stations/StationsServer.server.luau (the press channel and the router, read only)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-361"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelJudge.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-362.json",
+    "tests/WheelJudge.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelJudge.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelQte.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A judge and a client's mirror run play whole runs together (14 seeds, charged and not): every input the screens would send is taken, the two runs are equal after each, and they end in the same result",
+    "A QTE is reported as presses on a fixed 120 Hz tick clock and the judge's replay gives the very hits the client's own live run got, for all nine kinds, with a smart bot and with random presses; the hits a client names are never used",
+    "A reel stop is refused 'early' past the seconds since the reels were let go (a first stop keeps the clock, a redraw restarts it); a QTE press later than the seconds gone by is refused 'early'",
+    "A skipped, repeated or old seq, an input after the run is over, a wrong phase, an unknown kind, a malformed or oversized QTE report and a forged order, aim, level or pick are all refused with the run and the count untouched",
+    "encode and decode round-trip every input through a kind, a number and a text, and decode refuses what is not shaped like one",
+    "No game code calls it: nothing is added to stations.project.json, no request, remote or listener changes (P6b)"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; mutation checks of the spec (stop time bound, QTE time bound, seq, the clock reset on a first stop, the tick scale, hits taken from the client each make a spec fail).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P6a of two (decision 0199, P6 note). The channel is the existing Request remote, not the Press event the plan row named (the note says why); a human is not checked for, as on the card combat's press channel (decision 0168).",
+  "evidence": []
+}

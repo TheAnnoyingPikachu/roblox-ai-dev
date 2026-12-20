@@ -1,0 +1,219 @@
+--!strict
+-- The server's judge of a Wheel Duel round (decision 0199, P6). It owns the authoritative `WheelDuelRules` run and takes
+-- what the person's screens send, one input at a time, in order. The client keeps a mirror run from the same seed and
+-- applies the input this returns, so the two stay in step; the client's own opinion of a QTE is never taken.
+--
+-- What it judges:
+--   - every input goes through `WheelDuelRules.apply`, which refuses what the phase, the plans, the aim list or the
+--     numbers do not allow (so a forged order, target, level or phase gets nowhere);
+--   - a reel stop is believed only as far as the time that has really gone by since the reels were let go (`at` is
+--     seconds on the reel's own clock, so it cannot be more than the server's own seconds since the last answer);
+--   - a QTE is not reported as `hits` but as the presses themselves, on the QTE's fixed 120 Hz clock (a tick
+--     number each), and the server replays them (`WheelQte.replay`) over the pattern its own seed fixed. A press
+--     later than the seconds that have really gone by is refused, so a QTE cannot be answered sooner than it takes;
+--   - the inputs come in as a number and a count (`seq`): one lost, repeated or reordered is refused.
+-- What it does not judge: that a human pressed. A script that presses at the right moment gets the right result, as it
+-- does on the card combat's press channel (decision 0168); what a round pays is capped by the campaign's tables.
+--
+-- Pure: the caller gives the clock (`now`, the server's seconds), and nothing here reads one. No Roblox APIs.
+
+local W = require("./WheelDuelRules")
+local WheelQte = require("./WheelQte")
+local WheelShow = require("./WheelShow")
+
+local WheelJudge = {}
+
+export type Judge = {
+	run: any, -- the authoritative WheelDuelRules run
+	seq: number, -- inputs accepted so far
+	askedAt: number, -- the server clock when the person was last asked for something new (the reels were let go)
+	over: boolean,
+}
+export type Press = { k: number, e: string } -- tick, and "tap" | "release" | "U" | "R" | "D" | "L"
+-- The rules' inputs, except a QTE or a parry carries its presses (`log`), not hits.
+export type Input = {
+	t: string,
+	level: number?,
+	at: number?,
+	which: string?,
+	target: number?,
+	choice: number?,
+	list: { number }?,
+	log: { Press }?,
+	hits: number?,
+	n: number?,
+}
+
+WheelJudge.KINDS = { "spin", "special", "stop", "redraw", "lock", "order", "aim", "qte", "parry", "pick" }
+WheelJudge.TICK = WheelQte.STEP -- a QTE's clock: the press times are whole ticks of this
+WheelJudge.MAX_LOG = 160 -- presses in one QTE's report (a flurry of nine taps needs a few dozen)
+WheelJudge.MAX_TICK = math.round(60 / WheelQte.STEP) -- a minute: the replay's own end
+WheelJudge.MAX_LIST = 8
+WheelJudge.LATE = 0.05 -- seconds of grace on a time bound (a clock's rounding, not latency: a client's time only counts from after the answer it heard)
+WheelJudge.TEXT_MAX = 2400 -- the longest `text` the wire takes (160 presses of the longest code)
+
+local PRESS = { tap = true, release = true, U = true, R = true, D = true, L = true } :: { [string]: boolean }
+
+local function finite(x: any): boolean
+	return type(x) == "number" and x == x and x > -math.huge and x < math.huge
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The wire: what travels as (kind, number, text) after the `seq`
+---------------------------------------------------------------------------------------------------------------------
+
+-- An input as the client builds it: the rules' own inputs, except a QTE or a parry which is `{ t, log }` with
+-- `log = { { k = tick, e = "tap" | "release" | "U" | "R" | "D" | "L" } }`. Returns the kind, a number and a text.
+function WheelJudge.encode(input: any): (string, number, string)
+	local t = input.t
+	if t == "special" then
+		return t, input.level or 0, ""
+	elseif t == "stop" then
+		return t, input.at or 0, ""
+	elseif t == "redraw" then
+		return t, 0, input.which or ""
+	elseif t == "aim" then
+		return t, input.target or 0, ""
+	elseif t == "pick" then
+		return t, input.choice or 0, ""
+	elseif t == "order" then
+		local parts = {}
+		for _, unit in input.list or {} do
+			table.insert(parts, tostring(unit))
+		end
+		return t, 0, table.concat(parts, ",")
+	elseif t == "qte" or t == "parry" then
+		local parts = {}
+		for _, p in input.log or {} do
+			table.insert(parts, `{p.k}:{p.e}`)
+		end
+		return t, 0, table.concat(parts, ",")
+	end
+	return t, 0, ""
+end
+
+-- The input a (kind, number, text) from the wire stands for, or nil when it is not shaped like one. It checks shape
+-- and size only; the rules and the judge check meaning.
+function WheelJudge.decode(t: any, num: any, text: any): any?
+	if type(t) ~= "string" or not finite(num) or type(text) ~= "string" or #text > WheelJudge.TEXT_MAX then
+		return nil
+	elseif t == "spin" or t == "lock" then
+		return { t = t }
+	elseif t == "special" then
+		return { t = t, level = num }
+	elseif t == "stop" then
+		return { t = t, at = num }
+	elseif t == "redraw" then
+		return if text == "move" or text == "effect" then { t = t, which = text } else nil
+	elseif t == "aim" then
+		return { t = t, target = num }
+	elseif t == "pick" then
+		return { t = t, choice = num }
+	elseif t == "order" then
+		local list = {}
+		for part in string.gmatch(text, "[^,]+") do
+			local unit = tonumber(part)
+			if unit == nil or not finite(unit) or #list >= WheelJudge.MAX_LIST then
+				return nil
+			end
+			table.insert(list, unit)
+		end
+		return { t = t, list = list }
+	elseif t == "qte" or t == "parry" then
+		local log = {}
+		for part in string.gmatch(text, "[^,]+") do
+			local k, e = string.match(part, "^(%d+):(%a+)$")
+			if k == nil or e == nil or PRESS[e] ~= true or #log >= WheelJudge.MAX_LOG then
+				return nil
+			end
+			table.insert(log, { k = tonumber(k) :: number, e = e })
+		end
+		return { t = t, log = log }
+	end
+	return nil
+end
+
+---------------------------------------------------------------------------------------------------------------------
+-- The judge
+---------------------------------------------------------------------------------------------------------------------
+
+-- A judge of a round of `fighters` against `fight` (WheelShow.setup's two halves), from `seed`, begun at `now`.
+-- Nil and the rules' reason when they cannot make a run.
+function WheelJudge.new(fighters: { W.Fighter }, fight: W.Fight, seed: number, now: number): (Judge?, string?)
+	local run, why = W.new(fighters, seed, { fights = { fight } })
+	if run == nil then
+		return nil, why
+	end
+	return { run = run, seq = 0, askedAt = now, over = false }, nil
+end
+
+-- A QTE's report checked and replayed: the hits the server's own pattern gives those presses. Nil and a reason when it
+-- is not a report that could have been played.
+local function judgeLog(j: Judge, log: any, elapsed: number): (number?, string?)
+	if type(log) ~= "table" or #log > WheelJudge.MAX_LOG then
+		return nil, "bad"
+	end
+	local inputs: { WheelQte.Input } = {}
+	local last = 0
+	for _, p in log do
+		if type(p) ~= "table" or PRESS[p.e] ~= true or not finite(p.k) then
+			return nil, "bad"
+		elseif p.k ~= math.floor(p.k) or p.k < last or p.k > WheelJudge.MAX_TICK then
+			return nil, "bad"
+		end
+		last = p.k
+		table.insert(inputs, { t = p.k * WheelJudge.TICK, e = p.e })
+	end
+	if last * WheelJudge.TICK > elapsed + WheelJudge.LATE then
+		return nil, "early" -- (a press the QTE could not have had the time for)
+	end
+	local spec = j.run.qte
+	return WheelQte.replay(spec.kind, spec.n, WheelShow.qteSeed(j.run), spec.wm, spec.sl, inputs).hits, nil
+end
+
+-- Takes the person's `seq`-th input at server time `now`. Returns (true, nil, the input as the rules took it) or
+-- (false, why) with the run untouched. The client applies the returned input to its mirror: for a QTE it is the
+-- rules' `{ t, hits, n }` with the server's hits, not a number the client chose.
+function WheelJudge.input(j: Judge, seq: any, input: any, now: number): (boolean, string?, any?)
+	if j.over then
+		return false, "over", nil
+	elseif seq ~= j.seq + 1 then
+		return false, "seq", nil
+	elseif type(input) ~= "table" or type(input.t) ~= "string" then
+		return false, "bad", nil
+	end
+	local run = j.run
+	local elapsed = math.max(0, now - j.askedAt)
+	local applied: any
+	if input.t == "qte" or input.t == "parry" then
+		if run.phase ~= input.t then
+			return false, "phase", nil
+		end
+		local hits, why = judgeLog(j, input.log, elapsed)
+		if hits == nil then
+			return false, why, nil
+		end
+		applied = { t = input.t, hits = hits, n = run.qte.n }
+	elseif input.t == "stop" then
+		if not finite(input.at) then
+			return false, "bad", nil
+		elseif input.at > elapsed + WheelJudge.LATE then
+			return false, "early", nil
+		end
+		applied = { t = "stop", at = input.at }
+	else
+		applied = input
+	end
+	local ok, events = W.apply(run, applied)
+	if not ok then
+		return false, events[1].why, nil
+	end
+	j.seq += 1
+	if not (applied.t == "stop" and run.phase == "spin") then
+		j.askedAt = now -- (a first stop leaves the other reel running on the same clock; anything else asks for something new)
+	end
+	j.over = run.phase == "over"
+	return true, nil, applied
+end
+
+return WheelJudge

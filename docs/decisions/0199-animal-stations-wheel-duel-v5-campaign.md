@@ -114,7 +114,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P3 | `RumbleRules` split: the data that other modules import moves to its own module, no behaviour change | nothing |
 | P4 | a Wheel engine inside the `Rumble.luau` host, a stage module copied and trimmed from `HudRumble`, an admin stage preview | the arena with a team and three foes |
 | P5 | a whole round on the stage (reels, order drag, aim, power bar, the Legion's turn and parry), unjudged, unable to reach the campaign | a round |
-| P6 | the server judge on the existing `Press` event (reel stops and the nine QTEs), a decision for the remote contract | nothing new |
+| P6 | the server judge (reel stops and the nine QTEs), a decision for the remote contract; two PRs: P6a the pure judge and its wire, P6b the stage, the request and the client's judged path (the P6 note says why it is a request and not the `Press` event) | nothing new |
 | P7 | the specials: the power bar plays the star films; class effects; a fallback for animals without films | specials |
 | P8 | the stat hooks (speed, mana, stamina, War Drums) | nothing |
 | P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
@@ -173,6 +173,25 @@ Keys, in one place (`WheelPlay`'s `onKey`, so the gamepad pass has one binder to
 Decisions: a screen reads the run only when it is asked for an input, never between (the run is already at the end of the batch the stage is still playing), so each keeps its own copy of what its reels or columns show; the QTE's seed is made in one place (`WheelShow.qteSeed`, different for every input of a run) and is the placeholder P6's judge replaces; on a phone the title and power rows are left out and the camera's rect leaves the HUD's level and coins alone.
 
 Not in P5b: a gamepad's focus and a full-screen swipe zone for block and chain on a phone (P14); card art, the long card texts, the banners and the burn and fire effects (P7); the parry's red frame; the pick screen between fights (P9 to P11).
+
+## P6: the server judge (STATION-362, P6a)
+
+P6 is two pull requests, both on main. **P6a** (this one) is `WheelJudge`, a pure shared module with its spec: the judge and the wire. Nothing in the game calls it yet, so no remote, listener or request changes here; the contract it makes is decided below and changes in **P6b**, which puts a judge in the stage preview, adds the request, and makes the client's person path send each input and apply the judge's answer in place of its own. A round is still admin-only and pays and saves nothing.
+
+**What the judge is.** It owns the authoritative `WheelDuelRules` run, made from the sheet and the seed the server already sends. The client keeps a mirror run from the same seed and applies what the judge returns, so the two stay equal (the spec plays whole runs with a mirror and compares them after every input). The client's opinion of a QTE is never taken.
+
+**The channel (a change from the plan row, which said the `Press` event).** One new request, `wheel_input(seq, kind, number, text)`, on the existing `Request` remote, admin-only until P10, is how an input is sent. Not the `Press` event, for these reasons: the press channel is per key because the card combat's server opens each ring itself and walks it live, and a mash is faster than the router's four a second; a Wheel QTE is timed by the client's own show and can be replayed from one report, so its whole log is one request (a mash of forty taps is one message), and every other input is one request a phase. The client waits for each answer, so order needs no event and no second listener (the `Press` event stays the one `OnServerEvent`, no new remote). The router's burst of six and four a second fit the round's pace; no new `Payload` validator is needed, as `WheelJudge.encode` and `decode` turn every input into an enum, a number and a text (a QTE's presses and an order's list are the text).
+
+**What it judges.**
+- Order and count: each input carries `seq`; a skipped, repeated or old one is refused, and nothing is taken once the run is over.
+- Meaning: every input goes through `WheelDuelRules.apply`, so a forged phase, order, aim, level or pick is refused as it is on the client, with the run untouched.
+- Reel stops: `at` is seconds on the reel's own clock, so it cannot exceed the seconds the server has seen since it last asked the person for something new (the answer to the last input; a first stop leaves the other reel running on the same clock, so it does not restart it, and a redraw does). A stop is refused `early` past that, with 0.05 s for a clock's rounding. The client's clock only starts after it has heard the last answer, so latency never makes an honest stop late.
+- QTEs: a QTE is reported as its presses, each on the QTE's own fixed clock, a whole tick of 1/120 s (`WheelQte.STEP`) and a press code (tap, release or an arrow), at most 160 of them, in order. The server replays them (`WheelQte.replay`) over the pattern its own seed and the run's spec fixed, and takes the hits that gives. A press later than the seconds that have gone by is refused `early`: a QTE cannot be answered sooner than it takes to play. A report with no presses is a legal answer and scores no hits.
+- The mirror and the judge cannot disagree on a QTE when the client plays on the same tick clock: the spec drives live QTEs a tick at a time, with a bot and with random presses, and the judge's replay of the log gives the live run's hits every time. P6b moves the QTE host from `WheelQte.step` per frame to whole ticks for that reason (a frame step of another size did differ, in the block prompt).
+
+**What it does not judge.** That a human pressed. A script that presses at the right moment gets the right result, as it does on the card combat's press channel (decision 0168); the pay is capped by the campaign's tables, not by the judge. Nothing is judged for the bot (WATCH BOT stays on the client), and the turn clock and idle sweep of decisions 0168 and 0186 are unchanged.
+
+**Open for P6b.** The cost of waiting for each answer is one round trip a phase (the client queues one tap pressed while an answer is in flight, so a quick second reel stop is not lost); a refusal ends the round with the reason on screen, as the client's own refusal does now. The spec's mutation checks (the time bounds, `seq`, the tick scale, hits taken from the client, the reels' clock) are the evidence that the judge's rules are tested and not just passed.
 
 ## Not decided here
 
