@@ -1,0 +1,143 @@
+# 0199: Animal Stations: Wheel Duel v5 becomes the campaign's combat
+
+Status: proposed (SHANNON's answers of 19 December 2026 are recorded below as decisions; the plan, the numbers and the
+assumptions are Claude's draft). Date: 2026-12-19. Tasks: STATION-352 (this record), STATION-353 (the QTE Lab). More
+tasks follow one PR at a time (the sequence below).
+
+## What the owner asked
+
+On 19 December SHANNON asked to "get wheelspin version 5 in the game, make it the new base combat system for the 100 wave
+campaign, make a plan and ask me all the things you need to be clear on". "Wheel Duel v5" is the browser prototype
+"Jungle Rumble - Wheel Duel v5" (a 400x720 canvas page; every number in it says it is a draft). The owner answered four
+rounds of questions on 19 December; the answers are the Decisions section.
+
+## Facts (read in the repo and in the prototype on 19 December)
+
+- "The 100 wave campaign" is Rumble Turns (decisions 0166, 0167): ten regions of ten battles, each level two to four waves
+  of three to six foes, a boss and two guards on level 10. It has been open to every player since 13 December
+  (`StationConfig.RUMBLE_OPEN = true`, STATION-296). Its combat is a card deck (stamina, items, selling, combos, the
+  RUMBLE! meter, a score gauge); its presses are judged by the server (the `Press` event and a server walker, decision 0168).
+- The older real-time wave fights (300 waves, decisions 0043, 0107, 0108) are still reachable from the War Map as Rift
+  Dive and the `wave` request. They write `best` and `stars`, which gate regions, eggs and the Titan.
+- Wheel Duel in the game today is PR #183 only (admin only, client only, pays and saves nothing). It follows an older
+  browser sample (one animal acts at a time, plus a timed reel stop). It is not v5.
+- v5: every animal on the team stops a move reel and an effect reel (any tap stops a reel and the card aimed at lands, no
+  grade), the player drags the cards to set the play order, aims, then every animal does a QTE in the style of its class
+  (attack: timed hits; defence: button prompts; utility: skill checks). The effect card adds QTEs (+0 to +3). Landed QTEs
+  charge a three-level power bar (100 a level) that can be spent for a guaranteed special. Then each foe spins its own
+  reels and the player parries. Twelve QTEs (four a class), a fight of three foes, a run of three fights, a reel upgrade
+  pick after a fight. All of it is judged and random on the client.
+- v5's QTE windows at their base are 105 to 133 ms either side; the narrowest (a thin move with Steady Hand off, and a
+  Perfect-only Clutch) is about 50 ms.
+- The server's press judge believes a time up to 0.36 s older than its arrival (`RumbleRules.allowance`, `TIMING.lag`).
+  It refuses forged latency; it does not refuse a script that presses at the right moment (decision 0168 accepted
+  that). The pay is capped by the campaign's tables, not by the judge.
+- Decision 0176 removed slot reels, a coin shower and "JACKPOT" from the egg hatch because they read as gambling to
+  Roblox's content questions; the owner chose to re-skin them before launch.
+- Every animal that has power attacks has three, a star, a two-star and a three-star one (41 animals, 123 books,
+  `PowerFlipbooks`). The three-star attack runs about 6 seconds.
+- `RumbleRules` (about 2,700 lines) holds the combat and also data that about twelve other modules import (`unit`,
+  `STAGES`, `NEEDS`, `SIZE`, the traits, the card kinds, `LEVELS`).
+
+## Decisions (SHANNON, 19 December 2026)
+
+1. The card combat is replaced in place (the end state). It is built next to the card combat on main behind a pinned
+   switch and flipped in its own PR (below); the card code is deleted after a stable publish.
+2. One level is one fight of up to three foes. Early levels are short (one or two foes, one or two rounds); later levels
+   and every tenth are full fights, with the boss and two guards on level 10.
+3. The player's own team fights: up to three animals plus the Titan. An animal's class decides its reels.
+4. PR #183 is closed and Wheel Duel is rebuilt from main with new ids (349 and 0198 are taken by the Ocean Egg branch).
+5. A reel stops as in v5: a plain aimed tap, no timing grade and no Focus stars.
+6. Power-bar level 1, 2 and 3 plays that animal's own one-, two- and three-star attack. The effect (burn, mark, heal,
+   stun, shield) comes from the animal's class and the level.
+7. The fight is shown over the existing 3D stage from the start (models, camera, lunge and hit, the power films).
+8. The reels are re-skinned as horizontal card strips under a gold frame: no slot frame, coins or JACKPOT words, and
+   spins and redraws are never sold for Robux.
+9. Boss chests give permanent reel cards. The picks between levels tune the current stage only. Selling and combos
+   retire; items shrink to the healing items.
+10. Cards players own are converted to reel cards (this needs SHANNON's approval of the mapping and the save change).
+11. The first release has nine QTEs: strike, charge, flurry, block, chain and the dial family (skill, triple, reverse,
+    echo). The bouncing-orb combo, break free and the pattern-memory QTE follow.
+12. Desktop first. A real-phone test is required before anything is published.
+13. The first build is client judged, admin only and pays nothing. The server judges every QTE before the switch opens.
+14. The daily bounty and the weekly tower are rebuilt on v5 (the tower capped at ten floors). Rift Dive stays but no
+    longer raises `best` or `stars`. Breach is left as it is.
+15. The power bar resets every battle.
+16. Players already in the campaign get a one-time scripted lesson battle, flagged in the save.
+17. Every stat does one visible thing: health is hit points, strength damage, defence less damage taken and a stronger
+    parry, speed wider QTE windows, mana faster power charge, stamina a second team redraw at high levels. The War
+    Camp's War Drums becomes "the power bar starts partly charged".
+18. Before the switch is flipped: gamepad play, a QTE assist setting (wider windows) and a reduce-flashing-and-shake
+    setting. Fast mode follows the flip.
+19. Main is published first with the switch off; Wheel is switched on in a later publish of its own.
+20. v5 is built as the prototype plays; its numbers go into one tuning table and are retuned with bots and with the
+    owner's notes after he plays it in the game.
+21. The work is delivered as independent small PRs, each with Studio screenshots that record the build stamp. Nothing is
+    published without the owner's go.
+22. The first thing to play is an admin QTE Lab.
+
+## Assumptions (Claude's; each is open to the owner)
+
+- Wheel Duel is solo, as Rumble Turns is.
+- Foes are sized by battle number (decision 0188: training and levels matter), not from the team's own stats. The
+  campaign multipliers fitted for the card combat are not inherited; they are fitted again with bots.
+- A reel's result comes from a server-owned seed (start position and speed) and the stop time the server believes, the
+  trust level the presses have today. A cheating client can choose among about two or three cards, and a script can always
+  choose the best card. It is not anti-bot.
+- The losing, leaving and kept-run rules of decisions 0166 and 0167 stay: a 25% health floor each level, a loss goes back to
+  level 1 with one retry of a boss level, backing out keeps the banked pay, a run is kept for an hour. The turn clock of
+  decision 0186 and the idle sweep of decision 0168 apply to every phase.
+- The third star is earned by the share of QTEs landed (a target such as 85%), in place of the score gauge.
+- Cards that need an ally or a utility animal (Cheer, Steady Pass, Mark, Revive, Opener) turn into plain bonuses when
+  nobody on the team can use them.
+- The Titan has its own reel (its shipped kit) and three class specials.
+- Art is placeholder (shapes, text, emoji, existing icons). Paid image generation is not used.
+- The new intro for new players is a scripted fight that cannot be lost; it is completed on the server.
+- The save version is bumped last, in the PR that needs it, and `SAVE_SET` is never changed (it wipes every player).
+
+## Hypotheses (to test)
+
+- A round of v5 takes 60 to 100 seconds and a full fight three to five rounds, so a hundred full fights would be ten
+  hours or more. Mixed-length levels (decision 2) and the QTE cap are the answer; to be measured in the Lab and in play.
+- QTE windows below about 90 ms are not fair at normal Roblox latency; the server judge will use windows of at least
+  about 90 ms.
+- v5's numbers are too soft for the game's animals (the earlier Wheel Duel sample needed twice the enemy damage and 2.4
+  times the foe health). v5's numbers will be re-fitted with bots.
+
+## The plan (every PR is based on main; the switch is off until the flip)
+
+| PR | What | Shows the owner |
+|---|---|---|
+| P0 (STATION-352) | this record, the stale "admin only" text, the ids | the doc |
+| P1 (STATION-353) | `WheelQte`: nine QTE patterns, their judge and tests; the widgets; the admin QTE Lab | play the nine QTEs |
+| P2 | `WheelDuelRules` v5 core: the round, the power bar, the tuning table, the bot spec (copied from #183, which then closes) | bot numbers |
+| P3 | `RumbleRules` split: the data that other modules import moves to its own module, no behaviour change | nothing |
+| P4 | a Wheel engine inside the `Rumble.luau` host, a stage module copied and trimmed from `HudRumble`, an admin stage preview | the arena with a team and three foes |
+| P5 | a whole round on the stage (reels, order drag, aim, power bar, the Legion's turn and parry), unjudged, unable to reach the campaign | a round |
+| P6 | the server judge on the existing `Press` event (reel stops and the nine QTEs), a decision for the remote contract | nothing new |
+| P7 | the specials: the power bar plays the star films; class effects; a fallback for animals without films | specials |
+| P8 | the stat hooks (speed, mana, stamina, War Drums) | nothing |
+| P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
+| P10 | the campaign glue (start, step, snapshot, kept run, clocks) in a new module; admin plays the real campaign | the campaign |
+| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval) | chests |
+| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars` | modes |
+| P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
+| P14 | gamepad play, QTE assist, reduce flashing | settings |
+| gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
+| P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec` | |
+| P16 | deletions after a stable publish: the card combat on the server and the client, the combat half of `RumbleRules`, its tests, its docs | |
+| P17 | the three later QTEs, Fast mode, phone polish | |
+
+Independent PRs (P1, P2, P3) can be open together; the others follow what they need.
+
+## Server judging, said plainly
+
+A QTE is judged from the press times the client reports, against a pattern the server's seed fixed. The server's walker
+checks that a time is plausible and that the whole turn took at least its minimum; it does not check that a human pressed.
+Pay is capped by the campaign's tables. Nothing pays or saves from Wheel Duel until P6 and P10 are in, and the QTE Lab,
+the stage preview and the round of P5 can never reach `RumbleCampaign`.
+
+## Not decided here
+
+Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and
+P12. Any change to the monetisation (none is planned) needs its own record.
