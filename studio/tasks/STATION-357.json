@@ -13,7 +13,7 @@
   ],
   "dependencies": [],
   "files": [
-    "ocs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
     "src/stations-client/Hud.client.luau",
     "src/stations/CLAUDE.md",
     "src/stations/Rumble.luau",

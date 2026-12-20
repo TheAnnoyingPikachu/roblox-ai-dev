@@ -196,7 +196,7 @@ local function label()
 			corner.CornerRadius = UDim.new(0.5, 0)
 			corner.Parent = t
 			t.Parent = g
-			g.Parent = m
+			g.Parent = hit -- (a billboard under a model is not drawn; under its part it is)
 			table.insert(R.pills, g)
 		end
 	end
