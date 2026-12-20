@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-364",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P6b of the Wheel Duel v5 plan: the judge in the stage. Rumble.wheel holds a WheelJudge for each stage preview and Rumble.wheelInput takes the person's inputs; the router gets wheel_input(seq, kind, number, text), admin only; the client's person path sends each input and takes the judge's answer in place of its own (a QTE's hits are the server's), with its QTE host moved to whole 120 Hz ticks that log the presses (WheelJudge.host, press and advance). WATCH BOT stays the client's own run. Nothing is paid or saved.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (P6 and P6b notes)",
+    "src/shared/WheelJudge.luau (P6a)",
+    "src/stations/Rumble.luau, src/stations/StationsServer.server.luau (wheel_stage, wheel_beat)",
+    "src/stations-client/WheelRound.luau, WheelPlay.luau, HudWheelStage.luau",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-362"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelJudge.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "studio/tasks/STATION-364.json",
+    "tests/WheelJudge.spec.luau"
+  ],
+  "tests": [
+    "WheelJudge.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelQte.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A stage preview holds a WheelJudge made from the sheet and the seed it sends the client (an unguessable seed from Rumble); wheel_input is admin only, takes (seq, kind, number, text) with the kind from WheelJudge.KINDS, answers a taken input on the 'wheel' message as { answer = { seq, applied } } and a refused one with its reason, the run untouched",
+    "A person's round sends every input and applies what the judge answers: a QTE counts the server's hits; a refusal, a missing answer after ten seconds or a stage that is gone ends the round with the reason on the screen; WATCH BOT never touches the judge",
+    "The QTE host steps in whole ticks whatever the frame length and stamps each press with its tick; a press the judge would refuse (a fourth on a tick, a 161st, a non-press, one after the end or past a minute) is dropped and not applied; the judge's score of the host's log is the host's own hits at 30, 60, 144, 240 Hz and an odd frame, in all nine kinds",
+    "The reels' clock of a round starts when the client reports it has begun (wheel_beat begun = 1), only while no input has been taken",
+    "WheelJudge is in stations.project.json and required under src/stations; no new remote, no new OnServerEvent"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks of the host (9 mutants of WheelJudge.host, press and advance, each makes the spec fail); a Studio pass of a person's round with the judge (see the evidence).",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_progress",
+  "notes": "P6b of two (decision 0199). Admin only until P10; a human is not checked for, as on the card combat's press channel (decision 0168). 11 files, over rule 11's ten: the host's spec and the three client files go together.",
+  "evidence": []
+}
