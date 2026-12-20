@@ -131,6 +131,129 @@ describe("WheelShow.setup", function()
 	end)
 end)
 
+describe("WheelShow for a person's screens", function()
+	local K = W.K
+
+	it("keeps a tap inside what the rules accept, so a screen never sends a refused one", function()
+		expect(WheelShow.tapAt(0, { tapAt = 0 })).toBe(K.reel.TAP_GUARD)
+		expect(WheelShow.tapAt(0.2, { tapAt = 0.9 })).toBe(0.9)
+		expect(WheelShow.tapAt(5, { tapAt = 0.9 })).toBe(5)
+		expect(WheelShow.tapAt(1e9, { tapAt = 0 }) < K.reel.MAX_T).toBeTruthy()
+		-- whole runs played with taps that come too early, every one accepted
+		for seed = 1, 10 do
+			local sheet = WheelShow.setup(team({ "attack", "defense", "utility" }), nil, foes(2, false))
+			local run = W.new(sheet.fighters, seed, { fights = { sheet.fight } })
+			assert(run, "the sheet must make a run")
+			local rnd = dice(seed)
+			for _ = 1, 3000 do
+				if run.phase == "over" or run.round > 60 then
+					break
+				end
+				local input = WheelShow.bot(run, POLICIES[2], rnd)
+				if input.t == "stop" then
+					input = { t = "stop", at = WheelShow.tapAt(rnd() * 0.4, run) } -- (0 to 0.4 s: often under the guard)
+				end
+				local ok, ev = W.apply(run, input)
+				expect(ok).toBe(true)
+				expect(ev[1] ~= nil).toBeTruthy()
+			end
+		end
+	end)
+
+	it("settles a tapped reel on the card the rules say it lands on", function()
+		local sheet = WheelShow.setup(team({ "attack", "defense", "utility" }), nil, foes(1, false))
+		for seed = 1, 30 do
+			local run = W.new(sheet.fighters, seed, { fights = { sheet.fight } })
+			assert(run, "the sheet must make a run")
+			local rnd = dice(seed)
+			while run.phase ~= "spin" and run.phase ~= "over" do
+				W.apply(run, WheelShow.bot(run, POLICIES[1], rnd))
+			end
+			for _, slot in { "move", "effect" } do
+				local reel = run.reels[slot]
+				if reel.state == "spin" then
+					local at = WheelShow.tapAt(rnd() * 2, run)
+					local card, tgt = W.landAt(run, slot, at)
+					local from = reel.pos0 + reel.speed * at
+					local last = from
+					for k = 0, 40 do
+						local pos = WheelShow.slide(from, tgt, reel.speed, k * 0.05)
+						expect(pos >= last - 1e-9).toBeTruthy() -- (it never goes back)
+						expect(pos <= tgt + 1e-9).toBeTruthy()
+						last = pos
+					end
+					local at_end, done =
+						WheelShow.slide(from, tgt, reel.speed, WheelShow.slideTime(from, tgt, reel.speed))
+					expect(done).toBe(true)
+					expect(at_end).toBe(tgt)
+					expect(WheelShow.slotId(reel.ids, tgt)).toBe(card)
+				end
+			end
+		end
+	end)
+
+	it("finds a card on a slot below zero, and draws the far ones smaller and fainter", function()
+		expect(WheelShow.slotId({ "a", "b", "c" }, 0)).toBe("a")
+		expect(WheelShow.slotId({ "a", "b", "c" }, -1)).toBe("c")
+		expect(WheelShow.slotId({ "a", "b", "c" }, 7)).toBe("b")
+		local s0, a0 = WheelShow.cardLook(0)
+		local s3, a3 = WheelShow.cardLook(3)
+		expect(s0 > s3 and a0 > a3).toBeTruthy()
+		local s9, a9 = WheelShow.cardLook(-9)
+		expect(s9).toBe(0.6)
+		expect(a9).toBe(0.3)
+	end)
+
+	it("moves a dragged entry and lets the others close up", function()
+		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 1, 3), ",")).toBe("2,3,1,4")
+		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 4, 1), ",")).toBe("4,1,2,3")
+		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 2, 2), ",")).toBe("1,2,3,4")
+		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 2, 99), ",")).toBe("1,3,4,2")
+		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 9, 1), ",")).toBe("1,2,3,4")
+		local list = { 5, 6, 7 }
+		WheelShow.moveTo(list, 1, 3)
+		expect(table.concat(list, ",")).toBe("5,6,7") -- (a new list: the caller's is not touched)
+	end)
+
+	it("seeds every QTE of a run differently, and the same run the same", function()
+		local sheet = WheelShow.setup(team({ "attack", "defense", "utility", "titan" }), 4, foes(3, true))
+		local run = W.new(sheet.fighters, 7, { fights = { sheet.fight } })
+		assert(run, "the sheet must make a run")
+		local rnd = dice(7)
+		local seen: { [number]: boolean } = {}
+		local n = 0
+		for _ = 1, 3000 do
+			if run.phase == "over" or run.round > 60 then
+				break
+			end
+			if run.phase == "qte" or run.phase == "parry" then
+				local seed = WheelShow.qteSeed(run)
+				expect(seed).toBe(WheelShow.qteSeed(run))
+				expect(seed >= 1 and seed < 2147483647).toBeTruthy()
+				expect(seen[seed]).toBeNil()
+				seen[seed] = true
+				n += 1
+			end
+			W.apply(run, WheelShow.bot(run, POLICIES[2], rnd))
+		end
+		expect(n > 10).toBeTruthy()
+	end)
+
+	it("does not hold a person's input up with the events before it", function()
+		for _, name in { "spin", "rollOffer", "stop", "redraw" } do
+			expect(WheelShow.gap({ t = name }, true)).toBe(0)
+		end
+		expect(
+			WheelShow.gap({ t = "qteStart", spec = { n = 3 } }, true)
+				< WheelShow.gap({ t = "qteStart", spec = { n = 3 } })
+		).toBeTruthy()
+		expect(WheelShow.gap({ t = "foeRoll" }, true)).toBe(WheelShow.gap({ t = "foeRoll" })) -- (the Legion's telegraph stays)
+		for name in WheelShow.PLAY_GAP do
+			expect(WheelShow.GAP[name] ~= nil).toBeTruthy() -- (an own hold only replaces a named one)
+		end
+	end)
+end)
+
 describe("WheelShow.gap", function()
 	it("has a beat for every event a played run emits", function()
 		local seen: { [string]: boolean } = {}
