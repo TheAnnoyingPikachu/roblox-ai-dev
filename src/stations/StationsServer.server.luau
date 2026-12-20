@@ -1067,8 +1067,8 @@ task.spawn(function()
 	while true do
 		task.wait(10)
 		for _, player in Players:GetPlayers() do
-			local b, at = Rumble.battle(player), Rumble.at(player)
-			if b and at and not b.scripted and ArenaRules.idle(at, os.clock()) then
+			local b, at = Rumble.battle(player), Rumble.at(player) -- (a stage preview has `at` and no battle)
+			if at and not (b and b.scripted) and ArenaRules.idle(at, os.clock()) then
 				campaignKeep(player)
 				Rumble.stop(player, "idle")
 				task.spawn(toPortal, player)
@@ -2465,6 +2465,55 @@ local router = Router.new({
 				return Rumble.start(player, team, titan, rumbleItems(items), a, function(payload)
 					remotes.fx(player, "rumble", payload)
 				end, { stage = tonumber(string.match(items, "%d+")) })
+			end,
+		},
+		-- The Wheel Duel stage preview (decision 0199, P4): admins only. The admin's own team (else the strongest test
+		-- team) and `n` of region `stage`'s foes, the region's boss first and the rest its guards when `boss` is 1,
+		-- stand in a free arena with nothing behind them: no battle, nothing pressed, paid or saved, and no
+		-- RumbleCampaign. LEAVE is rumble_leave; an idle preview ends as an idle battle does.
+		wheel_stage = {
+			args = {
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
+				Payload.int({ min = 1, max = 3 }),
+				Payload.int({ min = 0, max = 1 }),
+			},
+			handler = function(player, stage: number, n: number, boss: number)
+				if not isAdmin(player) then
+					return false, "admin"
+				elseif partyOf[player] then
+					return false, "in_run"
+				end
+				local p = saves.get(player)
+				local team = if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {}
+				if #team == 0 then
+					team = WaveShow.team("mythics")
+				end
+				local titan = nil
+				for i, a in team do
+					if StationRules.role(a) == "titan" then
+						titan = i
+					end
+				end
+				local region = RumbleData.STAGES[stage]
+				local pool = region.pools[#region.pools]
+				local foes = {}
+				for i = 1, n do
+					if boss == 1 and i == 1 then
+						table.insert(foes, { id = region.boss, boss = true })
+					else
+						table.insert(foes, { id = pool[(i - 1) % #pool + 1] })
+					end
+				end
+				rumbleOut(player)
+				WaveShow.clear(player)
+				local a = freeArena(nil)
+				if a == nil then
+					return false, "busy"
+				end
+				makeWay(a, { player })
+				return Rumble.wheel(player, team, titan, foes, a, function(payload)
+					remotes.fx(player, "wheel", payload)
+				end)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;

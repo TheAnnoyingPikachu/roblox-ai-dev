@@ -137,6 +137,10 @@ checks that a time is plausible and that the whole turn took at least its minimu
 Pay is capped by the campaign's tables. Nothing pays or saves from Wheel Duel until P6 and P10 are in, and the QTE Lab,
 the stage preview and the round of P5 can never reach `RumbleCampaign`.
 
+## P4: the stage preview and its one request (STATION-357)
+
+P4 adds one admin request, `wheel_stage` (region, foes, boss or not), on the existing `Request` remote: no new remote and no new listener, so the `Press` event stays the one `OnServerEvent`. The server stands the player's own team (else the strongest test team) and a region's foes in a free arena through `Rumble.wheel`, from a sheet and no battle, and tells the client on the existing `Fx` event as kind "wheel" (`HudRumble` ignores kinds that are not "rumble"). It is admin-only, pays and saves nothing, holds an arena like a battle, ends with `rumble_leave` or the idle sweep, and cannot reach `RumbleCampaign`. `WheelDuelRules` is not required yet, so it is still not in `stations.project.json`; P5 puts a run in the same `Stage` and lists it.
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and

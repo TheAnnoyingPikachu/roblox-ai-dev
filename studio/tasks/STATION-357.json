@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-357",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P4 of the Wheel Duel v5 plan: an admin stage preview. A Stage (the model half of a Rumble battle) can stand with a plain sheet and no battle, so the arena shows the admin's team and a region's foes under a Wheel stage camera, with nothing to press, pay or save. It is the seam P5 puts a WheelDuelRules run into.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P4)",
+    "src/stations/Rumble.luau (the host)",
+    "src/stations-client/HudRumble.luau (the camera it was copied from)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelStage.luau",
+    "studio/tasks/STATION-357.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Rumble.luau holds a Stage type (the model half of a battle) that standTeam, standFoes, homes, stood, one and sync take, and Rumble.wheel stands a team and foes from a sheet in a `wheels` table beside `lives`; has, active, spot, at and stop look in both; liveOf and battle see only `lives`, so no turn, press or campaign call reaches a preview",
+    "StationsServer has an admin-only `wheel_stage` request (region, foe count, boss or not) on the existing Request remote, and its idle sweep ends an idle preview; the preview calls no RumbleCampaign function, saves nothing and pays nothing",
+    "WheelStage (client) takes the camera for the arena the server stood, fits every Hit of both sides in the free part of the screen, puts a name pill over each model and gives the camera back on leave; HudWheelStage adds the Spawn-tab buttons, a title and LEAVE",
+    "No change to what a player sees: the buttons are admin-only and nothing else reads the new message"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio Play check of the preview (16:9 and a phone) with the build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P4 of the Wheel Duel v5 plan (decision 0199). A separate `wheels` table, not a Live with no battle, so liveOf, the turn clock and every card-engine step stay unable to see a preview. The sheet is RumbleData.unit's health for the team and a full bar for the foes: it teaches nothing about real numbers. WheelDuelRules is not required yet, so it is still not in stations.project.json (P5). The camera fit is a copy of HudRumble's (a pure, lune-tested version of it was left out: its evidence is the Studio check). One admin request is added (decision 0199, P4 note).",
+  "evidence": [
+    "lune run tests/run on origin/main (bef4329d): 1321 passed; after the change: 1321 passed, 0 failed, 0 load errors (no spec can reach Rumble.luau, StationsServer or the client modules: they need Roblox APIs)",
+    "selene src tests: 0 errors, 0 warnings, 0 parse errors; stylua --check src tests: clean; node tools/validate-tasks.mjs: 426 valid; rojo build then check-place: build/stations.rbxl matches stations.project.json (StationRelease.spec: no new OnServerEvent, no new remote, WheelDuelRules still unlisted)",
+    "Studio, a throwaway unsaved place (build stamp: [Build] dev (place 0), local build, no CI stamp), the whole of src/shared, src/stations and the top level of src/stations-client from commit f707be01 put in by script (raw files fetched by sha; lengths compared with the repo files for the three changed here): Play on the client, Admin > Spawn > Stage Preview: the admin's three animals stand on the right and three Shadow Legion foes on the left in a free arena, each with a health bar and a name pill (Odin Jackal, Island Tortoise, Shadow Knight and so on), the title and LEAVE; the camera fits all six; no script error on the client or server",
+    "Boss Preview: the Ogre Enforcer first (red edge) and two guards behind; LEAVE gave the camera, the nav and the controls back and stood the player at the portal as after a battle",
+    "Requests during a preview: rumble_speed answers false,none (liveOf sees only lives); rumble_done and wheel_stage with a region of 99 are refused by the router (payload); wheel_stage itself answers true",
+    "Phone: StudioDeviceSimulatorService iphone_14 (749 x 388): all six models inside the frame, the HUD chips clear of them, pills small; the first run used the desk layout (the simulator reports a keyboard too), so the stage now takes its layout from Style.compact",
+    "Two Studio-only findings fixed on the way: a BillboardGui with AlwaysOnTop = true drew nothing, and one in the model is not drawn (the pills now sit in the player's gui as Creatures.client's labels do)",
+    "Not run: a 21:9 screen, a real phone, a gamepad, an idle preview past ArenaRules.IDLE (the one-line sweep change is read, not run), two admins at once, a preview with a Titan (the admin's test save has none); foe pills overlap when the foes stand close on screen"
+  ]
+}
