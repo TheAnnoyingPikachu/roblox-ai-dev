@@ -155,6 +155,9 @@ local SPECS = {
 	["StationRelease.spec.luau"] = function()
 		require("./StationRelease.spec")
 	end,
+	["WheelQte.spec.luau"] = function()
+		require("./WheelQte.spec")
+	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")
 	end,
