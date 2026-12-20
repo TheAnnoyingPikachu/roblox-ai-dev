@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
@@ -35,6 +36,26 @@ type Phase = {
 	plan: RumbleRules.Plan?,
 	got: number, -- messages of the press channel taken since it opened (`done` waits for all the client sent)
 	told: number, -- the client has been told every ring's grade up to this one
+}
+-- What the models of a battle need and nothing of its rules: where they stand, whose they are, and a `battle` read for
+-- its team's and foes' `hp`, `maxHp`, `id`, `name`, `boss`, `elite` and `tactic`, and its `level` and `wave`. A Live is a
+-- Stage with a RumbleRules battle behind it; the Wheel Duel stage preview (decision 0199, P4) is one with a plain
+-- sheet and nothing else (P5 puts a WheelDuelRules run there).
+type Stage = {
+	battle: any,
+	arena: number,
+	folder: Folder,
+	centre: CFrame,
+	land: RaycastParams,
+	models: { { Model? } },
+	homes: { { CFrame } },
+	shown: string,
+	token: number,
+	at: number,
+	owned: { Owned },
+	titan: number?,
+	send: (payload: any) -> (),
+	player: Player,
 }
 type Live = {
 	battle: Battle,
@@ -75,6 +96,7 @@ Rumble.GRACE = 1.5 -- a GO pressed as the clock shows 0:00 still has this long t
 Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
+local wheels: { [Player]: Stage } = {} -- the stage previews: models only, no battle, so no turn or press reaches one
 local counter = 0
 local random = Random.new() -- (seeded by the engine: nothing a client can work out)
 
@@ -97,12 +119,17 @@ function Rumble.active(a: number): boolean
 			return true
 		end
 	end
+	for _, W in wheels do
+		if W.arena == a then
+			return true
+		end
+	end
 	return false
 end
 
--- Whether `player` is in one.
+-- Whether `player` is in one (or in a stage preview, which holds an arena the same way).
 function Rumble.has(player: Player): boolean
-	return lives[player] ~= nil
+	return lives[player] ~= nil or wheels[player] ~= nil
 end
 
 local function stand(arena: number): BasePart?
@@ -128,7 +155,7 @@ local function lanes(w: { number }): { number }
 end
 
 -- The point `x` along the battle and `z` across it, its feet on the land, facing the other side.
-local function stood(L: Live, side: number, x: number, z: number): CFrame
+local function stood(L: Stage, side: number, x: number, z: number): CFrame
 	local land = (L.centre * CFrame.new(x, 0, z)).Position
 	local hit = Workspace:Raycast(land + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), L.land)
 	local y = if hit then hit.Position.Y + 0.05 else land.Y
@@ -139,7 +166,7 @@ end
 -- Every slot of side `side` (1 the team, 2 this wave's foes), left to right as the camera behind the team sees
 -- them. The team is one line in team order, each a little further back; the Legion files of three, the second
 -- STAGGER over so none hides behind another. Neighbours stand PAD apart by their models' widths: big ones take room.
-local function homes(L: Live, side: number): { CFrame }
+local function homes(L: Stage, side: number): { CFrame }
 	local w = {}
 	if side == 1 then
 		for i, a in L.owned do
@@ -165,7 +192,7 @@ local function homes(L: Live, side: number): { CFrame }
 end
 
 -- Health on model `i` of `side` as the battle has it now, or `hp` (a fallen one lies down, a revived one stands).
-local function one(L: Live, side: number, i: number, hp: number?)
+local function one(L: Stage, side: number, i: number, hp: number?)
 	local x = ((if side == 1 then L.battle.team else L.battle.foes) :: { any })[i]
 	local m = L.models[side][i]
 	if m == nil or x == nil then
@@ -184,7 +211,7 @@ end
 
 -- Every model's health as the battle has it. During a turn the bars fall hit by hit (`struck`) instead: the
 -- battle already holds the end of the turn.
-local function sync(L: Live)
+local function sync(L: Stage)
 	for side = 1, 2 do
 		for i in L.models[side] do
 			one(L, side, i)
@@ -193,7 +220,7 @@ local function sync(L: Live)
 end
 
 -- The foe models for the battle's level and wave.
-local function standFoes(L: Live)
+local function standFoes(L: Stage)
 	for _, m in L.models[2] do
 		if m then
 			m:Destroy()
@@ -227,7 +254,7 @@ local function standFoes(L: Live)
 	sync(L)
 end
 
-local function standTeam(L: Live)
+local function standTeam(L: Stage)
 	for _, m in L.models[1] do
 		if m then
 			m:Destroy()
@@ -633,6 +660,79 @@ function Rumble.start(
 	return true, nil
 end
 
+-- The Wheel Duel stage preview (decision 0199, P4; admins only, StationsServer's `wheel_stage`): `team` (its Titan at
+-- `titan`) and `foes` (Legion ids, a boss marked) stand in arena `arena` as a battle stands them, from a sheet of
+-- numbers and no battle: the team at its animals' real health, the foes at a full bar. Nothing can be pressed, no clock
+-- runs, and nothing is saved or paid (no campaign, no `on`); it ends with `Rumble.stop` and the idle sweep, like a
+-- battle. `send` takes the "wheel" message: `{ folder, centre, team, foes }`, and `{ closed, why }` at its end.
+function Rumble.wheel(
+	player: Player,
+	team: { Owned },
+	titan: number?,
+	foes: { { id: string, boss: boolean? } },
+	arena: number,
+	send: (any) -> ()
+): (boolean, string?)
+	Rumble.stop(player)
+	local s = stand(arena)
+	if s == nil then
+		return false, "arena"
+	end
+	counter += 1
+	local folder = Instance.new("Folder")
+	folder.Name = `Rumble{player.UserId}`
+	folder.Parent = Workspace
+	local land = RaycastParams.new()
+	land.FilterType = Enum.RaycastFilterType.Include
+	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
+	local sheet =
+		{ level = 1, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
+	for i, a in team do
+		local u = RumbleData.unit(a, i == titan)
+		sheet.team[i] = { hp = u.hp, maxHp = u.maxHp, name = u.name }
+	end
+	for i, f in foes do
+		local cfg = StationConfig.foe(f.id)
+		sheet.foes[i] = { id = f.id, boss = f.boss, name = if cfg then cfg.name else f.id, hp = 100, maxHp = 100 }
+	end
+	local W: Stage = {
+		battle = sheet,
+		arena = arena,
+		folder = folder,
+		centre = CFrame.new(s.Position) * CFrame.new(0, 0, -Rumble.AHEAD),
+		land = land,
+		models = { {}, {} },
+		homes = { {}, {} },
+		shown = "",
+		token = counter,
+		at = os.clock(),
+		owned = team,
+		titan = titan,
+		send = send,
+		player = player,
+	}
+	wheels[player] = W
+	standTeam(W)
+	standFoes(W)
+	for side, list in { sheet.team, sheet.foes } do -- the client's name pills
+		for i, m in W.models[side] do
+			if m then
+				m:SetAttribute("StageName", list[i].name)
+			end
+		end
+	end
+	player:SetAttribute("Rumble", folder.Name)
+	task.spawn(function() -- stand the player out of shot, as a battle does
+		local to = Rumble.spot(player) :: CFrame
+		pcall(player.RequestStreamAroundAsync, player, to.Position)
+		if player.Character and wheels[player] == W then
+			player.Character:PivotTo(to)
+		end
+	end)
+	send({ folder = folder.Name, centre = W.centre, team = #team, foes = #foes })
+	return true, nil
+end
+
 -- `player`'s live battle, if any (the campaign's owner reads its phase, stage and stars).
 function Rumble.battle(player: Player): Battle?
 	local L = lives[player]
@@ -642,14 +742,14 @@ end
 -- Where `player`'s character stands for their battle, if they are in one: off to the camera's side, out of the
 -- FOV-48 home shot on 16:9, 21:9 and a phone. A character reset in a battle is put back here (StationsServer).
 function Rumble.spot(player: Player): CFrame?
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	return if L then L.centre * CFrame.new(0, 4, 135) else nil
 end
 
 -- os.clock() of the last move `player`'s battle accepted (a turn, a dodge, a pick, or its start), if they are in
 -- one: StationsServer ends a battle left idle (ArenaRules.idle).
 function Rumble.at(player: Player): number?
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	return if L then L.at else nil
 end
 
@@ -842,11 +942,11 @@ end
 -- The player leaves their battle (or left the game): its models go. `why` tells the HUD when the battle was ended
 -- for them ("idle").
 function Rumble.stop(player: Player, why: string?)
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	if L == nil then
 		return
 	end
-	lives[player] = nil
+	lives[player], wheels[player] = nil, nil
 	L.token = -1
 	L.folder:Destroy()
 	if player.Parent then
