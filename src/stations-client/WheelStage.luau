@@ -181,6 +181,7 @@ local function label()
 		g:Destroy()
 	end
 	R.pills = {}
+	local small = phone() -- (a phone's pills are smaller, or six of them cover the stage)
 	local f = Workspace:FindFirstChild(R.folder)
 	for _, m in if f then f:GetChildren() else {} do
 		local hit, name, side =
@@ -189,11 +190,13 @@ local function label()
 			local g = Instance.new("BillboardGui")
 			g.Name, g.Adornee, g.LightInfluence = "StagePill", hit, 0 -- (not AlwaysOnTop: Studio drew none that way)
 			-- on the health bar's anchor, lifted by its own height so it stands just over the bar at any distance
-			g.Size, g.StudsOffset = UDim2.fromOffset(150, 24), Vector3.new(0, hit.Size.Y / 2 + 1.2, 0)
+			g.Size, g.StudsOffset =
+				if small then UDim2.fromOffset(104, 18) else UDim2.fromOffset(150, 24),
+				Vector3.new(0, hit.Size.Y / 2 + 1.2, 0)
 			g.SizeOffset = Vector2.new(0, -0.8)
 			local t = Instance.new("TextLabel")
 			t.Size, t.BackgroundColor3, t.BackgroundTransparency = UDim2.fromScale(1, 1), N.glass, 0.25
-			t.Text, t.Font, t.TextSize = name, Enum.Font.FredokaOne, 16
+			t.Text, t.Font, t.TextSize = name, Enum.Font.FredokaOne, if small then 12 else 16
 			t.TextColor3 = if side == 1 then N.gold else C.bad
 			local corner = Instance.new("UICorner")
 			corner.CornerRadius = UDim.new(0.5, 0)
