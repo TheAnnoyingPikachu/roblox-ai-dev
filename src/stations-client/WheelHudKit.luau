@@ -204,11 +204,11 @@ function WheelHudKit.marker(parent: Instance, centre: UDim2): Frame
 	Style.stroke(f, GOLD, 2.4)
 	f.Parent = parent
 	local function tip(glyph: string, y: number, shift: number)
-		local t = label(f, glyph, 12, GOLD, Vector2.new(0, 0), Vector2.new(14, 12))
+		local t = label(f, glyph, 10, GOLD, Vector2.new(0, 0), Vector2.new(14, 10))
 		t.AnchorPoint, t.Position, t.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, y, shift), 31
 	end
-	tip("▼", 0, -7) -- (a pointer over the card, and one under it)
-	tip("▲", 1, 7)
+	tip("▼", 0, -3) -- (a pointer over the card, and one under it, kept inside the panel)
+	tip("▲", 1, 3)
 	return f
 end
 

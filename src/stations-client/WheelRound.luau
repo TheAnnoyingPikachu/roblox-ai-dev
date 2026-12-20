@@ -141,6 +141,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			for _, u in e.list do
 				table.insert(names, name("me", u))
 			end
+			status.label = "AIM" -- (a move that needs a target asks for one next)
 			hooks.caption("ORDER", table.concat(names, "  >  "))
 		elseif t == "qteStart" then
 			local s = e.spec

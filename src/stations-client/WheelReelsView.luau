@@ -105,7 +105,7 @@ function WheelReelsView.new(
 		for i = 1, 9 do
 			cards[i] = Kit.card(panel.root)
 		end
-		Kit.marker(panel.root, UDim2.new(0.5, 0, 0.5, 9)) -- the card it lands on is the one in the gold
+		Kit.marker(panel.root, UDim2.new(0.5, 0, 0.5, 4)) -- the card it lands on is the one in the gold
 		list[k] = { kind = kind, panel = panel, cards = cards, centre = -1e9 }
 	end
 	local tapArea = Instance.new("TextButton") -- a tap anywhere on the strips stops the reel
@@ -334,7 +334,7 @@ function WheelReelsView.new(
 					paint(c, s.kind, WheelShow.slotId(r.ids, i))
 					c.zoom.Scale = scale
 					c.rule.Visible = math.abs(d) < 0.5
-					c.group.Position = UDim2.new(0.5, offset, 0.5, 9)
+					c.group.Position = UDim2.new(0.5, offset, 0.5, 4)
 					c.group.GroupTransparency, c.group.ZIndex = 1 - alpha, 20 - math.floor(math.abs(d) * 3)
 				end
 				if r.state == "spin" and base ~= s.centre and now - lastTick > TICK then
