@@ -890,9 +890,9 @@
     "texture": 72894577564177
   },
   "creature_elephant_dino_forge": {
-    "model": 124567053073571,
-    "decal": 138571961835170,
-    "texture": null
+    "model": 121374253085299,
+    "decal": 117928926004111,
+    "texture": 97670947739667
   },
   "creature_elephant_dino_forge_rainbow": {
     "model": null,
@@ -3900,9 +3900,9 @@
     "texture": 126807308709428
   },
   "creature_flamingo_dino_forge": {
-    "model": 95157954026878,
-    "decal": 125949694791962,
-    "texture": 122583496779254
+    "model": 71742137454526,
+    "decal": 138257120057801,
+    "texture": 109600453870432
   },
   "creature_flamingo_dino_forge_ember": {
     "model": null,
