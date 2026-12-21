@@ -1486,8 +1486,19 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			table.insert(hp, if carried and carried[j] and not fresh then carried[j] else 1)
 		end
 		local friend = m:GetAttribute("Friend") == true
-		local coins, xp, samples = StationProgress.payout(copy, level, friend)
-		pay[m] = { coins = coins, xp = xp, samples = samples, first = level > copy.best, friend = friend }
+		-- (with the Wheel open Rift Dive pays a replay's share and never raises `best` or the stars: decision 0199, P12)
+		local coins, xp, samples = StationProgress.payout(
+			if StationConfig.WHEEL_OPEN then StationProgress.replayed(copy, level) else copy,
+			level,
+			friend
+		)
+		pay[m] = {
+			coins = coins,
+			xp = xp,
+			samples = samples,
+			first = level > copy.best and not StationConfig.WHEEL_OPEN,
+			friend = friend,
+		}
 		party.pots[m] = party.pots[m] or { coins = 0, samples = 0 }
 		party.wins[m] = party.wins[m] or 0
 	end
@@ -1543,12 +1554,14 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 			end
 			if result.won and not won then -- the taps won it
 				saves.apply(m, function(q)
-					return (StationProgress.clear(q, level, true, mine.friend))
+					return (StationProgress.clear(q, level, true, mine.friend, StationConfig.WHEEL_OPEN))
 				end)
 			end
-			saves.apply(m, function(q)
-				return StationProgress.setStars(q, level, result.stars[k])
-			end)
+			if not StationConfig.WHEEL_OPEN then
+				saves.apply(m, function(q)
+					return StationProgress.setStars(q, level, result.stars[k])
+				end)
+			end
 			if #members > 1 then -- fought beside a teammate's animals: they are met (decision 0118)
 				saves.apply(m, function(q)
 					for _, a in team do
@@ -1644,7 +1657,7 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 		if won and partyOf[m] == party and WaveShow.active(arena) == members[1] then
 			Analytics.because(m, "wave_pay")
 			saves.apply(m, function(q)
-				return (StationProgress.clear(q, level, true, pay[m].friend))
+				return (StationProgress.clear(q, level, true, pay[m].friend, StationConfig.WHEEL_OPEN))
 			end)
 		end
 	end

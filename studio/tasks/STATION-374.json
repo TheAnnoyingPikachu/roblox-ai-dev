@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-374",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P12b of the Wheel Duel v5 plan (decision 14): Rift Dive stops raising best and the stars once StationConfig.WHEEL_OPEN is true. StationProgress.clear takes a dive argument (a replay's share, best untouched) and a replayed helper, the wave fight passes the flag at both clear sites, the pay shown at the start is the same share, the first-clear flag is off and setStars is not called. With the flag false (published main) nothing changes. No save field, VERSION or remote changes.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 14, the plan row P12, the new P12b section)",
+    "src/stations/StationsServer.server.luau (waveFight)",
+    "src/shared/StationProgress.luau (clear, payout, canFight, setStars)"
+  ],
+  "dependencies": [
+    "STATION-372"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-374.json"
+  ],
+  "tests": [
+    "StationProgress.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationProgress.clear with dive pays what a replay of the wave pays and leaves best where it is; without dive it is what it was.",
+    "waveFight passes StationConfig.WHEEL_OPEN as the dive flag at both its clear sites, shows the same share at the fight's start, turns the first-clear flag off and does not call setStars when the flag is true; with it false every call is as before.",
+    "StationRelease.spec holds that every StationProgress.clear in the server carries the flag and that the one setStars sits under it.",
+    "No save field, VERSION, SAVE_SET, remote or flag value changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P12b (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: what a dive pays once nothing is a first clear (the draft is a replay's share every time). The server edits are not driven by a spec (a server script Lune cannot run): the source-text spec and the review are what hold them; they need a Studio look at the flip.",
+  "evidence": []
+}

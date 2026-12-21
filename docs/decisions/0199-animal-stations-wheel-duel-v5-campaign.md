@@ -373,6 +373,16 @@ Decision 23 built. In the choose phase (an animal with 100 power or more) the de
 
 **Draft choices.** The pair stands in the room the hidden strips leave (the board floats it above the deck, over the stage), at 340 x 76 and 200 x 52 deck units (the board's are 258 x 44 and 156 x 44: a phone's scale makes 44 units about 28 px). The strips stay hidden in the choose phase as before (they would show the previous roll). The look is the boards' (gradient #ffd23c to #f2b632, edge #6b4a0a, shadow), the star glyph and the type are placeholders. The phone layout is P14's.
 
+## P12b: Rift Dive stops raising `best` and the stars (STATION-374)
+
+Decision 14 ("Rift Dive stays but no longer raises `best` or `stars`"), built behind the flag. Today a wave won in Rift Dive writes the same two fields the campaign's `settle` writes (`StationProgress.clear` raises `best`, `setStars` raises that wave's stars; wave n and battle n are one slot), so a published main with the Wheel open would still let a dive open campaign regions. With `StationConfig.WHEEL_OPEN` true:
+
+- `waveFight` calls `StationProgress.clear(q, level, true, friend, true)`, the new `dive` argument: the pay is a replay's share (`StationProgress.replayed(p, level)` is `p` as if the wave were already cleared, so `payout` gives the replay rate) and `best` stays where it is; and it does not call `setStars`. The pay shown at the start of the fight is the same share, and the "First clear!" flag is off (nothing is a first clear in a dive any more).
+- With the flag off (published main today) every call is as it was: the new argument is `false`, the pay and the writes are unchanged. `StationRelease.spec` reads the server's source and holds that both `clear` calls carry the flag and that the one `setStars` sits under it.
+- The start gate is still `canFight` (a wave up to one past `best`), so a dive starts no higher than the campaign has opened, and a dive that continues goes on to wave 300 as before. Anyone whose `best` is already past the campaign's (from the old waves) keeps it: nothing lowers `best` or a star. No save field, no `VERSION`, no remote changes.
+
+**Draft, open to the owner:** Rift Dive pays **a replay's share on every wave, every time** (about 40% of a first clear's coins, XP and samples, `LevelRules`' own rate), because nothing is a first clear in a dive once `best` is the campaign's. Today a wave above the best pays in full once. The boss chests and the run's pot are unchanged. Not changed here: the War Map's "Best: wave" chip and the cleared marks now show the campaign's progress; a Rift Dive record of its own (a new save field) is the owner's to ask for.
+
 ## P11a: the permanent reel cards' model, pure (STATION-372)
 
 What P11 found before any code (read-only scouting of the save, the card combat and these docs):

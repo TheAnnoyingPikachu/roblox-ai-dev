@@ -216,3 +216,22 @@ describe("The server's requests, read from its source", function()
 		expect(table.concat(listeners, ", ")).toBe("Remotes.luau 0 1, StationsServer.server.luau 1 0")
 	end)
 end)
+
+describe("Rift Dive with the Wheel open (decision 0199, P12b)", function()
+	-- shortcut: the wave fight is a server script Lune cannot run, so this reads its source as stylua lays it out; a
+	-- fake `game` to drive waveFight is what a test of the pay itself needs.
+	it("pays no wave clear that raises the best, and sets no stars, once StationConfig.WHEEL_OPEN is true", function()
+		local source = fs.readFile(SERVER)
+		local clears = 0
+		for call in string.gmatch(source, "StationProgress%.clear%([^\n]*") do
+			clears += 1
+			expect(string.find(call, "StationConfig.WHEEL_OPEN", 1, true) ~= nil).toBe(true)
+		end
+		expect(clears).toBe(2) -- (waveFight's: a fight the taps won and one the sim won untouched)
+		local stars = string.find(source, "StationProgress.setStars(", 1, true)
+		expect(stars ~= nil).toBe(true)
+		expect(string.find(source, "StationProgress.setStars(", (stars :: number) + 1, true)).toBeNil()
+		local before = string.sub(source, math.max(1, (stars :: number) - 120), stars :: number)
+		expect(string.find(before, "if not StationConfig.WHEEL_OPEN then", 1, true) ~= nil).toBe(true)
+	end)
+end)

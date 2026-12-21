@@ -1250,6 +1250,62 @@ describe("StationProgress wave fights", function()
 		expect(q.coins - before < before - coins).toBeTruthy() -- the replay pays less
 	end)
 
+	it("pays a Rift Dive wave a replay's share and leaves the best alone once the Wheel is open (P12)", function()
+		local p = withTeam()
+		p.best = 9
+		local first, firstXp, firstSamples = StationProgress.payout(p, 10)
+		local replayCoins, replayXp, replaySamples = StationProgress.payout(StationProgress.replayed(p, 10), 10)
+		expect(replayCoins < first).toBe(true)
+		local coins, xp, samples = p.coins, p.xp, p.samples
+		local q, ok = StationProgress.clear(p, 10, nil, nil, true)
+		expect(ok).toBe(true)
+		expect(q.best).toBe(9) -- (only the campaign moves it)
+		expect(q.coins).toBe(coins + replayCoins)
+		expect(q.xp).toBe(xp + replayXp)
+		expect(q.samples).toBe(samples + replaySamples)
+		expect(replayXp < firstXp or replaySamples < firstSamples).toBe(true)
+		-- the same wave again pays the same: nothing was learnt from the first
+		local before = q.coins -- (clear changes the profile it is given and gives it back)
+		StationProgress.clear(q, 10, nil, nil, true)
+		expect(q.coins - before).toBe(replayCoins)
+	end)
+
+	it("pays a dive past the best the same share, to whoever is carried there, and a friend a tenth more", function()
+		local p = withTeam()
+		p.best = 4
+		local plain = StationProgress.payout(StationProgress.replayed(p, 30), 30)
+		local before = p.coins
+		local q, ok = StationProgress.clear(p, 30, true, nil, true)
+		expect(ok).toBe(true)
+		expect(q.best).toBe(4)
+		expect(q.coins - before).toBe(plain)
+		local friendly = StationProgress.clear(withTeam(), 5, true, true, true)
+		local alone = StationProgress.clear(withTeam(), 5, true, false, true)
+		expect(friendly.coins > alone.coins).toBe(true)
+		expect(StationProgress.clear(p, 30, nil, nil, true)).toBe(p) -- (not open alone: refused, the profile as it came)
+		local _, past = StationProgress.clear(p, LevelRules.LAST + 1, true, nil, true)
+		expect(past).toBe(false)
+		local _, none, code = StationProgress.clear(fresh(), 3, true, nil, true)
+		expect(none).toBe(false)
+		expect(code).toBe("no_team")
+	end)
+
+	it(
+		"treats a dive of a wave already cleared as the plain clear does, and leaves what it was given as it was",
+		function()
+			local p = withTeam()
+			p.best = 20
+			local plain = StationProgress.clear(StationProgress.replayed(p, 5), 5)
+			local dive = StationProgress.clear(StationProgress.replayed(p, 5), 5, nil, nil, true)
+			expect(dive.coins).toBe(plain.coins)
+			expect(dive.best).toBe(20)
+			local copy = StationProgress.replayed(p, 50)
+			expect(copy.best).toBe(50)
+			expect(p.best).toBe(20) -- (a copy)
+			expect(StationProgress.replayed(p, 5).best).toBe(20) -- (never lowered)
+		end
+	)
+
 	it("refuses to pay for a wave that is not open", function()
 		local p = withTeam()
 		local q, ok, code = StationProgress.clear(p, 5)
