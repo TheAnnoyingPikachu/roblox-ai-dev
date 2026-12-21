@@ -194,6 +194,7 @@ local function lab(classes: { string }, foeReels: { top: { string }, bot: { stri
 			id = `f{i}`,
 			class = class,
 			hp = (opt.hps or {})[i] or opt.hp or 1000,
+			have = (opt.haves or {})[i],
 			charge = (opt.power or {})[i],
 			power = (opt.strength or {})[i],
 			kit = (opt.kits or {})[i],
@@ -3674,6 +3675,97 @@ describe("WheelDuelRules the stats' hooks (P8)", function()
 		expect(W.new({ at }, 1) ~= nil).toBeTruthy()
 		at.wide, at.gain, at.guard, at.spare = 1, S.GAIN_MAX, 0, false
 		expect(W.new({ at }, 1) ~= nil).toBeTruthy()
+	end)
+end)
+
+describe("WheelDuelRules the health carried into a fight (P10)", function()
+	it("changes nothing for a fighter that starts at its full health: the same run, event for event", function()
+		for seed = 1, 4 do
+			local function game(explicit: boolean): (string, number)
+				local team = {}
+				for _, f in W.DEFAULT_TEAM do
+					local c = table.clone(f)
+					if explicit then
+						c.have = c.hp
+					end
+					table.insert(team, c)
+				end
+				local run = W.new(team, seed)
+				assert(run, "the team must make a run")
+				return digest(drive(run, BOTS[2], seed, 12)), run.rng
+			end
+			local a, ra = game(true)
+			local b, rb = game(false)
+			expect(a).toBe(b)
+			expect(ra).toBe(rb)
+		end
+	end)
+
+	it("starts a fighter hurt without shrinking it: `have` is the health, `hp` the most", function()
+		local run = lab({ "attack", "defense" }, nil, { hp = 100, haves = { 30, 100 } })
+		expect(run.me[1].hp).toBe(30)
+		expect(run.me[1].maxHp).toBe(100)
+		expect(run.me[2].hp).toBe(100)
+		expect(run.me[2].down).toBe(false)
+		-- it takes a hit as a whole animal does, and a heal stops at the most, not at where it began
+		local _, ev = foeTurn("eclaw", "skull", 0, { index = 0, hp = 100, haves = { 30 } })
+		expect(lost(ev, "me", 1)).toBe(14)
+		local _, mend = solo("mend", "skull", "echo", "all", { class = "utility", hp = 100, haves = { 95 } })
+		expect(healed(mend, 1)).toBe(5) -- a Perfect Mend is 23, and 5 is all that fits
+		local _, low = solo("mend", "skull", "echo", "all", { class = "utility", hp = 100, haves = { 10 } })
+		expect(healed(low, 1)).toBe(23) -- (the same 23 as when prep set the health by hand)
+	end)
+
+	it("lets a fighter that starts on its last hit point be knocked out, and counts it", function()
+		local run, ev = foeTurn("eclaw", "skull", 0, { index = 0, hp = 100, haves = { 1 } })
+		expect(run.me[1].down).toBe(true)
+		expect(lost(ev, "me", 1) > 0).toBeTruthy()
+		expect(run.stats.fell).toBe(1)
+	end)
+
+	it("refuses a start that is no health, more than the most, or not a number, and takes the limits", function()
+		local bads: { any } = { 0, -1, 100.01, 1e9, 0 / 0, math.huge, -math.huge, "50", true }
+		for _, bad in bads do
+			local run, why = W.new({ { id = "x", class = "attack", hp = 100, have = bad } :: any }, 1)
+			expect(run).toBeNil()
+			expect(why).toBe("fighter")
+		end
+		local one = W.new({ { id = "x", class = "attack", hp = 100, have = 1e-9 } }, 1)
+		expect(one ~= nil and one.me[1].hp == 1e-9).toBeTruthy()
+		local full = W.new({ { id = "x", class = "attack", hp = 100, have = 100 } }, 1)
+		expect(full ~= nil and full.me[1].hp == 100).toBeTruthy()
+		-- one fighter's bad start refuses the team
+		local team: { any } = {
+			{ id = "a", class = "attack", hp = 100 },
+			{ id = "b", class = "defense", hp = 100, have = 0 },
+		}
+		local run, why = W.new(team, 1)
+		expect(run).toBeNil()
+		expect(why).toBe("fighter")
+	end)
+
+	it("replays a run from carried health, the log and the start alone", function()
+		local team = {}
+		for i, f in W.DEFAULT_TEAM do
+			local c = table.clone(f)
+			c.have = math.max(1, math.floor(c.hp * math.min(1, 0.3 + 0.2 * i)))
+			table.insert(team, c)
+		end
+		local a = W.new(team, 7)
+		assert(a, "a run")
+		drive(a, BOTS[2], 7, 12)
+		local b = W.replay(team, 7, nil, a.log)
+		expect(b ~= nil and b.rng == a.rng and b.round == a.round and b.phase == a.phase).toBeTruthy()
+		for i, u in a.me do
+			expect((b :: any).me[i].hp).toBe(u.hp)
+		end
+		-- (the start itself: a replay that dropped `have` would begin whole, and the end alone may not show it)
+		local r0 = W.replay(team, 7, nil, {}) :: any
+		assert(r0, "a replay of nothing is the start")
+		for i, f in team do
+			expect(r0.me[i].hp).toBe(f.have)
+		end
+		expect(r0.me[1].hp < r0.me[1].maxHp).toBeTruthy()
 	end)
 end)
 

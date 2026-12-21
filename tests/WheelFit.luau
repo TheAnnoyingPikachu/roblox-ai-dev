@@ -4,13 +4,19 @@
 --   lune run tests/WheelFit fit [from] [to] [seeds]  bisects every battle's foe health and hit to the targets below
 --   lune run tests/WheelFit probe <region>           one region's win rate across a sweep of sizes
 --   lune run tests/WheelFit levels [seeds]           the good bot's win rates of each region for teams of other levels
--- `fit` prints the tables `WheelCampaign.HP` and `DMG` hold (the stored ones are `fit 1 10 150`: other seed counts give
--- slightly different numbers), and `table` the decision's bot table (its seeds lie among the fit's: use the spec for fresh dice).
+--   lune run tests/WheelFit campaign [seeds] [level] how often a whole region's walk is cleared, with health carried between levels
+--   lune run tests/WheelFit refit [from] [to] [seeds] scales each region's hit so the good bot clears a walk at TARGET.clear (prints DMG rows)
+-- `fit` prints the tables as P9 fitted them, level by level from full health. The stored `HP` is `fit 1 10 150` (other seed
+-- counts give slightly different numbers); the stored `DMG` is that `fit` table then `refit 1 10 150` (P10a), which scales the
+-- STORED `DMG` in place (so a fresh `fit` is pasted in first) until a walk with health carried clears at `TARGET.clear`.
+-- `table` and `campaign` are the decision's bot tables; their seeds are the fit's, so they are in-sample: use the specs for
+-- fresh dice.
 
 local process = require("@lune/process")
 
 local W = require("../src/shared/WheelDuelRules")
 local WheelCampaign = require("../src/shared/WheelCampaign")
+local WheelRun = require("../src/shared/WheelRun")
 local WheelShow = require("../src/shared/WheelShow")
 
 local Policy = {
@@ -130,6 +136,37 @@ local function teamOf(stage: number): (number, number)
 	return hp, guard
 end
 
+-- A region walked from level 1 by `policy` through `WheelRun` (the health carried, healed and floored, the boss's one
+-- retry) until it is cleared or lost, for the reference team at animal level `need` (the region's own when nil). Returns
+-- whether it was cleared and the fights it took.
+local function walk(stage: number, policy: any, seed: number, need: number?): (boolean, number)
+	local team, titan = WheelCampaign.reference(stage, need)
+	local run = WheelRun.new(stage, #team, 0) :: WheelRun.Run
+	local fought = 0
+	while true do
+		local level = WheelRun.level(run, team, titan) :: WheelRun.Level
+		fought += 1
+		assert(fought <= WheelRun.LEVELS + 1, "a walk is ten levels and at most the boss's retry")
+		local rules = W.new(level.fighters, seed * 1000 + fought, level.opts)
+		assert(rules, "a level makes a run")
+		local rnd = dice(seed * 1000 + fought)
+		local verdict = WheelRun.verdict(rules)
+		for _ = 1, 20000 do
+			if verdict ~= nil then
+				break
+			end
+			assert(W.apply(rules, WheelShow.bot(rules, policy, rnd)), "the bot's input was refused")
+			verdict = WheelRun.verdict(rules)
+		end
+		local out =
+			WheelRun.finish(run, verdict or "lost", rules.stats, WheelRun.shares(rules), fought) :: WheelRun.Outcome
+		if out.run == nil then
+			return out.kind == "cleared", fought
+		end
+		run = out.run
+	end
+end
+
 local mode = process.args[1] or "table"
 
 if mode == "probe" then
@@ -216,6 +253,61 @@ elseif mode == "fit" then
 		end
 		print("}")
 	end
+elseif mode == "campaign" then
+	-- how often a walk of a whole region (a loss goes back to level 1, the boss has one retry) is cleared, by each bot
+	local seeds = tonumber(process.args[2]) or 60
+	local need = tonumber(process.args[3])
+	print("region | cleared % of walks (mean fights a walk) by the perfect / good / middling bot")
+	for stage = 1, WheelCampaign.REGIONS do
+		local cells = {}
+		for _, name in { "perfect", "good", "mid" } do
+			local cleared, fights = 0, 0
+			for seed = 1, seeds do
+				local ok, n = walk(stage, Policy[name], seed, need)
+				cleared += if ok then 1 else 0
+				fights += n
+			end
+			table.insert(cells, string.format("%3.0f%% (%4.1f)", cleared / seeds * 100, fights / seeds))
+		end
+		print(string.format("%2d  %s", stage, table.concat(cells, "   ")))
+	end
+elseif mode == "refit" then
+	-- scales each region's whole row of `DMG` so that the good bot clears a walk of the region at `TARGET.clear`, with the
+	-- health carried between levels (the per-level tables above were fitted level by level, from full health)
+	local from, to = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or WheelCampaign.REGIONS
+	local seeds = tonumber(process.args[4]) or 150
+	local target = WheelCampaign.TARGET.clear
+	local rows: { string } = {}
+	for stage = from, to do
+		local row = WheelCampaign.DMG[stage]
+		local base = table.clone(row)
+		local function clearAt(k: number): number
+			for level = 1, #base do
+				row[level] = base[level] * k
+			end
+			local cleared = 0
+			for seed = 1, seeds do
+				cleared += if walk(stage, Policy.good, seed) then 1 else 0
+			end
+			return cleared / seeds
+		end
+		local k = solve(clearAt, 0.1, 1.5, target, false)
+		local at = clearAt(k)
+		local text = {}
+		for level = 1, #base do
+			text[level] = string.format("%.3g", row[level])
+		end
+		table.insert(rows, "\t{ " .. table.concat(text, ", ") .. " },")
+		print(string.format("region %2d: hit x%.3f, the good bot clears %.0f%% of %d walks", stage, k, at * 100, seeds))
+		for level = 1, #base do
+			row[level] = base[level] -- (put the table back: a run of this tool changes nothing)
+		end
+	end
+	print("WheelCampaign.DMG = {")
+	for _, r in rows do
+		print(r)
+	end
+	print("}")
 elseif mode == "levels" then
 	-- the good bot's win % on levels 1 to 9 (and the boss) of each region, for reference teams of other animal levels
 	local seeds = tonumber(process.args[2]) or 30

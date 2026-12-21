@@ -75,6 +75,9 @@ rounds of questions on 19 December; the answers are the Decisions section.
 21. The work is delivered as independent small PRs, each with Studio screenshots that record the build stamp. Nothing is
     published without the owner's go.
 22. The first thing to play is an admin QTE Lab.
+23. (SHANNON, 21 December, after P9) The power is picked with one SPECIAL button that, when pressed, uses the entire bar and
+    replaces the spin that round, not with three level cards. It is a later HUD slice (the rules take it as they are:
+    `{ t = "special", level = powerLevel }`; whether the part of the bar under a whole level is spent too is open, see P10).
 
 ## Assumptions (Claude's; each is open to the owner)
 
@@ -118,7 +121,8 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P7 | the specials: the power bar plays the star films; class effects; a fallback for animals without films | specials |
 | P8 | the stat hooks (speed, mana, stamina, War Drums) | nothing |
 | P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
-| P10 | the campaign glue (start, step, snapshot, kept run, clocks) in a new module; admin plays the real campaign | the campaign |
+| P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
+| P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval) | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars` | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
@@ -273,9 +277,64 @@ And the good bot with teams of other animal levels (win %, regular levels / boss
 | 7 (25) | 24 / 0 | 34 / 0 | 48 / 3 | 70 / 17 | 87 / 63 | 97 / 93 | 97 / 93 | 99 / 100 |
 | 10 (42) | 15 / 0 | 19 / 0 | 28 / 0 | 46 / 3 | 66 / 13 | 81 / 47 | 87 / 63 | 95 / 80 |
 
-What this shows and does not: a perfect player never loses, a good one wins nearly nine in ten of the regular fights and half to two thirds of the bosses, a middling one cannot get far in the later regions, and a team under what the region asks fails it while one far over it walks it. The first three levels of a region are won nearly always, levels 4 to 6 mostly (the good bot's 65% to 100%, lowest at level 6 of the last regions) and levels 7 to 9 are the real fights (40% to 90%); the third star is rare for the good bot in the later regions (about one star in every fight but the early ones), which is the point of it. The fights run 10 to 25% longer than the target rounds at the later levels, because the win-rate ease slows them after health was solved. The spec holds these as bands (`tests/WheelCampaign.spec.luau`, wide ones, with seeds the fit did not use); the stored `HP` and `DMG` are the output of `lune run tests/WheelFit fit 1 10 150` (fewer seeds give slightly different tables), to be run again when a band is broken on purpose or a foe changes.
+What this shows and does not: a perfect player never loses, a good one wins nearly nine in ten of the regular fights and half to two thirds of the bosses, a middling one cannot get far in the later regions, and a team under what the region asks fails it while one far over it walks it. The first three levels of a region are won nearly always, levels 4 to 6 mostly (the good bot's 65% to 100%, lowest at level 6 of the last regions) and levels 7 to 9 are the real fights (40% to 90%); the third star is rare for the good bot in the later regions (about one star in every fight but the early ones), which is the point of it. The fights run 10 to 25% longer than the target rounds at the later levels, because the win-rate ease slows them after health was solved. The spec holds these as bands (`tests/WheelCampaign.spec.luau`, wide ones, with seeds the fit did not use); the stored `HP` is the output of `lune run tests/WheelFit fit 1 10 150` (fewer seeds give slightly different tables) and the stored `DMG` is that table refitted by P10a (see the P10 section), to be made again the same way when a band is broken on purpose or a foe changes. The rates in this P9 section are P9's first fit; the P10 section's numbers replace them.
 
-Not done in P9, and why it is not a defect: no hp carry-over, no 25% floor and no kept run between the ten fights (P10); the real player's team is not the reference one (its stats come from `WheelStats` and its training, so a real region is easier or harder than the table by how it differs); the Titan of regions 3 to 10 inflates the team's average health, so those fits lean on it; no engine pass (no Studio of its own was free); and every target (88%, 60%, the rounds, the hit shares, the third-star shares) is a draft.
+P10a refits the `DMG` table (below), because the P9 fit was made from full health at every level and a walk of a region does not have it. Not done in P9, and why it is not a defect: no hp carry-over, no 25% floor and no kept run between the ten fights (P10a and P10b); the real player's team is not the reference one (its stats come from `WheelStats` and its training, so a real region is easier or harder than the table by how it differs); the Titan of regions 3 to 10 inflates the team's average health, so those fits lean on it; no engine pass (no Studio of its own was free); and every target (88%, 60%, the rounds, the hit shares, the third-star shares) is a draft.
+
+## P10: the campaign's pure half (STATION-367, P10a) and its host (P10b)
+
+P10 was one plan row ("the campaign glue ... in a new module") and is two pull requests, both on main: a read of the code found that the glue cannot be only a new module. The rules cannot start an animal below its full health, the judge and the client's mirror cannot size the foes, and nothing in the host (`Rumble`, `StationsServer`) sees a Wheel run when it keeps, drops or sweeps a card run. **P10a** (this) is every pure part and changes no request, remote, message or save, so no contract changes (rule 8): nothing in the game requires `WheelRun` or `WheelCampaign` yet, so neither is in `stations.project.json`. **P10b** is the host and the screens, with its own record of the contract.
+
+**What P10a adds.**
+- `WheelDuelRules`: an optional `Fighter.have`, the health a fighter starts the fight with (more than 0, at most `hp`; `hp` stays its most, so a heal stops there). Absent or equal to `hp` the run is event for event what it was, it draws nothing from the dice, and a replay from the log rebuilds it. A bad `have` is refused `fighter`.
+- `WheelJudge.new` takes an optional fifth argument `{ foeHp, foeDmg }`, the campaign's sizing, so the judge's run is the one `WheelCampaign.options` describes. The client's mirror (P10b) must be made with the same.
+- `WheelRun` (pure, with a spec; `RumbleCampaign` is not required, so it outlives the card combat): a `Run` is `{ stage, level, hp, stars, retry?, at }`, the card campaign's snapshot without the seed, hand, points, sets and charge, so P11 can put it in the save by adding the seed. `new`, `kept`, `start`, `keep` (a kept run is good for an hour from its last keep, for its region and a team of the same size, as the card campaign's), `level` (the fight of the run's level for a team: the fighters at their real stats, each starting on the health the run carries but at least a quarter of its most, and the campaign's fight and sizing), `shares` and `verdict` (read off the rules' run when a fight is over, or capped), `finish` (how a fight's end moves the run on) and `late`.
+- `WheelFit` gains `campaign` (bots walk whole regions) and `refit`, and `WheelCampaign.TARGET.clear`.
+
+**The rules of a walk (drafts, each for the owner to change).**
+- A won level goes on to the next with the team healed as v5's own pick screen heals it (40% of its health, a fallen animal back at 30%), then the card campaign's 25% floor. The heal is new: the card combat's own healing (items, a pick's boon) does not exist here before P11, and without it a walk is not clearable (below).
+- A lost level goes back to level 1, except the first loss on level 10, which is kept as that level with the team rested (health whole) and the stars of the nine levels, once (the card campaign's rule, decision 0167). The power bar starts every fight at the animal's own start (decision 15).
+- A fight that passes 12 rounds is lost (the rules have no limit; the client already stops at 12). A person who has not answered for `TURN` = 180 s (the card turn's 120 s and 60 s for the client to play out the last answer) is late: P10b will close the stage and keep the run at the level's start, as the idle sweep does, in place of the card combat's "the team loses the turn", for which a wheel phase has no analogue.
+- A level restarts from its beginning with a fresh seed whenever it is resumed or retried (the card campaign's rule): the seed is sent to the client, so the same one twice would be a fight played with full knowledge.
+- Pay is not here. P10b calls `RumbleCampaign.bank` after each win and `settle` (with `finish`'s ten stars) after the boss, so a win of battle n pays exactly what a card win pays, the replay share is banked once a day per battle, and `settle` moves `best` and the saved stars and rolls the boss chest's cards; an admin who plays the Wheel campaign changes their real save. No payout changes.
+- Where the kept run lives until P11: server memory, per player, for an hour (so it survives leaving and rejoining the same server and not a restart), because the save's one `run` slot is the card campaign's, read by its War Map and cleared by its `settle`, and a discriminator is a schema change, which is P11's with the owner's approval.
+
+**The finding that moved the numbers.** P9 fitted each level alone, from full health (a good bot won about 88% of the regular levels and 60% of the bosses). A walk has no full health and a loss goes back to level 1. Played through `WheelRun` with P9's sizes, a good bot (70% of its beats) cleared a region on 5% to 20% of its walks and a middling bot (40%) on none, so a region was a wall. A walk with only the 25% floor and no heal was worse (a scratch run: 0 to 6% for the good bot). `refit` scales each region's whole row of `DMG` (one factor a region) until the good bot clears 50% of its walks (`TARGET.clear`; about every second walk), seeds fixed: the factors are 0.54 to 0.66, nearly the same in every region, which is the carry-over's cost. `HP` is untouched. The stored `DMG` is `fit 1 10 150` then `refit 1 10 150`; `HP` is `fit 1 10 150`.
+
+The bots' campaign table (`lune run tests/WheelFit campaign 150`; cleared % of walks of the region at its own animal level, and the mean fights a walk takes; a walk is level 1 to the boss, a loss starts it again; the seeds are 1 to 150, the ones the refit bisected on, so the good column's 50% is the target reproduced and in-sample):
+
+| Region | perfect | good (70%) | middling (40%) |
+|---|---|---|---|
+| 1 | 100% (10.0) | 50% (9.3) | 0% (5.5) |
+| 2 | 100% (10.0) | 51% (9.1) | 0% (4.0) |
+| 3 | 100% (10.0) | 50% (9.2) | 0% (3.4) |
+| 4 | 100% (10.0) | 51% (9.1) | 0% (3.2) |
+| 5 | 100% (10.0) | 51% (9.2) | 0% (3.3) |
+| 6 | 100% (10.0) | 51% (9.0) | 0% (3.2) |
+| 7 | 100% (10.0) | 50% (9.1) | 0% (3.1) |
+| 8 | 100% (10.0) | 50% (9.2) | 0% (3.2) |
+| 9 | 100% (10.0) | 51% (9.1) | 0% (2.7) |
+| 10 | 100% (10.0) | 50% (9.0) | 0% (2.7) |
+
+On fresh seeds (5001 to 5040, the ones `WheelRun.spec` plays, 40 walks a region) the good bot clears 57, 52, 37, 37, 47, 45, 45, 40, 37 and 35% of regions 1 to 10 (mean 43.5%): a little under the target and within the noise of 40 walks (about 8 points a region); the spec holds it between 30% and 72%.
+
+The good bot's walks cleared when the team's animal level is not the region's (`campaign 60 <level>`):
+
+| Region (asks) | level 0 | 8 | 24 | 70 |
+|---|---|---|---|---|
+| 1 (0) | 47% | 95% | 100% | 100% |
+| 3 (8) | 0% | 48% | 98% | 100% |
+| 5 (16) | 0% | 2% | 87% | 100% |
+| 8 (30) | 0% | 0% | 25% | 95% |
+| 10 (42) | 0% | 0% | 2% | 85% |
+
+Level by level from full health (`table 40`, the P9 table after the refit; win % over the nine regular levels / the boss): perfect 100 / 100 everywhere; good 96 to 99 / 82 to 95 (P9's: 87 to 91 / 52 to 65); middling 26 to 62 / 0 to 8; poor 7 to 37 / 0. A fight takes the same rounds (3.1 to 3.8 for the good bot) and the good bot's stars are 2.63 in region 1 down to 1.3 in regions 6 to 10.
+
+What this does and does not say: a perfect player never loses; a good player loses about one walk in two, always late (a walk takes 9 fights on average), which a loss that restarts the region makes expensive; a middling player cannot clear a region at its own level and has to train or practise; a team far over the region's level walks it and one far under it never clears. Whether a good player should clear on half of the walks, and whether a loss should restart the region at all in a combat whose fights take a minute or more each, is the owner's to say after playing; both are drafts (`TARGET.clear`, `WheelRun.finish`). The real team is not the reference one, so a real region is easier or harder than the tables by how it differs; the Titan of regions 3 to 10 inflates the team's average health.
+
+**What is open for P10b and later.** (1) A turn clock that only closes the stage and keeps the run is not v5's, and not the card combat's; the owner may prefer a missed phase to play a default input. (2) Whether the one SPECIAL button (decision 23) spends the whole bar including the part under a whole level (a change to `onSpecial` and its specs) or only the whole levels, as the rules do now. (3) The save (P11) and with it a kept run that survives a restart. (4) A heal between levels the player can choose (items, utility) in place of the fixed 40%.
+
+Not run in the engine (no Studio of its own was free); nothing in P10a reaches a screen.
 
 ## Not decided here
 

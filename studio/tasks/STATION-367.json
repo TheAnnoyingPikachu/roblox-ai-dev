@@ -1,0 +1,61 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-367",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P10a of the Wheel Duel v5 plan: the campaign's pure half. WheelDuelRules gains an optional Fighter.have (the health a fighter starts a fight with, at most hp) so health can carry between levels; WheelJudge.new takes the campaign's foeHp and foeDmg; the new pure WheelRun holds a person's walk through a region (the level, each animal's health carried, healed and floored, the stars, the boss's one retry, the hour a run is kept, the turn and round-cap numbers) and builds each level's fight; WheelFit gains campaign and refit modes, and WheelCampaign's DMG table is refitted because P9's was fitted level by level from full health and a walk of a region does not have it. Pure rules and data: nothing is paid or saved, no request, remote or message changes, and nothing in the game requires WheelRun yet.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the plan row P10, decisions 15 and 23, the assumptions on the kept run, the floor and the clocks)",
+    "src/shared/WheelDuelRules.luau, src/shared/WheelJudge.luau, src/shared/WheelCampaign.luau, src/shared/WheelShow.luau",
+    "src/shared/RumbleCampaign.luau, src/shared/RumbleRules.luau, src/shared/StationProgress.luau (the card campaign's kept run, floor and clocks that WheelRun mirrors and leaves alone)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-366"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelCampaign.luau",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelJudge.luau",
+    "src/shared/WheelRun.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-367.json",
+    "tests/WheelCampaign.spec.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelFit.luau",
+    "tests/WheelJudge.spec.luau",
+    "tests/WheelRun.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelRun.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelJudge.spec.luau",
+    "WheelCampaign.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A Fighter with have equal to hp, or none, plays the same run, event for event, with the same final dice and a replay that rebuilds it; a have of 0, below 0, over hp, not finite or not a number is refused 'fighter'; a hurt fighter's heal stops at hp, and one starting on its last hit point can be knocked out and counted",
+    "WheelJudge.new takes an optional { foeHp, foeDmg } and the judge's run is the one WheelCampaign.options describes; judge and mirror stay equal across a campaign fight with the sizing and hurt animals; without opts nothing is sized",
+    "WheelRun.level gives the fight and sizing of the run's battle and fighters each starting on the health carried but at least a quarter of its most and at most whole, and nil for a team of another size",
+    "WheelRun.finish: a win goes to the next level with the stars so far and the team healed 40% (a fallen animal back at 30%, nothing over whole); a win on level 10 clears with ten levels' stars; a loss ends the run, except the first on level 10 which is a rested retry with the nine levels' stars, once; a result that is not won or lost is refused; the run given is left as it was",
+    "A run is kept an hour from its last keep, for its region and a team of its size, as copies; a fight past 12 rounds is lost; a person is late after 180 s; the floor, the hour and the turn equal the card combat's while it exists",
+    "Played through WheelRun with the real rules, a perfect bot clears every region, a middling one almost never, a good one about half of its walks (seeds the fit did not use), a team far under a region's animal level cannot clear it and one far over it nearly always does",
+    "WheelRun and WheelCampaign are not in stations.project.json (nothing in the game requires them yet)"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks (51 mutants of Fighter.have, the judge's options, WheelRun and the refitted table, each makes a spec fail); an adversarial review.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P10a (decision 0199). Every number is a draft for the owner: the 40% heal between levels, the 180 s turn, the 12-round cap, the retry, the 50% clear target for a good bot and the refitted hit table. 13 files, over rule 11's ten: the rules, the judge, the new module, the refit and their specs go together.",
+  "evidence": [
+    "lune run tests/run: 1451/1451 passed (1414 on main; 37 new: Fighter.have in the rules spec, the sized judge in the judge spec, 28 in the new WheelRun spec, the refit bands in the campaign spec)",
+    "selene: 0 errors, 0 warnings; stylua --check clean; validate-tasks: 436 valid; rojo build + check-place: matches stations.project.json (WheelRun and WheelCampaign are not listed: nothing in the game requires them yet, so the place is as before)",
+    "Refit evidence: lune run tests/WheelFit campaign 150 (in-sample, the refit seeds): perfect bot clears 100% of walks in every region, good bot 50 to 51%, middling 0%. On fresh seeds 5001 to 5040 (the seeds WheelRun.spec plays) the good bot clears 35 to 57% a region, mean 43.5%. With the P9 sizes it cleared 5 to 20% (middling 0%), which is why DMG was refitted (factors 0.54 to 0.66)",
+    "Adversarial review (wf_155c0f93-c46: 3 lenses, each checked by a refuting verifier): confirmed and fixed: WheelFit header, WheelCampaign comments and the decision still called the stored DMG fit 1 10 150 (it is fit then refit; refit scales the stored table, a fixed point on it) and the TARGET comment still said the spec held win and boss; the P10 campaign table was in-sample and not labelled so (fresh-seed figures added); a rules-spec replay test could not fail when replay dropped have (now checks the replayed start); no spec pinned that kept, keep and start carry retry, stage, level and at (a copy that dropped the boss retry gave unlimited retries); the stars spec could not tell the wrong stage (a spec one beat either side of each THIRD now); two spec titles overstated (middling and poor bands, the first level lost). Refuted: finish and late not validating now, stats or shares (server-built inputs, and the card campaign does not either), the client and server ROUND_CAP being two locals (the decision states it)",
+    "Mutation checks: 51 mutants (have ignored, shrinking the most, over hp, zero, NaN; the judge dropping or swapping foeHp and foeDmg; the floor, its rounding and the carried rounding; kept boundary, stage, size and aliasing; heal and rise, fallen, past whole; the boss level, the retry, its stars and flag; a loss keeping the list; the round cap at and past 12; the turn clock; the stars scored at the wrong stage; copyOf dropping retry, at, stage, level or sharing the stars; replay dropping have; the clear target and two regions of DMG): all killed",
+    "Studio (a throwaway unsaved place built from this tree, build stamp dev local build no CI stamp, DataStores offline): Admin > Spawn > Stage Preview, WATCH BOT: a bot round played through the server judge with the real stat hooks to ROUND WON on the four-animal team against three Shadow Legion foes, AGAIN offered, no script error in the output. That is the first engine pass of P6b and P8. P10a itself changes no screen. Not checked: a person playing by hand on this build, a phone, a gamepad, the boss preview, the idle sweep"
+  ]
+}

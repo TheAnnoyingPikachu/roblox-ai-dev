@@ -409,20 +409,23 @@ local function regular(stage: number, policy: any, seeds: number, need: number?)
 end
 
 describe("WheelCampaign the bots' table", function()
-	it("is won by a perfect player, mostly by a good one, rarely by a middling one and hardly by a poor one", function()
-		for stage = 1, REGIONS do
-			local perfect = regular(stage, POLICY.perfect, 6)
-			local good, rounds = regular(stage, POLICY.good, 20)
-			local mid = regular(stage, POLICY.mid, 20)
-			local poor = regular(stage, POLICY.poor, 20)
-			expect(perfect >= 0.99).toBeTruthy()
-			expect(good >= 0.78 and good <= 0.97).toBeTruthy()
-			expect(mid >= 0.05 and mid <= 0.6).toBeTruthy()
-			expect(poor <= 0.3).toBeTruthy()
-			expect(perfect >= good and good >= mid and mid >= poor).toBeTruthy()
-			expect(rounds >= 2.6 and rounds <= 4.8).toBeTruthy() -- (a fight is a few rounds)
+	it(
+		"is won by a perfect player, mostly by a good one, sometimes by a middling one and least by a poor one",
+		function()
+			for stage = 1, REGIONS do
+				local perfect = regular(stage, POLICY.perfect, 6)
+				local good, rounds = regular(stage, POLICY.good, 20)
+				local mid = regular(stage, POLICY.mid, 20)
+				local poor = regular(stage, POLICY.poor, 20)
+				expect(perfect >= 0.99).toBeTruthy()
+				expect(good >= 0.85).toBeTruthy()
+				expect(mid >= 0.15 and mid <= 0.75).toBeTruthy()
+				expect(poor <= 0.5).toBeTruthy()
+				expect(perfect >= good and good >= mid and mid >= poor).toBeTruthy()
+				expect(rounds >= 2.6 and rounds <= 4.8).toBeTruthy() -- (a fight is a few rounds)
+			end
 		end
-	end)
+	)
 
 	it("makes a fight as long as it was fitted to be: the rounds a good player takes, level by level", function()
 		for stage = 1, REGIONS do
@@ -434,29 +437,29 @@ describe("WheelCampaign the bots' table", function()
 		end
 	end)
 
-	it("is no wall and no gift level by level: the first six of a region are easy, the next three are not", function()
+	it("is no wall level by level: the first six of a region are nearly always won, the next three mostly", function()
 		for stage = 1, REGIONS do
 			for level = 1, LEVELS - 1 do
 				local win = rate(stage, level, POLICY.good, 30)
 				if level <= 6 then
-					expect(win >= 0.6).toBeTruthy()
+					expect(win >= 0.85).toBeTruthy()
 				else
-					expect(win >= 0.35 and win <= 0.97).toBeTruthy()
+					expect(win >= 0.55).toBeTruthy()
 				end
 			end
 		end
 	end)
 
 	it(
-		"makes the boss of every region a fight a good player wins about half the time, and a perfect one always",
+		"makes the boss of every region a fight a good player wins most of the time, and a perfect one always",
 		function()
 			for stage = 1, REGIONS do
 				local perfect = rate(stage, LEVELS, POLICY.perfect, 8)
 				local good, rounds = rate(stage, LEVELS, POLICY.good, 60)
 				local mid = rate(stage, LEVELS, POLICY.mid, 40)
 				expect(perfect >= 0.99).toBeTruthy()
-				expect(good >= 0.35 and good <= 0.8).toBeTruthy()
-				expect(mid <= 0.15).toBeTruthy()
+				expect(good >= 0.65 and good <= 0.99).toBeTruthy()
+				expect(mid <= 0.25).toBeTruthy()
 				expect(rounds >= 4 and rounds <= 7.5).toBeTruthy()
 			end
 		end
@@ -469,12 +472,13 @@ describe("WheelCampaign the bots' table", function()
 			local at = regular(stage, POLICY.good, 16, need)
 			local over = regular(stage, POLICY.good, 16, 70)
 			expect(under < at and at < over).toBeTruthy()
-			expect(under <= 0.7).toBeTruthy()
+			expect(under <= 0.8).toBeTruthy()
+			expect(at >= 0.9).toBeTruthy()
 			expect(over >= 0.95).toBeTruthy()
 			local bossUnder = rate(stage, LEVELS, POLICY.good, 20, 0)
 			local bossOver = rate(stage, LEVELS, POLICY.good, 20, 70)
-			expect(bossUnder <= 0.35).toBeTruthy()
-			expect(bossOver >= 0.75).toBeTruthy()
+			expect(bossUnder <= 0.4).toBeTruthy()
+			expect(bossOver >= 0.9).toBeTruthy()
 		end
 	end)
 

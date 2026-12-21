@@ -187,9 +187,20 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 
 -- A judge of a round of `fighters` against `fight` (WheelShow.setup's two halves), from `seed`, begun at `now`.
--- Nil and the rules' reason when they cannot make a run.
-function WheelJudge.new(fighters: { W.Fighter }, fight: W.Fight, seed: number, now: number): (Judge?, string?)
-	local run, why = W.new(fighters, seed, { fights = { fight } })
+-- `opts` (the campaign's `foeHp` and `foeDmg`, as `WheelCampaign.options` holds them) size the foes; the client's mirror
+-- must be made with the same ones. Nil and the rules' reason when they cannot make a run.
+function WheelJudge.new(
+	fighters: { W.Fighter },
+	fight: W.Fight,
+	seed: number,
+	now: number,
+	opts: { foeHp: number?, foeDmg: number? }?
+): (Judge?, string?)
+	local run, why = W.new(fighters, seed, {
+		fights = { fight },
+		foeHp = if opts then opts.foeHp else nil,
+		foeDmg = if opts then opts.foeDmg else nil,
+	})
 	if run == nil then
 		return nil, why
 	end
