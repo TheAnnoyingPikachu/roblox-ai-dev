@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-368",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The lions' regular attacks get effects of their own (SHANNON, 2026-12-21: 'start with one family such as the lions, make attack effects for all their moves'). Until now only the Sahara Guardian's attack drew anything; every other lion hit with the shared sparks alone. Spells gains family-wide regular-attack entries ('lion@attack', and one for each Wheel Duel attack move: 'lion@swipe', 'lion@open', 'lion@claw', 'lion@close', 'lion@bite'), drawn in each lion's own colour and sized by the grade its press earned. WheelActors.lunge names the move and the grade on the model (Strike, StrikePower) and aims the effect at the target (AimAt, AimHeight); WheelRound passes them from the round's events. Rumble Turns names no move, so its lions draw 'lion@attack'. Display only: no rule, request, save or number of a fight changes.",
+  "inputs": [
+    "src/stations/CLAUDE.md (Per-species animal moves; Fight presentation)",
+    "src/stations-client/Spells/init.luau, src/stations-client/Spells/Lion.luau",
+    "src/stations-client/WheelActors.luau, src/stations-client/WheelRound.luau"
+  ],
+  "dependencies": [
+    "STATION-367"
+  ],
+  "files": [
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Lion.luau",
+    "src/stations-client/WheelActors.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "tools/blender/stations/moves/check_spells.luau",
+    "studio/tasks/STATION-368.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A lion of any variant but the Sahara Guardian draws its family's effect on a regular attack: the move's own when the model's Strike attribute names one of swipe, open, claw, close, bite, else 'lion@attack'; the Sahara Guardian keeps Sunfang",
+    "The effect is the lion's colour (gold, sun, shadow, moon, ember for the Dino Lion, aqua for the Lionfish Lion) and scales with StrikePower (miss 0.6, good 0.85, great 1, perfect 1.3; 1 when unset)",
+    "In a Wheel Duel round the attacker's effect lands on its target (AimAt, AimHeight set by the lunge)",
+    "An animal of another family draws nothing new",
+    "lune run tools/blender/stations/moves/check_spells: ALL OK, with every lion's five moves and plain attack run through the clip"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; lune run tools/blender/stations/moves/check_spells; a Studio look at each move.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "Drafts for SHANNON to judge by eye: each move's look, the Lionfish Lion's aqua, the four grade sizes. The other eight families follow the same shape ('<family>@<move>') in later tasks. Checkpoint: should the Sahara Guardian get the five move looks too, in place of Sunfang on every move?",
+  "evidence": []
+}

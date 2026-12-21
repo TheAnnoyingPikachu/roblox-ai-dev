@@ -37,7 +37,95 @@ return function(S: any)
 		end
 	end
 
+	-- The lions' regular attacks (STATION-368): one look for each Wheel Duel attack move, in the lion's own colour, sized
+	-- by how well it was pressed (`f.power`). The blow lands STRIKE seconds into the attack clip.
+	local STRIKE = 0.44
+	local COAT = {
+		creature_lion_sun_forge = C.SUN,
+		creature_lion_shadow_forge = C.SHADOW,
+		creature_lion_moon_forge = C.MOON,
+		creature_lion_dino_forge = C.EMBER,
+		creature_lion_ocean_forge = C.AQUA,
+	}
+	local function slash(f: any, a: Vector3, b: Vector3, u: number, colour: Color3, w: number) -- a cut drawn from a to b
+		f.kit:beam(a, a:Lerp(b, ease(math.min(1, u * 4))), w, colour, 9, 1 - ease(math.max(0, (u - 0.4) / 0.6)))
+	end
+	local function sparks(f: any, u: number, colour: Color3, R: number, seed: number) -- sparks, a ground ring, a light
+		local s = f.k * f.power
+		f.kit:burst(f.TC, u, math.floor(8 * f.power + 0.5), R * s, colour, seed, 0.1 * f.k)
+		f.kit:shock(f.T + UP * 0.08, (0.5 + R * ease(u)) * s, 0.07 * f.k, colour, 1 - u)
+		f.kit:light(f.TC, colour, 6 * f.power * (1 - u))
+	end
+	-- a regular attack: `draw(f, u, colour, s)` from just before the blow (u 0 to 1), `s` the effects' size
+	local function strike(draw: (any, number, Color3, number) -> ()): (any) -> ()
+		return function(f)
+			local u = seg(f.t, STRIKE - 0.08, STRIKE + 0.45)
+			if u ~= nil then
+				draw(f, u, COAT[f.model:GetAttribute("Asset")] or C.GOLD, f.k * f.power)
+			end
+		end
+	end
+
 	local spells = {
+		-- (any attack with no move named, Rumble Turns' too): three claws raked down through the foe
+		["lion@attack"] = strike(function(f, u, colour)
+			claws(f, u, colour, 1)
+			sparks(f, u, colour, 2.5, 201)
+		end),
+		-- Swipe: three long claw lines swept across the foe from one side to the other
+		["lion@swipe"] = strike(function(f, u, colour, s)
+			for j = -1, 1 do
+				local z = 0.7 * j * s
+				slash(f, f.TC + f.V(-2.6 * s, 0, z + 0.4 * s), f.TC + f.V(2.6 * s, 0, z - 0.4 * s), u, colour, 0.14 * s)
+			end
+			sparks(f, u, colour, 3, 203)
+		end),
+		-- Opening Slash: light streams off it as it comes in, and one great cut falls from high on one side
+		["lion@open"] = function(f)
+			local colour = COAT[f.model:GetAttribute("Asset")] or C.GOLD
+			local go = env(f.t, 0.1, 0.2, STRIKE, STRIKE + 0.1)
+			if go > 0 then
+				S.streak(f, own(f).trail, f.A.chest, 8, 0.5 * f.k, colour, 6, 0.6 * go)
+			end
+			strike(function(_, u, _, s)
+				slash(f, f.TC + f.V(-1.8 * s, 0, 2.6 * s), f.TC + f.V(1.8 * s, 0, -2.2 * s), u, colour, 0.3 * s)
+				f.kit:star(f.TC, 3 * s * (0.6 + 0.4 * ease(math.min(1, u * 4))), colour, (1 - u) ^ 1.5)
+				sparks(f, u, colour, 2.5, 205)
+			end)(f)
+		end,
+		-- Claw Strike (it bleeds): three claws raked down, and red drops thrown off the wound
+		["lion@claw"] = strike(function(f, u, colour, s)
+			claws(f, u, colour, 1)
+			f.kit:burst(f.TC, u, 10, 2.5 * s, C.ROSE, 207, 0.12 * f.k, -0.6)
+			sparks(f, u, colour, 2, 209)
+		end),
+		-- Closing Slash: two cuts crossing on the foe, and a ring thrown off where they meet
+		["lion@close"] = strike(function(f, u, colour, s)
+			for side = -1, 1, 2 do
+				slash(
+					f,
+					f.TC + f.V(-2 * s * side, 0, 2.2 * s),
+					f.TC + f.V(2 * s * side, 0, -2.2 * s),
+					math.max(0, u - 0.1 * (side + 1) / 2) / (1 - 0.1 * (side + 1) / 2),
+					colour,
+					0.22 * s
+				)
+			end
+			f.kit:ring(f.TC, (0.5 + 2.5 * ease(u)) * s, 0.1 * s, colour, 8, 1 - u, f.fwd)
+			sparks(f, u, colour, 3, 211)
+		end),
+		-- Brutal Bite: fangs of light snap shut on the foe from above and below, and the hit bursts
+		["lion@bite"] = strike(function(f, u, colour, s)
+			local shut = ease(math.min(1, u * 4))
+			for j = -1, 1 do
+				local at = f.TC + f.V(0.5 * s * j, 0, 0)
+				for _, from in { at + UP * (1.1 - 0.2 * math.abs(j)) * f.H, S.ground(f, at) } do
+					f.kit:spike(from, from:Lerp(at, 0.9 * shut), 0.3 * s, colour, 8, 1 - u)
+				end
+			end
+			hit(f, u, colour, 0.8 * f.power, 213)
+		end),
+
 		-- Golden Roar: glows gold as it draws in a breath, then roars a cone of golden light with rings of sound rolling
 		-- down it
 		lion = function(f)

@@ -63,14 +63,34 @@ function WheelActors.revive(slot: number, hp: number)
 	end
 end
 
--- The model steps up to its target (or plays its clip on the spot), strikes, and comes back after the blow.
-function WheelActors.lunge(side: number, slot: number, toSide: number?, toSlot: number?, clip: string?)
+-- How big a regular attack's own effects are drawn for the grade its press earned (STATION-368; a draft)
+local POWER = { miss = 0.6, good = 0.85, great = 1, perfect = 1.3 } :: { [string]: number }
+
+-- The model steps up to its target (or plays its clip on the spot), strikes, and comes back after the blow. `move`
+-- and `grade` choose and size its attack's own effects (Spells' "<family>@<move>"), aimed at the target.
+function WheelActors.lunge(
+	side: number,
+	slot: number,
+	toSide: number?,
+	toSlot: number?,
+	clip: string?,
+	move: string?,
+	grade: string?
+)
 	local m = WheelStage.model(side, slot)
 	if m == nil then
 		return
 	end
-	play(m, clip or "attack")
 	local to = if toSide and toSlot then WheelStage.model(toSide, toSlot) else nil
+	local aim = if to and to ~= m then to:FindFirstChild("Hit") else nil
+	m:SetAttribute("Strike", move)
+	m:SetAttribute("StrikePower", if grade then POWER[grade] else nil)
+	m:SetAttribute(
+		"AimAt",
+		if aim and aim:IsA("BasePart") then aim.Position - Vector3.new(0, aim.Size.Y / 2, 0) else nil
+	)
+	m:SetAttribute("AimHeight", if aim and aim:IsA("BasePart") then aim.Size.Y else nil)
+	play(m, clip or "attack")
 	local root, there = m.PrimaryPart, if to then to.PrimaryPart else nil
 	if root == nil or there == nil or to == m then
 		return
