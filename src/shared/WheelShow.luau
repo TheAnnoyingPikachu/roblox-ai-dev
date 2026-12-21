@@ -13,7 +13,8 @@ local WheelStats = require("./WheelStats")
 
 local K = W.K
 
-export type Sheet = { fighters: { W.Fighter }, fight: W.Fight }
+-- (`foeHp` and `foeDmg` are a campaign level's sizing, `WheelCampaign.options`; the stage preview has none)
+export type Sheet = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number?, foeDmg: number? }
 export type Policy = { hit: number, aim: number }
 export type Unit = { hp: number, maxHp: number, down: boolean, pw: number }
 export type Shown = { me: { Unit }, foe: { Unit } }
