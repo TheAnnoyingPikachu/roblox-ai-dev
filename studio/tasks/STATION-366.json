@@ -1,0 +1,57 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-366",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P9 of the Wheel Duel v5 plan: the hundred fights. The new pure WheelCampaign holds, beside the live campaign's data and without touching it, the foes of each of the hundred battles (from RumbleData's pools, elites and bosses), the Legion's five reel sets, the foeHp and foeDmg fitted for each battle with bots, the reference team the fit used, and the stars (the win, nobody knocked out, the share of QTE beats landed). WheelDuelRules now counts the beats asked and landed and the animals knocked out in its run stats; WheelShow.fighters is split out of setup. Pay is unchanged, so nothing is paid, saved or requested differently; nothing requires WheelCampaign from the game yet.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the plan row P9, decisions 17 and 20)",
+    "src/shared/RumbleData.luau, src/shared/RumbleRules.luau, src/shared/RumbleCampaign.luau, src/shared/LevelRules.luau (the data and pay P9 mirrors and leaves alone)",
+    "src/shared/WheelDuelRules.luau, src/shared/WheelShow.luau, src/shared/WheelStats.luau",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-365"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelCampaign.luau",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelShow.luau",
+    "src/stations/CLAUDE.md",
+    "studio/tasks/STATION-366.json",
+    "tests/WheelCampaign.spec.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelFit.luau",
+    "tests/WheelShow.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelCampaign.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelShow.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "foes(stage, level) gives the hundred battles their foes (one, one, two, two, two, two, then three; level 10 two guards around the region's boss with boss = true; from level 4 the last foe an elite; region 1's first foes introduced), every foe from its region's lists with v5's tier health times its kind's share, and nil for anything outside ten by ten",
+    "fight and options give a fight and options the rules accept for every battle with the reference team, a fresh copy each call, the Legion's reel set by rank (1 to 5, at least 3 for a boss), the boss's fight as v5's captain, and the fitted foeHp and foeDmg",
+    "stars gives 0 for a loss, 1 for a win, one more if no animal fell, one more at the region's share of beats landed (and not a beat under it)",
+    "The run's stats count the beats asked and landed (own QTEs and parries; a Safety Net's save not counted) and the animals of the player's side knocked out, each knock-out once",
+    "WheelShow.fighters gives the same fighters setup does",
+    "A perfect bot wins every regular fight and every boss, a good one about nine in ten regular fights and half to two thirds of the bosses, a middling one few, a poor one hardly any, each in the spec's bands with seeds the fit did not use; a team far under the region's level fails it and one far over walks it",
+    "WheelCampaign is not in stations.project.json (nothing in the game requires it yet)"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks (44 mutants of the counters, the foe selection, the reel sets, the stars and the tables, each makes a spec fail); an adversarial review.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P9 (decision 0199). Every number is a draft for the owner to retune after playing: the foe counts and tiers, the five reel sets, the targets the sizes were fitted to (88% and 60% for a good bot, the rounds, the hit shares) and the third-star shares. Pay is unchanged. 11 files, within rule 11.",
+  "evidence": [
+    "lune run tests/run: 1414/1414 passed (1389 on main; 25 new: 21 in WheelCampaign.spec, 3 in the rules spec's run-stats section, 1 in WheelShow.spec)",
+    "selene: 0 errors, 0 warnings; stylua --check clean; validate-tasks: 435 valid; rojo build + check-place: matches stations.project.json (WheelCampaign is not listed: nothing in the game requires it yet)",
+    "Adversarial review (3 lenses, each checked by a refuting verifier): confirmed and fixed: the 'a copy' spec could not fail when the reels were not cloned and never touched the bot reel; the reel set a fight spins was barely pinned (top[1] and #bot only), so mappings of ranks to sets and a changed set passed; nothing held that a fight never repeats a foe; the decision called the bot table out-of-sample (it uses seeds inside the fit's) and its rounds/stars column 'regular levels' (it is all ten); '85% and over' for the first six levels (level 6 of the last regions is 65 to 75%); 'neighbours differ' (a region with a three-foe pool has the same three in its first three levels, rotated); the elite wording (regions 1 to 5 have no elite list); the fit header named a RAMP table that does not exist and said fit prints the stored tables (they are fit 1 10 150); a rules spec titled 'none for a foe' never killed a foe; WheelShow.fighters missing from src/stations/CLAUDE.md. Refuted: size/rank/stars/reference validating their arguments (typed internal helpers; the entries that take outside input do), the second parameter's name of reference, 'each once' for a revived animal, the delegation spec for WheelShow.fighters, 11 files vs rule 11, empty evidence on a task in review",
+    "Mutation checks: 32 mutants (the counters, foe counts, elite place and tier, the boss's place and flag, reels cloning, rank, stars, THIRD, tiers, KIND_HP, sizes swapped or scaled, the Titan's place, validation) and 12 after the review (a repeated guard or elite, a start that ignores the battle, uncloned reels, rank to the wrong set, a changed set, a foe's knock-out counted): all killed",
+    "Not run in the engine (no Studio of its own was free). Nothing here reaches a screen: WheelCampaign is not required by the game yet (P10 does that). The sizes are fitted to the reference team at full health with bots; every target is a draft for the owner to retune after playing"
+  ]
+}

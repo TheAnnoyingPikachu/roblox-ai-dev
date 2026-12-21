@@ -176,6 +176,9 @@ local SPECS = {
 	["WheelStats.spec.luau"] = function()
 		require("./WheelStats.spec")
 	end,
+	["WheelCampaign.spec.luau"] = function()
+		require("./WheelCampaign.spec")
+	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")
 	end,

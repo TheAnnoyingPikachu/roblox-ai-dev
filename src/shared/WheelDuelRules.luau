@@ -501,6 +501,7 @@ local function hurt(run: any, ev: { Event }, side: string, i: number, amt: numbe
 		u.down, u.st = true, {}
 		if side == "me" then
 			u.pw = 0
+			run.stats.fell += 1
 		end
 	end
 	table.insert(ev, { t = "dmg", side = side, unit = i, amount = amt, blocked = blocked, big = big == true, ko = ko })
@@ -1599,6 +1600,7 @@ local function onQte(run: any, ev: { Event }, input: Input): string?
 		return "qte_result"
 	end
 	local hits, n = input.hits, q.n
+	run.stats.qtes, run.stats.landed = run.stats.qtes + n, run.stats.landed + hits -- (what was pressed: a Net's save is not)
 	local plan = run.plans[run.qteAt]
 	local u = run.me[plan.unit]
 	local m, c = plan.move, plan.card
@@ -1683,6 +1685,7 @@ local function onParry(run: any, ev: { Event }, input: Input): string?
 		return "qte_result"
 	end
 	local hits, n = input.hits, q.n
+	run.stats.qtes, run.stats.landed = run.stats.qtes + n, run.stats.landed + hits
 	local b = run.eb
 	local e = run.foe[b.foe]
 	local m, c, amp = b.move, b.card, b.amp
@@ -1909,7 +1912,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		bags = { attack = {}, defense = {}, utility = {} },
 		lastKind = {},
 		picks = {},
-		stats = { perfects = 0, amps = 0, specials = 0 },
+		stats = { perfects = 0, amps = 0, specials = 0, qtes = 0, landed = 0, fell = 0 },
 		log = {},
 		opening = {},
 	}
