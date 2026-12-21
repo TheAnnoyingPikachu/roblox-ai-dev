@@ -4,6 +4,7 @@
 -- loads saves (kit Saves), shows each ranch as its owner has built it and the eggs in its hatchery
 -- (Ranch.luau), and routes every request (kit Router): buying eggs, starting one hatching and
 -- opening it, ranch upgrades, the team and training. The client only names an action; prices, hatches and timings are decided here.
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -237,6 +238,7 @@ local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local TrainGames = require(Shared:WaitForChild("TrainGames"))
+local BroodGames = require(Shared:WaitForChild("BroodGames"))
 local DigRules = require(Shared:WaitForChild("DigRules"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
@@ -561,6 +563,82 @@ local function playEnd(player: Player, sent: string): (boolean, string?)
 			cut = cut,
 			earned = grade.cut,
 			next = if last then math.max(0, last + StationProgress.PLAY_EVERY - now) else 0,
+		})
+	end
+	return ok, why
+end
+
+-- Turn the Egg (decision 0202): the same shape as a training game. `brood_start` checks the egg may be turned now and
+-- stands near its nest, and answers with the course's seed; `brood_end` replays what was pressed (BroodGames.replay),
+-- refuses a run that ended before its own clock could, and takes the grade's share off the egg's hatch time.
+local broodRuns: { [Player]: { k: number, seed: number, at: number } } = {}
+local BROOD_REACH = 24 -- how near its nest a player must stand to turn an egg
+
+local function nearNest(player: Player, k: number): boolean
+	local i = ranchOf(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if i == nil or root == nil then
+		return false
+	end
+	for _, pr in CollectionService:GetTagged("Egg") do
+		local shell = pr.Parent
+		if pr:GetAttribute("Ranch") == i and pr:GetAttribute("Index") == k and shell and shell:IsA("BasePart") then
+			return (root.Position - shell.Position).Magnitude <= BROOD_REACH
+		end
+	end
+	return false
+end
+
+local function broodStart(player: Player, k: number): (boolean, string?)
+	local p = saves.get(player)
+	if p == nil then
+		return false, "loading"
+	end
+	local now = os.time()
+	-- (a run worth nothing changes nothing: this only asks whether the egg may be turned)
+	local _, can, code = StationProgress.brood(StationProgress.sanitize(p, now), k, 0, now)
+	if not can then
+		return false, code
+	elseif not nearNest(player, k) then
+		return false, "brood_far"
+	end
+	local seed
+	seed, rng = Rng.int(rng, 1, 2 ^ 31 - 1)
+	broodRuns[player] = { k = k, seed = seed, at = os.clock() }
+	remotes.fx(player, "brood", { k = k, seed = seed })
+	return true, nil
+end
+
+local function broodEnd(player: Player, sent: string): (boolean, string?)
+	local run = broodRuns[player]
+	if run == nil then
+		return false, "brood_none"
+	end
+	broodRuns[player] = nil
+	local game = BroodGames.replay(run.seed, sent)
+	-- a run cannot end sooner than its own course takes
+	if game == nil or os.clock() - run.at < game.endedAt - 1 then
+		return false, "brood_bad"
+	end
+	local score = BroodGames.score(game)
+	local grade = BroodGames.grade(score)
+	local now, took = os.time(), 0
+	local ok, why = apply(player, function(q)
+		local r, done, code, share = StationProgress.brood(q, run.k, grade.warm, now)
+		took = share
+		return r, done, code
+	end)
+	if ok then
+		local p = saves.get(player)
+		local e = if p then p.eggs[run.k] else nil
+		remotes.fx(player, "brood", {
+			k = run.k,
+			score = score,
+			warm = took,
+			earned = grade.warm,
+			due = if p and e then StationProgress.dueAt(p, e) else nil,
+			next = now + StationProgress.BROOD_EVERY,
 		})
 	end
 	return ok, why
@@ -1935,6 +2013,8 @@ local router = Router.new({
 		-- the training grounds' games and the Fossil Dig (decision 0180)
 		play_start = { args = { Payload.enum(ids(StationConfig.STATIONS)) }, handler = playStart },
 		play_end = { args = { Payload.string({ max = 6000, pattern = "^[%d:,]*$" }) }, handler = playEnd },
+		brood_start = { args = { Payload.int({ min = 1, max = 100 }) }, handler = broodStart },
+		brood_end = { args = { Payload.string({ max = 1500, pattern = "^[%d:,]*$" }) }, handler = broodEnd },
 		dig_start = { args = {}, handler = digStart },
 		dig_cell = {
 			args = {
@@ -3311,7 +3391,7 @@ Players.PlayerRemoving:Connect(function(player)
 	stepAt[player] = nil
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
-	casts[player], playing[player], digging[player] = nil, nil, nil
+	casts[player], playing[player], digging[player], broodRuns[player] = nil, nil, nil, nil
 	Badges.forget(player)
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)
