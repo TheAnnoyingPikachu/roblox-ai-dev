@@ -27,7 +27,7 @@
   ],
   "acceptance_criteria": [
     "A lion of any variant but the Sahara Guardian draws its family's effect on a regular attack: the move's own when the model's Strike attribute names one of swipe, open, claw, close, bite, else 'lion@attack'; the Sahara Guardian keeps Sunfang",
-    "The effect is the lion's colour (gold, sun, shadow, moon, ember for the Dino Lion, aqua for the Lionfish Lion) and scales with StrikePower (miss 0.6, good 0.85, great 1, perfect 1.3; 1 when unset)",
+    "The effect is the lion's colour (gold, sun, shadow, moon, ember for the Dino Lion, rose for the Lionfish Lion) and scales with StrikePower (miss 0.6, good 0.85, great 1, perfect 1.3; 1 when unset)",
     "In a Wheel Duel round the attacker's effect lands on its target (AimAt, AimHeight set by the lunge)",
     "An animal of another family draws nothing new",
     "lune run tools/blender/stations/moves/check_spells: ALL OK, with every lion's five moves and plain attack run through the clip"
@@ -36,6 +36,10 @@
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review",
-  "notes": "Drafts for SHANNON to judge by eye: each move's look, the Lionfish Lion's aqua, the four grade sizes. The other eight families follow the same shape ('<family>@<move>') in later tasks. Checkpoint: should the Sahara Guardian get the five move looks too, in place of Sunfang on every move?",
-  "evidence": []
+  "notes": "Drafts for SHANNON to judge by eye: each move's look, the Lionfish Lion's rose, the four grade sizes. The other eight families follow the same shape ('<family>@<move>') in later tasks. Checkpoint: should the Sahara Guardian get the five move looks too, in place of Sunfang on every move?",
+  "evidence": [
+    "lune run tests/run: 1451/1451 passed; selene 0 errors 0 warnings; stylua --check clean; validate-tasks 437 valid; check-scope: all 7 files in scope; rojo build + check-place: matches stations.project.json",
+    "lune run tools/blender/stations/moves/check_spells: ALL OK (all seven lions, each run through the plain attack and the five moves at the largest size)",
+    "Studio (a place built from this tree, build stamp dev local build no CI stamp): six lions stood on the ranch and held mid-attack from a Client script. Seen: the Lion's plain attack (three gold claws and a ground ring, 15 studs ahead where it was aimed), the Dino Lion's Swipe (three ember lines and a ring), Closing Slash (two crossing cuts and a ring) and Brutal Bite at the perfect size (fangs from above, a star burst). Not seen: Opening Slash and Claw Strike, the other four colours, anything inside a real Wheel Duel round (the move and grade passing through WheelRound), a miss's small size, a phone. The slash widths and the Lionfish Lion's colour were changed after this look and not looked at again"
+  ]
 }

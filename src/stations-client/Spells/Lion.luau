@@ -45,7 +45,7 @@ return function(S: any)
 		creature_lion_shadow_forge = C.SHADOW,
 		creature_lion_moon_forge = C.MOON,
 		creature_lion_dino_forge = C.EMBER,
-		creature_lion_ocean_forge = C.AQUA,
+		creature_lion_ocean_forge = C.ROSE, -- (its red stripes)
 	}
 	local function slash(f: any, a: Vector3, b: Vector3, u: number, colour: Color3, w: number) -- a cut drawn from a to b
 		f.kit:beam(a, a:Lerp(b, ease(math.min(1, u * 4))), w, colour, 9, 1 - ease(math.max(0, (u - 0.4) / 0.6)))
@@ -76,7 +76,7 @@ return function(S: any)
 		["lion@swipe"] = strike(function(f, u, colour, s)
 			for j = -1, 1 do
 				local z = 0.7 * j * s
-				slash(f, f.TC + f.V(-2.6 * s, 0, z + 0.4 * s), f.TC + f.V(2.6 * s, 0, z - 0.4 * s), u, colour, 0.14 * s)
+				slash(f, f.TC + f.V(-2.6 * s, 0, z + 0.4 * s), f.TC + f.V(2.6 * s, 0, z - 0.4 * s), u, colour, 0.22 * s)
 			end
 			sparks(f, u, colour, 3, 203)
 		end),
@@ -88,7 +88,7 @@ return function(S: any)
 				S.streak(f, own(f).trail, f.A.chest, 8, 0.5 * f.k, colour, 6, 0.6 * go)
 			end
 			strike(function(_, u, _, s)
-				slash(f, f.TC + f.V(-1.8 * s, 0, 2.6 * s), f.TC + f.V(1.8 * s, 0, -2.2 * s), u, colour, 0.3 * s)
+				slash(f, f.TC + f.V(-1.8 * s, 0, 2.6 * s), f.TC + f.V(1.8 * s, 0, -2.2 * s), u, colour, 0.45 * s)
 				f.kit:star(f.TC, 3 * s * (0.6 + 0.4 * ease(math.min(1, u * 4))), colour, (1 - u) ^ 1.5)
 				sparks(f, u, colour, 2.5, 205)
 			end)(f)
@@ -108,7 +108,7 @@ return function(S: any)
 					f.TC + f.V(2 * s * side, 0, -2.2 * s),
 					math.max(0, u - 0.1 * (side + 1) / 2) / (1 - 0.1 * (side + 1) / 2),
 					colour,
-					0.22 * s
+					0.32 * s
 				)
 			end
 			f.kit:ring(f.TC, (0.5 + 2.5 * ease(u)) * s, 0.1 * s, colour, 8, 1 - u, f.fwd)
