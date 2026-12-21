@@ -4,9 +4,9 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "P11b of the Wheel Duel v5 plan (decision 14), approved by the owner (rule 7): the permanent reel cards in the player save. Profile.reels is a dense count of each of the 14 reel cards (StationProgress.REEL_IDS, each up to MAX_CARDS), sanitize reads it as cards is read and grants nothing for a save from before, StationProgress.VERSION goes from 23 to 24, and the content check lists the 14 ids. Two golden saves (VERSION 11 and 21, made by those commits' own code, no player data) are kept in tests/fakes/golden and loaded by a new spec through sanitize and the save store. SAVE_SET stays 2. No wrun field, no payout, no remote request and no flag value changes.",
+  "objective": "P11b of the Wheel Duel v5 plan (decisions 9 and 10), approved by the owner (rule 7): the permanent reel cards in the player save. Profile.reels is a dense count of each of the 14 reel cards (StationProgress.REEL_IDS, each up to MAX_CARDS), sanitize reads it as cards is read and grants nothing for a save from before, StationProgress.VERSION goes from 23 to 24, and the content check lists the 14 ids. Two golden saves (VERSION 11 and 21, made by those commits' own code, no player data) are kept in tests/fakes/golden and loaded by a new spec through sanitize and the save store. SAVE_SET stays 2. No wrun field, no payout, no remote request and no flag value changes.",
   "inputs": [
-    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 14, the plan row P11, the P11a section, the new P11b section)",
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 9 and 10, the plan row P11, the P11a section, the new P11b section)",
     "src/shared/StationProgress.luau (Profile, VERSION, defaults, sanitize)",
     "src/shared/ReelCards.luau (the cards and their cap)",
     "tests/StationProgress.spec.luau (the content check)"
@@ -17,6 +17,7 @@
   "files": [
     "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
     "src/shared/StationProgress.luau",
+    "src/shared/WheelPay.luau",
     "src/stations/CLAUDE.md",
     "tests/StationProgress.spec.luau",
     "tests/ReelCards.spec.luau",

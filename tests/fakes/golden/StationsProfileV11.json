@@ -177,7 +177,7 @@
     3
   ],
   "titan": 4,
-  "tour": true,
+  "tour": 0,
   "trades": {
     "count": 0,
     "day": 0,

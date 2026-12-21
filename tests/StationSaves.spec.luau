@@ -1,7 +1,7 @@
 --!strict
 -- The save's permanent reel cards (decision 0199, P11b) and the golden saves (decision 0168, REL-19): two saves that old
--- builds of the game wrote (VERSION 11 and 21), made by those commits' own code and holding no one's data, which every
--- later build must still load; today's `sanitize` reads them, and so does the server's save store.
+-- builds of the game wrote (VERSION 11 and 21), made by those commits' own code (coins, XP, best wave and the finished
+-- tutorial set by hand) and holding no one's data, which every later build must still load; today's `sanitize` reads them, and so does the server's save store.
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local T = require("./framework")
@@ -13,6 +13,10 @@ local StationProgress = require("../src/shared/StationProgress")
 local describe, it, expect = T.describe, T.it, T.expect
 
 local IDS = StationProgress.REEL_IDS
+
+local function code(path: string): string -- (a source file without its comments)
+	return (string.gsub(fs.readFile(path), "%-%-[^\n]*", ""))
+end
 
 local function same(a: any, b: any): boolean
 	if type(a) ~= "table" or type(b) ~= "table" then
@@ -83,20 +87,31 @@ describe("The permanent reel cards in the save (decision 0199, P11b)", function(
 			keys += 1
 		end
 		expect(keys).toBe(14)
-		for _, notATable in { 5, "reels", true, {} } do
+		for _, notATable in { 5, "reels", true, {} } :: { any } do
 			expect(reelsTotal(StationProgress.sanitize({ reels = notATable }, 0))).toBe(0)
 		end
 	end)
 
 	it("gives a save from before them none, grants nothing for the old cards, and reads again the same", function()
 		local old = StationProgress.defaults(0) :: any
-		old.intro, old.reels = true, nil -- (the intro done: the old cards' back-fill is not copied to these)
+		old.reels = nil
 		StationProgress.addCards(old, { a1 = 7, double = 2 })
 		local read = StationProgress.sanitize(old, 0)
 		expect(reelsTotal(read)).toBe(0)
 		expect(`{read.cards.a1} {read.cards.double}`).toBe("7 2")
 		expect(same(StationProgress.sanitize(read, 0), read)).toBe(true)
 	end)
+
+	it(
+		"gives a save that finished the intro before there were cards their back-fill, and still no reel cards",
+		function()
+			local pre = StationProgress.defaults(0) :: any
+			pre.intro, pre.cards, pre.reels = true, nil, nil -- (the one branch of a read that grants anything: it must not grant these)
+			local read = StationProgress.sanitize(pre, 0)
+			expect(`{read.cards.a1} {read.cards.d1} {read.cards.u1}`).toBe("3 3 3")
+			expect(reelsTotal(read)).toBe(0)
+		end
+	)
 
 	it("survives a read, a snapshot and the trip to the client", function()
 		local p = StationProgress.defaults(0)
@@ -138,7 +153,7 @@ local function tooNew(record: any): boolean -- (as StationsServer.server.luau's,
 end
 
 local function stationStore(key: string, record: any)
-	local store = FakeDataStore.new({ [key] = record })
+	local store: any = FakeDataStore.new({ [key] = record })
 	local clock = FakeDataStore.clock()
 	local saves = SaveStore.new({
 		store = store,
@@ -215,8 +230,13 @@ describe("Golden saves: what old builds wrote, loaded by today's (decision 0168,
 		expect(saves:load("golden", NOW).status).toBe("newer")
 		expect(store.writes).toBe(0)
 		expect(store:read("golden").reels.amp3).toBe(5)
-		-- the server's own check reads the same version (a source pin: a spec of the real one cannot run here)
-		local server = fs.readFile("src/stations/StationsServer.server.luau")
-		expect(string.find(server, "record.version > StationProgress.VERSION", 1, true) ~= nil).toBe(true)
+		-- the server's own predicate and its pass-through (a spec of the real ones cannot run here, so their text is pinned)
+		local server = code("src/stations/StationsServer.server.luau")
+		local predicate =
+			'tooNew = function(record)\n\t\treturn type(record) == "table" and type(record.version) == "number" and record.version > StationProgress.VERSION\n\tend,'
+		expect(string.find(server, predicate, 1, true) ~= nil).toBe(true)
+		expect(string.find(code("src/kit-roblox/modules/Saves.luau"), "tooNew = options.tooNew,", 1, true) ~= nil).toBe(
+			true
+		)
 	end)
 end)
