@@ -41,10 +41,16 @@
     "The reels' clock of a person's round starts when the client's begun report (wheel_beat begun = 1, waited for before the round plays) is answered, only while no input has been taken; a reel stop pressed while the answer to the one before is on its way is kept and sent with the next ask, not lost",
     "WheelJudge is in stations.project.json and required under src/stations; no new remote, no new OnServerEvent"
   ],
-  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks of the host (9 mutants of WheelJudge.host, press and advance, each makes the spec fail); a Studio pass of a person's round with the judge (see the evidence).",
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks of the host (12 mutants of WheelJudge.host, press and advance, each makes the spec fail). The server request, the answer wait and the HUD routing run only in Studio: not run (see the evidence).",
   "output_artifacts": [],
   "risk_level": "medium",
-  "status": "in_progress",
+  "status": "in_review",
   "notes": "P6b of two (decision 0199). Admin only until P10; a human is not checked for, as on the card combat's press channel (decision 0168). 11 files, over rule 11's ten: the host's spec and the three client files go together.",
-  "evidence": []
+  "evidence": [
+    "lune run tests/run: 1370/1370 passed (1366 on main; 4 new: a QTE hosted over uneven frames at 30, 60, 144 and 240 Hz and an odd length replays to the host's own hits in all nine kinds; the host's limits; no press after the QTE is done; the host keeps pace with real time at 30 to 1000 Hz), and the QTE helper of the old spec now runs the real host",
+    "selene: 0 errors, 0 warnings; stylua --check clean; validate-tasks: 433 valid; check-scope: all 11 changed files are in this task's files; rojo build + check-place: matches stations.project.json",
+    "Adversarial review (3 lenses, 13 raw findings, each checked by a refuting verifier): 5 confirmed and fixed (the begun report was not causal, so a network stall could make the judge refuse an honest first stop: the client now waits for its answer before the round plays; a second-reel tap pressed while the first stop's answer is in flight landed on screen and then respun and clamped to the first tap's time: WheelPlay now keeps that one stop and gives it to the next ask; the spec did not pin the host's pace, its done guard or the MAX_TICK edge; a false comment on the done press; a wrong 'not done' line about the SPECIAL buttons), 8 refuted (docs that describe the server's contract or plan history, a wording nit, the empty evidence of an in-progress task)",
+    "Mutation checks of the host: 12 mutants (a press stamped a tick late, no per-tick limit, no log limit, one step a frame, the remainder dropped on a frame, the remainder not kept, a press not applied, no press check, no tick limit, one-off tick limit, no done guard, the per-tick count) each fail the spec; the file was restored",
+    "Not checked: no Studio pass. The only Studio open was another window that is not this work's, so Rumble.wheelInput, the wheel_input and wheel_beat entries, the answer wait (ten seconds) and the answer routing in HudWheelStage, and the queued stop have not run in the engine (lune cannot run them); real network latency; a slow frame now runs the QTE at real time (the old per-frame cap of 0.05 s is gone, so below 20 fps a QTE is harder than before: a design choice of the host's whole ticks, recorded in the note)"
+  ]
 }
