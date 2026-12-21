@@ -4003,3 +4003,56 @@ describe("WheelDuelRules a fighter's own effect reel (P11a)", function()
 		expect(game({ "dbl" })).toBe(game({ "dbl" }))
 	end)
 end)
+
+describe("WheelDuelRules the redraws option (P12)", function()
+	it("gives the team K.reel.REDRAWS a round when it is not given, and when it is given as that", function()
+		for _, opts in { {}, { redraws = W.K.reel.REDRAWS } } do
+			local run = W.new(W.DEFAULT_TEAM, 3, opts)
+			assert(run, "the default team must make a run")
+			expect(run.redraws).toBe(W.K.reel.REDRAWS)
+		end
+	end)
+
+	it("with none, locks every roll by itself, in every round", function()
+		local run = W.new(W.DEFAULT_TEAM, 3, { redraws = 0 })
+		assert(run, "the default team must make a run")
+		expect(run.redraws).toBe(0)
+		local first = run.cur.unit
+		go(run, { t = "stop", at = 0.2 })
+		go(run, { t = "stop", at = 0.3 })
+		expect(run.cur.unit ~= first).toBe(true) -- the roll locked by itself: the next fighter has begun
+		expect(run.phase).toBe("spin")
+		-- a bot plays on through the fights, and after no step of it, in any round, has the team a redraw
+		local rnd, starts = dice(3), 0
+		for _ = 1, 20000 do
+			if run.phase == "over" or run.round > 6 then
+				break
+			end
+			for _, e in go(run, botInput(run, BOTS[1], rnd)) do
+				starts += if e.t == "roundStart" then 1 else 0
+			end
+			expect(run.redraws).toBe(0)
+		end
+		expect(starts >= 3 and run.fight >= 2).toBe(true)
+	end)
+
+	it("leaves the stamina stat's second redraw to the fighter that has it", function()
+		local team = {}
+		for i, f in W.DEFAULT_TEAM do
+			local c = table.clone(f)
+			c.spare = i == 1
+			table.insert(team, c)
+		end
+		local run = W.new(team, 3, { redraws = 0 })
+		assert(run, "the team must make a run")
+		expect(run.redraws).toBe(1) -- (the Drought bounty takes `spare` off its fighters as well)
+	end)
+
+	it("refuses an amount that is not a whole number from none to K.reel.REDRAWS", function()
+		for _, bad in { -1, W.K.reel.REDRAWS + 1, 0.5, 0 / 0, math.huge, "0", true, false } do
+			local run, why = W.new(W.DEFAULT_TEAM, 3, { redraws = bad :: any })
+			expect(run).toBeNil()
+			expect(why).toBe("options")
+		end
+	end)
+end)

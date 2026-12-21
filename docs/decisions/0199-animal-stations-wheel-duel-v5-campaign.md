@@ -124,7 +124,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval), P11c the chest paying them | chests |
-| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars` | modes |
+| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag, P12c the host and its two requests, P12d the client | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
@@ -399,7 +399,52 @@ Not measured: the fitted tables (`DMG`, the bands) were fitted on base reels. A 
 
 **What follows:** P11b (a `reels` count map in `StationProgress`, `VERSION` 24, the sanitize path and the golden saves; **needs the owner's approval, rule 7**) and P11c (the boss chest pays reel cards through `ReelCards`, `WheelShow.sheet` fits the player's, analytics parity), each with the next free task id, each from main.
 
+## P12a: the bounty and the tower on the Wheel, pure (STATION-373)
+
+What P12 found before any code (four read-only scouts: the bounty, the tower, Rift Dive, the Wheel host):
+
+- **Both modes are card combat only today** (`rumble_bounty`, `rumble_tower`, their `bountyStep` and `towerStep`); no Wheel code touches them. Their pay is `RumbleCampaign.claim` (the day, 3 times a level's first-clear coins and XP, one power card, a shorter training) and `climbed` (the week's best, coins every fifth floor), which write nothing else.
+- **`WheelPay.step` is the wrong pay for them**: it banks (`won`, the day's replay share) and settles (`best`, stars, the chest, the kept card run). Decisions 0174 and 0179 (and the host's `bountyStep` and `towerStep`) keep both modes off `best`, the stars, the banked share and the kept run, so the host must call `claim` and `climbed` and never `step`.
+- **The Wheel host keeps one run a player** (`kept`, server memory). A bounty or a tower floor must not read or write it: P12c carries a kind on the host's own `Campaign` and keeps `Run` campaign-only, since P11b's save field copies it.
+- **Rift Dive writes `best` and `stars` in `waveFight`** (`StationProgress.clear`, `setStars`), the same two fields the campaign's `settle` writes. Read-only has to wait for the flag, or a published main would stop Rift Dive's progress while the card campaign still pays `best`: P12b, behind `WHEEL_OPEN`.
+
+What is built (pure; nothing is saved, paid, sent or shown, and nothing in the game calls it yet):
+
+- `WheelDuelRules.Options.redraws`: the team's redraws at the start of each round, 0 to `K.reel.REDRAWS`; default and absent are what they were, so no run changes. It is the Drought twist's hook (the card combat's stamina does not exist in v5).
+- `WheelMode` (a leaf over `RumbleCampaign`, `WheelRun`, `RumbleData`): `bounty(p, day)` is the card combat's (the highest region the save may start, level `4 + day % 5`, the twist by the day); `bountyLevel(p, day, team, titan)` is that one fight as `WheelRun.level` makes a campaign level (full health, the campaign's sizing) with the twist applied: **Iron Legion** foe health times 1.5, **Fury** foe hit times 1.4 (the card combat's own numbers, from `RumbleData.TWISTS`), **Drought** no redraws and no stamina second redraw; `towerStage`, `towerRun`, `floor` and `finish` are the tower's: a run at level 1 of the region under the highest the save may start, a floor's number its battle's number, and a result as `WheelRun.finish` has it except that a loss on the last floor is a loss, with no boss retry. 18 + 4 specs.
+
+Defaults taken (each open to the owner):
+
+1. **Ten floors are the ten fights of one region**, the one under the highest the save may start (the card tower started there too, so nobody replays the easy floors). A floor keeps its battle's number, so `climbed`, the week's best, `p.tower` and the leaderboard are unchanged: no economy change, no save change, no new data store.
+2. **The tower's pay is unchanged**: twice a battle's first-clear coins at every fifth floor, once a week. In a ten-floor window that is two floors (levels 5 and 10). `climbed` also pays the fifth floors *below* the window a climb reaches (a climb to floor 25 pays 5 to 25), as the card tower did when it started past floor 1; kept as is. The owner may want the window's floors only (an `climbed` that counts from the climb's first floor).
+3. **A loss ends the climb, leaving ends it, and the floors already won count** (they are paid as they are won), as the card tower. Health is carried and healed as in the campaign (a quarter floor, 40% heal between floors).
+4. **The bounty's pay is unchanged** (`claim`): one old-kind power card, which the Wheel cannot use until P11c.
+
+Measured (`lune run tests/WheelFit modes 60`, the reference team of the region's own level, 60 seeds, in-sample; the bots are the P9 bots):
+
+| region | bounty, good bot: none | Iron | Fury | Drought |
+|---|---|---|---|---|
+| 1 | 96% | 91% | 93% | 96% |
+| 2 | 94% | 86% | 90% | 93% |
+| 3 | 96% | 91% | 89% | 96% |
+| 4 | 96% | 87% | 86% | 95% |
+| 5 | 98% | 89% | 92% | 97% |
+| 6 | 96% | 89% | 91% | 96% |
+| 7 | 97% | 90% | 94% | 96% |
+| 8 | 98% | 91% | 94% | 97% |
+| 9 | 98% | 87% | 92% | 96% |
+| 10 | 97% | 89% | 91% | 96% |
+
+(Levels 4 to 8 averaged, from full health.) The tower, a climb of ten floors with no retry: the perfect bot clears 100% in every region (ten floors); the good bot clears 33 to 43% for a team of the region's own level and 55 to 75% for the next region's (8.1 to 9.5 floors won on average); the middling bot clears none (1.6 to 5.6 floors). Regions 1 to 9 only: the tower's region is the one under the highest, so it is never the tenth.
+
+Not measured, and the caveats: the bots redraw only a roll that lands a dud, so **Drought costs them about a point and costs a person more** (a person redraws for a better card); it is untested with people. A good bot clears a bounty 86 to 98% of the time, which may be too easy for a daily; the multipliers are the card combat's and were never refitted. A person's tower is untested.
+
+**A cost of default 1 to say plainly:** the card tower could climb to floor 100, and the pay at floors 95 and 100 is its largest. The ten-floor tower of the region under the highest is never in region 10 (floors 91 to 100), so its ceiling is floor 90 and those two rewards are gone; the highest region as the window (question 1) brings them back.
+
+**Open for the owner (the default taken in the draft is in brackets):** (1) the tower's region: the one under the highest, the highest, or the player's pick [under the highest]; (2) whether the tower pays the fifth floors under the window [yes, as before]; (3) Drought's strength [no redraws]; (4) harder twists [no change].
+
+**What follows:** P12b (Rift Dive's `waveFight` pays through a twin of `StationProgress.clear` that never raises `best` and a `setStars` that is not called, when `WHEEL_OPEN`); P12c (the host: two requests, `wheel_bounty` and `wheel_tower`, a kind on the host's `Campaign`, `redraws` carried by `WheelJudge`, `WheelShow`'s sheet, the host's `showOf` and the client mirror, none of which carries it today (a judge built from a Drought level would give the team its redraw while the rules built here do not), with a spec that a judge built from a Drought level has no redraws; the host gates with `towerOpen`, `claimed` and `canStart` as `campaignStart` does; **a remote contract change, so a record**); P12d (the client: the stage's header and result panels, the War Map's two cards pointed at them when `WHEEL_OPEN`). Each from main with the next free task id.
+
 ## Not decided here
 
-Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and
-P12. Any change to the monetisation (none is planned) needs its own record.
+Breach stays as it is. The conversion table of old cards is for P11. The weekly tower's pay and the bounty's twists are P12a's defaults above, open to the owner. Any change to the monetisation (none is planned) needs its own record.

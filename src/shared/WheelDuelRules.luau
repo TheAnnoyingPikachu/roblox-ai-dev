@@ -48,7 +48,8 @@ export type Event = { t: string, [string]: any }
 export type Input = { t: string, [string]: any }
 export type Foe = { id: string, name: string?, hp: number, boss: boolean? }
 export type Fight = { name: string, foes: { Foe }, top: { string }, bot: { string }, index: number? }
-export type Options = { fights: { Fight }?, foeHp: number?, foeDmg: number? }
+-- `redraws`: the team's redraws at the start of each round, 0 to K.reel.REDRAWS (default K.reel.REDRAWS): the Drought twist's hook (P12).
+export type Options = { fights: { Fight }?, foeHp: number?, foeDmg: number?, redraws: number? }
 
 -- The nine first QTEs' minimum counts. Copied from WheelQte.BASE_N, which must keep equal to this table.
 local BASE_N: { [string]: number } = {
@@ -866,7 +867,7 @@ function startRound(run: any, ev: { Event })
 	-- v5 quirk: there is no round limit, so a fight can go on for ever; the caller (a server, a bot) bounds the rounds.
 	run.round += 1
 	run.chain, run.redraws, run.cheerNext, run.passNext, run.struck, run.pack =
-		0, K.reel.REDRAWS, false, false, false, 0
+		0, run.redrawStart, false, false, false, 0
 	table.insert(ev, { t = "roundStart", round = run.round, fight = run.fight })
 	bleedTick(run, ev, "me")
 	if checkEnd(run, ev) then
@@ -1805,7 +1806,8 @@ end
 
 -- A run for `team` (one to four fighters; the Titan is a fourth, class "attack") with `seed`. Options: `fights` (one
 -- to three foes each; default DEFAULT_FIGHTS), `foeHp` and `foeDmg` (multipliers on every foe's health and hit,
--- default 1). The first fight and round have begun: `run.opening` holds their events and `run.phase` the next input.
+-- default 1) and `redraws` (a round's redraws before the stamina stat's second one, default K.reel.REDRAWS, none for the
+-- Drought bounty). The first fight and round have begun: `run.opening` holds their events and `run.phase` the next input.
 -- Nil and a reason for a team or option that cannot fight.
 function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (any?, string?)
 	if opts ~= nil and type(opts) ~= "table" then
@@ -1814,9 +1816,17 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 	local o: Options = opts or {}
 	local fights = o.fights or DEFAULT_FIGHTS
 	local foeHp, foeDmg = o.foeHp or 1, o.foeDmg or 1
+	local redraws = if o.redraws == nil then K.reel.REDRAWS else o.redraws
 	if type(team) ~= "table" or #team < 1 or #team > 4 then
 		return nil, "team"
-	elseif not finite(seed) or not finite(foeHp) or foeHp <= 0 or not finite(foeDmg) or foeDmg <= 0 then
+	elseif
+		not finite(seed)
+		or not finite(foeHp)
+		or foeHp <= 0
+		or not finite(foeDmg)
+		or foeDmg <= 0
+		or not isInt(redraws, 0, K.reel.REDRAWS)
+	then
 		return nil, "options"
 	elseif type(fights) ~= "table" or #fights < 1 then
 		return nil, "fights"
@@ -1924,6 +1934,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		fights = fights,
 		foeHp = foeHp,
 		foeDmg = foeDmg,
+		redrawStart = redraws,
 		foeMult = 1,
 		me = me,
 		foe = {},

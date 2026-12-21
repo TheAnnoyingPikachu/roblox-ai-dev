@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-373",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P12a of the Wheel Duel v5 plan: the daily bounty and the weekly tower on the Wheel, pure. WheelDuelRules.new takes a redraws option (the team's redraws a round, 0 to K.reel.REDRAWS, default unchanged), and a new leaf WheelMode builds the bounty's one fight with its twist (Iron Legion foe health x1.5, Fury foe hit x1.4, Drought no redraws) and the tower's ten floors (one region's ten fights, a loss ends the climb with no boss retry). The pay stays the card campaign's own claim and climbed; nothing is saved, paid, sent or shown and nothing in the game calls it yet: the host, the Rift Dive change and the client are P12b to P12d.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 14 and 15, the plan row P12, the new P12a section)",
+    "docs/decisions/0174-animal-stations-daily-bounty.md and 0179-animal-stations-weekly-tower.md (the card combat's modes)",
+    "src/shared/RumbleCampaign.luau, WheelRun.luau, WheelCampaign.luau (read only: the bounty, the tower, the run and the sizing)"
+  ],
+  "dependencies": [
+    "STATION-372"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations/CLAUDE.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelMode.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelMode.spec.luau",
+    "tests/WheelFit.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-373.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau",
+    "WheelMode.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A run with no redraws option, or one equal to K.reel.REDRAWS, plays as it did; redraws = 0 locks every roll by itself in every round; a value that is not a whole number from 0 to K.reel.REDRAWS is refused 'options'.",
+    "WheelMode.bountyLevel is one fight of the campaign's own level 4 to 8 of the highest region the save may start, every animal at full health, with Iron Legion's foe health x1.5, Fury's foe hit x1.4 and Drought's no redraws (and no stamina second redraw), and changes none of the campaign's tables; a day that is not a whole day or a team that is not one to four animals gives nil.",
+    "The tower is the ten fights of the region under the highest the save may start, a floor numbered by its battle, a win going on as WheelRun.finish has it and a loss at any floor, the tenth too, ending the climb with no retry.",
+    "The module is pure and a leaf; no save field, remote, payout or flag changes, and the pay stays RumbleCampaign.claim and climbed (never WheelPay.step)."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files; lune run tests/WheelFit modes 60",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P12a (decision 0199). Defaults for the owner: the tower's region (the one under the highest), the tower paying the fifth floors under its window, Drought's strength, harder twists. Not measured with people; bots barely feel Drought (they redraw only duds).",
+  "evidence": [
+    "lune run tests/run: 1515/1515 passed (1493 on main after #204; 18 new WheelMode specs, 4 new WheelDuelRules specs)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; luau-lsp: no errors in WheelMode, WheelDuelRules or the new spec (the old errors in other files only)",
+    "mutation: 11 mutants of the redraws option and WheelMode (a reset of the redraws in a later fight or round, false taken as the default, the option ignored, the spare cleared on every twist or on the first animal only or not at all, Iron Legion at another number, a loss without the retry removed, Drought without its redraws) all killed",
+    "lune run tests/WheelFit modes 60 (in-sample): the good bot clears the bounty 94 to 98% plain, 86 to 91% under Iron Legion, 86 to 94% under Fury, 93 to 97% under Drought; the ten-floor tower 33 to 43% (a team of the region level) and 55 to 75% (the next region) of climbs, the perfect bot always, the middling bot never",
+    "adversarial review (three lenses with verifiers): three spec gaps found and fixed (the redraws were checked in the opening and the last round only; false was not in the refusal list; the spare clearing and Iron Legion and Fury leaving spare were not pinned), two figures in the doc corrected (region 10 cannot be a tower region; 8.1 to 9.5 floors), one wrong citation (decision 14) replaced by decisions 0174 and 0179, the tower ceiling at floor 90 said plainly, and the judge and mirror not carrying redraws recorded in the module, CLAUDE.md and the P12c bullet",
+    "not checked: anything with people (Drought barely moves a bot, which redraws only duds), the host and the client (P12c and P12d), the pay itself (RumbleCampaign.claim and climbed are unchanged and pinned by RumbleCampaign.spec)"
+  ]
+}
