@@ -13,9 +13,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Style = require(script.Parent:WaitForChild("Style"))
+local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
 local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelRound = require(script.Parent:WaitForChild("WheelRound"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
+local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
 local fx = remotes:WaitForChild("Fx") :: RemoteEvent
@@ -39,69 +41,99 @@ local function label(size: number, y: number, h: number, colour: Color3): TextLa
 	t.Parent = gui
 	return t
 end
-local title = label(24, 14, 34, N.text)
-title.Text = "STAGE PREVIEW"
 local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
-
-local power: Frame -- (below)
-
--- a phone's lines are smaller and higher, and its title and power rows are left out for the room
-local function tighten()
-	local tight = Style.compact(screen.AbsoluteSize.Y)
-	title.TextSize, title.Position = 24, UDim2.new(0.5, 0, 0, 14)
-	line.TextSize, line.Position = if tight then 22 else 28, UDim2.new(0.5, 0, 0, if tight then 6 else 50)
-	small.TextSize, small.Position = if tight then 15 else 18, UDim2.new(0.5, 0, 0, if tight then 32 else 86)
-	title.Visible, power.Visible = not tight, not tight -- (a phone's stage keeps the room for the round)
-end
-
--- each animal's power bar (v5: 100 a level, three levels), left, under the HUD's level and coins
-power = Instance.new("Frame")
-power.AnchorPoint, power.Position, power.Size = Vector2.new(0, 0), UDim2.fromOffset(14, 146), UDim2.fromOffset(210, 0)
-power.AutomaticSize, power.BackgroundTransparency = Enum.AutomaticSize.Y, 1
-power.Parent = gui
-local list = Instance.new("UIListLayout")
-list.Padding, list.VerticalAlignment, list.SortOrder =
-	UDim.new(0, 4), Enum.VerticalAlignment.Top, Enum.SortOrder.LayoutOrder
-list.Parent = power
-local rows: { { fill: (f: number) -> (), lvl: TextLabel } } = {}
-
-local function build(fighters: { any })
-	for _, c in power:GetChildren() do
-		if c:IsA("Frame") then
-			c:Destroy()
-		end
-	end
-	rows = {}
-	for i, f in fighters do
-		local row = Instance.new("Frame")
-		row.Size, row.BackgroundColor3, row.BackgroundTransparency = UDim2.new(1, 0, 0, 24), N.glass, 0.3
-		row.LayoutOrder = i
-		Style.round(row, 8)
-		row.Parent = power
-		local who = Instance.new("TextLabel")
-		who.Size, who.Position, who.BackgroundTransparency = UDim2.new(0, 84, 1, 0), UDim2.fromOffset(8, 0), 1
-		who.Font, who.TextSize, who.TextColor3 = Enum.Font.FredokaOne, 13, N.text
-		who.TextXAlignment, who.TextTruncate, who.Text =
-			Enum.TextXAlignment.Left, Enum.TextTruncate.AtEnd, string.upper(f.class)
-		who.Parent = row
-		local track, fill = Style.bar(row, UDim2.fromOffset(84, 10), N.gold)
-		track.Position, track.AnchorPoint = UDim2.new(0, 94, 0.5, 0), Vector2.new(0, 0.5)
-		fill(0)
-		local lvl = Instance.new("TextLabel")
-		lvl.Size, lvl.Position, lvl.BackgroundTransparency = UDim2.new(0, 28, 1, 0), UDim2.new(1, -32, 0, 0), 1
-		lvl.Font, lvl.TextSize, lvl.TextColor3, lvl.Text = Enum.Font.FredokaOne, 14, N.gold, ""
-		lvl.Parent = row
-		rows[i] = { fill = fill, lvl = lvl }
-	end
-end
 
 local play: TextButton
 local watch: TextButton
 local again: TextButton
+
+-- the round line along the top: the fight, the round, whose roll, the chain
+local pill, setPill = Kit.roundLine(gui)
+pill.Position = UDim2.new(0.5, 0, 0, 8)
+local pillFit = Instance.new("UIScale")
+pillFit.Parent = pill
+
+-- the chips along the foot of the deck, one a team animal (the deck is `WheelPlay`'s, below)
+local deck = WheelPlay.new(gui) -- the player's own screens, along the bottom while a round runs
+local CHIP_X, CHIP_W = { 19, 262, 506, 750 }, 231 -- the boards' four across, at the deck's own scale
+local chips: { Kit.Chip } = {}
+local lastShown: any = nil
+local lastStatus: WheelRound.Status = { fight = 1, round = 0, chain = 0, label = "", active = 0, offer = false }
+local CREAM, GOLD = Color3.fromRGB(255, 246, 220), Color3.fromRGB(255, 210, 60)
+
+local function refresh()
+	local st = lastStatus
+	local parts: { Kit.Part } = { { text = `FIGHT {st.fight}`, colour = CREAM } }
+	if st.round > 0 then
+		table.insert(parts, { text = `ROUND {st.round}`, colour = GOLD })
+	end
+	if st.label ~= "" then
+		table.insert(parts, { text = st.label, colour = Color3.fromRGB(106, 208, 255) })
+	end
+	table.insert(parts, { text = `CHAIN {math.floor(st.chain * 100 + 0.5)}%`, colour = Color3.fromRGB(217, 207, 232) })
+	setPill(parts)
+	for i, c in chips do
+		local u = if lastShown then lastShown.me[i] else nil
+		if u then
+			local mine = st.active == i
+			c.set({ hp = u.hp, maxHp = u.maxHp, pw = u.pw, down = u.down, active = mine, offer = mine and st.offer })
+		end
+	end
+end
+
+-- The deck takes the foot of the screen, the round line the top, and the lines of the round sit under it.
+local function tighten()
+	local cam = Workspace.CurrentCamera
+	local s = if cam then WheelPlay.scale(cam.ViewportSize) else 1
+	local tight = Style.compact(screen.AbsoluteSize.Y)
+	pillFit.Scale = s
+	local top = 8 + 33 * s + 6
+	line.TextSize, line.Position = if tight then 22 else 28, UDim2.new(0.5, 0, 0, top)
+	small.TextSize, small.Position = if tight then 15 else 18, UDim2.new(0.5, 0, 0, top + (if tight then 26 else 36))
+	local lift = (Kit.CHIP_H + 6) * s + 18 -- (the buttons sit over the chips, not on them)
+	play.Position, watch.Position = UDim2.new(0.5, 6, 1, -lift), UDim2.new(0.5, -6, 1, -lift)
+	again.Position = UDim2.new(0.5, 0, 1, -lift)
+end
+
+local function build(fighters: { any })
+	for _, c in chips do
+		c.root:Destroy()
+	end
+	chips = {}
+	for i, f in fighters do
+		chips[i] = Kit.chip(deck.chips, f.class, CHIP_X[i] or 0, CHIP_W)
+		local u = { hp = f.hp, maxHp = f.hp, pw = f.charge or 0, down = false }
+		lastShown = lastShown or { me = {} }
+		lastShown.me[i] = u
+	end
+	refresh()
+end
+
+-- A chip's name and portrait come from its model, which streams in a moment after the stage is stood.
+local function dress()
+	for _ = 1, 20 do
+		local bare = 0
+		for i, c in chips do
+			local m = WheelStage.model(1, i)
+			local sp, va = if m then m:GetAttribute("Species") else nil, if m then m:GetAttribute("Variant") else nil
+			if m and type(sp) == "string" then
+				c.face(
+					tostring(m:GetAttribute("StageName") or sp),
+					StationRules.assetOf(sp, if type(va) == "string" then va else nil)
+				)
+			else
+				bare += 1
+			end
+		end
+		if bare == 0 then
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
 local last = { stage = 1, n = 3, boss = 0 } -- the request that stood this stage, for AGAIN
 local show: any, seed = nil, 0 -- the last "wheel" message's sheet and seed
-
-local deck = WheelPlay.new(gui) -- the player's own screens, along the bottom while a round runs
 
 local function close()
 	if not gui.Enabled then
@@ -125,13 +157,12 @@ local watchHooks: WheelRound.Hooks = {
 		line.Text, small.Text = a, b or ""
 	end,
 	shown = function(s)
-		for i, u in s.me do
-			local r = rows[i]
-			if r then
-				r.fill(u.pw / 300)
-				r.lvl.Text = if u.down then "KO" else `LV{math.min(3, math.floor(u.pw / 100))}`
-			end
-		end
+		lastShown = s
+		refresh()
+	end,
+	status = function(st)
+		lastStatus = st
+		refresh()
 	end,
 	finished = function(result) -- (a round that could not play keeps its own caption)
 		if result == "won" or result == "lost" then
@@ -145,6 +176,7 @@ local playHooks: WheelRound.Hooks = {
 	caption = watchHooks.caption,
 	shown = watchHooks.shown,
 	finished = watchHooks.finished,
+	status = watchHooks.status,
 	play = deck,
 }
 
@@ -168,6 +200,15 @@ again = Style.button(gui, "AGAIN", function()
 end, "primary", UDim2.fromOffset(190, 44))
 again.AnchorPoint, again.Position, again.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), false
 
+local viewCam = Workspace.CurrentCamera
+if viewCam then
+	viewCam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		if gui.Enabled then
+			tighten() -- (the deck refits itself; the round line, the captions and the buttons follow it)
+		end
+	end)
+end
+
 fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if kind ~= "wheel" then
 		return
@@ -184,10 +225,12 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	end
 	WheelRound.stop()
 	tighten()
-	title.Text = `STAGE PREVIEW  ·  {payload.team} animals, {payload.foes} foes`
 	line.Text, small.Text = "", ""
 	show, seed = payload.show, payload.seed
+	lastShown = nil
+	lastStatus = { fight = 1, round = 0, chain = 0, label = "", active = 0, offer = false }
 	build(if show then show.fighters else {})
+	task.spawn(dress)
 	play.Visible, watch.Visible, again.Visible = show ~= nil, show ~= nil, false
 	gui.Enabled = true
 	S.fighting = true

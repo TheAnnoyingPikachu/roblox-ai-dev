@@ -18,12 +18,15 @@ local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 local WheelQte = require(Shared:WaitForChild("WheelQte"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local Style = require(script.Parent:WaitForChild("Style"))
+local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
 local WheelPlanView = require(script.Parent:WaitForChild("WheelPlanView"))
 local WheelQteView = require(script.Parent:WaitForChild("WheelQteView"))
 local WheelReelsView = require(script.Parent:WaitForChild("WheelReelsView"))
 
 local KEYS = "WheelPlayKeys"
-local DECK = Vector2.new(1000, 220) -- the deck's design size, scaled to fit the screen
+local VIEWS_H = 220 -- the reels, order board and aim rings
+local CHIPS = Kit.CHIP_H + 6 -- the team's chips under them
+local DECK = Vector2.new(1000, VIEWS_H + CHIPS) -- the deck's design size, scaled to fit the screen
 local MARGIN = 6
 local QTE = Vector2.new(560, 340) -- WheelQteView's own size
 local KEY_ACTION = {
@@ -72,13 +75,15 @@ export type Play = {
 	clear: () -> (),
 	start: () -> (),
 	stop: () -> (),
+	chips: Frame, -- the strip along the foot of the deck that the HUD puts the team's chips in
 }
 
 local WheelPlay = {}
 
 local function scaleFor(v: Vector2): number
-	return math.min(v.X / 1000, v.Y / 560, 1.4)
+	return math.min(v.X / 1000, v.Y / (DECK.Y + 340), 1.4) -- (340 of the height stays for the stage)
 end
+WheelPlay.scale = scaleFor -- the HUD's round line grows with the deck
 
 -- What of the screen the stage may use when the deck is up: x from, x to, y from, y to, as fractions of the view.
 function WheelPlay.rect(v: Vector2): { number }
@@ -107,6 +112,11 @@ function WheelPlay.new(gui: ScreenGui): Play
 	deck.Parent = gui
 	local fit = Instance.new("UIScale")
 	fit.Parent = deck
+	local chips = Instance.new("Frame")
+	chips.Name, chips.Position, chips.Size =
+		"Chips", UDim2.fromOffset(0, VIEWS_H + 6), UDim2.fromOffset(DECK.X, Kit.CHIP_H)
+	chips.BackgroundTransparency = 1
+	chips.Parent = deck
 	local holder = Instance.new("Frame")
 	holder.Name, holder.Size, holder.BackgroundTransparency = "Qte", UDim2.fromOffset(QTE.X, QTE.Y), 1
 	holder.AnchorPoint, holder.Position, holder.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -MARGIN), false
@@ -119,6 +129,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 		if cam then
 			local v = cam.ViewportSize
 			fit.Scale = scaleFor(v)
+			holder.Position = UDim2.new(0.5, 0, 1, -(MARGIN + CHIPS * fit.Scale)) -- (over the chips, not on them)
 			qteFit.Scale = math.min(v.X * 0.9 / QTE.X, v.Y * 0.5 / QTE.Y, 1.3)
 		end
 	end
@@ -258,6 +269,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 	end
 
 	return {
+		chips = chips,
 		ask = ask,
 		clear = function()
 			show("")

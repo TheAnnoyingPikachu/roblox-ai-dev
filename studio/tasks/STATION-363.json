@@ -1,0 +1,54 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-363",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "The first slice of the Wheel Duel v5 HUD boards (decision 0199): the boards' card face and colours on the reels a person plays (a class-coloured frame, a move badge with its inputs or an effect badge with its +N, a class pill, a picture window, a name bar, the middle card's rule, a plum panel per reel with its word and the middle card's one-line head, a gold frame with pointers, the boards' curve and nine cards a strip), the round line along the top (fight, round, whose roll, chain) and a chip a team animal along the foot of the deck (portrait, health, three power pips, a flame while its power can be spent, DOWN). Placeholder art: the card glyphs are emoji, the portraits the animals' own. The rules, the judge and the wire do not change.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the P5b note, the HUD boards)",
+    "the v5 HUD boards (kit-cards, kit-ui, pc-04 reels landed, pc-05 power): the numbers on them, at the 1280 x 720 board",
+    "src/stations-client/WheelReelsView.luau, WheelPlay.luau, WheelRound.luau, HudWheelStage.luau (P5b)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-361"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelCardLook.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelHudKit.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations-client/WheelReelsView.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "stations.project.json",
+    "studio/tasks/STATION-363.json",
+    "tests/WheelCardLook.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelCardLook.spec.luau",
+    "WheelShow.spec.luau",
+    "WheelDuelRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Every move and card the rules know has a class look, a one-line rule and a glyph, and nothing is left over from a dropped row; a reel's card places (offset, scale, fade) by its distance from the middle are symmetric, continuous and fade the farther they sit",
+    "The reels a person plays draw the boards' card face, panel, head and gold marker, nine cards a strip, with the same stop-tap and keys as before (no input, request or rule changes)",
+    "The round line says the fight, the round, whose roll it is (or the order, the QTE, the parry, the legion's turn) and the chain, and a chip per animal says its health, its three power levels, its turn and a flame while a level can be spent; both are fed by the round's events as they play, never by the run, which is already at the end of the batch",
+    "The deck keeps clear of the chips, the QTE stands over them, and the buttons sit above them; the stage's camera rect leaves room for the whole deck",
+    "No remote, request, schema, save or economy changes"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and node tools/check-place.mjs; a Studio pass on the admin stage preview at 1280 x 720 and a phone's size against the boards.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "The first slice of the HUD boards. Not in it: the SPECIAL and SPIN INSTEAD single-button power pick (the boards') in place of the three level buttons, the foe name plates and status badges, the banners, the card art (P7), a phone's layout and a gamepad's focus (P14). A glyph is an emoji until there is art.",
+  "evidence": [
+    "lune run tests/run: 1345/1345 passed (7 new, tests/WheelCardLook.spec.luau); selene 0 errors, 0 warnings; stylua --check clean; validate-tasks valid; check-scope: all 12 changed files are in this task's files; rojo build and check-place: the place matches stations.project.json",
+    "Studio (a scratch place, the branch's code synced by commit): the admin stage preview on the desk at 1736 x 764: the round line and three chips with portraits on entry; the reels in all three states (spinning, landed with REDRAW/LOCK IN, the power choice with a full bar: three pips lit and the flame on the animal that can spend it); the order board, the aim rings and a QTE over the lifted holder, none of them over the chips; the legion's turn; a whole bot round with the chain climbing to 20 and 30 percent and back to 0 at round 2; chip health following damage (the fighters at 12 health in a Studio-only patch); AGAIN above the chips; no script errors in the console. The patches (full power bar, 12 health) were Studio-only and removed again.",
+    "Adversarial review, 3 lenses (client, event feed, pure module and docs) and one skeptic each: 11 findings, 2 refuted (a word in the note, dead WheelShow.cardLook which stays specced), 9 fixed: the roll count after a Bleed KO at the round's start, the chain not zeroed by a Skull, the label stuck on ROLL for a lone animal's aim, the status left stale when a round ends without a fightEnd, the HUD layout not following a viewport resize, the Skull effect card showing the Skull move's rule, and two lines of the note",
+    "Not checked: the DOWN chip's look and a team of four with a Titan in Studio; a phone's viewport (890 x 400 and 390 x 780) after the last commits (only the desk was run); the emoji glyphs on a device without colour emoji; the card rule line is about 6 px on screen at 1280 wide (the panel head says the same in a readable size); ViewportFrame cost of nine cards a strip repainted per frame was not measured"
+  ]
+}
