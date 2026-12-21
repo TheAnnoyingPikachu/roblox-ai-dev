@@ -28,6 +28,46 @@ return function(S: any)
 		end
 	end
 
+	-- the regular attacks' looks (fx1, fx2: concepts to pick between): the clip is 0.95 s, the blow lands at BLOW
+	local BLOW = 0.44
+	local BONE = Color3.new(0.93, 0.87, 0.72)
+	-- an anchor, or the animal's middle where its rig has none
+	local function spot(f: any, name: string): Vector3
+		return f.A[name] or f.mid
+	end
+	-- the blow they share (a star, a ring, sparks, a light), bigger on a better press; how far through it is
+	local function blow(f: any, colour: Color3, big: number, seed: number): number?
+		local u = seg(f.t, BLOW, 0.9)
+		if u ~= nil then
+			hit(f, u, colour, big * f.power, seed)
+		end
+		return u
+	end
+	-- a little saucer, R wide
+	local function saucer(f: any, p: Vector3, R: number)
+		local kit = f.kit
+		kit:beam(p - UP * 0.1 * R, p + UP * 0.1 * R, R, GREY, 0.2, 1, false)
+		kit:orb(p + UP * 0.2 * R, 0.4 * R, C.ALIEN, 3, 0.6, false)
+		for i = 0, 5 do
+			local a = i / 6 * TAU + f.t * 8
+			local rim = (f.fwd * math.cos(a) + f.right * math.sin(a)) * 0.92 * R
+			kit:spark(p + rim, 0.1 * R, if i % 2 == 0 then C.ALIEN else C.YELLOW, 9, 1)
+		end
+	end
+	-- a five-pointed star drawn in one line round p, R wide, standing side-on to the battle and turned `spin`
+	local function pentagram(f: any, p: Vector3, R: number, w: number, colour: Color3, spin: number, alpha: number)
+		local n = (f.right + f.fwd * 0.35).Unit
+		local e1 = n:Cross(UP).Unit
+		local e2 = e1:Cross(n)
+		local pts = {}
+		for i = 0, 4 do
+			local a = spin + i * 2 / 5 * TAU
+			table.insert(pts, p + (e1 * math.cos(a) + e2 * math.sin(a)) * R)
+		end
+		f.kit:tube(pts, w, colour, 8, alpha, true)
+		return pts
+	end
+
 	local spells = {
 		-- Sun Orb: Holds its paws up and gathers a little sun overhead, rays turning round it, then hurls it at the
 		-- target.
@@ -548,6 +588,366 @@ return function(S: any)
 					kit:shock(to + UP * 0.08, (0.05 + 0.25 * ease(w)) * H, 0.02 * H, C.STAR, 1 - w)
 					kit:spark(to + UP * 0.1 * H, 0.05 * H, C.WHITE, 9, 1 - w)
 				end
+			end
+		end,
+
+		-- Sunrise Uppercut: a little sun gathers on its paw as it runs in; with the blow a pillar of sunlight goes up
+		-- under the foe, a sun with turning rays rising on it, an arc of light through the foe and sand thrown up
+		["creature_meerkat_forge@fx1"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local paw = spot(f, "paw_r")
+			local wind = env(t, 0.05, 0.3, BLOW, BLOW + 0.08)
+			if wind > 0 then
+				kit:orb(paw, 0.45 * s * wind, C.SUN, 9, wind, nil, 4 * wind)
+				S.streak(f, own(f).trail, paw, 8, 0.3 * s, C.SUN, 6, 0.6 * wind)
+			end
+			local u = seg(t, BLOW - 0.06, 0.9)
+			if u ~= nil then
+				local rise, fade = ease(math.min(1, u * 3)), 1 - u
+				local top = f.T + UP * (0.3 + 0.9 * f.sky * rise)
+				kit:spike(f.T, top, 1.4 * s, C.SUN, 5, 0.45 * fade)
+				kit:beam(f.T, top, 0.35 * s * fade, C.YELLOW, 9, fade)
+				kit:orb(top, 1.1 * s * (0.4 + 0.6 * rise), C.SUN, 8, fade, nil, 5 * fade)
+				for i = 0, 7 do -- its rays, turning
+					local a = i / 8 * TAU + t * 3
+					local d = f.fwd * math.cos(a) + UP * math.sin(a) + f.right * 0.3 * math.sin(a * 2)
+					kit:spike(top + d * 1.2 * s, top + d * 2.6 * s * rise, 0.22 * s, C.SUN, 7, fade)
+				end
+				kit:crescent(
+					f.TC + UP * 0.4 * foe * rise,
+					(0.8 + 0.6 * rise) * foe,
+					0.12 * s,
+					C.YELLOW,
+					f.right,
+					UP,
+					8,
+					fade
+				)
+				kit:burst(f.T + UP * 0.2, u, 12, 3 * s, C.SAND, 301, 0.14 * s, nil, 0)
+			end
+			blow(f, C.SUN, 1, 303)
+		end,
+
+		-- Dust Devil: it kicks dirt up behind it as it runs in, and a whirl of sand and sunlight winds up round the
+		-- foe, stones carried round and up in it; it bursts with the blow
+		["creature_meerkat_forge@fx2"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local kick = env(t, 0.05, 0.15, 0.4, BLOW)
+			if kick > 0 then
+				local feet = S.ground(f, spot(f, "chest"))
+				for i = 0, 5 do
+					local v = (t * 3 + i * 0.29) % 1
+					local out = -f.fwd * (0.3 + 1.2 * v) * s + f.right * math.sin(i * 2.4) * 0.4 * s
+					kit:ball(feet + out + UP * (1.6 * v - 1.8 * v * v + 0.05) * s, 0.14 * s, C.SAND, 0, kick * (1 - v))
+				end
+			end
+			local spin = env(t, 0.2, BLOW, 0.66, 0.9)
+			if spin > 0 then
+				local wide = 1.8 * s * (0.5 + 0.5 * spin)
+				kit:disc(f.T, wide, C.SAND, 0, 0.5 * spin)
+				kit:vortex(f.T, wide, 2.6 * foe * spin, C.SAND, t * 1.5, 4, 2, 0.7 * spin, 2, 0.16 * s)
+				kit:vortex(f.T, 0.6 * wide, 3 * foe * spin, C.SUN, -t * 2, 2, 6, 0.6 * spin, 1.2, 0.08 * s)
+				for i = 0, 5 do -- stones carried round and up
+					local a = i / 6 * TAU - t * 8
+					local v = (t * 1.2 + i * 0.37) % 1
+					local q = f.T
+						+ (f.fwd * math.cos(a) + f.right * math.sin(a)) * wide * (0.5 + 0.5 * v)
+						+ UP * 2.2 * foe * v
+					kit:diamond(q, 0.14 * s, 0.3 * s, C.ROCK, 0, spin, t * 9 + i)
+				end
+			end
+			local u = blow(f, C.SAND, 1, 307)
+			if u ~= nil then
+				kit:burst(f.T + UP * 0.3, u, 12, 5 * s, C.SAND, 309, 0.18 * s, 0.9, 0)
+			end
+		end,
+
+		-- Saucer Strafe: it signals up from its head, and three little saucers sweep in over the foe one after the
+		-- other, each slowing overhead to fire a green ray down on it and leaving a scorch
+		["creature_meerkat_storm_forge@fx1"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local crown = spot(f, "crown")
+			local wind = env(t, 0.05, 0.15, 0.36, BLOW)
+			if wind > 0 then
+				kit:beam(crown, crown + UP * 0.5 * f.sky, 0.03 * s, C.ALIEN, 7, wind)
+				kit:orb(crown + UP * 0.2 * s, 0.2 * s * (1 + 0.3 * math.sin(t * 40)), C.ALIEN, 9, wind, nil, 3 * wind)
+			end
+			for i = 0, 2 do
+				local fire = BLOW + 0.07 * i
+				local v = seg(t, fire - 0.3, fire + 0.3)
+				if v ~= nil then
+					local x = 2 * v - 1
+					local a = (i - 1) * 0.9
+					local way = f.fwd * math.cos(a) + f.right * math.sin(a)
+					local p = f.T + UP * (2.2 * foe + 0.5 * i * s) + way * x * math.abs(x) * 7 * s
+					saucer(f, p, 0.9 * s)
+					local shot = seg(t, fire, fire + 0.14)
+					if shot ~= nil then
+						kit:beam(p, f.TC, 0.14 * s * (1 - shot), C.ALIEN, 10, 1 - shot)
+						kit:bolt(p, f.TC, C.ALIEN, 0.05 * s, 0.08, 6, math.floor(t * 30) + i, nil, 1 - shot)
+					end
+				end
+				local age = seg(t, fire, fire + 0.3)
+				if age ~= nil then -- its scorch
+					kit:disc(f.T, (0.5 + (1.2 + 0.5 * i) * ease(age)) * s, C.ALIEN, 5, 0.6 * (1 - age))
+				end
+			end
+			blow(f, C.ALIEN, 1, 311)
+		end,
+
+		-- Crop Circle: a charge builds between its paws and a turning green circle is drawn on the ground under the
+		-- foe; with the blow a column of green light goes up out of it, rings climbing it
+		["creature_meerkat_storm_forge@fx2"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local paws = (spot(f, "paw_l") + spot(f, "paw_r")) / 2
+			local wind = env(t, 0.05, 0.3, BLOW, BLOW + 0.08)
+			if wind > 0 then
+				kit:orb(paws, 0.3 * s * wind, C.ALIEN, 9, wind, nil, 4 * wind)
+			end
+			local g = env(t, 0.12, 0.34, 0.68, 0.9)
+			if g > 0 then
+				kit:circle(f.T, 2.4 * s * (0.4 + 0.6 * g), C.ALIEN, t * 3, 6, g, 6)
+			end
+			local u = seg(t, BLOW - 0.04, 0.9)
+			if u ~= nil then
+				local thin = (1 - u) ^ 1.5
+				local top = f.T + UP * f.sky
+				kit:beam(f.T, top, 1.0 * s * thin, C.ALIEN, 9, thin)
+				for i = 0, 2 do
+					local v = (u * 1.5 + i / 3) % 1
+					kit:ring(f.T:Lerp(top, v), (1.8 - 0.9 * v) * s, 0.07 * s, C.ALIEN, 7, thin * (1 - v), nil, nil, 12)
+				end
+				for i = 0, 5 do -- motes going up it
+					local v = (u * 2 + i * 0.31) % 1
+					local a = i * 2.4 + t * 5
+					local out = (f.fwd * math.cos(a) + f.right * math.sin(a)) * 1.3 * s
+					kit:spark(f.T:Lerp(top, v) + out, 0.12 * s, C.YELLOW, 9, thin * (1 - v))
+				end
+			end
+			blow(f, C.ALIEN, 1, 313)
+		end,
+
+		-- Meteor Trio: it points up a line of starlight, and three small comets come down slantwise one after the
+		-- other, the first on the foe and the others beside it, each leaving a ring and stars thrown up
+		["creature_meerkat_star_forge@fx1"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local paw = spot(f, "paw_r")
+			local point = env(t, 0.05, 0.15, 0.36, BLOW)
+			if point > 0 then
+				kit:beam(paw, paw + (UP * 2 - f.fwd).Unit * 0.6 * f.sky, 0.04 * s, C.STAR, 7, point)
+			end
+			kit:aura(C.STAR, 0.2 * env(t, 0.05, 0.2, BLOW, 0.6))
+			for i = 0, 2 do
+				local land = BLOW + 0.08 * i
+				local to = if i == 0 then f.TC else f.T + f.fwd * (2 * i - 3) * 1.1 * s + f.right * (i - 1.5) * 0.8 * s
+				local from = to + UP * f.sky - f.fwd * 0.5 * f.sky + f.right * (i - 1) * 0.2 * f.sky
+				local v = seg(t, land - 0.22, land)
+				if v ~= nil then
+					local p = from:Lerp(to, v * v)
+					local d = (from - to).Unit
+					kit:orb(p, 0.5 * s, C.STAR, 9, 1, nil, 3)
+					kit:spike(p, p + d * 3.5 * s, 0.5 * s, C.VIOLET, 4, 0.55)
+					kit:spike(p, p + d * 2.4 * s, 0.3 * s, C.STAR, 6, 0.7)
+				end
+				local w = seg(t, land, land + 0.3)
+				if w ~= nil then
+					local floor = S.ground(f, to)
+					kit:disc(floor, 0.9 * s, C.DARK, 0, 0.7 * (1 - w))
+					kit:ring(floor + UP * 0.1, (0.3 + 1.8 * ease(w)) * s, 0.07 * s, C.STAR, 7, 1 - w, nil, nil, 12)
+					kit:burst(floor + UP * 0.2, w, 8, 2.5 * s, C.STAR, 315 + i, 0.12 * s, 0.9)
+				end
+			end
+			blow(f, C.STAR, 1, 319)
+		end,
+
+		-- Star Cutter: a great five-pointed star of starlight is drawn round the foe, turning and closing on it, a
+		-- violet one turning the other way inside it; with the blow its points stab in, and it flies apart
+		["creature_meerkat_star_forge@fx2"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local paw = spot(f, "paw_r")
+			local g = seg(t, 0.08, BLOW)
+			if g ~= nil then
+				kit:orb(paw, 0.25 * s, C.STAR, 9, g, nil, 3 * g)
+				local R = (3.4 - 2.0 * ease(g)) * s
+				local pts = pentagram(f, f.TC, R, 0.1 * s, C.STAR, t * 6, g)
+				pentagram(f, f.TC, 0.55 * R, 0.07 * s, C.VIOLET, -t * 8, g)
+				for i, p in pts do
+					kit:diamond(p, 0.16 * s, 0.5 * s, C.STAR, 8, g, t * 9 + i)
+				end
+			end
+			local stab = seg(t, BLOW - 0.05, BLOW + 0.2)
+			local u = seg(t, BLOW, 0.9)
+			if u ~= nil or stab ~= nil then
+				local out = if u ~= nil then ease(u) else 0
+				local fade = 1 - (u or 0)
+				local pts = pentagram(f, f.TC, (1.4 + 3 * out) * s, 0.1 * s * fade, C.STAR, t * 6, fade)
+				if stab ~= nil then
+					for _, p in pts do
+						kit:spike(
+							p,
+							p:Lerp(f.TC, ease(math.min(1, stab * 2.5))),
+							0.25 * s,
+							C.VIOLET,
+							7,
+							1 - stab * stab
+						)
+					end
+				end
+			end
+			blow(f, C.STAR, 1, 321)
+		end,
+
+		-- Gravity Crush: a small black hole turns on its paw; one opens over the foe and pulls rocks up off the
+		-- ground round it; with the blow the rocks are thrown back down and violet rings drop from the hole onto the foe
+		["creature_meerkat_blackhole_forge@fx1"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local held = env(t, 0.04, 0.14, 0.24, 0.32)
+			if held > 0.05 then
+				hole(f, spot(f, "paw_r") + UP * 0.3 * s, 0.3 * s * held)
+			end
+			local over = f.TC + UP * 1.7 * foe
+			local g = env(t, 0.2, 0.4, 0.62, 0.82)
+			if g > 0.05 then
+				hole(f, over, 0.7 * s * g)
+				kit:disc(f.T, 2 * s * g, C.DARK, 0, 0.8 * g)
+				local lift = ease(math.clamp((t - 0.2) / 0.2, 0, 1)) * (1 - ease(math.clamp((t - BLOW) / 0.08, 0, 1)))
+				for i = 0, 7 do -- the rocks
+					local a = i / 8 * TAU + t * 2
+					local q = f.T
+						+ (f.fwd * math.cos(a) + f.right * math.sin(a)) * (2 - 0.8 * lift) * s
+						+ UP * (0.15 * s + (1.1 + 0.25 * (i % 3)) * foe * lift)
+					kit:diamond(q, 0.2 * s, 0.45 * s, C.ROCK, 0, g, t * 5 + i)
+				end
+			end
+			local u = blow(f, C.VIOLET, 1, 323)
+			if u ~= nil then
+				for i = 0, 2 do -- the rings dropped on it
+					local v = math.clamp(u * 2.5 - i * 0.25, 0, 1)
+					if v > 0 and v < 1 then
+						kit:ring(over:Lerp(f.T, v * v), (0.6 + 1.6 * v) * s, 0.09 * s, C.VIOLET, 8, 1 - v, nil, nil, 12)
+					end
+				end
+				kit:burst(f.T + UP * 0.2, u, 10, 3 * s, C.LAV, 325, 0.14 * s, 0.2)
+			end
+		end,
+
+		-- Void Rift: its paw trails violet as it cuts the air, and a tall dark tear opens down through the foe, edged
+		-- in light, shards streaming into it from both sides and lightning cracking out of it, and snaps shut
+		["creature_meerkat_blackhole_forge@fx2"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local cut = env(t, 0.05, 0.15, BLOW, BLOW + 0.1)
+			if cut > 0 then
+				S.streak(f, own(f).trail, spot(f, "paw_r"), 9, 0.3 * s, C.VIOLET, 6, 0.7 * cut)
+			end
+			local tall = 1.8 * foe + 1.5 * s
+			local line = env(t, 0.22, 0.34, BLOW, BLOW + 0.05)
+			if line > 0 then -- where it will open
+				kit:beam(f.TC - UP * tall * line, f.TC + UP * tall * line, 0.04 * s, C.LAV, 9, line)
+			end
+			local g = env(t, BLOW - 0.08, BLOW + 0.04, 0.66, 0.84)
+			if g > 0 then
+				local wide = 0.8 * s * g
+				kit:diamond(f.TC, 1.25 * wide, 2.1 * tall, C.VIOLET, -1, 0.9 * g)
+				kit:diamond(f.TC, wide, 2 * tall, C.DARK, 0, 1)
+				local top, side = UP * tall, f.fwd * wide * 1.1
+				kit:tube({ f.TC + top, f.TC + side, f.TC - top, f.TC - side }, 0.06 * s, C.LAV, 8, g, true)
+				for i = 0, 5 do -- shards streaming in
+					local v = (t * 2.5 + i * 0.37) % 1
+					local from = (if i % 2 == 0 then f.fwd else -f.fwd) * 4 * s + UP * (i - 2.5) * 0.5 * foe
+					kit:diamond(f.TC + from * (1 - v), 0.12 * s, 0.4 * s, C.LAV, 6, g * v, t * 7 + i, from)
+				end
+				for j = -1, 1, 2 do
+					local to = f.TC + f.fwd * j * 3 * s + UP * 0.8 * foe
+					kit:bolt(f.TC, to, C.VIOLET, 0.05 * s, 0.14, 5, math.floor(t * 30) + j, nil, g)
+				end
+				kit:light(f.TC, C.VIOLET, 8 * g)
+			end
+			blow(f, C.VIOLET, 1, 327)
+		end,
+
+		-- Frill Flare: a fan of ember spines flares open behind its head as it runs in; with the blow a fan of bone
+		-- spikes, glowing amber, breaks out of the ground under the foe, embers thrown up, and sinks back
+		["creature_meerkat_dino_forge@fx1"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local open = env(t, 0.05, 0.25, BLOW, BLOW + 0.15)
+			if open > 0 then
+				local crown = spot(f, "crown")
+				for i = -3, 3 do
+					local a = i * 0.4 * open
+					local d = UP * math.cos(a) + f.right * math.sin(a) - f.fwd * 0.45
+					local long = (1.6 - 0.15 * math.abs(i)) * s * open
+					kit:spike(
+						crown + d * 0.2 * s,
+						crown + d * long,
+						0.16 * s,
+						if i % 2 == 0 then C.EMBER else C.AMBER,
+						7,
+						open
+					)
+				end
+			end
+			local u = seg(t, BLOW - 0.05, 0.9)
+			if u ~= nil then
+				local up = ease(math.min(1, u * 5)) * (1 - ease(math.clamp((u - 0.6) / 0.4, 0, 1)))
+				kit:disc(f.T, 2.2 * s, C.DARK, 0, 0.7 * (1 - u))
+				for j = -3, 3 do
+					local base = f.T + f.fwd * j * 0.45 * s
+					local d = (UP + f.fwd * j * 0.28).Unit
+					local long = (1.2 + 0.25 * (3 - math.abs(j))) * foe * up
+					kit:spike(base, base + d * long, 0.3 * s, BONE, 0, 1)
+					kit:spike(base, base + d * long * 1.12, 0.42 * s, C.AMBER, 5, 0.35 * up)
+				end
+				kit:burst(f.T + UP * 0.3, u, 12, 4 * s, C.EMBER, 329, 0.14 * s, 0.9)
+			end
+			blow(f, C.AMBER, 1, 331)
+		end,
+
+		-- Amber Tomb: rings of amber close on the foe and a great amber gem grows up round it inside four arching
+		-- ribs of bone; with the blow the gem bursts into shards and embers and the ribs fall open
+		["creature_meerkat_dino_forge@fx2"] = function(f)
+			local t, kit = f.t, f.kit
+			local s = f.k * f.power
+			local foe = (f.TC - f.T).Y
+			local g = seg(t, 0.1, BLOW)
+			kit:converge(f.TC, 2.4 * s, C.AMBER, g)
+			if g ~= nil then
+				local grown = ease(g)
+				kit:diamond(f.TC, 1.1 * s * grown, 2.6 * foe * grown, C.AMBER, 3, 0.5)
+				kit:light(f.TC, C.AMBER, 6 * grown)
+			end
+			local ribs = env(t, 0.14, 0.36, 0.7, 0.9)
+			if ribs > 0 then
+				local fall = ease(math.clamp((t - BLOW) / 0.3, 0, 1))
+				for i = 0, 3 do
+					local a = (i - 1.5) * 0.5
+					local n = f.fwd * math.cos(a) + f.right * math.sin(a)
+					local p = f.T + f.fwd * (i - 1.5) * (0.5 + 1.2 * fall) * s
+					kit:crescent(p, (1.3 + 0.3 * fall) * foe * ribs, 0.14 * s, BONE, n, UP, 0, ribs)
+				end
+			end
+			local u = blow(f, C.AMBER, 1, 333)
+			if u ~= nil then
+				for i = 0, 9 do -- the gem's shards
+					local a = i / 10 * TAU
+					local d = f.fwd * math.cos(a) + UP * (math.sin(a) + 0.4) + f.right * 0.5 * math.sin(i * 1.7)
+					kit:diamond(f.TC + d * 3.5 * s * ease(u), 0.2 * s, 0.6 * s, C.AMBER, 3, 1 - u, t * 8 + i, d)
+				end
+				kit:burst(f.TC, u, 12, 4 * s, C.EMBER, 335, 0.14 * s, 0.6)
 			end
 		end,
 	}

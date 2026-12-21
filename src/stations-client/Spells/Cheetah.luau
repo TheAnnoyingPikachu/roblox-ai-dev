@@ -19,6 +19,17 @@ return function(S: any)
 	end
 	local own, prints, after, hit = S.own, S.prints, S.after, S.hit
 
+	-- the regular attack's looks (`@fx1`, `@fx2`): when its blow lands in its clip, the dinosaur's bone, an anchor that
+	-- may be missing, and a rib's taper to its tip
+	local HIT = 0.44
+	local BONE = Color3.new(0.93, 0.87, 0.72)
+	local function anchor(f: any, name: string): Vector3
+		return f.A[name] or f.A.chest or f.mid
+	end
+	local function fang(x: number): number
+		return 1 - 0.8 * x
+	end
+
 	local spells = {
 		-- Wind Blades: two quick swipes send crescents of wind at the target, then a double swipe sends a big one at the
 		-- impact
@@ -659,6 +670,425 @@ return function(S: any)
 			u = seg(t, 4.3, 4.9)
 			if u ~= nil then
 				kit:shock(f.T + UP * 0.08, (0.5 + 0.7 * ease(u)) * L, 0.1 * k, C.SILVER, 1 - u)
+			end
+		end,
+
+		-- The regular attack's looks, two an animal, to pick between (the blow lands at HIT; over by 0.9 s) --------------
+
+		-- Cross Gale (the Cheetah): the wind gathers on its forepaw; two great blades of wind cross through the foe and
+		-- fly on, and the air they dragged in spins up into a whirl over it
+		["creature_cheetah_forge@fx1"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local paw = anchor(f, "paw_r")
+			local g = env(t, 0.05, 0.25, 0.4, 0.46)
+			if g > 0 then
+				kit:converge(paw, 1.2 * k, C.MINT, seg(t, 0.05, 0.42) or 1)
+				kit:orb(paw, 0.3 * k * g, C.MINT, 8, g, nil, 2)
+			end
+			local u = seg(t, HIT - 0.04, HIT + 0.3)
+			if u ~= nil then
+				local p = f.TC + f.fwd * (1.6 * u - 0.3) * k
+				local R = (1.8 + 1.6 * u) * k * P
+				for j = -1, 1, 2 do
+					local n = f.V(0.75 * j, 0, 0.66)
+					kit:crescent(p, R, 0.3 * k * P, C.MINT, n, f.fwd, 8, 1 - u ^ 2)
+					kit:crescent(p, R, 0.1 * k * P, C.WHITE, n, f.fwd, 9, 1 - u ^ 2)
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.MINT, 1.2 * P, 201)
+				local R = (0.8 + 1.4 * v) * k * P
+				kit:vortex(f.T, R, (2 + 4 * ease(v)) * k * P, C.SILVER, t, 3, 3, 0.7 * (1 - v), 1.5, 0.08 * k)
+				for i = 0, 5 do -- leaves in it
+					local a, h = t * 9 + i * 1.05, (v + i * 0.17) % 1
+					local out = f.V(math.cos(a), math.sin(a), 0) * R * (0.4 + 0.6 * h)
+					kit:spark(f.T + out + UP * h * 5 * k * P, 0.14 * k, C.MINT, 6, 1 - v)
+				end
+			end
+		end,
+
+		-- Sonic Sprint (the Cheetah): it runs in on streaks of wind, and where it hits the air breaks: a lance of wind
+		-- goes through the foe and three widening rings of it burst out behind
+		["creature_cheetah_forge@fx2"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local st = own(f)
+			local run = env(t, 0.02, 0.1, HIT, HIT + 0.2)
+			if run > 0 then
+				S.streak(f, st.trail, anchor(f, "back") + UP * 0.2 * k, 9, 0.9 * k, C.MINT, 6, 0.7 * run)
+				S.streak(f, st.low, anchor(f, "chest") - UP * 0.15 * f.H, 8, 0.35 * k, C.WHITE, 5, 0.6 * run)
+				S.streak(f, st.high, anchor(f, "tail"), 8, 0.35 * k, C.WHITE, 5, 0.6 * run)
+			end
+			local u = seg(t, HIT, HIT + 0.25)
+			if u ~= nil then -- the lance
+				local a, b = f.TC - f.fwd * 2 * k, f.TC + f.fwd * (2 + 5 * ease(u)) * k * P
+				kit:beam(a, b, 0.5 * k * P * (1 - u), C.MINT, 7, 0.7 * (1 - u))
+				kit:beam(a, b, 0.18 * k * P * (1 - u), C.WHITE, 10, 1 - u)
+			end
+			local n = (f.fwd + f.right * 0.35 + UP * 0.15).Unit
+			for i = 0, 2 do -- the rings behind it
+				local w = seg(t, HIT + 0.05 * i, HIT + 0.33 + 0.05 * i)
+				if w ~= nil then
+					local p = f.TC + f.fwd * (0.4 + 1.2 * i + 2 * w) * k
+					local R = (0.8 + 0.7 * i + 1.5 * ease(w)) * k * P
+					kit:ring(p, R, 0.12 * k, C.WHITE, 9, 1 - w, n, nil, 16)
+					kit:ring(p, R * 0.9, 0.3 * k, C.MINT, 3, 0.5 * (1 - w), n, nil, 16)
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.MINT, 1.1 * P, 203)
+				kit:burst(f.T + UP * 0.2 * k, v, 10, 5 * k * P, C.SILVER, 205, 0.2 * k, 0.2)
+			end
+		end,
+
+		-- Volt Fangs (the Lightning Cheetah): its muzzle spits sparks; jaws of lightning, three fangs above and three
+		-- below, snap shut on the foe, and the charge cracks through it end to end and leaps off upward
+		["creature_cheetah_lightning_forge@fx1"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local nose = anchor(f, "nose")
+			local g = env(t, 0.05, 0.15, 0.36, 0.44)
+			if g > 0 then
+				for j = 0, 1 do
+					local to = nose + f.V(math.sin(t * 40 + j), -0.6, math.cos(t * 33 + j)) * 0.9 * k
+					kit:bolt(nose, to, C.YELLOW, 0.05 * k, 0.25, 4, math.floor(t * 24) + j, nil, g)
+				end
+				kit:orb(nose, 0.25 * k * g, C.YELLOW, 8, g, nil, 2)
+			end
+			local u = seg(t, HIT - 0.12, HIT + 0.3)
+			if u ~= nil then -- the jaws
+				local shut = ease(math.min(1, u / 0.28))
+				local a = 1 - math.max(0, (u - 0.5) / 0.5)
+				for j = -1, 1, 2 do
+					for i = -1, 1 do
+						local tip = f.TC + f.fwd * (i * 0.9 + 0.22 * j) * k * P + UP * j * (0.1 + 2 * (1 - shut)) * k
+						local base = tip + UP * j * (2.2 - 0.5 * math.abs(i)) * k * P
+						kit:spike(base, tip, 0.4 * k * P, C.YELLOW, 7, 0.8 * a)
+					end
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.YELLOW, 1.2 * P, 211)
+				if v < 0.5 then
+					local a = 1 - 2 * v
+					local tick = math.floor(t * 30)
+					local from, to = f.TC - f.fwd * 2.6 * k * P, f.TC + f.fwd * 2.6 * k * P
+					kit:bolt(from, to, C.YELLOW, 0.16 * k, 0.12, 7, tick, 10, a, 2)
+					for i = -1, 1 do
+						local up = f.TC + (UP * 3.5 + f.fwd * 1.8 * i + f.right * 0.5 * i) * k * P
+						kit:bolt(f.TC, up, C.ELEC, 0.07 * k, 0.2, 5, tick + 3 * i, nil, a, 1)
+					end
+				end
+			end
+		end,
+
+		-- Static Cage (the Lightning Cheetah): a charged circle lights under the foe and six bolts climb out of it to
+		-- meet over its head; the cage slams shut, one bolt drops down its middle, and the circle bursts outward
+		["creature_cheetah_lightning_forge@fx2"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local tall = 2 * (f.TC - f.T).Y + 1.5 * k
+			local top = f.T + UP * tall
+			local tail = anchor(f, "tail")
+			local g = env(t, 0.05, 0.2, HIT - 0.06, HIT)
+			if g > 0 then
+				kit:orb(tail, 0.3 * k * g, C.YELLOW, 8, g, nil, 2)
+				kit:converge(tail, 1.0 * k, C.YELLOW, seg(t, 0.05, HIT) or 1)
+			end
+			local cage = env(t, 0.12, 0.2, HIT, HIT + 0.04)
+			if cage > 0 then
+				local rise = ease(math.clamp((t - 0.12) / 0.26, 0.05, 1))
+				local R = (2.6 - 1.9 * ease(math.clamp((t - HIT + 0.06) / 0.1, 0, 1))) * k * P
+				if t < HIT then
+					kit:circle(f.T + UP * 0.1, R, C.YELLOW, t * 4, 3, cage, 6)
+				end
+				for i = 0, 5 do
+					local a = i * math.pi / 3 + t * 2
+					local foot = f.T + f.V(math.cos(a), math.sin(a), 0) * R
+					local bow = foot + UP * 0.6 * tall + f.V(math.cos(a), math.sin(a), 0) * 0.3 * R
+					local to = S.bez(foot, bow, top, rise)
+					kit:bolt(foot, to, C.YELLOW, 0.08 * k, 0.12, 4, i * 7 + math.floor(t * 20), nil, cage, 0)
+					kit:spark(to, 0.16 * k, C.WHITE, 10, cage)
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				if v < 0.45 then
+					local a = 1 - v / 0.45
+					kit:bolt(top + UP * 2 * k, f.T, C.YELLOW, 0.26 * k * P, 0.08, 8, math.floor(t * 30), 10, a, 1)
+					kit:beam(top + UP * 2 * k, f.T, 0.35 * k * P * a, C.WHITE, 9, 0.6 * a)
+				end
+				hit(f, v, C.YELLOW, 1.2 * P, 213)
+				kit:circle(f.T + UP * 0.1, (0.7 + 3.6 * ease(v)) * k * P, C.ELEC, t * 4, 3, 1 - v, 6)
+			end
+		end,
+
+		-- Thunder Hammer (the Thunder Cheetah): a thunderhead knots itself over the foe, flickering; it lets go one
+		-- thick bolt straight down, thunderclap rings roll out at three heights, and rain falls on the scorch
+		["creature_cheetah_thunder_forge@fx1"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local over = f.T + UP * math.max(f.sky * 0.65, 2 * (f.TC - f.T).Y + 2 * k)
+			local back = anchor(f, "back")
+			local g = env(t, 0.05, 0.36, 0.62, 0.9)
+			if g > 0 then
+				kit:cloud(over, 2.3 * k * P * g, CLOUD, 3, 0.95 * g, 0.6)
+				if math.floor(t * 20) % 3 == 0 then
+					kit:light(over, C.STORM, 8 * g)
+				end
+				if t < HIT and math.floor(t * 24) % 2 == 0 then -- static off its back, up to its cloud
+					local to = back + (over - back) * 0.3 + f.V(math.sin(t * 40), 0, 0) * k
+					kit:bolt(back, to, C.STORM, 0.05 * k, 0.25, 5, math.floor(t * 24), nil, 0.8 * g)
+				end
+				if t > HIT then
+					for i = 0, 11 do -- rain
+						local q = over
+							+ f.V((i % 4 - 1.5) * 0.9, (i // 4 - 1) * 1.0, -1) * k
+							- UP * ((t * 5 + i * 0.37) % 1) * (over.Y - f.T.Y - k)
+						kit:tube({ q, q - UP * 0.8 * k }, 0.04 * k, Color3.new(0.7, 0.75, 1.0), 2, 0.6 * g)
+					end
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				if v < 0.5 then
+					local a = 1 - 2 * v
+					kit:bolt(over, f.T, C.STORM, 0.34 * k * P, 0.07, 9, 1 + math.floor(t * 30), 10, a, 3)
+					kit:beam(over, f.T, 0.55 * k * P * a, C.WHITE, 9, 0.6 * a)
+				end
+				hit(f, v, C.STORM, 1.3 * P, 221)
+				for j = 0, 2 do
+					local R = (0.8 + (5 - j) * ease(v)) * k * P
+					kit:ring(f.T + UP * (0.2 + 1.3 * j) * k, R, 0.14 * k, C.STORM, 7, 1 - v, nil, nil, 16)
+				end
+				kit:disc(f.T, 1.8 * k * P, C.STORM, 3, 0.45 * (1 - v))
+			end
+		end,
+
+		-- Ground Surge (the Thunder Cheetah): static snaps along its back and a charge runs through the ground from
+		-- its feet to the foe's; there the ground splits in glowing cracks and five bolts go UP out of it, stones
+		-- with them
+		["creature_cheetah_thunder_forge@fx2"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local back = anchor(f, "back")
+			local feet = S.ground(f, anchor(f, "chest")) + UP * 0.1
+			local g = env(t, 0.05, 0.15, HIT - 0.02, HIT + 0.03)
+			if g > 0 then
+				for j = 0, 1 do
+					local to = back + f.V(math.sin(t * 40 + j * 2), 0.5 * (j - 0.5), 0.9) * 1.1 * k
+					kit:bolt(back, to, C.STORM, 0.05 * k, 0.25, 4, math.floor(t * 24) + j, nil, g)
+				end
+				local reach = ease(math.clamp((t - 0.1) / 0.3, 0.05, 1))
+				local to = feet:Lerp(f.T + UP * 0.1, reach)
+				if (to - feet).Magnitude > 0.05 then
+					kit:bolt(feet, to, C.STORM, 0.1 * k, 0.1, 8, math.floor(t * 30), 8, g)
+					kit:bolt(feet, to, C.WHITE, 0.04 * k, 0.14, 8, 5 + math.floor(t * 30), 10, 0.7 * g)
+				end
+				kit:ring(f.T + UP * 0.1, (2.2 - 1.4 * reach) * k, 0.08 * k, C.STORM, 6, 0.8 * g, nil, nil, 12)
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.STORM, 1.2 * P, 223)
+				local grow = ease(math.min(1, v * 4))
+				for i = 0, 5 do -- the cracks
+					local a = i * 1.047 + 0.4
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local kink = f.T + d * 1.4 * k * P * grow + f.V(math.cos(a + 1.5), math.sin(a + 1.5), 0) * 0.3 * k
+					local pts =
+						{ f.T + UP * 0.12 + d * 0.2 * k, kink + UP * 0.12, f.T + UP * 0.12 + d * 3 * k * P * grow }
+					kit:tube(pts, 0.09 * k, C.STORM, 8, 1 - v)
+				end
+				for i = 0, 4 do -- the bolts up out of it
+					local w = seg(t, HIT + 0.03 * i, HIT + 0.3 + 0.03 * i)
+					if w ~= nil then
+						local a = i * 1.257
+						local d = f.V(math.cos(a), math.sin(a), 0)
+						local foot = f.T + d * (if i == 0 then 0 else 1.3) * k * P
+						local to = foot + (UP * (3.2 + 1.4 * (i % 2)) + d * 0.9) * k * P * ease(math.max(0.1, w * 3))
+						kit:bolt(foot, to, C.STORM, 0.13 * k, 0.12, 5, i * 5 + math.floor(t * 25), nil, 1 - w, 0)
+						kit:light(foot, C.STORM, 6 * (1 - w))
+					end
+				end
+				for i = 0, 5 do -- stones
+					local a = i * 1.047 + 0.9
+					local out = f.V(math.cos(a), math.sin(a), 0) * (0.8 + 2.4 * v) * k * P
+					local p = f.T + out + UP * (0.3 + 4 * v * (1 - v) * (2 + i % 3)) * k * P
+					kit:diamond(p, 0.2 * k, 0.4 * k, C.ROCK, 0, 1 - v ^ 3, t * 6 + i)
+				end
+			end
+		end,
+
+		-- Eye Wall (the Hurricane Cheetah): streaks of wind race a closing ring round the foe; at the blow the ring
+		-- stands up into a cyclone to the sky with stones going round in it, widens and blows itself out in rain
+		["creature_cheetah_hurricane_forge@fx1"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local tall = (2 * (f.TC - f.T).Y + 5 * k) * P
+			local wall = env(t, 0.08, 0.3, HIT + 0.2, HIT + 0.45)
+			if wall > 0 then
+				local shut = ease(math.clamp((t - 0.08) / (HIT - 0.08), 0, 1))
+				local open = ease(math.clamp((t - HIT) / 0.45, 0, 1))
+				local R = (4 - 2.8 * shut + 2.2 * open) * k * P
+				local up = (0.25 + 0.75 * ease(math.clamp((t - HIT + 0.08) / 0.16, 0, 1))) * tall
+				for j = 0, 1 do
+					local pts = {}
+					for i = 0, 9 do
+						local a = t * 14 + j * math.pi - i * 0.22
+						table.insert(pts, f.T + f.V(math.cos(a), math.sin(a), 0) * R + UP * (0.8 + 0.7 * j) * k)
+					end
+					kit:trail(pts, 0.8 * k, C.MINT, 5, 0.7 * wall)
+				end
+				kit:vortex(f.T, R, up, C.SILVER, t, 4, 3, 0.55 * wall, 1.5, 0.1 * k)
+				kit:vortex(f.T, 0.55 * R, 0.7 * up, C.MINT, t + 1.3, 2, 5, 0.45 * wall, 1.5, 0.08 * k)
+				kit:ring(f.T + UP * 0.1, R, 0.1 * k, C.MINT, 5, wall, nil, nil, 16)
+				if t > HIT - 0.05 then
+					for i = 0, 4 do -- stones going round
+						local a, h = t * 8 + i * 1.26, (t * 0.9 + i * 0.2) % 1
+						local p = f.T + f.V(math.cos(a), math.sin(a), 0) * R * 0.9 + UP * (0.1 + 0.8 * h) * up
+						kit:diamond(p, 0.16 * k, 0.32 * k, C.SILVER, 2, wall, t * 5 + i)
+					end
+					for i = 0, 9 do -- rain driven sideways
+						local fall = 1 - (t * 4 + i * 0.37) % 1
+						local q = f.T + f.V((i % 5 - 2) * 0.7, (i // 5 - 0.5) * 1.2, 0) * k + UP * fall * up
+						kit:tube({ q, q - (UP - f.fwd * 0.7) * 0.7 * k }, 0.04 * k, RAIN, 2, 0.6 * wall)
+					end
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.MINT, 1.2 * P, 231)
+			end
+		end,
+
+		-- Sideways Twister (the Hurricane Cheetah): a twister on its side screws out from its chest, three ropes of
+		-- wind widening as they go, and bores through the foe; its mouth throws rings and rain out the far side
+		["creature_cheetah_hurricane_forge@fx2"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local from = anchor(f, "chest")
+			local to = f.TC + f.fwd * 3.5 * k * P
+			local drill = env(t, 0.1, 0.2, HIT + 0.12, HIT + 0.4)
+			if drill > 0 and (to - from).Magnitude > 0.1 then
+				local head = ease(math.clamp((t - 0.1) / (HIT - 0.1), 0.08, 1))
+				local wide = 1 + ease(math.clamp((t - HIT) / 0.4, 0, 1))
+				for j = 0, 2 do
+					local pts = {}
+					for i = 0, 11 do
+						local s = i / 11 * head
+						local a = s * 11 - t * 16 + j * 2.094
+						local R = (0.25 + 1.3 * s) * k * P * wide
+						table.insert(pts, from:Lerp(to, s) + (UP * math.cos(a) + f.right * math.sin(a)) * R)
+					end
+					kit:trail(pts, 0.55 * k, if j == 0 then C.WHITE else C.MINT, 6, 0.7 * drill)
+				end
+				for i = 0, 7 do -- rain carried along it
+					local s = (t * 3 + i * 0.29) % 1 * head
+					local a = i * 2.4 + t * 9
+					local q = from:Lerp(to, s) + (UP * math.cos(a) + f.right * math.sin(a)) * (0.2 + 0.9 * s) * k * P
+					kit:tube({ q, q + f.fwd * 0.8 * k }, 0.05 * k, RAIN, 3, 0.7 * drill)
+				end
+			end
+			local n = (f.fwd + f.right * 0.35 + UP * 0.15).Unit
+			for i = 0, 1 do
+				local w = seg(t, HIT + 0.08 * i, HIT + 0.36 + 0.08 * i)
+				if w ~= nil then
+					local p = f.TC + f.fwd * (1 + 1.5 * i + 2 * w) * k
+					kit:ring(p, (1.2 + 0.8 * i + 1.6 * ease(w)) * k * P, 0.14 * k, C.SILVER, 7, 1 - w, n)
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.MINT, 1.1 * P, 233)
+				kit:burst(f.TC + f.fwd * k, v, 10, 5 * k * P, C.SILVER, 235, 0.16 * k, 0.3)
+			end
+		end,
+
+		-- Fossil Rake (the Carno Cheetah): embers gather on its forepaw; three great bone claws, each in a glow of
+		-- ember, tear down through the foe, and shards of amber and sparks fly up out of the wound
+		["creature_cheetah_dino_forge@fx1"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local paw = anchor(f, "paw_r")
+			local g = env(t, 0.05, 0.25, 0.4, 0.46)
+			if g > 0 then
+				kit:converge(paw, 1.2 * k, C.EMBER, seg(t, 0.05, 0.42) or 1)
+				kit:orb(paw, 0.3 * k * g, C.AMBER, 8, g, nil, 2)
+				for i = 0, 3 do
+					local h = (t * 2.5 + i * 0.25) % 1
+					kit:spark(
+						paw + f.V(math.sin(i * 2.1), math.cos(i * 1.7), 1.5 * h) * 0.6 * k,
+						0.1 * k,
+						C.EMBER,
+						8,
+						g * (1 - h)
+					)
+				end
+			end
+			local u = seg(t, HIT - 0.06, HIT + 0.4)
+			if u ~= nil then
+				local d, across = (f.fwd * 0.5 - UP).Unit, (f.fwd + UP * 0.5).Unit
+				local len = 2.4 * k * P * ease(math.clamp(u * 5, 0.15, 1))
+				local a = 1 - math.max(0, (u - 0.4) / 0.6)
+				for j = -1, 1 do
+					local mid = f.TC + across * 0.8 * j * k * P
+					local pts = {}
+					for i = 0, 6 do
+						local s = i / 6
+						table.insert(pts, mid + d * len * (2 * s - 1) + across * 0.5 * k * math.sin(math.pi * s))
+					end
+					kit:tube(pts, 0.42 * k * P, C.EMBER, 6, 0.45 * a, false, taper)
+					kit:tube(pts, 0.2 * k * P, BONE, 2, a, false, taper)
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.EMBER, 1.2 * P, 241)
+				kit:burst(f.TC, v, 12, 4 * k * P, C.AMBER, 243, 0.14 * k, 1.6)
+				for i = 0, 5 do -- amber shards
+					local a = i * 1.047
+					local out = (f.fwd * math.cos(a) + f.right * 0.5 * math.sin(a)) * (0.6 + 2.6 * v) * k * P
+					local p = f.TC + out + UP * (4 * v * (1 - v) * (1.5 + i % 3) - 0.5 * v) * k * P
+					kit:diamond(p, 0.18 * k, 0.4 * k, C.AMBER, 3, 1 - v ^ 3, t * 7 + i)
+				end
+			end
+		end,
+
+		-- Ribcage Trap (the Carno Cheetah): a tar-dark pit opens under the foe, ringed in amber; four pairs of giant
+		-- ribs grow up out of it and close over the foe; they snap shut and a column of embers goes up through them
+		["creature_cheetah_dino_forge@fx2"] = function(f)
+			local k, t, kit, P = f.k, f.t, f.kit, f.power
+			local tall = (f.TC - f.T).Y * 2 + 1.2 * k
+			local pit = env(t, 0.05, 0.22, 0.72, 0.9)
+			if pit > 0 then
+				kit:disc(f.T, 2.6 * k * P * pit, C.DARK, 0, 0.85 * pit)
+				kit:ring(f.T + UP * 0.1, 2.6 * k * P * pit, 0.12 * k, C.AMBER, 7, pit)
+				local rise = ease(math.clamp((t - 0.18) / (HIT - 0.2), 0.08, 1))
+				local snap = ease(math.clamp((t - HIT + 0.04) / 0.06, 0, 1))
+				local R = (2.2 - 0.6 * snap) * k * P
+				for i = 0, 3 do
+					local at = f.T + f.fwd * (i - 1.5) * 0.95 * k * P
+					local lean = f.fwd * (1.5 - i) * 0.25 * k
+					for j = -1, 1, 2 do
+						local pts = {}
+						for n = 0, 6 do
+							local s = n / 6 * rise * (1.25 + 0.3 * snap)
+							table.insert(
+								pts,
+								at + f.right * j * R * math.cos(s) + UP * tall * math.sin(s) + lean * math.sin(s)
+							)
+						end
+						kit:tube(pts, 0.22 * k * P, BONE, 2, pit, false, fang)
+					end
+				end
+				for i = 0, 5 do -- embers out of the pit
+					local h = (t * 1.6 + i * 0.17) % 1
+					local p = f.T + f.V(math.sin(i * 2.3), math.cos(i * 1.9), 0) * 1.6 * k * P + UP * h * tall
+					kit:spark(p, 0.12 * k, C.EMBER, 8, pit * (1 - h))
+				end
+			end
+			local v = seg(t, HIT, HIT + 0.46)
+			if v ~= nil then
+				hit(f, v, C.EMBER, 1.2 * P, 245)
+				local top = f.T + UP * (tall + 4 * k * P * ease(v))
+				kit:beam(f.T, top, 1.1 * k * P * (1 - v), C.AMBER, 6, 0.5 * (1 - v))
+				kit:beam(f.T, top, 0.4 * k * P * (1 - v), C.WHITE, 10, 0.8 * (1 - v))
+				kit:burst(f.T + UP * 0.3 * k, v, 14, 5 * k * P, C.EMBER, 247, 0.16 * k, 2.2)
 			end
 		end,
 	}

@@ -12,6 +12,14 @@ return function(S: any)
 	local HIT1, HIT3 = LASH, CUT
 	local own, hit = S.own, S.hit
 	local BROWN, CREAM = Color3.new(0.35, 0.22, 0.1), Color3.new(0.95, 0.9, 0.7)
+	-- the regular attack's looks: when its blow lands, and when the last of it must be gone (the clip is 0.95 s)
+	local BLOW, DONE = 0.44, 0.92
+	local function unit(v: Vector3, other: Vector3): Vector3
+		return if v.Magnitude > 1e-3 then v.Unit else other
+	end
+	local function slim(x: number): number
+		return 1 - 0.7 * x
+	end
 
 	local spells = {
 		-- Sky Lance: points its head at the sky; a great spear of light forms high over the target and plunges into it
@@ -574,6 +582,376 @@ return function(S: any)
 			if u ~= nil then
 				hit(f, u, C.AMBER, 1.6, 185)
 				kit:shock(f.T + UP * 0.08, (0.05 + 0.5 * ease(u)) * L, 0.008 * L, C.AMBER, 1 - u)
+			end
+		end,
+
+		-- The regular attack's looks (concepts to pick between; the blow lands at BLOW, all of it is gone by DONE) -----
+
+		-- Lance Fall: its horns light a ring high over the foe and a seal under it; a great lance of light falls
+		-- through the ring into the foe, stands in it as a pillar of light, and throws shards out
+		["creature_giraffe_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crown = f.A.crown
+			local top = f.T + UP * f.sky
+			local g = env(t, 0.05, 0.25, BLOW, BLOW + 0.1)
+			if g > 0 then
+				kit:orb(crown, 0.5 * s * g, C.LAV, 9, g, nil, 3 * g)
+				kit:beam(crown, crown + UP * f.sky, 0.08 * s, C.LAV, 6, 0.7 * g)
+				kit:ring(top, 2.2 * s * g, 0.1 * s, C.LAV, 7, g)
+				kit:ring(top - UP * 1.2 * s, 1.3 * s * g, 0.07 * s, C.WHITE, 8, g)
+				kit:circle(f.T, 2.4 * s * g, C.LAV, t * 3, 6, 0.8 * g)
+			end
+			local fall = seg(t, 0.3, BLOW)
+			if fall ~= nil then
+				local tip = top:Lerp(f.T, fall * fall)
+				kit:spike(tip + UP * 7 * s, tip, 0.8 * s, C.WHITE, 10, 1)
+				kit:trail({ tip + UP * 6 * s, tip + UP * 9 * s, tip + UP * 13 * s }, 1.5 * s, C.LAV, 4, 0.5)
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				local fade = 1 - u
+				kit:spike(f.T + UP * 7 * s, f.T - UP * 0.4 * s, 0.8 * s * (1 - 0.5 * u), C.WHITE, 9, fade)
+				kit:beam(f.T, top, 0.5 * s * fade * fade, C.LAV, 8, fade * fade)
+				for i = 0, 4 do -- shards kicked up
+					local ang = i / 5 * TAU
+					local q = f.T
+						+ f.V(math.cos(ang), math.sin(ang), 0) * (1 + 3 * u) * s
+						+ UP * (5 * u - 6 * u * u) * s
+					kit:diamond(q, 0.22 * s, 0.7 * s, C.LAV, 7, fade, t * 9 + i)
+				end
+				hit(f, u, C.LAV, 1.2 * f.power, 301)
+			end
+		end,
+
+		-- Neck Hammer: its head comes down like a hammer, a crescent of light on it and a streak behind; where it
+		-- lands a row of light spikes breaks out of the ground through the foe and on past it
+		["creature_giraffe_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crown = f.A.crown
+			local g = env(t, 0.1, 0.3, BLOW, BLOW + 0.08)
+			if g > 0 then
+				S.streak(f, own(f).trail, crown, 8, 0.9 * s, C.LAV, 6, 0.7 * g)
+				kit:orb(crown, 0.7 * s * g, C.LAV, 9, g, nil, 3 * g)
+				local down = f.TC - crown
+				down = unit(down - f.right * down:Dot(f.right), -UP)
+				kit:crescent(crown, 2.2 * s * g, 0.22 * s, C.WHITE, f.right, down, 9, 0.9 * g)
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				local fade = 1 - u
+				for i = 0, 6 do -- the row of spikes, one after another
+					local v = ease(math.clamp((t - BLOW - 0.03 * i) / 0.1, 0, 1))
+					if v > 0 then
+						local base = f.T + f.fwd * (i - 1) * 1.1 * s + f.right * ((i % 2) - 0.5) * 0.8 * s
+						local tip = base + (UP + f.fwd * 0.4).Unit * (2 + 0.5 * i) * s * v
+						kit:spike(base, tip, 0.45 * s, C.LAV, 7, fade)
+					end
+				end
+				kit:ring(f.TC, (0.6 + 3.2 * ease(u)) * s, 0.14 * s, C.WHITE, 8, fade, f.right)
+				kit:ring(f.TC, (0.4 + 2.2 * ease(u)) * s, 0.1 * s, C.LAV, 8, fade, f.fwd)
+				hit(f, u, C.LAV, 1.1 * f.power, 303)
+			end
+		end,
+
+		-- Facet Storm: its horns hang eight long diamonds in an arch over the foe, points in; they all stab in at
+		-- once and break into turning facets
+		["creature_giraffe_diamond_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crown = f.A.crown
+			local g = env(t, 0.05, 0.25, BLOW, BLOW + 0.08)
+			if g > 0 then
+				kit:orb(crown, 0.5 * s * g, C.DIAMOND, 9, g, nil, 3 * g)
+			end
+			local stab = ease(math.clamp((t - 0.34) / 0.1, 0, 1))
+			local u = seg(t, BLOW, DONE)
+			for i = 0, 7 do
+				local ang = i / 7 * math.pi
+				local d = unit(f.fwd * math.cos(ang) + UP * math.sin(ang) + f.right * 0.45 * ((i % 2) * 2 - 1), UP)
+				local show = env(t, 0.05 + 0.02 * i, 0.26, BLOW, BLOW + 0.01)
+				if show > 0 then
+					local p = f.TC + d * (4.5 - 3.6 * stab) * s
+					kit:diamond(p, 0.35 * s * show, 2.2 * s * show, C.DIAMOND, 8, show, nil, d)
+					kit:beam(crown, p, 0.03 * s, C.WHITE, 8, 0.3 * show * (1 - stab), false)
+				end
+				if u ~= nil then -- its facets
+					for j = 0, 1 do
+						local q = f.TC + d * (0.8 + (3 + 1.5 * j) * u) * s + UP * (1.5 * u - 2.5 * u * u) * s
+						kit:diamond(q, 0.18 * s, 0.6 * s, C.DIAMOND, 7, 1 - u, t * 9 + i + j)
+					end
+				end
+			end
+			if u ~= nil then
+				kit:ring(f.TC, (0.5 + 3 * ease(u)) * s, 0.12 * s, C.WHITE, 8, 1 - u, f.right)
+				hit(f, u, C.DIAMOND, 1.1 * f.power, 305)
+			end
+		end,
+
+		-- Crystal Bloom: a seal turns under the foe, and a cluster of great diamond crystals breaks out of the ground
+		-- through it; they stand a moment, glinting, then shatter
+		["creature_giraffe_diamond_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.08, 0.3, BLOW, BLOW + 0.12)
+			if g > 0 then
+				kit:circle(f.T, 2.6 * s * g, C.DIAMOND, -t * 2, 6, 0.8 * g)
+				kit:orb(f.A.crown, 0.5 * s * g, C.DIAMOND, 9, g, nil, 3 * g)
+			end
+			local grow = ease(math.clamp((t - 0.38) / 0.07, 0, 1))
+			local crack = seg(t, 0.68, DONE)
+			if grow > 0 then
+				for i = 0, 6 do
+					local ang = i / 6 * TAU + 0.3
+					local d = if i == 0 then Vector3.zero else f.V(math.cos(ang), math.sin(ang), 0)
+					local dir = (UP + d * 0.55).Unit
+					local base = f.T + d * 0.9 * s
+					local long = (if i == 0 then 5.5 else 3 + 0.6 * (i % 3)) * s
+					if crack == nil then
+						kit:spike(base, base + dir * long * grow, (if i == 0 then 0.9 else 0.55) * s, C.DIAMOND, 6, 0.9)
+						kit:spark(base + dir * long * grow, 0.12 * s, C.WHITE, 9, 0.5 + 0.5 * math.sin(t * 30 + i))
+					else
+						for j = 0, 2 do
+							local q = base
+								+ dir * long * (0.25 + 0.3 * j)
+								+ d * 2.5 * s * crack
+								+ UP * (1.5 * crack - 3 * crack * crack) * s
+							kit:diamond(q, 0.2 * s, 0.7 * s, C.DIAMOND, 7, 1 - crack, t * 9 + i + j)
+						end
+					end
+				end
+			end
+			if crack ~= nil then
+				kit:burst(f.TC, crack, 10, 4 * s, C.WHITE, 309, 0.12 * s, 0.6)
+			end
+			local u = seg(t, BLOW, BLOW + 0.4)
+			if u ~= nil then
+				hit(f, u, C.DIAMOND, 1.1 * f.power, 307)
+			end
+		end,
+
+		-- Thorn Coil: its stamp sends two thorned vines winding up round the foe; they pull tight on the blow in a
+		-- burst of leaves, and wither
+		["creature_giraffe_acacia_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local stamp = seg(t, 0.08, 0.4)
+			if stamp ~= nil then
+				local feet = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+				kit:shock(feet + UP * 0.08, (0.4 + 3 * ease(stamp)) * s, 0.09 * s, C.LEAF, 1 - stamp)
+			end
+			local rise = ease(math.clamp((t - 0.12) / 0.28, 0, 1))
+			local tight = ease(math.clamp((t - 0.38) / 0.06, 0, 1))
+			local fade = 1 - math.clamp((t - 0.7) / 0.22, 0, 1)
+			if rise > 0.05 and fade > 0 then
+				local tall = 2.2 * (f.TC - f.T).Y + s
+				local wide = (2.6 - 1.5 * tight) * s
+				for j = 0, 1 do
+					local pts = {}
+					for n = 0, 14 do
+						local v = n / 14 * rise
+						local ang = v * TAU * 1.5 + j * math.pi + t * 2
+						local out = f.V(math.cos(ang), math.sin(ang), 0)
+						local p = f.T + out * wide * (1 - 0.3 * v) + UP * v * tall
+						table.insert(pts, p)
+						if n % 3 == 1 then
+							kit:spike(p, p + (out + UP * 0.3).Unit * 0.8 * s, 0.11 * s, CREAM, 1, fade)
+						end
+					end
+					kit:tube(pts, 0.2 * s, BROWN, 0.2, fade, nil, slim)
+					kit:tube(pts, 0.06 * s, C.LEAF, 6, 0.8 * fade) -- (lit: brown alone is lost)
+					kit:ball(pts[#pts], 0.45 * s * fade, C.LEAF, 1.5, 1)
+				end
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				kit:burst(f.TC, u, 18, 4.5 * s, C.LEAF, 311, 0.16 * s, nil, 4)
+				kit:ring(f.TC, (0.5 + 2.8 * ease(u)) * s, 0.12 * s, C.LEAF, 7, 1 - u)
+				hit(f, u, C.LEAF, f.power, 313)
+			end
+		end,
+
+		-- Thorn Pod Volley: the tree on its back lobs five seed pods high over the foe; they come down on and round
+		-- it one after another, each bursting into thorns and a puff of leaves
+		["creature_giraffe_acacia_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local from = (f.A.back or f.A.crown) + UP * 0.2 * f.H
+			for i = 0, 4 do
+				local ang = i / 4 * TAU + 0.6
+				local at = if i == 0 then f.TC else f.T + f.V(math.cos(ang), math.sin(ang), 0) * 1.8 * s
+				local land = BLOW + 0.05 * i
+				local top = (from + at) / 2 + UP * (5 + i) * s
+				local v = seg(t, 0.08 + 0.03 * i, land)
+				if v ~= nil then
+					local pts = {}
+					for n = 0, 4 do
+						table.insert(pts, bez(from, top, at, math.max(0, v - 0.05 * n)))
+					end
+					kit:ball(pts[1], 0.4 * s, BROWN, 0.2, 1)
+					kit:spark(pts[1] + UP * 0.4 * s, 0.16 * s, C.LEAF, 7, 1)
+					kit:trail(pts, 0.5 * s, C.LEAF, 5, 0.5)
+				end
+				local w = seg(t, land, land + 0.32)
+				if w ~= nil then
+					local far = ease(math.min(1, w * 3))
+					for n = 0, 2 do -- its thorns
+						local turn = n / 3 * TAU + i
+						local d = (f.V(math.cos(turn), math.sin(turn), 0) + UP * 0.8).Unit
+						kit:spike(at + d * 0.2 * s, at + d * (0.4 + 1.6 * far) * s, 0.12 * s, CREAM, 2, 1 - w)
+					end
+					kit:ball(at, (0.5 + 1.1 * far) * s, C.LEAF, 1.5, 0.6 * (1 - w))
+				end
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				hit(f, u, C.LEAF, f.power, 317)
+			end
+		end,
+
+		-- Resin Comet: resin gathers on its horns and is lobbed high; the glowing glob comes down on the foe and
+		-- splashes: a pool on the ground, a crown of amber spikes, drops thrown up
+		["creature_giraffe_amber_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crown = f.A.crown
+			kit:converge(crown, 1.6 * s, C.AMBER, seg(t, 0.04, 0.2))
+			local v = seg(t, 0.2, BLOW)
+			if v ~= nil then
+				local top = (crown + f.TC) / 2 + UP * 6 * s
+				local pts = {}
+				for n = 0, 5 do
+					table.insert(pts, bez(crown, top, f.TC, math.max(0, v * v - 0.06 * n)))
+				end
+				kit:orb(pts[1], 0.9 * s, C.AMBER, 8, 1, nil, 4)
+				kit:trail(pts, 1.3 * s, C.AMBER, 5, 0.6)
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				local fade = 1 - u
+				local up = math.sin(math.pi * math.min(1, u * 1.6))
+				kit:disc(f.T, (0.6 + 3 * ease(math.min(1, u * 3))) * s, C.AMBER, 5, 0.7 * fade)
+				kit:orb(f.TC, (1 + 1.6 * ease(math.min(1, u * 4))) * s, C.AMBER, 5, 0.6 * fade * fade, false)
+				for i = 0, 7 do
+					local ang = i / 8 * TAU
+					local d = f.V(math.cos(ang), math.sin(ang), 0)
+					local base = f.T + d * 1.5 * s
+					kit:spike(base, base + (UP + d * 0.7).Unit * 2.6 * s * up, 0.4 * s, C.AMBER, 5, fade) -- the crown
+					local q = f.T + d * (1 + 3.5 * u) * s + UP * (7 * u - 8 * u * u) * s
+					kit:ball(q, 0.22 * s, C.AMBER, 6, fade) -- a drop
+				end
+				hit(f, u, C.AMBER, 1.1 * f.power, 319)
+			end
+		end,
+
+		-- Amber Nova: motes of amber light draw in to a bead on the foe; on the blow it bursts into a great star of
+		-- amber spikes, turning, with rings thrown off it
+		["creature_giraffe_amber_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.08, 0.4, BLOW, BLOW + 0.05)
+			kit:converge(f.TC, 3 * s, C.AMBER, seg(t, 0.08, BLOW))
+			if g > 0 then
+				kit:orb(f.TC, 0.5 * s * g, C.AMBER, 9, g, nil, 3 * g)
+				kit:orb(f.A.crown, 0.4 * s * g, C.AMBER, 9, g)
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				local fade = 1 - u
+				local far = ease(math.min(1, u * 3))
+				for i = 0, 11 do -- the star, side on to the camera
+					local ang = i / 12 * TAU + u * 0.8
+					local d = f.fwd * math.cos(ang) + UP * math.sin(ang)
+					local long = if i % 2 == 0 then 5 else 3
+					kit:spike(f.TC + d * 0.4 * s, f.TC + d * (1 + long * far) * s, 0.35 * s, C.AMBER, 7, fade)
+				end
+				for i = 0, 5 do -- and across it
+					local ang = i / 6 * TAU - u * 0.8
+					local d = f.right * math.cos(ang) + UP * math.sin(ang)
+					kit:spike(f.TC + d * 0.4 * s, f.TC + d * (1 + 2.5 * far) * s, 0.28 * s, C.GOLD, 7, fade)
+				end
+				kit:ring(f.TC, (0.5 + 4 * ease(u)) * s, 0.14 * s, C.AMBER, 8, fade, f.right)
+				hit(f, u, C.AMBER, 1.2 * f.power, 321)
+			end
+		end,
+
+		-- Bone Whip: a whip of glowing vertebrae grows off its head and arches back over its neck; it cracks over
+		-- onto the foe, an ember streak behind its tip, and bone splinters fly
+		["creature_giraffe_dino_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crown = f.A.crown
+			local len = ease(math.clamp((t - 0.06) / 0.2, 0, 1))
+			local fade = 1 - math.clamp((t - 0.6) / 0.25, 0, 1)
+			if len > 0.05 and fade > 0 then
+				local reach = ease(math.clamp((t - 0.3) / (BLOW - 0.3), 0, 1))
+				local back = crown - f.fwd * 3 * s + UP * 2.5 * s
+				local tip = bez(back, (crown + f.TC) / 2 + UP * 5 * s, f.TC, reach)
+				local ctrl = (crown + tip) / 2 + UP * 3 * s * (1 - 0.8 * reach)
+				local pts = { crown }
+				for n = 1, 10 do
+					local p = bez(crown, ctrl, tip, n / 10 * len)
+					table.insert(pts, p)
+					kit:ball(p, (0.42 - 0.025 * n) * s, CREAM, 1, fade)
+					if n % 2 == 1 then
+						kit:spike(p, p + UP * 0.8 * s, 0.13 * s, CREAM, 1, fade)
+					end
+				end
+				kit:tube(pts, 0.1 * s, C.EMBER, 6, fade)
+				kit:orb(pts[#pts], 0.5 * s, C.EMBER, 8, fade)
+				if reach > 0 and reach < 1 then
+					S.streak(f, own(f).trail, pts[#pts], 7, 0.9 * s, C.EMBER, 6, 0.6)
+				end
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				local down = unit(f.fwd - UP, f.fwd)
+				kit:crescent(f.TC, (1.5 + 2 * ease(u)) * s, 0.2 * s, C.WHITE, f.right, down, 9, 1 - u)
+				for i = 0, 7 do -- splinters of bone
+					local ang = i / 8 * TAU + 0.4
+					local d = f.fwd * math.cos(ang) + f.right * 0.5 * math.sin(ang * 2) + UP * math.abs(math.sin(ang))
+					local q = f.TC + d * (0.6 + 3.5 * u) * s + UP * (2 * u - 4 * u * u) * s
+					kit:diamond(q, 0.14 * s, 0.9 * s, CREAM, 1, 1 - u, t * 9 + i, d)
+				end
+				kit:burst(f.TC, u, 14, 4 * s, C.EMBER, 323, 0.14 * s, 1)
+				hit(f, u, C.EMBER, 1.1 * f.power, 325)
+			end
+		end,
+
+		-- Fossil Jaws: its stomp cracks the ground up to the foe in a row of rock; great ribs rise on both sides of
+		-- the foe and snap shut over it in embers and dust, then sink away
+		["creature_giraffe_dino_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local feet = S.ground(f, (f.A.paw_l + f.A.paw_r) / 2)
+			local fade = 1 - math.clamp((t - 0.7) / 0.22, 0, 1)
+			local stamp = seg(t, 0.06, 0.4)
+			if stamp ~= nil then
+				kit:shock(feet + UP * 0.08, (0.4 + 3.5 * ease(stamp)) * s, 0.1 * s, C.SAND, 1 - stamp)
+			end
+			for i = 0, 5 do -- the rock, thrown up along the crack
+				local v = ease(math.clamp((t - 0.08 - 0.05 * i) / 0.08, 0, 1))
+				if v > 0 and fade > 0 then
+					local p = feet:Lerp(f.T, (i + 1) / 7) + f.right * ((i % 2) - 0.5) * 0.7 * s
+					local tall = (0.8 + 0.25 * i) * s * v
+					kit:box(p + UP * tall * 0.4, { 0.8 * s, 0.9 * s, tall }, C.ROCK, 0, fade, i * 1.3)
+					kit:spark(p + UP * 0.15, 0.2 * s, C.EMBER, 8, fade * (1 - v * 0.6))
+				end
+			end
+			local grow = ease(math.clamp((t - 0.28) / 0.12, 0, 1))
+			local shut = 0.15 + 0.85 * ease(math.clamp((t - 0.4) / 0.04, 0, 1))
+			if grow > 0.05 and fade > 0 then
+				kit:disc(f.T, 2.6 * s * grow, C.EMBER, 5, 0.5 * fade)
+				for i = 0, 3 do -- the ribs, a pair at each step along it
+					for side = -1, 1, 2 do
+						local base = f.T + f.fwd * (i - 1.5) * 1.1 * s + f.right * side * 2.3 * s
+						local pts = {}
+						for n = 0, 5 do
+							local w = n / 5 * math.pi / 2
+							local inward = -f.right * side * 2.2 * s * (1 - math.cos(w)) * shut
+							table.insert(pts, base + UP * 4 * s * math.sin(w) * grow * fade + inward)
+						end
+						kit:tube(pts, 0.28 * s, CREAM, 1, fade, nil, slim)
+					end
+				end
+			end
+			local u = seg(t, BLOW, DONE)
+			if u ~= nil then
+				kit:burst(f.TC, u, 16, 4.5 * s, C.EMBER, 327, 0.15 * s, 1.2)
+				kit:cloud(f.T + f.fwd * 1.5 * s + UP * 0.6 * s, (1 + 1.5 * u) * s, C.SAND, 329, 0.5 * (1 - u))
+				kit:cloud(f.T - f.fwd * 1.5 * s + UP * 0.6 * s, (1 + 1.5 * u) * s, C.SAND, 331, 0.5 * (1 - u))
+				hit(f, u, C.EMBER, 1.2 * f.power, 333)
 			end
 		end,
 	}

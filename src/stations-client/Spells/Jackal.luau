@@ -61,6 +61,40 @@ return function(S: any)
 		kit:ring(tip - d * 0.4 * len, 0.08 * len, 0.012 * len, C.WHITE, 8, alpha, d)
 	end
 
+	-- The jackals' regular attacks' looks (concepts to pick between: two for each, "<asset>@fx1" and "<asset>@fx2").
+	-- The blow lands BLOW seconds into the 0.95 s attack clip; all of it is sized by the press (`f.power`).
+	local BLOW = 0.44
+	local BONE = Color3.new(0.93, 0.89, 0.78)
+	local FIN = Color3.new(0.22, 0.36, 0.5)
+	local function landed(f: any, colour: Color3, big: number, seed: number): number? -- the hit they share
+		local u = seg(f.t, BLOW, BLOW + 0.45)
+		if u ~= nil then
+			hit(f, u, colour, big * f.power, seed)
+		end
+		return u
+	end
+	-- an arc of radius R round c in the plane a side shot sees (angle 0 towards the foe, a quarter turn straight up)
+	local function sweep(
+		f: any,
+		c: Vector3,
+		R: number,
+		a0: number,
+		a1: number,
+		w: number,
+		colour: Color3,
+		glow: number,
+		alpha: number
+	)
+		local pts = {}
+		for i = 0, 7 do
+			local a = a0 + (a1 - a0) * i / 7
+			table.insert(pts, c + (f.fwd * math.cos(a) + UP * math.sin(a)) * R)
+		end
+		f.kit:tube(pts, w, colour, glow, alpha, false, function(v: number)
+			return math.sin(math.pi * v) ^ 0.7 + 0.05
+		end)
+	end
+
 	local spells = {
 		-- Spirit Pack: howls up two ghostly jackals of blue light, which leap from its sides and tear through the target
 		jackal = function(f)
@@ -746,6 +780,451 @@ return function(S: any)
 					local a = i / 6 * TAU
 					local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 0.8 * k
 					f.kit:spike(base, base + UP * 1.1 * rise * f.H, 0.05 * f.L, C.WHITE, 0, 1)
+				end
+			end
+		end,
+
+		-- Spirit Pounce (the Jackal's regular attack, look 1): spirit flame gathers at its jaws; two eared wisps of blue
+		-- light leap from its flanks in high arcs and meet on the foe, tearing two crossing cuts through it; flames rise
+		["creature_jackal_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			local g = env(t, 0.04, 0.2, 0.4, 0.5)
+			if g > 0 then
+				kit:orb(f.A.nose, 0.3 * s * g, SPIRIT, 8, g, nil, 3 * g)
+			end
+			local fly = seg(t, 0.14, BLOW)
+			if fly ~= nil then
+				for _, side in { 1, -1 } do
+					local from = st.home + f.right * side * 0.7 * f.L + UP * 0.4 * f.H
+					local ctrl = (from + f.TC) / 2 + f.right * side * 0.9 * f.L + UP * 1.6 * f.H
+					local pts = {}
+					for i = 0, 7 do
+						table.insert(pts, bez(from, ctrl, f.TC, ease(math.max(0, fly - i * 0.05))))
+					end
+					local p = pts[1]
+					kit:orb(p, 0.45 * s, SPIRIT, 8, 1, nil, 3)
+					for ear = -1, 1, 2 do
+						local root = p + f.fwd * ear * 0.25 * s + UP * 0.3 * s
+						kit:spike(root, root + UP * 0.8 * s + f.fwd * ear * 0.15 * s, 0.16 * s, C.AQUA, 6, 0.9)
+					end
+					kit:trail(pts, 0.5 * s, C.AQUA, 6, 0.7)
+				end
+			end
+			local u = landed(f, C.AQUA, 1, 301)
+			if u ~= nil then
+				local cut = ease(math.min(1, u * 5))
+				local fade = 1 - ease(math.max(0, (u - 0.35) / 0.65))
+				for _, side in { 1, -1 } do -- they tear through it: two cuts crossing
+					local a = f.TC + f.V(0.8 * side, 1.7, 1.7 * side) * s
+					local b = f.TC + f.V(-0.8 * side, -1.7, -1.7 * side) * s
+					kit:beam(a, a:Lerp(b, cut), 0.2 * s, SPIRIT, 9, fade)
+				end
+				for i = 0, 5 do -- spirit flames round it
+					local a = i / 6 * TAU + t * 3
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local tip = f.T + d * 0.9 * s + UP * (1.6 + 0.8 * math.sin(i * 2.1)) * s * (1 - u)
+					kit:spike(f.T + d * 1.3 * s, tip, 0.3 * s, C.AQUA, 6, 0.7 * (1 - u))
+				end
+			end
+		end,
+
+		-- Howl Pyre (the Jackal's regular attack, look 2): its howl rolls to the foe in growing rings; a pillar of blue
+		-- spirit fire goes up under the foe, tall flames round it and a ring climbing it
+		["creature_jackal_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			kit:aura(C.AQUA, 0.15 * env(t, 0.04, 0.2, 0.5, 0.7))
+			local way = f.TC - f.A.nose
+			way = if way.Magnitude > 0.01 then way.Unit else f.fwd
+			for i = 0, 3 do
+				local v = seg(t, 0.08 + 0.07 * i, 0.3 + 0.07 * i)
+				if v ~= nil then
+					local colour = if i % 2 == 0 then C.AQUA else C.WHITE
+					kit:ring(
+						f.A.nose:Lerp(f.TC, ease(v)),
+						(0.3 + 1.5 * v) * s,
+						0.07 * s,
+						colour,
+						8,
+						1 - v * v,
+						way,
+						nil,
+						16
+					)
+				end
+			end
+			local u = landed(f, C.AQUA, 1.1, 303)
+			if u ~= nil then
+				local up = ease(math.min(1, u * 4))
+				local thin = (1 - u) ^ 2
+				kit:beam(f.T, f.T + UP * f.sky * up, 0.5 * s * math.max(0.05, thin), SPIRIT, 8, 0.7 * thin)
+				for i = 0, 7 do
+					local a = i / 8 * TAU + t * 4
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local tall = (2.2 + 1.2 * math.sin(i * 1.7 + t * 20)) * s * up * (1 - 0.6 * u)
+					local colour = if i % 2 == 0 then SPIRIT else C.AQUA
+					kit:spike(f.T + d * 1.2 * s, f.T + d * 0.7 * s + UP * tall, 0.4 * s, colour, 6, 0.8 * (1 - u))
+				end
+				kit:ring(f.T + UP * (0.3 + 3 * u) * s, (1.4 + 0.8 * u) * s, 0.08 * s, C.WHITE, 8, 1 - u, UP, nil, 16)
+			end
+		end,
+
+		-- Ankh Brand (the Pharaoh Jackal's regular attack, look 1): its brow gem holds a turquoise beam on a golden ankh
+		-- forming high over the foe; the ankh hammers down into it, a turquoise ring and glyphs thrown off the blow
+		["creature_jackal_pharaoh_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local form = env(t, 0.05, 0.3, 0.7, 0.9)
+			local drop = ease(math.clamp((t - 0.34) / (BLOW - 0.34), 0, 1))
+			local p = (f.TC + UP * 0.9 * f.sky):Lerp(f.TC + UP * 0.9 * s, drop)
+			local hold = env(t, 0.05, 0.15, 0.34, 0.4)
+			if hold > 0 then
+				kit:orb(f.A.crown, 0.25 * s * hold, C.TURQ, 8, hold, nil, 3 * hold)
+				kit:beam(f.A.crown, p, 0.08 * s, C.TURQ, 8, 0.8 * hold)
+			end
+			if form > 0 then -- the ankh, its loop and bar in the plane the side shot sees
+				local a = 1.5 * s * (0.4 + 0.6 * form)
+				kit:ring(p + UP * 1.1 * a, 0.6 * a, 0.13 * a, C.GOLD, 8, form, f.right, nil, 16)
+				kit:tube({ p + UP * 0.55 * a, p - UP * 1.8 * a }, 0.15 * a, C.GOLD, 8, form)
+				kit:tube({ p - f.fwd * a, p + f.fwd * a }, 0.15 * a, C.GOLD, 8, form)
+				kit:orb(p + UP * 1.1 * a, 0.3 * a, C.TURQ, 8, form)
+				kit:light(p, C.GOLD, 4 * form)
+			end
+			local u = landed(f, C.TURQ, 1.1, 305)
+			if u ~= nil then
+				kit:ring(f.TC, (0.6 + 3 * ease(u)) * s, 0.1 * s, C.TURQ, 8, 1 - u, f.right, nil, 16)
+				for i = 0, 7 do -- glyphs thrown off it
+					local a = i / 8 * TAU + 0.3
+					local d = f.fwd * math.cos(a) + UP * math.sin(a) + f.right * 0.4 * math.sin(i * 2.3)
+					local q = f.TC + d * (0.8 + 3.2 * ease(u)) * s
+					kit:box(q, { 0.1 * s, 0.45 * s, 0.65 * s }, if i % 2 ~= 0 then C.GOLD else C.TURQ, 6, 1 - u)
+				end
+			end
+		end,
+
+		-- Tomb Spires (the Pharaoh Jackal's regular attack, look 2): a circle of glyphs turns under the foe; a golden
+		-- pyramid bursts up beneath it with four obelisks at its corners, sand thrown up, and all sink back
+		["creature_jackal_pharaoh_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.06, 0.36, 0.7, 0.9)
+			if g > 0 then
+				kit:circle(f.T, 2.4 * s * g, C.TURQ, t * 3, 6, 0.9 * g, 6)
+			end
+			local sink = 1 - ease(math.clamp((t - 0.72) / 0.18, 0, 1))
+			local rise = ease(math.clamp((t - BLOW + 0.05) / 0.1, 0, 1)) * sink
+			if rise > 0 then
+				local h = 4.5 * s * rise
+				kit:spike(f.T, f.T + UP * h, 1.1 * s, C.GOLD, 7, 0.95)
+				kit:orb(f.T + UP * (h + 0.4 * s), 0.3 * s * rise, C.TURQ, 8, rise, nil, 3 * rise)
+				for j = 0, 3 do
+					local a = (j + 0.5) / 4 * TAU
+					local up = ease(math.clamp((t - BLOW - 0.03 * j) / 0.1, 0, 1)) * sink
+					if up > 0 then
+						local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 2.1 * s
+						local tall = (2.6 + 0.8 * (j % 2)) * s * up
+						kit:box(base + UP * tall / 2, { 0.5 * s, 0.5 * s, tall }, C.GOLD, 5, 0.9)
+						kit:spike(base + UP * tall, base + UP * (tall + 0.7 * s), 0.28 * s, C.TURQ, 8, 0.9)
+					end
+				end
+			end
+			local u = landed(f, C.GOLD, 1.1, 307)
+			if u ~= nil then
+				kit:burst(f.T, u, math.floor(10 * f.power), 3.5 * s, C.SAND, 309, 0.14 * f.k, 1)
+			end
+		end,
+
+		-- Raven Dive (the Odin Jackal's regular attack, look 1): shadow gathers at its muzzle; one great raven stoops out
+		-- of the sky behind it, goes through the foe leaving a cut of shadow and a burst of feathers, and climbs away
+		["creature_jackal_odin_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.04, 0.2, 0.36, 0.46)
+			if g > 0 then
+				kit:orb(f.A.nose, 0.3 * s * g, C.SHADOW, 7, g)
+			end
+			local fade = env(t, 0.1, 0.18, 0.72, 0.88)
+			if fade > 0 then
+				local from = f.TC - f.fwd * 1.2 * f.L + UP * 1.1 * f.sky
+				local out = f.TC + f.fwd * 1.3 * f.L + UP * 0.9 * f.sky
+				local function path(v: number): Vector3
+					return if v <= 1
+						then bez(from, from:Lerp(f.TC, 0.5) + UP * 0.25 * f.sky, f.TC, v)
+						else bez(f.TC, f.TC + f.fwd * 0.9 * f.L - UP * 0.1 * f.sky, out, v - 1)
+				end
+				local v = if t < BLOW then ((t - 0.1) / (BLOW - 0.1)) ^ 2 else 1 + ease((t - BLOW) / 0.44)
+				local p = path(v)
+				local ahead = path(v + 0.03) - p
+				raven(f, p, if ahead.Magnitude > 0.01 then ahead.Unit else f.fwd, fade, 0)
+				local pts = {}
+				for i = 0, 6 do
+					table.insert(pts, path(math.max(0, v - i * 0.04)))
+				end
+				kit:trail(pts, 0.7 * s, C.SHADOW, 4, 0.5 * fade)
+			end
+			local u = landed(f, C.SHADOW, 1, 311)
+			if u ~= nil then
+				local way = (f.fwd * 0.8 - UP * 0.6).Unit -- the cut its stoop leaves
+				kit:beam(f.TC - way * 2.6 * s, f.TC + way * 2.6 * s, 0.22 * s * (1 - u), C.SHADOW, 9, 1 - u)
+				local rng = Random.new(313)
+				for _ = 1, math.floor(8 * f.power) do -- feathers
+					local d = f.fwd * rng:NextNumber(-1, 1)
+						+ f.right * rng:NextNumber(-1, 1)
+						+ UP * rng:NextNumber(-0.3, 1)
+					if d.Magnitude > 0.01 then
+						local q = f.TC + d.Unit * (0.6 + 3 * ease(u)) * s - UP * 1.5 * u * u * s
+						kit:triangle(q, q + UP * 0.5 * s, q + f.fwd * 0.35 * s + UP * 0.2 * s, INK, 0, 1 - u, 0.05 * s)
+					end
+				end
+			end
+		end,
+
+		-- Spear Rain (the Odin Jackal's regular attack, look 2): its runes turn under the foe; three spears fall out of
+		-- the sky one after another and stand fanned in the ground through it, lightning running between their shafts
+		["creature_jackal_odin_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.06, 0.36, 0.72, 0.9)
+			if g > 0 then
+				kit:circle(f.T, 2.2 * s * g, C.AQUA, t * 2.5, 6, 0.8 * g, 6)
+			end
+			local len = 3.2 * s
+			local heads = {}
+			for i = 0, 2 do
+				local at = BLOW + 0.07 * i
+				local fall = math.clamp((t - at + 0.14) / 0.14, 0, 1)
+				local stay = env(t, at - 0.14, at - 0.1, 0.74, 0.9)
+				if stay > 0 then
+					local to = f.T + f.fwd * (i - 1) * 1.1 * s + f.right * (1 - i) * 0.4 * s
+					local from = to + UP * f.sky + f.fwd * (i - 1) * 0.25 * f.sky
+					local d = (to - from).Unit
+					local tip = from:Lerp(to + d * 0.3 * len, fall * fall)
+					kit:beam(tip - d * len, tip - d * 0.2 * len, 0.025 * len, C.SILVER, 6, stay)
+					kit:spike(tip - d * 0.3 * len, tip, 0.08 * len, C.AQUA, 9, stay)
+					kit:spike(tip - d * 0.3 * len, tip - d * 0.42 * len, 0.08 * len, C.AQUA, 9, stay)
+					if fall >= 1 then
+						kit:disc(to, 0.6 * s, C.AQUA, 6, 0.6 * stay)
+						table.insert(heads, tip - d * 0.9 * len)
+					end
+				end
+			end
+			local z = env(t, 0.6, 0.64, 0.74, 0.86)
+			if z > 0 then
+				for i = 1, #heads - 1 do
+					kit:bolt(heads[i], heads[i + 1], C.AQUA, 0.04 * s, 0.15, 4, math.floor(t * 30) + i, 8, z)
+				end
+			end
+			landed(f, C.AQUA, 1.1, 315)
+		end,
+
+		-- Forked Bolt (the Zeus Jackal's regular attack, look 1): the charge crawls over its back to its muzzle; a bolt
+		-- leaps from its jaws into the foe, a ball of lightning with turning rings swells there and earths out round it
+		["creature_jackal_zeus_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local seed = math.floor(t * 30)
+			local g = env(t, 0.04, 0.25, 0.4, 0.48)
+			if g > 0 then
+				kit:orb(f.A.nose, 0.25 * s * g, C.YELLOW, 9, g, nil, 4 * g)
+				kit:bolt(f.A.crown, f.A.tail, C.YELLOW, 0.03 * s, 0.12, 4, seed, 8, g)
+			end
+			local z = env(t, BLOW - 0.04, BLOW, 0.6, 0.78)
+			if z > 0 then
+				kit:bolt(f.A.nose, f.TC, C.YELLOW, 0.14 * s, 0.12, 6, seed, 10, z, 2)
+				kit:orb(f.TC, 0.8 * s * z, C.YELLOW, 9, z, nil, 4)
+				for i = 0, 1 do
+					local a = t * 12 + i * 1.57
+					local axis = f.fwd * math.cos(a) + UP * math.sin(a) + f.right * 0.5
+					kit:ring(f.TC, 1.5 * s, 0.05 * s, C.WHITE, 9, z, axis, nil, 12)
+				end
+				for i = 0, 3 do
+					local a = i / 4 * TAU + 0.6
+					local to = f.T + f.V(math.cos(a), math.sin(a), 0) * (1.8 + 1.2 * ((i * 0.37) % 1)) * s
+					kit:bolt(f.TC, to, C.YELLOW, 0.05 * s, 0.15, 4, seed + i, 9, z)
+				end
+			end
+			landed(f, C.YELLOW, 1, 317)
+		end,
+
+		-- Thunder Cage (the Zeus Jackal's regular attack, look 2): six sparks circle the foe and throw bars of lightning
+		-- up to a point over it; the cage snaps shut on the foe and discharges straight up into the sky
+		["creature_jackal_zeus_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local seed = math.floor(t * 30)
+			local g = env(t, 0.05, 0.25, BLOW + 0.04, BLOW + 0.14)
+			if g > 0 then
+				local R = (2.8 - 2.4 * ease(math.clamp((t - 0.34) / (BLOW - 0.34), 0, 1))) * s
+				local apex = f.TC + UP * 3.2 * s
+				local bars = env(t, 0.2, 0.3, 1, 2)
+				kit:ring(f.T + UP * 0.08, R, 0.06 * s, C.YELLOW, 8, g, UP, nil, 16)
+				if bars > 0 then
+					kit:orb(apex, 0.35 * s * bars, C.YELLOW, 9, g * bars, nil, 4)
+				end
+				for i = 0, 5 do
+					local a = i / 6 * TAU + t * 5
+					local foot = f.T + f.V(math.cos(a), math.sin(a), 0) * R
+					kit:spark(foot + UP * 0.2 * s, 0.18 * s, C.WHITE, 9, g)
+					if bars > 0 then
+						kit:bolt(foot, apex, C.YELLOW, 0.05 * s, 0.08, 5, seed + i, 9, g * bars)
+					end
+				end
+			end
+			local u = landed(f, C.YELLOW, 1.2, 319)
+			if u ~= nil then
+				local thin = (1 - u) ^ 2
+				kit:beam(f.T, f.T + UP * f.sky, 0.4 * s * math.max(0.05, thin), C.WHITE, 9, 0.7 * thin)
+				kit:disc(f.T, 2.2 * s, C.YELLOW, 5, 0.5 * (1 - u))
+			end
+		end,
+
+		-- Sickle Rake (the Raptor Jackal's regular attack, look 1): amber heat gathers on its claw, embers streaming off
+		-- it; three great sickle cuts rip up through the foe from below, embers and bone shards thrown off
+		["creature_jackal_dino_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.04, 0.2, 0.4, 0.5)
+			if g > 0 then
+				kit:orb(f.A.paw_r, 0.25 * s * g, C.AMBER, 8, g, nil, 3 * g)
+				S.streak(f, own(f).trail, f.A.paw_r, 7, 0.3 * s, C.EMBER, 6, 0.6 * g)
+			end
+			local v = seg(t, BLOW - 0.06, 0.85)
+			if v ~= nil then
+				local cut = ease(math.min(1, v * 5))
+				local fade = 1 - ease(math.max(0, (v - 0.4) / 0.6))
+				for j = -1, 1 do
+					local c = f.TC - f.fwd * 1.3 * s + f.right * j * 0.7 * s - UP * 0.3 * s
+					sweep(f, c, (2 + 0.3 * j) * s, -1.0, -1.0 + 2.4 * cut, 0.3 * s, C.AMBER, 8, fade)
+				end
+			end
+			local u = landed(f, C.AMBER, 1, 321)
+			if u ~= nil then
+				kit:burst(f.TC, u, math.floor(10 * f.power), 3.5 * s, C.EMBER, 323, 0.13 * f.k, 1.2)
+				kit:burst(f.TC, u, 6, 2.5 * s, BONE, 325, 0.16 * f.k, 0.2, 0)
+			end
+		end,
+
+		-- Ribcage Trap (the Raptor Jackal's regular attack, look 2): the ground under the foe cracks with amber light;
+		-- a fossil ribcage bursts up out of it and closes over the foe, embers flying, then sinks back
+		["creature_jackal_dino_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local g = env(t, 0.06, 0.3, 0.6, 0.85)
+			if g > 0 then -- the cracks
+				kit:disc(f.T, 2.2 * s * g, C.AMBER, 4, 0.35 * g)
+				for i = 0, 4 do
+					local a = i / 5 * TAU + 0.5
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local elbow = f.T + d * 1.3 * s * g + f.V(-math.sin(a), math.cos(a), 0) * 0.35 * s
+					local lift = UP * 0.06
+					kit:tube({ f.T + lift, elbow + lift, f.T + d * 2.8 * s * g + lift }, 0.07 * s, C.AMBER, 8, g)
+				end
+			end
+			local rise = ease(math.clamp((t - BLOW + 0.06) / 0.1, 0, 1))
+				* (1 - ease(math.clamp((t - 0.7) / 0.18, 0, 1)))
+			if rise > 0 then
+				for j = -2, 2 do
+					local root = f.T + f.fwd * j * 0.75 * s
+					local tall = (3.4 - 0.4 * math.abs(j)) * s * rise
+					for side = -1, 1, 2 do
+						local base = root + f.right * side * 1.7 * s
+						local ctrl = base + UP * tall * 1.1 + f.right * side * 0.5 * s
+						local top = root + UP * tall + f.right * side * 0.15 * s
+						local pts = {}
+						for i = 0, 5 do
+							table.insert(pts, bez(base, ctrl, top, i / 5))
+						end
+						kit:tube(pts, 0.2 * s, BONE, 0, 1, false, function(w: number)
+							return 1 - 0.7 * w
+						end)
+					end
+				end
+				local spine = f.T + UP * 3 * s * rise
+				kit:tube({ spine - f.fwd * 1.9 * s, spine + f.fwd * 1.9 * s }, 0.22 * s, BONE, 0, 1)
+				kit:light(f.TC, C.AMBER, 8 * rise)
+			end
+			local u = landed(f, C.AMBER, 1.1, 327)
+			if u ~= nil then
+				kit:burst(f.T, u, math.floor(12 * f.power), 3.5 * s, C.EMBER, 329, 0.13 * f.k, 1.4)
+			end
+		end,
+
+		-- Fin Strike (the Shark Jackal's regular attack, look 1): a dorsal fin cuts along the ground beside its run, a
+		-- wake spreading behind it; under the foe a spout of water bursts up, the fin breaching in it, drops raining off
+		["creature_jackal_ocean_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			local swim = seg(t, 0.06, BLOW)
+			if swim ~= nil then
+				local start = st.home + f.right * 0.6 * f.L
+				local function at(v: number): Vector3
+					return start:Lerp(f.T, ease(v))
+				end
+				local p = at(swim)
+				local tall = 2.2 * s * math.min(1, swim * 5)
+				kit:triangle(
+					p - f.fwd * 1.1 * s,
+					p + f.fwd * 0.7 * s,
+					p - f.fwd * 0.8 * s + UP * tall,
+					FIN,
+					0,
+					1,
+					0.18 * s
+				)
+				for side = -1, 1, 2 do
+					local pts = {}
+					for i = 0, 6 do
+						local spread = f.right * side * i * 0.22 * s + UP * (0.25 - 0.03 * i) * s
+						table.insert(pts, at(math.max(0, swim - i * 0.05)) + spread)
+					end
+					kit:trail(pts, 0.35 * s, if side > 0 then C.SEA else C.AQUA, 5, 0.7)
+				end
+				kit:burst(p, (t * 4) % 1, 6, 1.2 * s, C.WHITE, 331, 0.09 * f.k, 0.8)
+			end
+			local u = landed(f, C.SEA, 1, 333)
+			if u ~= nil then
+				local fade = (1 - u) ^ 1.5
+				local top = f.T + UP * 1.2 * f.sky * ease(math.min(1, u * 4)) * (1 - 0.3 * u)
+				kit:beam(f.T, top, 0.8 * s * (1 - 0.5 * u), C.SEA, 4, 0.7 * fade)
+				kit:beam(f.T, top, 0.35 * s, C.WHITE, 6, 0.8 * fade, false)
+				kit:orb(top, 1.1 * s * (1 - 0.5 * u), C.AQUA, 5, 0.6 * fade)
+				kit:burst(top, u, math.floor(12 * f.power), 3.5 * s, C.AQUA, 335, 0.16 * f.k, 0.2)
+				kit:ring(f.T + UP * 0.1, (0.8 + 2.6 * ease(u)) * s, 0.14 * s, C.WHITE, 6, 1 - u, UP, nil, 16)
+				local q = f.T:Lerp(top, 0.6) -- the fin breaching in the spout
+				kit:triangle(
+					q - f.fwd * s,
+					q + f.fwd * 0.8 * s,
+					q - f.fwd * 0.6 * s + UP * 2 * s,
+					FIN,
+					0,
+					fade,
+					0.18 * s
+				)
+			end
+		end,
+
+		-- Tidal Breaker (the Shark Jackal's regular attack, look 2): a wave rears up behind its run, growing as it rolls
+		-- in, and curls right over the foe; it breaks in a wash along the ground, spouts and spray thrown up
+		["creature_jackal_ocean_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			if t > 0.08 and t < 0.62 then
+				local go = ease(math.min(1, (t - 0.08) / (BLOW - 0.08)))
+				local fade = 1 - ease(math.max(0, (t - BLOW) / (0.62 - BLOW)))
+				local R = (0.8 + 2.4 * go) * s
+				local lipAt = math.pi - (1.4 + 1.5 * go)
+				local mid = f.T - f.fwd * (3.2 - 2.6 * go - 1.2 * (1 - fade)) * s + UP * 0.2 * R
+				for j = -2, 2 do
+					local c = mid + f.right * j * 0.6 * s
+					local colour = if j % 2 == 0 then C.SEA else C.AQUA
+					sweep(f, c, R * (1 - 0.08 * math.abs(j)), math.pi, lipAt, 0.34 * s, colour, 4, 0.85 * fade)
+				end
+				local lip = mid + (f.fwd * math.cos(lipAt) + UP * math.sin(lipAt)) * R -- foam off its lip
+				kit:burst(lip, (t * 5) % 1, 6, s, C.WHITE, 337, 0.1 * f.k, 0.3)
+			end
+			local u = landed(f, C.AQUA, 1.1, 339)
+			if u ~= nil then
+				kit:disc(f.T, (1 + 2.5 * ease(u)) * s, C.SEA, 3, 0.5 * (1 - u))
+				kit:burst(f.TC, u, math.floor(14 * f.power), 4 * s, C.SEA, 341, 0.18 * f.k, 1.2, 5)
+				for i = 0, 1 do
+					local R = (0.6 + (2.4 + 1.2 * i) * ease(u)) * s
+					kit:ring(f.T + UP * 0.1, R, 0.12 * s, C.WHITE, 6, 1 - u, UP, nil, 16)
+				end
+				for i = -2, 2 do -- spouts thrown up along the wash
+					local base = f.T + f.fwd * i * 0.9 * s + f.right * ((i % 2) - 0.5) * 0.8 * s
+					local tall = (2.6 - 0.5 * math.abs(i)) * s * math.sin(math.pi * math.min(1, u * 1.6))
+					kit:spike(base, base + UP * tall, 0.4 * s, C.AQUA, 4, 0.7 * (1 - u))
 				end
 			end
 		end,

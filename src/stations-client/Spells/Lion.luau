@@ -66,6 +66,30 @@ return function(S: any)
 		end
 	end
 
+	-- The lions' epic regular attacks (the attack-fx concepts): two looks for each lion, `<asset>@fx1` and `@fx2`, to
+	-- pick between. A wind-up on the lion, the blow at STRIKE, an aftermath over before the clip ends (0.95 s).
+	local mix, bez = S.mix, S.bez
+	local function fadeout(x: number, a: number, b: number): number -- 1 until a, fading to 0 at b
+		return 1 - ease(math.clamp((x - a) / (b - a), 0, 1))
+	end
+	local function pop(v: number): number -- up fast, held, and away
+		return ease(math.min(1, v * 4)) * (1 - ease(math.max(0, 2 * v - 1)))
+	end
+	local function thin(x: number): number
+		return 1 - 0.9 * x
+	end
+	local function unit(d: Vector3, fallback: Vector3): Vector3
+		return if d.Magnitude > 1e-6 then d.Unit else fallback
+	end
+	-- the blow they share (a star, a ground ring, sparks, a light), `big` times the staged attacks'; its 0 to 1
+	local function blow(f: any, colour: Color3, big: number, seed: number): number?
+		local u = seg(f.t, STRIKE, STRIKE + 0.46)
+		if u ~= nil then
+			hit(f, u, colour, big * f.power, seed)
+		end
+		return u
+	end
+
 	local spells = {
 		-- (any attack with no move named, Rumble Turns' too): three claws raked down through the foe
 		["lion@attack"] = strike(function(f, u, colour)
@@ -835,6 +859,562 @@ return function(S: any)
 				end
 			end
 			S.impact(f, C.EMBER, 3.5, 27)
+		end,
+
+		-- King's Rake (the Lion): gold gathers on its forepaw as it comes in; three giant claws of gold swing over and
+		-- down through the foe, and three burning gashes tear along the ground past it
+		["creature_lion_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local go = env(t, 0.05, 0.2, STRIKE, STRIKE + 0.1)
+			if go > 0 then
+				S.streak(f, own(f).trail, f.A.paw_r, 8, 0.6 * s, C.GOLD, 6, 0.7 * go)
+				kit:orb(f.A.paw_r, 0.6 * s * go, C.YELLOW, 8, 0.9 * go, nil, 3 * go)
+				kit:converge(f.A.paw_r, 1.8 * s, C.GOLD, seg(t, 0.05, 0.4))
+			end
+			local u = seg(t, STRIKE - 0.1, STRIKE + 0.42)
+			if u ~= nil then
+				local sweep = ease(math.min(1, u * 4.5))
+				local fade = fadeout(u, 0.4, 1)
+				local a = mix(2.3, -0.4, sweep) -- (from over the lion's side of it, round to beyond it)
+				local facing = f.fwd * math.cos(a) + UP * math.sin(a)
+				for j = -1, 1 do
+					local p = f.TC + f.V(0.9 * j * s, 0, 0.3 * s)
+					local R = (3.2 - 0.5 * math.abs(j)) * s
+					kit:crescent(p, R, 0.4 * s, C.GOLD, f.right, facing, 9, fade)
+					kit:crescent(p, R, 0.14 * s, C.WHITE, f.right, facing, 10, fade)
+					local from = f.T + f.V(0.9 * j * s, 1.5 * s, 0.08)
+					kit:beam(from, from + f.fwd * 6.5 * s * sweep, 0.16 * s, C.YELLOW, 9, fade)
+				end
+			end
+			blow(f, C.GOLD, 1.2, 221)
+		end,
+
+		-- Royal Decree (the Lion): its roar rolls to the foe in gold rings, and a giant crown of gold falls out of the
+		-- sky round it and slams into the ground, a column of gold light and dust thrown up
+		["creature_lion_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local call = seg(t, 0.06, 0.4)
+			if call ~= nil then
+				for i = 0, 2 do
+					local v = (call * 2 + i / 3) % 1
+					local at = f.A.nose:Lerp(f.TC, v)
+					kit:ring(at, (0.4 + 2 * v) * s, 0.08 * s, C.GOLD, 7, 0.8 * (1 - v), f.fwd, nil, 12)
+				end
+			end
+			local drop = seg(t, 0.14, STRIKE)
+			local fade = fadeout(t, 0.68, 0.9)
+			if t >= 0.14 and fade > 0 then
+				local fall = if drop ~= nil then 1 - drop * drop else 0
+				local show = if drop ~= nil then math.min(1, drop * 5) else fade
+				local R = 2.7 * s
+				local p = f.T + UP * (0.1 + 9 * s * fall)
+				kit:ring(p, R, 0.16 * s, C.GOLD, 8, show, nil, nil, 16)
+				kit:ring(p + UP * 0.9 * s, R, 0.1 * s, C.YELLOW, 8, show, nil, nil, 16)
+				for i = 0, 7 do -- its points, a jewel on every other one
+					local a = i / 8 * TAU + 1.5 * fall
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local base = p + out * R + UP * 0.9 * s
+					local tip = base + UP * (2.4 + 1.1 * (i % 2)) * s + out * 0.6 * s
+					kit:spike(base, tip, 0.45 * s, C.GOLD, 8, show)
+					if i % 2 == 1 then
+						kit:diamond(tip + UP * 0.4 * s, 0.25 * s, 0.7 * s, C.WHITE, 8, show, t * 5)
+					end
+				end
+				if drop ~= nil then
+					kit:beam(p, f.T, 0.5 * s, C.YELLOW, 5, 0.3 * show, false)
+				end
+			end
+			local u = blow(f, C.GOLD, 1.3, 223)
+			if u ~= nil then
+				kit:beam(f.T, f.T + UP * 9 * s, 2.2 * s * (1 - u), C.GOLD, 6, 0.5 * (1 - u), false)
+				kit:burst(f.T + UP * 0.3 * s, u, math.floor(10 * f.power), 5 * s, C.SAND, 225, 0.2 * s, 0.2, 1)
+			end
+		end,
+
+		-- Solar Lance (the Sun Lion): a rayed sun kindles behind its mane and fires a lance of sunlight clean through
+		-- the foe, rings racing down it, and a fan of rays bursts where it strikes
+		["creature_lion_sun_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local head = f.A.crown + f.V(0, 1.0, 1.3) * s
+			local g = env(t, 0.05, 0.3, STRIKE, 0.56)
+			if g > 0 then
+				sun(f, head, 0.9 * s * g, g)
+				kit:converge(head, 2.6 * s, C.YELLOW, seg(t, 0.05, 0.4))
+			end
+			local d = unit(f.TC - head, f.fwd)
+			if seg(t, STRIKE - 0.06, 0.86) ~= nil then
+				local reach = ease(math.min(1, (t - STRIKE + 0.06) / 0.06))
+				local fade = fadeout(t, 0.58, 0.86)
+				local tip = head:Lerp(f.TC + d * 7 * s, reach)
+				kit:beam(head, tip, 0.7 * s * (0.5 + 0.5 * fade), C.SUN, 9, fade)
+				kit:beam(head, tip, 1.4 * s, C.YELLOW, 4, 0.3 * fade, false)
+				for i = 0, 2 do
+					local v = ((t - STRIKE) * 2.5 + i / 3) % 1
+					kit:ring(head:Lerp(f.TC, v), (0.9 + 0.9 * v) * s, 0.07 * s, C.YELLOW, 8, fade * (1 - v), d, nil, 12)
+				end
+			end
+			local u = blow(f, C.SUN, 1.2, 231)
+			if u ~= nil then
+				for i = 0, 9 do
+					local a = i / 10 * TAU + 0.2
+					local ray = f.V(0, math.cos(a), math.sin(a))
+					kit:spike(f.TC, f.TC + ray * (1.5 + 5 * ease(u)) * s, 0.35 * s * (1 - u), C.YELLOW, 9, 1 - u)
+				end
+			end
+		end,
+
+		-- Sunrise (the Sun Lion): the ground under the foe glows and a great half sun rises out of it, heat rising
+		-- round it; at the blow its rays flare out overhead and a ring of light rolls off it
+		["creature_lion_sun_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local up = env(t, 0.08, STRIKE, 0.64, 0.9)
+			if up > 0 then
+				local R = 2.4 * s
+				local c = f.T + f.fwd * 0.6 * s + UP * mix(-1.0, 0.25, up) * R
+				local flare = ease(math.clamp((t - STRIKE + 0.04) / 0.08, 0, 1)) * fadeout(t, 0.6, 0.9)
+				kit:orb(c, R * (0.85 + 0.15 * up), C.SUN, 8, up, nil, 3 * up)
+				kit:disc(f.T, 4.5 * s * up, C.SUN, 4, 0.5 * up)
+				for i = 0, 8 do
+					local a = (0.06 + 0.88 * i / 8) * math.pi
+					local ray = f.V(0, math.cos(a), math.sin(a))
+					local far = c + ray * R * (1.35 + (1.6 + 0.5 * (i % 2)) * flare)
+					kit:spike(c + ray * R * 1.05, far, 0.2 * R, C.YELLOW, 8, up)
+				end
+				for i = 0, 7 do -- motes of heat rising off the ground round it
+					local a = i / 8 * TAU
+					local v = (t * 2.2 + i * 0.37) % 1
+					local at = f.T + f.V(math.cos(a), math.sin(a), 0) * 3.4 * s + UP * 4 * s * v
+					kit:spark(at, 0.14 * s * (1 - v), C.YELLOW, 8, up * (1 - v))
+				end
+			end
+			local u = blow(f, C.SUN, 1.3, 233)
+			if u ~= nil then
+				kit:ring(f.TC, (1.5 + 5 * ease(u)) * s, 0.14 * s * (1 - u), C.YELLOW, 9, 1 - u, f.right, nil, 20)
+				kit:beam(f.T, f.T + UP * 10 * s, 1.6 * s * (1 - u), C.SUN, 7, 0.6 * (1 - u), false)
+			end
+		end,
+
+		-- Void Rend (the Shadow Lion): it comes in dark as its shadow while a ball of night closes on the foe; three
+		-- black rifts edged in violet tear open down through it one after another, and the night bursts
+		["creature_lion_shadow_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			local go = env(t, 0.05, 0.2, STRIKE, STRIKE + 0.08)
+			if go > 0 then
+				kit:aura(C.DARK, 0.5 * go)
+				S.streak(f, st.trail, f.A.back, 9, 0.8 * s, C.DARK, 0, 0.8 * go)
+				S.streak(f, st.low, f.A.back, 7, 0.3 * s, C.SHADOW, 6, 0.6 * go)
+			end
+			local hold = env(t, 0.14, 0.4, STRIKE, STRIKE + 0.07)
+			if hold > 0 then
+				kit:ball(f.TC, 1.7 * s * hold, C.DARK, 0, 0.9 * hold)
+				kit:converge(f.TC, 4.5 * s, C.SHADOW, seg(t, 0.14, STRIKE))
+			end
+			for j = -1, 1 do
+				local at = STRIKE - 0.06 + 0.05 * (j + 1)
+				local v = seg(t, at, at + 0.38)
+				if v ~= nil then
+					local a = f.TC + f.V(0.9 * j, 2.4 + 0.7 * j, 3.6) * s
+					local b = f.TC + f.V(0.9 * j, -2.4 + 0.7 * j, -1.6) * s
+					local len = (b - a).Magnitude * ease(math.min(1, v * 5))
+					local wide = 0.75 * s * pop(v) + 0.02
+					kit:diamond(a:Lerp(b, 0.5), wide, len, C.DARK, 0, 1, 0, b - a)
+					kit:diamond(a:Lerp(b, 0.5), wide * 1.5, len * 1.06, C.SHADOW, 7, 0.5 * (1 - v), 0, b - a)
+				end
+			end
+			local u = blow(f, C.SHADOW, 1.2, 241)
+			if u ~= nil then
+				kit:ring(f.TC, (0.6 + 5 * ease(u)) * s, 0.12 * s * (1 - u), C.SHADOW, 8, 1 - u, f.right, nil, 20)
+				kit:burst(f.TC, u, math.floor(12 * f.power), 5 * s, C.DARK, 243, 0.22 * s, 0.4, 0)
+			end
+		end,
+
+		-- Grave Grasp (the Shadow Lion): a pool of shadow opens under the foe and six great talons of shadow rise out
+		-- of it in a ring and clench shut over it like a hand; violet wisps wind up as they sink away
+		["creature_lion_shadow_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local pool = env(t, 0.08, 0.32, 0.72, 0.92)
+			if pool > 0 then
+				kit:disc(f.T + UP * 0.06, 3.6 * s * pool, C.DARK, 0, 0.85 * pool)
+				kit:ring(f.T + UP * 0.1, 3.6 * s * pool, 0.07 * s, C.SHADOW, 6, 0.8 * pool, UP, nil, 16)
+			end
+			local g = ease(math.clamp((t - 0.2) / (STRIKE - 0.2), 0, 1))
+			local fade = fadeout(t, 0.62, 0.88)
+			if g > 0 and fade > 0 then
+				local shut = ease(math.clamp((t - STRIKE + 0.1) / 0.1, 0, 1))
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.3
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local pts = {}
+					for j = 0, 6 do
+						local v = j / 6
+						local lean = (0.15 + 0.85 * shut) * v * v * 2.7 * s
+						table.insert(pts, f.T + out * (2.9 * s - lean) + UP * v * 4 * s * g * (0.3 + 0.7 * fade))
+					end
+					kit:tube(pts, 0.45 * s, C.DARK, 0.3, fade, nil, thin)
+					kit:tube(pts, 0.52 * s, C.SHADOW, 5, 0.4 * fade, nil, thin)
+				end
+			end
+			local u = blow(f, C.SHADOW, 1.3, 245)
+			if u ~= nil then
+				kit:vortex(f.T, 2.2 * s, 5 * s * ease(u), C.SHADOW, t, 3, 5, 0.6 * (1 - u), nil, 0.12 * s)
+			end
+		end,
+
+		-- Crescent Fall (the Moon Lion): a giant crescent moon turns into being high over the foe inside a pale halo,
+		-- then drops edge first and cleaves down through it into the ground, moon shards and a split of light thrown out
+		["creature_lion_moon_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local top = f.TC + UP * 8 * s
+			local rest = f.T + UP * 2.4 * s
+			local form = ease(math.clamp((t - 0.05) / 0.22, 0, 1))
+			local drop = seg(t, 0.32, STRIKE)
+			local fade = fadeout(t, 0.62, 0.88)
+			if form > 0 and fade > 0 then
+				local p = if t < 0.32 then top elseif drop ~= nil then top:Lerp(rest, drop * drop) else rest
+				local a = -math.pi / 2 + (1 - ease(math.clamp((t - 0.05) / 0.27, 0, 1))) * 1.5 * TAU
+				local facing = f.fwd * math.cos(a) + UP * math.sin(a)
+				kit:crescent(p, 2.8 * s * form, 0.5 * s, C.MOON, f.right, facing, 9, fade)
+				kit:crescent(p, 2.8 * s * form, 0.17 * s, C.WHITE, f.right, facing, 10, fade)
+				if t < STRIKE then
+					local left = if drop ~= nil then 1 - drop else 1
+					kit:ring(top, 3.6 * s * form, 0.06 * s, C.SILVER, 6, 0.7 * form * left, f.right, nil, 20)
+					kit:light(p, C.MOON, 5 * form)
+				end
+				if drop ~= nil then
+					kit:trail({ p, p + UP * 2 * s, p + UP * 4 * s, p + UP * 6 * s }, 2.2 * s, C.MOON, 4, 0.5 * drop)
+				end
+			end
+			local u = blow(f, C.MOON, 1.2, 251)
+			if u ~= nil then
+				local run = f.fwd * 5 * s * ease(math.min(1, u * 4))
+				kit:beam(f.T + UP * 10 * s, f.T, 0.12 * s * (1 - u), C.WHITE, 10, 1 - u)
+				kit:beam(f.T - run + UP * 0.1, f.T + run + UP * 0.1, 0.14 * s, C.SILVER, 9, 1 - u)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local q = f.T
+						+ f.V(math.cos(a), math.sin(a), 0) * (1 + 3.5 * u) * s
+						+ UP * (0.5 + (i % 3) * 0.7 + 4 * u - 5 * u * u) * s
+					kit:diamond(q, 0.3 * s, 0.75 * s, C.SILVER, 6, 1 - u, t * 8 + i)
+				end
+			end
+		end,
+
+		-- Eclipse Pulse (the Moon Lion): it roars a full moon up over the foe and a shadow slides across it, the ground
+		-- going dark; at the blow the black moon's ring bursts and its light falls on the foe in a pillar, shards of
+		-- moonlight drifting up round it
+		["creature_lion_moon_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local R = 1.6 * s
+			local moon = f.TC + UP * (0.6 * f.H + 4 * s)
+			local up = env(t, 0.05, 0.22, 0.72, 0.9)
+			local dark = if t < STRIKE then ease(math.clamp((t - 0.14) / 0.24, 0, 1)) else fadeout(t, 0.56, 0.76)
+			local call = seg(t, 0.06, 0.4)
+			if call ~= nil then
+				roar(f, call, C.MOON)
+			end
+			if up > 0 then
+				kit:orb(moon, R * up, C.SILVER, 6, up, nil, 4 * up * (1 - dark))
+				if dark > 0 then -- the shadow slides over it from one side, and off it to the other
+					local side = if t < STRIKE then 1 else -1
+					local over = moon + f.V(0, 2.2 * R * (1 - dark) * side, 0)
+					kit:ball(over, 1.04 * R * up, C.DARK, 0, math.min(1, 4 * dark))
+					kit:ring(moon, 1.14 * R, 0.07 * R, C.WHITE, 10, dark * up, f.right, nil, 20)
+					kit:disc(f.T, 4.5 * s, C.DARK, 0, 0.6 * dark * up)
+				end
+			end
+			local pillar = env(t, STRIKE - 0.03, STRIKE + 0.04, 0.6, 0.85)
+			if pillar > 0 then
+				kit:beam(moon, f.T, 1.6 * s * pillar, C.MOON, 8, 0.5 * pillar)
+				kit:beam(moon, f.T, 0.6 * s * pillar, C.WHITE, 9, 0.8 * pillar)
+				kit:disc(f.T, 4 * s * pillar, C.MOON, 4, 0.6 * pillar, nil, 0.06)
+				kit:light(f.TC, C.MOON, 12 * pillar)
+			end
+			local u = blow(f, C.MOON, 1.3, 253)
+			if u ~= nil then
+				kit:ring(moon, (1.14 + 3 * ease(u)) * R, 0.07 * R * (1 - u), C.WHITE, 10, 1 - u, f.right, nil, 20)
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.5
+					local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 2.8 * s
+					kit:diamond(base + UP * 4 * s * ease(u), 0.25 * s, 0.75 * s, C.SILVER, 8, 1 - u, 3 * u + i)
+				end
+			end
+		end,
+
+		-- Sunwheel (the Sahara Guardian): its halo blazes and it hurls a great spinning wheel of sunlight, rayed all
+		-- round, that saws through the foe and on up into the sky, sparks pouring off it and violet gems thrown out
+		["creature_lion_sahara_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			local halo = f.A.crown + f.V(-2.44, 1.22, -3.33) * (f.H / 12.6)
+			if t < 0.3 then
+				st.from = halo
+			end
+			kit:aura(C.GOLD, 0.2 * env(t, 0.05, 0.2, 0.5, 0.7), 5)
+			local show = env(t, 0.03, 0.15, 0.58, 0.72)
+			if show > 0 then
+				local d = unit(f.TC - st.from, f.fwd)
+				local p = if t < 0.3
+					then halo
+					else st.from:Lerp(f.TC, math.min(1, (t - 0.3) / (STRIKE - 0.3)))
+						+ (d + UP * 0.6) * 14 * s * math.max(0, t - STRIKE)
+				local R = 2.3 * s * (0.45 + 0.55 * ease(math.min(1, t / 0.3)))
+				kit:ring(p, R, 0.12 * s, C.SUN, 9, show, f.right, nil, 20)
+				kit:ring(p, 0.55 * R, 0.06 * s, C.VIOLET, 7, show, f.right, nil, 8)
+				for i = 0, 9 do
+					local a = -t * 16 + i / 10 * TAU
+					local ray = f.V(0, math.cos(a), math.sin(a))
+					kit:spike(p + ray * R * 1.05, p + ray * R * (1.55 + 0.35 * (i % 2)), 0.2 * R, C.YELLOW, 9, show)
+				end
+				if t >= 0.3 and t < STRIKE then
+					S.streak(f, st.trail, p, 7, 1.2 * s, C.SUN, 6, 0.5 * show)
+				end
+				kit:light(p, C.SUN, 8 * show)
+			end
+			local u = blow(f, C.SUN, 1.5, 261)
+			if u ~= nil then
+				if t < 0.62 then -- the wheel's sparks, as it saws
+					kit:burst(f.TC, (t * 7) % 1, 8, 3 * s, C.YELLOW, 263 + math.floor(t * 7), 0.12 * s)
+				end
+				for i = 0, 3 do
+					local a = i / 4 * TAU + 0.6
+					local q = f.TC
+						+ f.V(0.4 * math.cos(a), math.cos(a), math.sin(a)) * (1 + 4 * ease(u)) * s
+						+ UP * (2 * u - 3 * u * u) * s
+					kit:diamond(q, 0.3 * s, 0.8 * s, C.VIOLET, 7, 1 - u, u * 9 + i)
+				end
+				kit:burst(f.T + UP * 0.3 * s, u, math.floor(10 * f.power), 6 * s, C.SAND, 265, 0.2 * s, 0.3, 1)
+			end
+		end,
+
+		-- Pyramid of Dawn (the Sahara Guardian): sand whirls round the foe as four gem-tipped obelisks drive up out of
+		-- the ground about it; beams of sun join their tips at a point high above, and at the blow that point pours a
+		-- pillar of sunlight down through the foe, a crown of sun spikes and a violet ring bursting from the ground
+		["creature_lion_sahara_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local apex = f.T + UP * 7.5 * s
+			local w = env(t, 0.05, 0.2, 0.36, STRIKE)
+			if w > 0 then
+				kit:vortex(f.T, 2.6 * s, 4 * s * w, C.SAND, t, 3, 1.5, 0.45 * w, nil, 0.2 * s)
+			end
+			local up = env(t, 0.06, 0.3, 0.68, 0.9)
+			local link = env(t, 0.26, 0.4, 0.62, 0.75)
+			if up > 0 then
+				for i = 0, 3 do
+					local a = i / 4 * TAU + TAU / 8
+					local base = f.T + f.V(math.cos(a), math.sin(a), 0) * 3.2 * s
+					local tip = base + UP * 4.5 * s * up
+					kit:spike(base, tip, 0.5 * s, C.SAND, 1, 1)
+					kit:diamond(tip + UP * 0.4 * s, 0.3 * s, 0.8 * s, C.VIOLET, 7, up, t * 6)
+					if link > 0 then
+						kit:beam(tip, tip:Lerp(apex, link), 0.12 * s, C.YELLOW, 9, link)
+					end
+				end
+			end
+			if link > 0 then
+				kit:orb(apex, 0.9 * s * link, C.SUN, 8, link, nil, 5 * link)
+			end
+			local pillar = env(t, STRIKE - 0.03, STRIKE + 0.03, 0.62, 0.8)
+			if pillar > 0 then
+				kit:beam(apex, f.T, 1.5 * s * pillar, C.SUN, 10, pillar)
+				kit:beam(apex, f.T, 2.2 * s * pillar, C.VIOLET, 5, 0.35 * pillar, false)
+				kit:light(f.TC, C.SUN, 14 * pillar)
+			end
+			local u = blow(f, C.SUN, 1.5, 267)
+			if u ~= nil then
+				kit:ring(f.T + UP * 0.1, (1 + 6 * ease(u)) * s, 0.1 * s, C.VIOLET, 7, 1 - u, nil, nil, 16)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local base = f.T + out * 1.6 * s
+					local tall = (2.6 + 1.4 * (i % 2)) * s * pop(u)
+					kit:spike(base, base + (out * 0.45 + UP).Unit * tall, 0.36 * s, C.YELLOW, 8, 1 - u * u)
+				end
+			end
+		end,
+
+		-- Tyrant Jaws (the Dino Lion): its roar rolls out in ember rings and the jaws of a giant fossil skull open
+		-- round the foe, ember-eyed, a row of bone fangs above and a row below; they crash shut on it and amber
+		-- shards and bone chips fly
+		["creature_lion_dino_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local call = seg(t, 0.05, 0.38)
+			if call ~= nil then
+				roar(f, call, C.EMBER)
+			end
+			local show = env(t, 0.1, 0.28, 0.72, 0.9)
+			if show > 0 then
+				local shut = ease(math.clamp((t - STRIKE + 0.09) / 0.09, 0, 1))
+				local gap = mix(3.0, 0.1, shut) * s
+				kit:orb(f.TC, 1.3 * s, C.EMBER, 6, 0.45 * show * (1 - shut), false)
+				for side = -1, 1, 2 do
+					for j = -2, 2 do -- (the jaws hinge on the lion's side of it: the gap is wider beyond)
+						local tip = f.TC + f.V(0, (0.8 * j + 0.2 * side) * s, 0) + UP * side * gap * (1 - 0.18 * j)
+						local len = (2.0 - 0.3 * math.abs(j)) * s * show
+						kit:spike(tip + UP * side * len, tip, 0.42 * s, C.WHITE, 0.5, 1)
+					end
+					local gum = UP * side * (gap + 2.0 * s)
+					kit:beam(
+						f.TC + f.V(0, 2.2 * s, 0) + gum * 0.8,
+						f.TC + f.V(0, -2.0 * s, 0) + gum * 1.15,
+						0.4 * s * show,
+						C.WHITE,
+						0.5,
+						1,
+						false
+					)
+					local eye = f.TC + f.V(0.7 * side * s, 1.2 * s, 0) + UP * (gap + 3.0 * s)
+					kit:orb(eye, 0.3 * s, C.EMBER, 9, show, nil, 2)
+				end
+			end
+			local u = blow(f, C.EMBER, 1.2, 271)
+			if u ~= nil then
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.4
+					local q = f.TC
+						+ f.V(0.4 * math.sin(a), math.cos(a), math.sin(a)) * (0.8 + 4 * ease(u)) * s
+						+ UP * (2 * u - 3 * u * u) * s
+					kit:diamond(q, 0.28 * s, 0.75 * s, C.AMBER, 7, 1 - u, u * 9 + i)
+				end
+				kit:burst(f.TC, u, math.floor(10 * f.power), 4.5 * s, C.WHITE, 272, 0.16 * s, 0.6, 0.5)
+			end
+		end,
+
+		-- Extinction Strike (the Dino Lion): a burning rock falls slantwise out of the sky behind it, trailing fire,
+		-- onto a glowing mark under the foe; a column of fire goes up, rocks and bone spikes are thrown from the
+		-- crater, and a wave of embers rolls out
+		["creature_lion_dino_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			local fall = seg(t, 0.1, STRIKE)
+			if fall ~= nil then
+				local p = (f.TC - f.fwd * 10 * s + UP * 13 * s):Lerp(f.T + UP * 0.9 * s, fall ^ 1.5)
+				S.streak(f, st.trail, p, 8, 1.7 * s, C.FIRE, 6, 0.7)
+				S.streak(f, st.low, p, 6, 0.8 * s, C.AMBER, 8, 0.8)
+				kit:ball(p, 1.1 * s, C.ROCK, 0, 1)
+				kit:orb(p, 1.6 * s, C.EMBER, 6, 0.6, false, 4)
+				kit:disc(f.T, 3 * s * fall, C.EMBER, 4, 0.45 * fall)
+				kit:ring(f.T + UP * 0.1, 3 * s * (1.6 - 0.6 * fall), 0.06 * s, C.AMBER, 7, fall, nil, nil, 16)
+			end
+			local u = blow(f, C.EMBER, 1.4, 273)
+			if u ~= nil then
+				kit:beam(f.T, f.T + UP * 8 * s * ease(math.min(1, u * 5)), 1.5 * s * (1 - u), C.FIRE, 8, 1 - u)
+				for i = 0, 7 do
+					local a = i / 8 * TAU + 0.3
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local rock = f.T + out * (1 + 4 * u) * s + UP * math.max(0, 7 * u - 8 * u * u) * s
+					kit:ball(rock, (0.5 - 0.2 * (i % 2)) * s, C.ROCK, 0, 1 - u * u)
+					if i % 2 == 0 then
+						local base = f.T + out * 2.2 * s
+						kit:spike(base, base + (UP + out * 0.5).Unit * 3.2 * s * pop(u), 0.4 * s, C.WHITE, 0.5, 1)
+					end
+				end
+				kit:burst(f.TC, u, math.floor(14 * f.power), 6 * s, C.AMBER, 275, 0.16 * s, 1.2)
+				if u > 0.2 then
+					local v = (u - 0.2) / 0.8
+					kit:shock(f.T + UP * 0.08, (1 + 7 * ease(v)) * s, 0.1 * s, C.AMBER, 1 - v)
+				end
+			end
+		end,
+
+		-- Spine Volley (the Lionfish Lion): its long striped spines fan up off its back, red and white, then loose in
+		-- a volley that arcs over and stakes the foe one after another, each with a spurt of venom; striped rings roll
+		-- out and venom bubbles up from a violet pool
+		["creature_lion_ocean_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			if t < 0.3 then
+				st.from = f.A.back
+			end
+			local g = ease(math.clamp((t - 0.05) / 0.2, 0, 1))
+			local fade = fadeout(t, 0.68, 0.9)
+			for i = 0, 6 do
+				local a = 0.45 + 0.37 * i
+				local e = f.V(0.3 * (i % 3 - 1), math.cos(a), math.sin(a)).Unit
+				local land = STRIKE + 0.022 * i
+				local base: Vector3, tip: Vector3
+				if t < 0.3 then
+					base, tip = st.from, st.from + e * 3 * s * g
+				elseif t < land then
+					local v = (t - 0.3) / (land - 0.3)
+					local a0, b0 = st.from + e * 3 * s, f.TC + e * 0.2 * s
+					local c = (a0 + b0) / 2 + UP * 4 * s
+					tip = bez(a0, c, b0, v)
+					base = tip + unit(bez(a0, c, b0, v - 0.1) - tip, e) * 3 * s
+				else
+					base, tip = f.TC + e * 3.2 * s, f.TC + e * 0.2 * s
+				end
+				if g > 0 and fade > 0 then
+					kit:spike(base, tip, 0.22 * s, if i % 2 == 0 then C.ROSE else C.WHITE, 7, fade)
+					kit:spark(tip, 0.2 * s, C.VIOLET, 9, fade)
+				end
+				local v = seg(t, land, land + 0.3)
+				if v ~= nil then
+					kit:burst(f.TC + e * 0.2 * s, v, 4, 2 * s, C.VIOLET, 281 + i, 0.14 * s, 0.6)
+				end
+			end
+			local u = blow(f, C.ROSE, 1.1, 289)
+			if u ~= nil then
+				kit:disc(f.T, 3.2 * s * ease(math.min(1, u * 3)), C.VIOLET, 3, 0.5 * (1 - u))
+				for i = 0, 1 do
+					local v = u - 0.18 * i
+					if v > 0 then
+						local colour = if i == 0 then C.ROSE else C.WHITE
+						kit:ring(f.T + UP * 0.1, (1 + 5.5 * ease(v)) * s, 0.12 * s, colour, 8, 1 - u, nil, nil, 20)
+					end
+				end
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local v = (u * 1.5 + i * 0.29) % 1
+					local q = f.T + f.V(math.cos(a), math.sin(a), 0) * 1.8 * s + UP * 4.5 * s * v
+					kit:spark(
+						q,
+						0.26 * s * (1 - 0.5 * v),
+						if i % 2 == 0 then C.VIOLET else C.PINK,
+						8,
+						(1 - u) * (1 - v)
+					)
+				end
+			end
+		end,
+
+		-- Reef Bloom (the Lionfish Lion): a whirl of sea water winds up round the foe, and at the blow a great fan of
+		-- red and white fin spines, webbed between, bursts open out of the ground all round it as a column of water
+		-- shoots up through the middle and striped rings roll out
+		["creature_lion_ocean_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local w = env(t, 0.06, 0.25, STRIKE, 0.6)
+			if w > 0 then
+				kit:vortex(f.T, 2.8 * s, 4.5 * s * w, C.SEA, t, 4, 4, 0.5 * w, nil, 0.14 * s)
+				kit:disc(f.T, 3.6 * s * w, C.AQUA, 3, 0.4 * w)
+			end
+			local open = ease(math.clamp((t - STRIKE + 0.06) / 0.08, 0, 1)) * fadeout(t, 0.66, 0.9)
+			if open > 0 then
+				local tips = {}
+				for i = 0, 11 do
+					local a = i / 12 * TAU
+					local out = f.V(math.cos(a), math.sin(a), 0)
+					local base = f.T + out * 1.2 * s
+					local tip = base + (out * 0.75 + UP).Unit * (4.6 + 0.8 * (i % 2)) * s * open
+					tips[i + 1] = tip
+					kit:spike(base, tip, 0.3 * s, if i % 2 == 0 then C.ROSE else C.WHITE, 7, 1)
+				end
+				for i = 1, 12 do -- the fin's web between the spines
+					kit:triangle(f.T, tips[i], tips[i % 12 + 1], C.ROSE, 3, 0.3 * open, 0.05)
+				end
+			end
+			local u = blow(f, C.AQUA, 1.2, 291)
+			if u ~= nil then
+				kit:beam(f.T, f.T + UP * 9 * s * ease(math.min(1, u * 5)), 1.3 * s * (1 - u), C.AQUA, 6, 0.7 * (1 - u))
+				kit:burst(f.TC, u, math.floor(12 * f.power), 6 * s, C.SEA, 293, 0.2 * s, 1.2)
+				for i = 0, 1 do
+					local v = u - 0.18 * i
+					if v > 0 then
+						local colour = if i == 0 then C.ROSE else C.WHITE
+						kit:ring(f.T + UP * 0.1, (1 + 6 * ease(v)) * s, 0.12 * s, colour, 8, 1 - u, nil, nil, 20)
+					end
+				end
+			end
 		end,
 	}
 	-- (its claws are the Lion's own, and so are their effects)

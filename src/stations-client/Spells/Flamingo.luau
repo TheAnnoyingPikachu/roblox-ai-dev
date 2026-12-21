@@ -105,6 +105,18 @@ return function(S: any)
 		end
 	end
 
+	-- The flamingos' regular attacks (two looks each, to pick between): the blow lands STRIKE seconds into the attack
+	-- clip and all is over by DONE; sized by how well it was pressed (`f.power`)
+	local STRIKE, DONE = 0.44, 0.9
+	local BONE = Color3.new(0.93, 0.88, 0.74)
+	-- what their blows share: a star, a ring rolling `R` out along the ground, a light
+	local function blow(f: any, u: number, colour: Color3, R: number)
+		local s = f.k * f.power
+		f.kit:star(f.TC, 1.2 * R * s * (0.6 + 0.4 * ease(math.min(1, u * 4))), colour, (1 - u) ^ 1.5)
+		f.kit:shock(f.T + UP * 0.08, (0.6 + R * ease(u)) * s, 0.1 * s, colour, 1 - u)
+		f.kit:light(f.TC, colour, 10 * f.power * (1 - u))
+	end
+
 	local spells = {
 		-- Feather Darts: spreads its wings as glowing pink feathers form along them, then sweeps them forward and fires
 		-- the feathers in a volley
@@ -815,6 +827,447 @@ return function(S: any)
 				kit:bolt(f.A.back, f.A.crown, C.ELEC, 0.05 * k, 0.2, 6, seed, 8, 0.8 * crawl)
 			end
 			call(f, 4.6, 5.0, C.YELLOW)
+		end,
+
+		-- Stilt Scythe (the Flamingo's fx1): wings of pink light flare as it comes in; its kick throws three great
+		-- crescents up through the foe, a pillar of pink stands where it lands and feathers fly
+		["creature_flamingo_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			wings(f, 2.4 * s, 0.7 * env(t, 0.05, 0.2, 0.3, 0.38), C.PINK, C.WHITE, f.A.back)
+			local u = seg(t, STRIKE - 0.06, STRIKE + 0.36)
+			if u ~= nil then
+				local way = (f.fwd + UP).Unit
+				local p = f.TC - f.fwd * 1.5 * s
+				for i = 0, 2 do
+					local R = (1.8 + 1.0 * i + 2.0 * ease(u)) * s
+					local colour = if i == 1 then C.WHITE else C.PINK
+					kit:crescent(p, R, 0.24 * s * (1 - u), colour, f.right, way, 9, 1 - u)
+				end
+			end
+			u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.PINK, 4)
+				kit:beam(f.T, f.T + UP * 7 * s, 0.9 * s * (1 - u) ^ 2, C.PINK, 7, 0.6 * (1 - u))
+				feathers(f, f.TC, u, 6, 4.5 * s, 301, C.PINK)
+			end
+		end,
+
+		-- Feather Cyclone (the Flamingo's fx2): a whirlwind winds up round the foe with feathers circling in on it;
+		-- on the blow it bursts wide, a ring rolls up off it and the feathers are thrown out
+		["creature_flamingo_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local spin = env(t, 0.06, 0.3, STRIKE, STRIKE + 0.3)
+			if spin > 0 then
+				local wide = 1 + 1.2 * ease(math.clamp((t - STRIKE) / 0.3, 0, 1))
+				kit:vortex(f.T, 2.6 * s * wide, 6 * s, C.PINK, t, 3, 6, 0.7 * spin, 2, 0.14 * s)
+			end
+			local u = seg(t, 0.08, STRIKE)
+			if u ~= nil then -- feathers circling in
+				kit:ring(f.T + UP * 0.1, (4 - 2.5 * u) * s, 0.08 * s, C.ROSE, 6, u)
+				for i = 0, 5 do
+					local a = i / 6 * TAU + t * 14
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local q = f.T + d * (3.6 - 2.6 * u * u) * s + UP * (0.6 + 0.8 * i + 1.5 * u) * s
+					local colour = if i % 3 == 0 then C.WHITE else C.PINK
+					kit:diamond(q, 0.14 * s, 0.6 * s, colour, 6, math.min(1, 4 * u), a, (d + UP * 0.5).Unit)
+				end
+			end
+			u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.PINK, 3.5)
+				kit:ring(f.TC + UP * 4 * s * ease(u), (1 + 3 * ease(u)) * s, 0.12 * s, C.ROSE, 7, 1 - u)
+				feathers(f, f.TC + UP * s, u, 5, 5 * s, 311, C.PINK)
+			end
+		end,
+
+		-- Blazing Talons (the Phoenix Flamingo's fx1): its wings take fire as it comes in; three talons of flame rake
+		-- down through the foe from above, and a pillar of fire goes up under it in a ring of flames
+		["creature_flamingo_phoenix_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			kit:aura(C.FIRE, 0.3 * env(t, 0.05, 0.2, STRIKE, STRIKE + 0.15), 7)
+			wings(f, 2.6 * s, 0.7 * env(t, 0.05, 0.22, STRIKE, STRIKE + 0.12), nil, nil, f.A.back)
+			local u = seg(t, STRIKE - 0.08, STRIKE + 0.3)
+			if u ~= nil then
+				local shut = ease(math.min(1, u * 4))
+				for j = -1, 1 do
+					local from = f.TC + f.V(1.1 * j * s, 1.6 * s, 5 * s)
+					local to = f.TC + f.V(0.6 * j * s, -1.4 * s, -1.2 * s)
+					kit:spike(from, from:Lerp(to, shut), 0.5 * s, C.FIRE, 7, 1 - u)
+					kit:spike(from, from:Lerp(to, 0.9 * shut), 0.22 * s, C.YELLOW, 9, 1 - u)
+				end
+			end
+			u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.FIRE, 4)
+				local rise = ease(math.min(1, u * 5)) * (1 - u)
+				kit:spike(f.T, f.T + UP * 8 * s * rise, 1.2 * s, C.FIRE, 6, 0.7)
+				kit:spike(f.T, f.T + UP * 6.5 * s * rise, 0.55 * s, C.YELLOW, 8, 0.8)
+				for i = 0, 5 do
+					local a = i / 6 * TAU
+					local b = f.T + f.V(math.cos(a), math.sin(a), 0) * 2.2 * s
+					local h = (2 + 0.6 * (i % 3)) * s * rise * (1 + 0.1 * math.sin(t * 25 + i))
+					kit:spike(b, b + UP * h, 0.4 * s, C.FIRE, 7, 0.8)
+				end
+				kit:burst(f.TC, u, 14, 5 * s, C.EMBER, 321, 0.14 * s, 0.9)
+			end
+		end,
+
+		-- Sunfall (the Phoenix Flamingo's fx2): a small sun forms high over the foe, its rays turning, and falls on it;
+		-- it goes off in a ball of fire, a ring of it standing up and tongues of flame running out along the ground
+		["creature_flamingo_phoenix_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local st = own(f)
+			if t >= 0.06 and t < STRIKE then
+				local high = f.TC + UP * 0.9 * f.sky - f.fwd * 2.5 * s
+				local grow = ease(math.min(1, (t - 0.06) / 0.2))
+				local fall = ease(math.clamp((t - 0.36) / (STRIKE - 0.36), 0, 1))
+				local p = high:Lerp(f.TC, fall * fall)
+				local r = 1.3 * s * grow
+				kit:orb(p, r, C.FIRE, 8, 1, nil, 6)
+				for i = 0, 7 do
+					local a = t * 3 + i / 8 * TAU
+					local d = f.V(0.3 * math.cos(a), math.cos(a), math.sin(a)).Unit
+					kit:spike(p + d * r, p + d * r * (1.9 + 0.3 * (i % 2)), 0.2 * r, C.YELLOW, 8, grow)
+				end
+				if fall > 0 then
+					S.streak(f, st.trail, p, 6, 1.1 * s, C.EMBER, 5, 0.6)
+				end
+			end
+			local u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.FIRE, 4.5)
+				kit:orb(f.TC, (1 + 4 * ease(u)) * s, C.FIRE, 6, 0.7 * (1 - u), false)
+				kit:orb(f.TC, (0.6 + 2 * ease(u)) * s, C.YELLOW, 8, (1 - u) ^ 2, false)
+				kit:ring(f.TC, (1 + 4.5 * ease(u)) * s, 0.18 * s, C.YELLOW, 8, 1 - u, f.right)
+				for i = 0, 7 do
+					local a = i / 8 * TAU
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local b = f.T + d * (1 + 3 * ease(u)) * s
+					kit:spike(b, b + (UP + d * 0.4) * 2.2 * s * (1 - u), 0.4 * s, C.FIRE, 7, 1 - u)
+				end
+				kit:burst(f.TC, u, 16, 6 * s, C.EMBER, 323, 0.15 * s, 0.8)
+			end
+		end,
+
+		-- Jewel Rain (the King Flamingo's fx1): seven jewels in the colours of its fan form in an arch high over the
+		-- foe, over a circle of gold on the ground, and fall on it one after another, each on a thread of gold
+		["creature_flamingo_peacock_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			kit:circle(f.T, 3.2 * s, C.GOLD, t * 2, 6, 0.8 * env(t, 0.06, 0.25, 0.36, STRIKE))
+			for i = 0, 6 do
+				local land = STRIKE - 0.03 + 0.025 * i
+				local to = f.TC + f.fwd * (i - 3) * 0.4 * s
+				local show = seg(t, 0.08 + 0.03 * i, land)
+				if show ~= nil then
+					local hang = f.TC + f.fwd * (i - 3) * s + UP * (5.5 - 0.25 * (i - 3) ^ 2) * s
+					local drop = ease(math.clamp((t - land + 0.1) / 0.1, 0, 1))
+					local p = hang:Lerp(to, drop * drop)
+					kit:diamond(p, 0.38 * s, 1.5 * s, HUES[i % 3 + 1], 8, math.min(1, 5 * show), t * 6 + i)
+					if drop > 0 then
+						kit:beam(hang, p, 0.08 * s, C.GOLD, 7, 0.6)
+					end
+				end
+				local h = seg(t, land, land + 0.3)
+				if h ~= nil then
+					kit:orb(to, (0.5 + 1.2 * ease(h)) * s, HUES[i % 3 + 1], 7, 1 - h, false)
+				end
+			end
+			local u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.GOLD, 4)
+				kit:burst(f.TC, u, 12, 5 * s, C.TURQ, 331, 0.14 * s, 0.8)
+			end
+		end,
+
+		-- Throne Fan (the King Flamingo's fx2): a great fan of gold rays opens up out of the ground round the foe, an
+		-- eye on every ray, while a crown forms over it; the crown drops onto it and flies wide in a pillar of gold
+		["creature_flamingo_peacock_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local show = env(t, 0.08, 0.36, 0.6, DONE)
+			if show > 0 then
+				local base = f.T + UP * 0.2 * s
+				for i = 0, 8 do
+					local a = math.pi * (0.1 + 0.8 * i / 8)
+					local d = (f.fwd + f.right * 0.35) * math.cos(a) + UP * math.sin(a)
+					local tip = base + d * 6.5 * s * show
+					kit:beam(base, tip, 0.1 * s, C.GOLD, 7, 0.6 * show)
+					kit:orb(tip, 0.4 * s * show, HUES[i % 3 + 1], 8, show)
+				end
+			end
+			local form = seg(t, 0.15, STRIKE)
+			if form ~= nil then
+				local drop = ease(math.clamp((t - 0.34) / (STRIKE - 0.34), 0, 1))
+				crown(f, f.TC + UP * 4.5 * s * (1 - drop * drop), 1.6 * s, math.min(1, 3 * form))
+			end
+			local u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.GOLD, 4)
+				crown(f, f.TC, (1.6 + 2 * ease(u)) * s, (1 - u) ^ 2)
+				kit:beam(f.T, f.T + UP * 1.2 * f.sky, s * (1 - u), C.GOLD, 8, 0.5 * (1 - u))
+				kit:burst(f.TC, u, 12, 5 * s, C.GOLD, 333, 0.14 * s, 0.8)
+			end
+		end,
+
+		-- Thunder Cage (the Thunderbird Flamingo's fx1): five spikes of lightning rise in a ring round the foe, sparks
+		-- jumping from tip to tip; on the blow every tip fires into it, and lightning runs out along the ground
+		["creature_flamingo_thunderbird_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local seed = math.floor(t * 30)
+			local up = env(t, 0.06, 0.25, STRIKE + 0.1, STRIKE + 0.3)
+			local tips = {}
+			for i = 0, 4 do
+				local a = i / 5 * TAU + 0.3
+				local b = f.T + f.V(math.cos(a), math.sin(a), 0) * 2.8 * s
+				tips[i + 1] = b + UP * (0.2 + 4.5 * up) * s
+				if up > 0 then
+					kit:spike(b, tips[i + 1], 0.3 * s, C.YELLOW, 8, up)
+				end
+			end
+			if up > 0 and t < STRIKE then
+				kit:ring(f.T + UP * 0.1, 2.8 * s, 0.07 * s, C.ELEC, 6, up)
+				for i = 1, 5 do
+					if (seed + i) % 3 ~= 0 then -- they flicker
+						kit:bolt(tips[i], tips[i % 5 + 1], C.ELEC, 0.06 * s, 0.12, 5, seed + i, 9, up)
+					end
+				end
+			end
+			local u = seg(t, STRIKE - 0.03, STRIKE + 0.3)
+			if u ~= nil then
+				for i = 1, 5 do
+					local colour = if i % 2 == 0 then C.YELLOW else C.ELEC
+					kit:bolt(tips[i], f.TC, colour, 0.12 * s, 0.14, 5, seed + i, 10, 1 - u)
+				end
+			end
+			u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.ELEC, 4)
+				for j = 0, 2 do
+					local from = f.T + UP * 0.15
+					local d = f.V(math.cos(2.1 * j + 0.5), math.sin(2.1 * j + 0.5), 0)
+					kit:bolt(
+						from,
+						from + d * (1.5 + 3.5 * ease(u)) * s,
+						C.YELLOW,
+						0.07 * s,
+						0.18,
+						5,
+						seed + j,
+						8,
+						1 - u
+					)
+				end
+			end
+		end,
+
+		-- Sky Lance (the Thunderbird Flamingo's fx2): a thunderhead and a ring of storm gather high over the foe and a
+		-- lance of lightning takes shape under them; it drops point first, stands in the foe and crackles out
+		["creature_flamingo_thunderbird_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local seed = math.floor(t * 30)
+			local high = f.T + UP * 1.2 * f.sky
+			local storm = env(t, 0.05, 0.3, STRIKE + 0.05, STRIKE + 0.25)
+			if storm > 0 then
+				kit:cloud(high + UP * 0.8 * s, 2.6 * s * storm, THUNDERHEAD, 341, 0.9 * storm, 1)
+				kit:ring(high, (4 - 1.5 * storm) * s, 0.1 * s, C.ELEC, 7, storm)
+				if (t * 14) % 1 < 0.35 then
+					kit:light(high, C.ELEC, 5)
+				end
+			end
+			local form = seg(t, 0.12, STRIKE)
+			if form ~= nil then
+				local drop = ease(math.clamp((t - 0.36) / (STRIKE - 0.36), 0, 1))
+				local p = (high - UP * 1.5 * s):Lerp(f.TC + UP * 2 * s, drop * drop)
+				local len = 5 * s * math.min(1, 2 * form)
+				kit:diamond(p, 0.5 * s, len, C.YELLOW, 9, 1)
+				if drop > 0 then
+					kit:bolt(high, p + UP * 0.5 * len, C.ELEC, 0.1 * s, 0.1, 6, seed, 10, 1, 1)
+				end
+			end
+			local u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.YELLOW, 4.5)
+				kit:spike(f.TC + UP * 6 * s, f.T, 0.6 * s * (1 - u), C.YELLOW, 9, 1 - u)
+				kit:bolt(high, f.TC + UP * 6 * s, C.WHITE, (0.02 + 0.14 * (1 - u)) * s, 0.06, 6, seed, 10, (1 - u) ^ 2)
+				kit:ring(f.TC, (0.8 + 3.5 * ease(u)) * s, 0.12 * s, C.ELEC, 8, 1 - u, f.right)
+				for j = 0, 2 do
+					local from = f.T + UP * 0.15
+					local d = f.V(math.cos(2.1 * j + 1.1), math.sin(2.1 * j + 1.1), 0)
+					kit:bolt(from, from + d * (1 + 3 * ease(u)) * s, C.ELEC, 0.07 * s, 0.18, 5, seed + j, 8, 1 - u)
+				end
+			end
+		end,
+
+		-- Glacier Fangs (the Frost Phoenix Flamingo's fx1): cold gathers at its beak and frost spreads under the foe;
+		-- a row of ice fangs, each taller than the last, drives up through it leaning forward, then breaks to shards
+		["creature_flamingo_frost_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local chill = env(t, 0.06, 0.3, 0.6, DONE)
+			if chill > 0 then
+				kit:disc(f.T + UP * 0.05, 3.2 * s * chill, C.FROST, 2, 0.35 * chill)
+				kit:ring(f.T + UP * 0.1, 3.2 * s * chill, 0.08 * s, ICE, 6, 0.8 * chill)
+			end
+			kit:converge(f.A.nose, 2 * s, C.WHITE, seg(t, 0.08, 0.4))
+			local lean = (UP + f.fwd * 0.45).Unit
+			local whole = 1 - ease(math.clamp((t - 0.68) / 0.12, 0, 1))
+			for i = 0, 4 do
+				local g = ease(math.clamp((t - (STRIKE - 0.06 + 0.03 * i)) / 0.08, 0, 1))
+				if g > 0 and whole > 0 then
+					local b = f.T + f.fwd * (0.8 * i - 2) * s + f.right * (if i % 2 == 0 then 0.5 else -0.5) * s
+					local h = (2.2 + 1.2 * i) * s * g
+					kit:spike(b, b + lean * h, (0.45 + 0.12 * i) * s, C.FROST, 3, 0.85 * whole)
+					kit:spike(b, b + lean * h * 0.75, (0.2 + 0.05 * i) * s, ICE, 6, whole)
+				end
+			end
+			local u = seg(t, STRIKE, STRIKE + 0.24)
+			if u ~= nil then
+				blow(f, u, C.FROST, 3.5)
+			end
+			u = seg(t, 0.68, DONE)
+			if u ~= nil then -- and they break
+				kit:burst(f.TC + f.fwd * s, u, 16, 5 * s, ICE, 351, 0.16 * s, 0.6)
+				kit:shock(f.T + UP * 0.08, (1 + 4 * ease(u)) * s, 0.08 * s, C.WHITE, 1 - u)
+				for i = 0, 3 do
+					local a = i / 4 * TAU
+					local q = f.TC
+						+ f.fwd * (0.8 * (i % 5) - 2) * s
+						+ f.V(math.cos(a), math.sin(a), 0) * 3 * u * s
+						+ UP * (1 + i % 3 + 3 * u - 4 * u * u) * s
+					kit:diamond(q, 0.2 * s, 0.7 * s, if i % 2 == 0 then C.FROST else ICE, 6, 1 - u, t * 9 + i)
+				end
+			end
+		end,
+
+		-- Snowflake Seal (the Frost Phoenix Flamingo's fx2): a great six-armed snowflake of ice opens over the foe,
+		-- turning as it grows; on the blow it flashes and flies apart, the foe stands frozen in ice, and snow falls
+		["creature_flamingo_frost_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local c = f.T + UP * 5 * s
+			local e1 = (f.fwd + f.right * 0.35).Unit
+			local grow = ease(math.clamp((t - 0.06) / 0.3, 0, 1))
+			local u = seg(t, STRIKE, DONE)
+			local R = 4.5 * s * grow * (1 + 0.5 * ease(u or 0))
+			local alpha = if u then (1 - u) ^ 2 else grow
+			if grow > 0 and alpha > 0.01 then
+				for i = 0, 5 do
+					local a = 2.5 * (1 - grow) + i / 6 * TAU
+					local d = e1 * math.cos(a) + UP * math.sin(a)
+					kit:tube({ c, c + d * R }, 0.13 * s, C.FROST, 6, alpha)
+					for side = -1, 1, 2 do
+						local a2 = a + side * math.pi / 3
+						local from = c + d * 0.55 * R
+						kit:tube(
+							{ from, from + (e1 * math.cos(a2) + UP * math.sin(a2)) * 0.3 * R },
+							0.09 * s,
+							ICE,
+							6,
+							alpha
+						)
+					end
+					kit:diamond(c + d * R, 0.22 * s, 0.9 * s, C.WHITE, 7, alpha, 0, d)
+				end
+				kit:ring(c, 0.45 * R, 0.07 * s, ICE, 6, alpha, e1:Cross(UP))
+			end
+			if u ~= nil then
+				blow(f, u, C.FROST, 4)
+				local held = 1 - ease(math.clamp((u - 0.55) / 0.45, 0, 1))
+				ice(f, f.T, 3.5 * s, 5, ease(math.min(1, u * 6)), 0.75 * held)
+				for i = 0, 7 do -- snow
+					local v = (u * 1.5 + i * 0.29) % 1
+					local out = f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * (1 + 0.3 * i) * s
+					kit:spark(f.T + out + UP * (1 - v) * 5 * s, 0.1 * s, C.WHITE, 9, (1 - u) * (1 - v))
+				end
+			end
+		end,
+
+		-- Bone Wings (the Ptero Flamingo's fx1): a pair of huge skeleton wings, amber between the finger bones, opens
+		-- over the foe and claps shut on it; chips of bone, embers and amber shards fly from the blow
+		["creature_flamingo_dino_forge@fx1"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local grow = env(t, 0.06, 0.3, 0.62, DONE)
+			if grow > 0 then
+				local shut = ease(math.clamp((t - 0.36) / (STRIKE - 0.36), 0, 1))
+				local root = f.TC + UP * 3.2 * s
+				kit:ball(root, 0.45 * s, BONE, 2, grow)
+				for side = -1, 1, 2 do
+					local w = (f.fwd + f.right * 0.4).Unit * side
+					local last: Vector3? = nil
+					for j = 0, 3 do
+						local phi = S.mix(1.0 - 0.38 * j, -0.5 - 0.3 * j, shut)
+						local tip = root + (w * math.cos(phi) + UP * math.sin(phi)) * (4 + 0.5 * j) * s * grow
+						kit:beam(root, tip, 0.14 * s, BONE, 2, grow, false)
+						kit:ball(tip, 0.2 * s, BONE, 2, grow)
+						if last then
+							kit:triangle(root, last, tip, C.AMBER, 4, 0.35 * grow, 0.06 * s)
+						end
+						last = tip
+					end
+				end
+			end
+			local u = seg(t, 0.1, STRIKE)
+			if u ~= nil then -- embers rising under the foe
+				for i = 0, 5 do
+					local v = (t * 2.5 + i / 6) % 1
+					local at = f.T + f.V(math.cos(i * 2.4), math.sin(i * 2.4), 0) * 1.8 * s + UP * v * 4 * s
+					kit:spark(at, 0.12 * s * (1 - v), C.EMBER, 8, u)
+				end
+			end
+			u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.AMBER, 4)
+				kit:burst(f.TC, u, 12, 4.5 * s, BONE, 361, 0.14 * s, 0.6, 2)
+				kit:burst(f.TC, u, 10, 5.5 * s, C.EMBER, 363, 0.12 * s, 1)
+				for i = 0, 3 do
+					local a = i / 4 * TAU + 0.5
+					local q = f.TC
+						+ (f.fwd * math.cos(a) + f.right * 0.4 * math.sin(a)) * 3.5 * u * s
+						+ UP * (1.5 * math.sin(a) + 3 * u - 4 * u * u) * s
+					kit:diamond(q, 0.22 * s, 0.8 * s, C.AMBER, 7, 1 - u, t * 8 + i)
+				end
+			end
+		end,
+
+		-- Fossil Cage (the Ptero Flamingo's fx2): glowing amber cracks run out over the ground under the foe; a giant
+		-- ribcage of bone bursts up out of them and closes over it as amber and embers erupt up through the middle
+		["creature_flamingo_dino_forge@fx2"] = function(f)
+			local t, kit, s = f.t, f.kit, f.k * f.power
+			local crack = env(t, 0.06, 0.34, 0.6, DONE)
+			if crack > 0 then
+				local low = UP * 0.08
+				for i = 0, 5 do
+					local a = i / 6 * TAU + 0.4
+					local d = f.V(math.cos(a), math.sin(a), 0)
+					local bend = f.T + d * 1.6 * s * crack + f.V(math.sin(a), -math.cos(a), 0) * 0.4 * s * crack
+					kit:tube({ f.T + low, bend + low, f.T + d * 3.4 * s * crack + low }, 0.09 * s, C.AMBER, 6, crack)
+				end
+				kit:disc(f.T, 1.4 * s * crack, C.EMBER, 4, 0.5 * crack)
+			end
+			local g = ease(math.clamp((t - STRIKE + 0.08) / 0.1, 0, 1)) * (1 - ease(math.clamp((t - 0.7) / 0.18, 0, 1)))
+			if g > 0 then
+				for i = 0, 3 do
+					local x = f.fwd * (i - 1.5) * 1.2 * s
+					for side = -1, 1, 2 do
+						local base = f.T + x + f.right * side * 2.3 * s
+						local ctrl = base + UP * 5 * s + f.right * side * 0.8 * s
+						local top = f.T + x + UP * 4.6 * s + f.right * side * 0.3 * s
+						local pts = {}
+						for m = 0, 5 do
+							table.insert(pts, bez(base, ctrl, top, m / 5 * g))
+						end
+						kit:tube(pts, 0.26 * s, BONE, 2, 1, false, function(v: number)
+							return 1 - 0.7 * v
+						end)
+					end
+				end
+				local spine = f.T + UP * 4.7 * s
+				kit:beam(spine - f.fwd * 2.2 * s * g, spine + f.fwd * 2.2 * s * g, 0.3 * s, BONE, 2, g, false)
+			end
+			local u = seg(t, STRIKE, DONE)
+			if u ~= nil then
+				blow(f, u, C.AMBER, 4)
+				local rise = ease(math.min(1, u * 5)) * (1 - u)
+				kit:spike(f.T, f.T + UP * 7.5 * s * rise, 0.9 * s, C.AMBER, 7, 0.7)
+				kit:burst(f.T + UP * s, u, 16, 6 * s, C.EMBER, 371, 0.15 * s, 1.2)
+			end
 		end,
 	}
 	-- (the Ptero Flamingo's are the Flamingo's own, and so are their effects)
