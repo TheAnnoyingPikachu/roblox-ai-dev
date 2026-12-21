@@ -346,7 +346,7 @@ elseif mode == "modes" then
 	print(
 		"tower | region | climbs of ten floors cleared % (mean floors won) by the perfect / good / mid bot, for a team of the region's level | of the next region's"
 	)
-	for stage = 1, WheelCampaign.REGIONS do
+	for stage = 1, WheelCampaign.REGIONS - 1 do -- (the tower's region is the one under the highest: never the tenth)
 		local need = RumbleData.NEEDS
 		local row = {}
 		for _, level in { need[stage], need[math.min(stage + 1, WheelCampaign.REGIONS)] } do

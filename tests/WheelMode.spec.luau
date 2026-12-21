@@ -29,6 +29,14 @@ local function teamOf(p: Profile): { any }
 	return StationProgress.fighters(p)
 end
 
+-- The team with the stamina to earn the second redraw, on its second animal.
+local function staminaTeam(p: Profile): { any }
+	local team = teamOf(p)
+	local second: any = team[2]
+	second.trained = { speed = 0, strength = 0, stamina = 70, mana = 0, health = 0, defence = 0 }
+	return team
+end
+
 local WON = { qtes = 10, landed = 10, fell = 0 }
 
 -- The days of one bounty cycle (level 4 to 8 and the three twists): 0 is Iron Legion, 1 Fury, 2 Drought.
@@ -104,18 +112,28 @@ describe("WheelMode bounty", function()
 
 	it("takes the stamina stat's second redraw away from a team that has it", function()
 		local p = player(25)
-		local team = teamOf(p)
-		local first: any = team[1]
-		first.trained = { speed = 0, strength = 0, stamina = 70, mana = 0, health = 0, defence = 0 }
+		local team = staminaTeam(p)
 		local plain = WheelRun.level(WheelRun.new(3, #team, 0) :: WheelRun.Run, team, nil) :: WheelRun.Level
-		expect(plain.fighters[1].spare).toBe(true) -- (the stamina stat has earned the team a second redraw)
+		expect(plain.fighters[2].spare).toBe(true) -- (the stamina stat has earned the team a second redraw)
 		local level = WheelMode.bountyLevel(p, DROUGHT, team, nil) :: WheelRun.Level
 		for _, f in level.fighters do
-			expect(f.spare).toBe(false)
+			expect(f.spare).toBe(false) -- (whichever animal had it)
 		end
 		local run = W.new(level.fighters, 1, level.opts)
 		assert(run, "the fight must make a run")
 		expect(run.redraws).toBe(0)
+	end)
+
+	it("leaves the stamina stat's second redraw to a team on Iron Legion and Fury", function()
+		local p = player(25)
+		local team = staminaTeam(p)
+		for _, day in { IRON, FURY } do
+			local level = WheelMode.bountyLevel(p, day, team, nil) :: WheelRun.Level
+			expect(level.fighters[2].spare).toBe(true)
+			local run = W.new(level.fighters, 1, level.opts)
+			assert(run, "the fight must make a run")
+			expect(run.redraws).toBe(W.K.reel.REDRAWS + 1)
+		end
 	end)
 
 	it(

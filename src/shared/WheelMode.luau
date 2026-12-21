@@ -1,8 +1,9 @@
 --!strict
 -- WheelMode (decision 0199, P12a): the daily bounty and the weekly tower on the Wheel, as the rules the host (P12c) needs
 -- and nothing it already has. Both are the card campaign's modes (decisions 0174 and 0179) moved onto v5's levels, and
--- neither touches the campaign's progress: no `best`, no stars, no banked share, no kept run (decision 14). Pure, with
--- no clock of its own.
+-- neither touches the campaign's progress: no `best`, no stars, no banked share, no kept run (decisions 0174 and 0179).
+-- Pure, with no clock of its own. The judge and the client's mirror do not carry `Options.redraws` yet (P12c): until
+-- they do, a Drought level handed to them plays with the team's redraw.
 --
 -- The bounty: one fight, level `4 + day % 5` of the highest region the player may start, every animal at full health
 -- and the foes sized by the campaign's own tables, then by the day's twist. The twists keep their names and their
