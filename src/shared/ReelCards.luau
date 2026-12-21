@@ -78,7 +78,7 @@ end
 -- (a card is on one animal). An animal that takes none, or has its own `bot` already, is passed on as it came, so a person
 -- with no cards plays the sheet the campaign has always had. The team given is not changed.
 function ReelCards.fit(team: { W.Fighter }, owned: Owned): { W.Fighter }
-	local stock: { [string]: number } = {}
+	local stock: { [string]: number } = {} -- (a copy: `owned` is the person's own and is never changed here)
 	for _, id in ReelCards.ORDER do
 		stock[id] = count(owned[id])
 	end

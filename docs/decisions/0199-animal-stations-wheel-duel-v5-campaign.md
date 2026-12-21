@@ -384,7 +384,7 @@ What P11 found before any code (read-only scouting of the save, the card combat 
 What is built (all pure, nothing saved, paid, sent or shown):
 
 - `Fighter.bot` in `WheelDuelRules`: an effect reel instead of the kit's (only the pool's cards and the two duds, one to `K.reel.EFFECT_MAX` slots, else `fighter`). Absent, the run is event for event what it was; the judge and the client mirror need no change, since the sheet's fighters carry it.
-- `ReelCards`, a leaf: the model below, `fromCards` (what the old cards are worth) and `fit` (owned cards onto a team's fighters). 11 + 5 specs; the hook's and the leaf's mutants are killed.
+- `ReelCards`, a leaf: the model below, `fromCards` (what the old cards are worth) and `fit` (owned cards onto a team's fighters). 13 + 5 specs; the hook's and the leaf's mutants are killed.
 
 The model (every number a draft):
 

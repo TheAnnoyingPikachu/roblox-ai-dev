@@ -1887,11 +1887,13 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 					n += 1
 				end
 			end
-			if type(own) ~= "table" or n < 1 or n ~= #own or n > K.reel.EFFECT_MAX then
+			if type(own) ~= "table" or n < 1 or n > K.reel.EFFECT_MAX then
 				return nil, "fighter"
 			end
-			for _, id in own do
-				if not ON_REEL[id] then
+			-- (slots 1 to n all there and all allowed, and n keys in all: a hole or a stray key leaves one of them empty. `#` of
+			-- a table with holes is only some border, so it is not asked.)
+			for i = 1, n do
+				if not ON_REEL[own[i]] then
 					return nil, "fighter"
 				end
 			end

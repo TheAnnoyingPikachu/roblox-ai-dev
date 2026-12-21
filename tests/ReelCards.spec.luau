@@ -45,9 +45,8 @@ describe("ReelCards data", function()
 	end)
 
 	it("leaves a stage pick room above the base reel and a budget", function()
-		for kit, reels in W.REELS do
+		for _, reels in W.REELS do
 			expect(#reels.bot + ReelCards.BUDGET < K.reel.EFFECT_MAX).toBe(true)
-			expect(kit ~= nil).toBe(true)
 		end
 		expect(ReelCards.MAX).toBe(StationProgress.MAX_CARDS)
 	end)
@@ -84,30 +83,45 @@ describe("ReelCards.fromCards", function()
 end)
 
 describe("ReelCards.fit", function()
+	local function last(f: W.Fighter): string
+		local bot = f.bot :: { string }
+		return bot[#bot]
+	end
+
 	it("hands a person with no cards the very fighters they gave: the same sheet", function()
 		local t = team()
 		local fitted = ReelCards.fit(t, ReelCards.fromCards({}))
 		expect(#fitted).toBe(#t)
 		for i, f in fitted do
 			expect(f == t[i]).toBe(true)
-		end
-		for i = 1, 3 do
-			local a = W.new(ReelCards.fit(team(), {}), i)
-			local b = W.new(team(), i)
-			assert(a and b, "both must make a run")
-			expect(a.rng).toBe(b.rng)
-			expect(#a.me).toBe(#b.me)
+			expect(f.bot).toBeNil()
 		end
 	end)
 
 	it("gives the first animal the best card in stock, one copy each, and the next animal the next", function()
 		local fitted = ReelCards.fit(team(), { amp3 = 1, dbl = 1, pass = 5 })
-		local base = #W.REELS[fitted[1].kit or W.KIT_OF[fitted[1].class]].bot
-		expect(fitted[1].bot ~= nil and #(fitted[1].bot :: { string }) == base + 1).toBe(true)
-		expect((fitted[1].bot :: { string })[base + 1]).toBe("amp3")
-		expect((fitted[2].bot :: { string })[#(fitted[2].bot :: { string })]).toBe("dbl")
-		expect((fitted[3].bot :: { string })[#(fitted[3].bot :: { string })]).toBe("pass")
-		expect((fitted[4].bot :: { string })[#(fitted[4].bot :: { string })]).toBe("pass")
+		expect(#(fitted[1].bot :: { string })).toBe(10) -- (a nine-slot reel and the one card)
+		expect(last(fitted[1])).toBe("amp3")
+		expect(last(fitted[2])).toBe("dbl")
+		expect(last(fitted[3])).toBe("pass")
+		expect(last(fitted[4])).toBe("pass")
+	end)
+
+	it("puts the card on the end of the animal's own kit's reel: a wolf keeps the wolf's, not the tiger's", function()
+		local fitted = ReelCards.fit({
+			{ id = "a", class = "attack", hp = 10, kit = "tiger" },
+			{ id = "b", class = "attack", hp = 10, kit = "wolf" },
+			{ id = "c", class = "utility", hp = 10 },
+			{ id = "d", class = "defense", hp = 10 },
+		}, { amp3 = 1, dbl = 1, half = 1, clutch = 1 })
+		for i, kit in { "tiger", "wolf", "owl", "rhino" } do
+			local bot = fitted[i].bot :: { string }
+			expect(#bot).toBe(10)
+			for j = 1, 9 do
+				expect(bot[j]).toBe(W.REELS[kit].bot[j])
+			end
+		end
+		expect(W.REELS.tiger.bot[4] ~= W.REELS.wolf.bot[4]).toBe(true) -- (the two kits do differ, so this tells them apart)
 	end)
 
 	it("runs out: a card of which there is one is on one animal, and the rest are passed on unchanged", function()
@@ -117,15 +131,24 @@ describe("ReelCards.fit", function()
 		expect(fitted[2] == t[2] and fitted[3] == t[3] and fitted[4] == t[4]).toBe(true)
 	end)
 
-	it("changes neither the team given nor an animal that came with its own reel", function()
+	it("never changes the owned counts, the team given or the kit's own reel", function()
+		local t = team()
+		local owned = { amp3 = 2, dbl = 1 }
+		local before = #W.REELS.tiger.bot
+		ReelCards.fit(t, owned)
+		expect(owned.amp3).toBe(2)
+		expect(owned.dbl).toBe(1)
+		expect(t[1].bot).toBeNil()
+		expect(#W.REELS.tiger.bot).toBe(before)
+	end)
+
+	it("leaves an animal that came with its own reel alone, and a card it would have taken goes to the next", function()
 		local t = team()
 		t[1].bot = { "skull", "dbl" }
-		local before = #W.REELS.tiger.bot
-		local fitted = ReelCards.fit(t, { amp3 = 9 })
+		local fitted = ReelCards.fit(t, { amp3 = 1 })
 		expect(fitted[1] == t[1]).toBe(true)
 		expect(#(t[1].bot :: { string })).toBe(2)
-		expect(t[2].bot).toBeNil()
-		expect(#W.REELS.tiger.bot).toBe(before) -- (nor the kit's own reel)
+		expect(last(fitted[2])).toBe("amp3") -- (the one copy was not spent on the animal that could not wear it)
 		expect(fitted[2] ~= t[2]).toBe(true)
 	end)
 
@@ -135,22 +158,34 @@ describe("ReelCards.fit", function()
 			{
 				amp3 = 0 / 0,
 				dbl = -1,
-				half = 2,
+				half = "5",
+				clutch = math.huge,
+				under = true,
+				pass = 1,
 			} :: any
 		)
 		expect(fitted[1].bot).toBeNil()
-		expect((fitted[2].bot :: { string })[#(fitted[2].bot :: { string })]).toBe("half")
+		expect(last(fitted[2])).toBe("pass") -- (the one real count, last in the order, and the mage did not eat it)
 	end)
 
-	it("makes a team the rules play, and the same run over two fits is the same run", function()
-		local owned = ReelCards.fromCards({ a3 = 2, u3 = 1, sweep = 1 })
-		local a = W.new(ReelCards.fit(team(), owned), 5)
-		local b = W.new(ReelCards.fit(team(), owned), 5)
-		assert(a and b, "both must make a run")
-		expect(#a.me[1].bot).toBe(#W.REELS[a.me[1].kit].bot + 1)
-		expect(a.rng).toBe(b.rng)
-		-- and it plays on the stage's own fighters (WheelShow's), not only the rules' sample team
-		local sheet = WheelShow.fighters({ { s = "lion" } :: any }, nil)
-		expect(#ReelCards.fit(sheet, { amp3 = 1 })).toBe(#sheet)
-	end)
+	it(
+		"makes a team the rules play, the stage's own fighters too, and the same run over two fits is the same run",
+		function()
+			local owned = ReelCards.fromCards({ a3 = 2, u3 = 1, sweep = 1 })
+			local a = W.new(ReelCards.fit(team(), owned), 5)
+			local b = W.new(ReelCards.fit(team(), owned), 5)
+			assert(a and b, "both must make a run")
+			expect(#a.me[1].bot).toBe(#W.REELS[a.me[1].kit].bot + 1)
+			expect(a.rng).toBe(b.rng)
+			-- WheelShow's fighters carry every stat the rules take: a fit of them must still make a run
+			local sheet = WheelShow.fighters({ { s = "jackal" }, { s = "tortoise" }, { s = "meerkat" } } :: any, nil)
+			local run = W.new(ReelCards.fit(sheet, { amp3 = 1, dbl = 1, pass = 1 }), 1)
+			assert(run, "the stage's fighters, fitted, must make a run")
+			expect(#run.me).toBe(3)
+			for _, u in run.me do
+				expect(#u.bot).toBe(10)
+				expect(u.strength > 0 and u.maxHp > 0).toBe(true) -- (nothing else of the fighter was lost)
+			end
+		end
+	)
 end)

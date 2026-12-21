@@ -3983,6 +3983,12 @@ describe("WheelDuelRules a fighter's own effect reel (P11a)", function()
 		keyed.x = "dbl"
 		expect(whyNot(keyed)).toBe("fighter") -- (a table with a key that is not a slot)
 		expect(whyNot({ "amp3", nil, "dbl" })).toBe("fighter")
+		local both: any = { "amp3", nil, "dbl" } -- (a hole and a stray key together: the count and the border can agree)
+		both.x = "pass"
+		expect(whyNot(both)).toBe("fighter")
+		local far: any = { "amp3", "dbl", "half" } -- (a slot past the end, with the end's own hole)
+		far[5] = "pass"
+		expect(whyNot(far)).toBe("fighter")
 	end)
 
 	it("plays with the reel it was given: the same seed and bot over another reel is another game", function()

@@ -43,9 +43,10 @@
   "status": "in_review",
   "notes": "P11a (decision 0199). Every number and table here is a draft for the owner: the slot budget (1), the order, the old-to-new conversion, copies versus unlock. The conversion applies at the flip, as a non-destructive view over the old cards, which the card combat still reads. Not measured: the pull of a reel card on the clear rate (WheelFit has no collection argument yet). Scouting found that a Wheel boss clear already stores old-kind cards, that VERSION is 23 (the next is 24) and that the golden saves v11 and v21 do not exist in the repo: all three are for P11b.",
   "evidence": [
-    "lune run tests/run: 1491/1491 passed (1475 on main after #203; 11 new ReelCards specs, 5 new WheelDuelRules specs)",
+    "lune run tests/run: 1493/1493 passed (1475 on main after #203; 13 new ReelCards specs, 5 new WheelDuelRules specs)",
     "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; luau-lsp: no errors in ReelCards, WheelDuelRules or the new spec (the old framework.luau line only)",
-    "mutation: 16 mutants of the rules hook (reel check, length ceiling, key-not-a-slot, reel ignored or aliased, power card allowed) and the leaf (stock not spent, worst first, own reel overwritten, no budget, clone when none taken, negative count, no clamp, duplicate target, wrong conversion) all killed; one redundant clamp that survived was removed",
-    "not checked: the pull of a reel card on the clear rate (WheelFit has no collection argument), the adversarial review (to run before the PR), anything in the engine (nothing reaches a player)"
+    "mutation: the hook's and the leaf's mutants (reel check, length ceiling, a hole plus a stray key, reel ignored or aliased, power card allowed; stock not spent, worst card first, own reel overwritten, no budget, a wolf given the tiger's reel, an own-reel or unknown-class animal eating a card, the caller's counts spent, junk or negative counts, no clamp, duplicate or wrong conversion) all killed",
+    "adversarial review (three lenses with verifiers): a validator hole (a table with a hole and a stray key passed the reel check and crashed a round later) found by two lenses and fixed with a slot-by-slot check; five test gaps in the leaf's specs (the kit's own reel, the stock rules, the caller's counts, junk counts, two assertions that could not fail) fixed; one container guard the verifier called speculative was dropped",
+    "not checked: the pull of a reel card on the clear rate (WheelFit has no collection argument), anything in the engine (nothing reaches a player)"
   ]
 }
