@@ -13,34 +13,17 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local W = require(Shared:WaitForChild("WheelDuelRules"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
+local Look = require(Shared:WaitForChild("WheelCardLook"))
+local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
 local Style = require(script.Parent:WaitForChild("Style"))
 
 local N = Style.N
 local K = W.K
 local FONT = Enum.Font.FredokaOne
-local INK = Color3.fromRGB(42, 28, 36)
-local CARD_W, CARD_H, PITCH = 96, 96, 100
-local STRIP_W, STRIP_H = 488, 118
+local STRIP_W, STRIP_H, STRIP_Y = 475, 125, 48 -- a panel of the boards' deck (608 x 160 on the 1280 board)
 local GUARD = 0.25 -- seconds after a roll lands that REDRAW and LOCK IN ignore a press (v5: 0.25)
 local TICK = 0.09 -- seconds between two ticks of a spinning reel
 
-local CLASS = {
-	attack = Color3.fromRGB(232, 85, 58),
-	utility = Color3.fromRGB(68, 196, 111),
-	defense = Color3.fromRGB(74, 151, 232),
-	skull = Color3.fromRGB(123, 122, 140),
-	enemy = Color3.fromRGB(168, 68, 68),
-} :: { [string]: Color3 }
-local CLASS_WORD =
-	{ attack = "ATTACK", utility = "UTILITY", defense = "DEFENCE", skull = "SKULL", enemy = "LEGION" } :: { [string]: string }
-local CAT = {
-	AMPLIFY = Color3.fromRGB(242, 182, 50),
-	SPECIAL = Color3.fromRGB(242, 182, 50),
-	QTE = Color3.fromRGB(106, 90, 224),
-	BONUS = Color3.fromRGB(76, 191, 90),
-	TEAM = Color3.fromRGB(63, 155, 224),
-	DUD = Color3.fromRGB(123, 122, 140),
-} :: { [string]: Color3 }
 local LEVEL = { Color3.fromRGB(255, 210, 60), Color3.fromRGB(255, 122, 168), Color3.fromRGB(196, 166, 255) }
 local TARGET_WORD =
 	{ foe = "hits a foe", ally = "helps an ally", self = "works on itself", none = "does nothing" } :: { [string]: string }
@@ -55,16 +38,7 @@ type Reel = {
 	tgt: number,
 	stopT: number,
 }
-type Card = {
-	group: CanvasGroup,
-	body: Frame,
-	zoom: UIScale,
-	name: TextLabel,
-	tag: TextLabel,
-	coin: TextLabel,
-	id: string,
-}
-type Strip = { kind: string, clip: Frame, cards: { Card }, centre: number }
+type Strip = { kind: string, panel: Kit.Panel, cards: { Kit.Card }, centre: number }
 
 export type View = {
 	root: Frame,
@@ -85,49 +59,14 @@ local function text(parent: Instance, s: string, size: number, colour: Color3, a
 	return l
 end
 
-local function newCard(parent: Instance): Card
-	local g = Instance.new("CanvasGroup")
-	g.AnchorPoint, g.BackgroundTransparency, g.Size = Vector2.new(0.5, 0.5), 1, UDim2.fromOffset(CARD_W + 8, CARD_H + 8) -- (room for the outline)
-	g.Parent = parent
-	local body = Instance.new("Frame")
-	body.AnchorPoint, body.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-	body.Size, body.BorderSizePixel = UDim2.fromOffset(CARD_W, CARD_H), 0
-	local zoom = Instance.new("UIScale")
-	zoom.Parent = body
-	Style.round(body, 12)
-	Style.stroke(body, INK, 3)
-	body.Parent = g
-	local tag = text(body, "", 14, Color3.new(1, 1, 1), Vector2.new(4, 4), Vector2.new(CARD_W - 8, 18))
-	local name = text(body, "", 20, Color3.new(1, 1, 1), Vector2.new(6, 22), Vector2.new(CARD_W - 12, 52))
-	name.TextScaled = true
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MaxTextSize, limit.MinTextSize = 21, 11
-	limit.Parent = name
-	local coin = Instance.new("TextLabel")
-	coin.Size, coin.Position = UDim2.fromOffset(30, 24), UDim2.fromOffset(CARD_W - 34, CARD_H - 28)
-	coin.BackgroundColor3, coin.TextColor3, coin.Font, coin.TextSize = N.gold, INK, FONT, 15
-	coin.Text = ""
-	Style.round(coin, 12)
-	coin.Parent = body
-	return { group = g, body = body, zoom = zoom, name = name, tag = tag, coin = coin, id = "" }
-end
-
-local function paint(c: Card, kind: string, id: string)
+local function paint(c: Kit.Card, kind: string, id: string)
 	if c.id == id then
 		return
 	end
 	c.id = id
 	local row = if kind == "move" then W.MOVES[id] else W.CARDS[id]
-	if row == nil then
-		return
-	end
-	c.name.Text = row.name
-	if kind == "move" then
-		c.body.BackgroundColor3, c.tag.Text = CLASS[row.cls], CLASS_WORD[row.cls]
-		c.coin.Text, c.coin.Visible = tostring(row.inputs), row.inputs > 0 -- (its QTE inputs)
-	else
-		c.body.BackgroundColor3, c.tag.Text = CAT[row.cat], row.cat
-		c.coin.Text, c.coin.Visible = `+{row.qadd}`, row.qadd > 0 -- (its QTE value)
+	if row ~= nil then
+		Kit.paint(c, kind, row)
 	end
 end
 
@@ -147,44 +86,30 @@ function WheelReelsView.new(
 	local root = Instance.new("Frame")
 	root.Name, root.Size, root.BackgroundTransparency, root.Visible = "Reels", UDim2.fromOffset(1000, 220), 1, false
 	root.Parent = parent
-	local line1 = text(root, "", 24, N.gold, Vector2.new(200, 0), Vector2.new(600, 28))
-	local line2 = text(root, "", 16, N.text, Vector2.new(200, 28), Vector2.new(600, 20))
+	local line1 = text(root, "", 22, N.gold, Vector2.new(200, 0), Vector2.new(600, 28))
+	local line2 = text(root, "", 14, Color3.fromRGB(221, 208, 245), Vector2.new(200, 28), Vector2.new(600, 20))
 
-	-- the strips
+	-- the strips: a plum panel each, the middle card in a gold frame
 	local strips = Instance.new("Frame")
 	strips.Size, strips.BackgroundTransparency = UDim2.fromOffset(1000, 220), 1
 	strips.Parent = root
 	local list: { Strip } = {}
 	for k, kind in { "move", "effect" } do
-		local clip = Instance.new("Frame")
-		clip.Position, clip.Size = UDim2.fromOffset(if k == 1 then 8 else 504, 50), UDim2.fromOffset(STRIP_W, STRIP_H)
-		clip.BackgroundColor3, clip.BackgroundTransparency, clip.ClipsDescendants = N.glass, 0.2, true
-		Style.round(clip, 14)
-		Style.stroke(clip, N.edge, 2)
-		clip.Parent = strips
-		local cards: { Card } = {}
-		for i = 1, 9 do
-			cards[i] = newCard(clip)
-		end
-		local title = text(
-			clip,
-			if kind == "move" then "MOVE" else "EFFECT CARD",
-			14,
-			N.muted,
-			Vector2.new(10, 2),
-			Vector2.new(160, 16)
+		local panel = Kit.panel(
+			strips,
+			if kind == "move" then "MOVE" else "EFFECT",
+			Vector2.new(if k == 1 then 19 else 506, STRIP_Y),
+			Vector2.new(STRIP_W, STRIP_H)
 		)
-		title.TextXAlignment, title.ZIndex = Enum.TextXAlignment.Left, 40
-		local frame = Instance.new("Frame") -- the marker: the card it lands on is the one in the gold
-		frame.AnchorPoint, frame.Position = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 8)
-		frame.Size, frame.BackgroundTransparency, frame.ZIndex = UDim2.fromOffset(CARD_W + 10, CARD_H + 10), 1, 30
-		Style.round(frame, 14)
-		Style.stroke(frame, N.gold, 4)
-		frame.Parent = clip
-		list[k] = { kind = kind, clip = clip, cards = cards, centre = -1e9 }
+		local cards: { Kit.Card } = {}
+		for i = 1, 9 do
+			cards[i] = Kit.card(panel.root)
+		end
+		Kit.marker(panel.root, UDim2.new(0.5, 0, 0.5, 4)) -- the card it lands on is the one in the gold
+		list[k] = { kind = kind, panel = panel, cards = cards, centre = -1e9 }
 	end
 	local tapArea = Instance.new("TextButton") -- a tap anywhere on the strips stops the reel
-	tapArea.Position, tapArea.Size = UDim2.fromOffset(0, 46), UDim2.fromOffset(1000, 126)
+	tapArea.Position, tapArea.Size = UDim2.fromOffset(0, STRIP_Y - 2), UDim2.fromOffset(1000, STRIP_H + 4)
 	tapArea.BackgroundTransparency, tapArea.Text, tapArea.AutoButtonColor, tapArea.ZIndex = 1, "", false, 60
 	tapArea.Parent = strips
 
@@ -397,13 +322,19 @@ function WheelReelsView.new(
 			if r then
 				local pos = posOf(r, now)
 				local base = math.floor(pos + 0.5)
+				if base ~= s.centre then -- (the head says what the card in the gold does)
+					local id = WheelShow.slotId(r.ids, base)
+					local row = if s.kind == "move" then W.MOVES[id] else W.CARDS[id]
+					s.panel.rule.Text = if row then Look.head(s.kind, row) else ""
+				end
 				for k, c in s.cards do
 					local i = base + k - 5
 					local d = i - pos
-					local scale, alpha = WheelShow.cardLook(d)
+					local offset, scale, alpha = Look.at(d)
 					paint(c, s.kind, WheelShow.slotId(r.ids, i))
 					c.zoom.Scale = scale
-					c.group.Position = UDim2.new(0.5, d * PITCH, 0.5, 8)
+					c.rule.Visible = math.abs(d) < 0.5
+					c.group.Position = UDim2.new(0.5, offset, 0.5, 4)
 					c.group.GroupTransparency, c.group.ZIndex = 1 - alpha, 20 - math.floor(math.abs(d) * 3)
 				end
 				if r.state == "spin" and base ~= s.centre and now - lastTick > TICK then

@@ -18,9 +18,20 @@ local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
 local request = ReplicatedStorage:WaitForChild("StationsRemotes"):WaitForChild("Request") :: RemoteFunction
 
+-- Where the round has got to on the screen (what the HUD's round line and chips say), moved by each event as it plays.
+export type Status = {
+	fight: number,
+	round: number, -- 0 before the first round starts
+	chain: number, -- the QTE chain's bonus so far this round (0.1 a QTE above a Miss), as the rules count it
+	label: string, -- "ROLL 2/4", "ORDER", "QTE", "PLAY", "LEGION", or none
+	active: number, -- the team animal whose turn it is, or 0
+	offer: boolean, -- that animal has power to spend
+}
+
 export type Hooks = {
 	caption: (line: string, small: string?) -> (),
 	shown: (s: WheelShow.Shown) -> (),
+	status: ((s: Status) -> ())?,
 	finished: (result: string) -> (),
 	play: WheelPlay.Play?, -- a person's screens; none means the bot
 }
@@ -67,6 +78,8 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	local lastInput = os.clock()
 	local rnd = dice(seed)
 	local shown = WheelShow.shown(run)
+	local status: Status = { fight = 1, round = 0, chain = 0, label = "", active = 0, offer = false }
+	local rolls, rollN = 0, 0 -- the animals that roll this round, and how many have
 
 	local function name(s: string, i: number): string
 		if s == "me" then
@@ -81,17 +94,28 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	local function handle(e: W.Event)
 		local t = e.t
 		if t == "fightStart" then
+			status.fight = e.fight
 			hooks.caption(e.name, `{e.foes} foes`)
 		elseif t == "roundStart" then
 			if play then
 				play.clear()
 			end
+			rolls, rollN = 0, 0
+			for _, u in shown.me do
+				rolls += if u.down then 0 else 1
+			end
+			status.round, status.chain, status.label, status.active, status.offer = e.round, 0, "", 0, false
 			hooks.caption(`ROUND {e.round}`)
 		elseif t == "rollOffer" then
+			status.active, status.offer, status.label = e.unit, true, `ROLL {rollN + 1}/{rolls}`
 			hooks.caption(`{name("me", e.unit)}: power ready`, `level {e.level}: unleash it, or spin`)
 		elseif t == "spin" then
+			rollN += 1
+			status.active, status.offer, status.label = e.unit, false, `ROLL {rollN}/{rolls}`
 			hooks.caption(`{name("me", e.unit)} spins`)
 		elseif t == "special" then
+			rollN += 1
+			status.active, status.offer, status.label = e.unit, false, `ROLL {rollN}/{rolls}`
 			hooks.caption(`{name("me", e.unit)} unleashes`, WheelShow.label(e.id))
 			WheelActors.say(1, e.unit, WheelShow.label(e.id), "gold")
 		elseif t == "stop" then
@@ -107,6 +131,8 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			if play then
 				play.clear()
 			end
+			status.label = if e.name == "order" then "ORDER" elseif e.name == "play" then "PLAY" else "LEGION"
+			status.active, status.offer = 0, false
 			hooks.caption(
 				if e.name == "order" then "ORDER" elseif e.name == "play" then "THE PLAYS" else "THE LEGION STRIKES"
 			)
@@ -115,9 +141,11 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			for _, u in e.list do
 				table.insert(names, name("me", u))
 			end
+			status.label = "AIM" -- (a move that needs a target asks for one next)
 			hooks.caption("ORDER", table.concat(names, "  >  "))
 		elseif t == "qteStart" then
 			local s = e.spec
+			status.label, status.active = if s.parry then "PARRY" else "QTE", if s.parry then 0 else s.unit
 			if s.parry then
 				hooks.caption(`PARRY {name("foe", s.foe)}`, `{string.upper(s.kind)} x{s.n}`)
 			else
@@ -125,12 +153,23 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			end
 		elseif t == "grade" then
 			local word = string.upper(e.grade)
+			status.chain = if e.grade == "miss" then 0 else e.chain + W.K.bonus.CHAIN
 			hooks.caption(`{name("me", e.unit)}: {word}`, `{e.hits} of {e.n}`)
 			WheelActors.say(1, e.unit, word, GRADE_TONE[e.grade])
+		elseif t == "qteSkip" then
+			if e.why == "skull" then
+				status.chain = 0 -- (the rules break the chain on a Skull; a move with no target does not)
+			end
+		elseif t == "aimOffer" then
+			status.label = "AIM" -- (a lone animal gets no order phase; this is its first wait for the person)
 		elseif t == "act" then
+			status.active = e.unit
 			WheelActors.lunge(1, e.unit, if e.side then side[e.side] else nil, e.to, if e.special then "magic" else nil)
 		elseif t == "dmg" then
 			WheelShow.apply(shown, e)
+			if e.side == "me" and e.ko and rollN == 0 then
+				rolls = math.max(0, rolls - 1) -- (a Bleed tick at the round's start: that animal does not roll)
+			end
 			local s = side[e.side]
 			local u = (if s == 1 then shown.me else shown.foe)[e.unit]
 			WheelActors.hit(s, e.unit, e.amount, e.big, e.ko, u.hp)
@@ -166,9 +205,13 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			if play then
 				play.clear()
 			end
+			status.label, status.active, status.offer = "", 0, false
 			hooks.caption(if e.result == "won" then "VICTORY" else "DEFEAT")
 		end
 		hooks.shown(shown)
+		if hooks.status then
+			hooks.status(status)
+		end
 	end
 
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
@@ -181,6 +224,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	end)
 	task.spawn(function()
 		hooks.shown(shown)
+		if hooks.status then
+			hooks.status(status)
+		end
 		local batch = run.opening
 		while token == mine do
 			for _, e in batch do
@@ -231,6 +277,10 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			playing = nil
 			if play then
 				play.stop()
+			end
+			status.label, status.active, status.offer = "", 0, false
+			if hooks.status then
+				hooks.status(status)
 			end
 			hooks.finished(run.result or "stopped")
 		end
