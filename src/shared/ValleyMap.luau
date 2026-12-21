@@ -14,7 +14,7 @@
 -- along +x, 90 along +z (away from the teleporter).
 
 -- Switch before starting a Studio playtest. Original generator below remains intact.
-if game:GetService("RunService"):IsStudio() and script:GetAttribute("BasinPreview")==true then
+if game and game:GetService("RunService"):IsStudio() and script:GetAttribute("BasinPreview")==true then
  return require(script:WaitForChild("WindyBasin"))
 end
 local ValleyMap = {}
