@@ -341,4 +341,53 @@ function WheelHudKit.chip(parent: Instance, class: string, at: number, width: nu
 	}
 end
 
+---------------------------------------------------------------------------------------------------------------------
+-- The SPECIAL button
+---------------------------------------------------------------------------------------------------------------------
+
+export type SpecialButton = { button: TextButton, set: (level: number, sub: string) -> () }
+
+-- The boards' SPECIAL button (pc-05): a gold face (#ffd23c down to #f2b632) in a dark gold edge on a drop shadow, the
+-- word SPECIAL with a star for each whole level the bar holds, and a line under it. `size` is in deck units (the board's
+-- is 330 x 56 at 1280 wide; the deck gives it more for a thumb). `onClick` is called when it is pressed.
+function WheelHudKit.special(parent: Instance, size: Vector2, onClick: () -> ()): SpecialButton
+	local b = Instance.new("TextButton")
+	b.Name, b.Size, b.Text, b.AutoButtonColor = "Special", UDim2.fromOffset(size.X, size.Y), "", false
+	b.BackgroundTransparency = 1
+	b.Parent = parent
+	local shadow = Instance.new("Frame") -- the board's 0 4px 0 shadow
+	shadow.Name = "Shadow"
+	shadow.Size, shadow.Position = UDim2.fromScale(1, 1), UDim2.fromOffset(0, 4)
+	shadow.BackgroundColor3, shadow.BackgroundTransparency, shadow.BorderSizePixel = Color3.new(0, 0, 0), 0.6, 0
+	Style.round(shadow, 16)
+	shadow.Parent = b
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Size, face.BackgroundColor3, face.BorderSizePixel = UDim2.fromScale(1, 1), Color3.new(1, 1, 1), 0
+	Style.round(face, 16)
+	Style.stroke(face, rgb(0x6b4a0a), 3)
+	gradient(face, { { 0, rgb(0xffd23c) }, { 1, rgb(0xf2b632) } }, 90)
+	face.Parent = b
+	local ink = rgb(0x3a2606)
+	local title = label(face, "SPECIAL", 28, ink, Vector2.new(0, 9), Vector2.new(size.X, 34))
+	local sub = label(face, "", 15, ink, Vector2.new(0, 46), Vector2.new(size.X, 20))
+	sub.TextTransparency = 0.15
+	local function rest()
+		face.Position = UDim2.fromOffset(0, 0)
+	end
+	b.MouseButton1Down:Connect(function()
+		face.Position = UDim2.fromOffset(0, 3) -- (it sinks into its shadow)
+	end)
+	b.MouseButton1Up:Connect(rest)
+	b.MouseLeave:Connect(rest)
+	b.Activated:Connect(onClick)
+	return {
+		button = b,
+		set = function(level: number, line: string)
+			title.Text = `SPECIAL  {string.rep("★", level)}`
+			sub.Text = line
+		end,
+	}
+end
+
 return WheelHudKit

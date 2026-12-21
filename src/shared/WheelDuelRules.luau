@@ -1491,7 +1491,9 @@ local function onSpin(run: any, ev: { Event }, _input: Input): string?
 	return nil
 end
 
--- The fighter spends `level` power levels: its special of that level is the roll, no reels, no redraw.
+-- owner: the fighter spends its whole bar on its special of `level` (at most the whole levels the bar holds; the one
+-- SPECIAL button sends the most): that special is the roll, no reels, no redraw. The part of the bar under a whole
+-- level goes too ("uses your entire bar", decision 23; v5 spent `level` levels and kept the rest, which bought nothing).
 local function onSpecial(run: any, ev: { Event }, input: Input): string?
 	local plan = run.cur
 	local u = run.me[plan.unit]
@@ -1500,15 +1502,16 @@ local function onSpecial(run: any, ev: { Event }, input: Input): string?
 		return "level"
 	end
 	local sp = SPECIALS[u.kit .. level]
-	-- v5 quirk: the levels are spent at once, even if the fight ends before the special plays.
-	u.pw -= level * K.power.LEVEL
+	-- v5 quirk: the bar is spent at once, even if the fight ends before the special plays.
+	local spent = u.pw
+	u.pw = 0
 	plan.special, plan.level, plan.move, plan.card = level, level, sp, CARDS["pw" .. level]
 	run.stats.specials += 1
-	table.insert(ev, { t = "special", unit = plan.unit, level = level, id = sp.id, spent = level * K.power.LEVEL })
+	table.insert(ev, { t = "special", unit = plan.unit, level = level, id = sp.id, spent = spent })
 	table.insert(ev, {
 		t = "power",
 		unit = plan.unit,
-		amount = -level * K.power.LEVEL,
+		amount = -spent,
 		total = u.pw,
 		level = powerLevel(u),
 		why = "spent",
