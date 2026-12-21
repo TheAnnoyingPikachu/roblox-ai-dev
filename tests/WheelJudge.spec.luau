@@ -6,6 +6,7 @@ local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
 local WheelQte = require("../src/shared/WheelQte")
 local WheelShow = require("../src/shared/WheelShow")
+local WheelCampaign = require("../src/shared/WheelCampaign")
 local J = require("../src/shared/WheelJudge")
 
 local describe, it, expect = T.describe, T.it, T.expect
@@ -125,9 +126,17 @@ type Sim = {
 	kinds: { [string]: boolean },
 }
 
-local function sim(seed: number, charge: number, noisy: boolean): Sim
-	local j = J.new(fighters(charge), FIGHT, seed, 0) :: J.Judge
-	local mirror = W.new(fighters(charge), seed, { fights = { FIGHT } })
+-- A campaign fight in place of v5's: the fighters, the fight and the sizing (WheelCampaign.options) the two are made with.
+type Camp = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number, foeDmg: number }
+
+local function sim(seed: number, charge: number, noisy: boolean, camp: Camp?): Sim
+	local team = if camp then camp.fighters else fighters(charge)
+	local j = J.new(team, if camp then camp.fight else FIGHT, seed, 0, camp) :: J.Judge
+	local mirror = W.new(team, seed, {
+		fights = { if camp then camp.fight else FIGHT },
+		foeHp = if camp then camp.foeHp else nil,
+		foeDmg = if camp then camp.foeDmg else nil,
+	})
 	return {
 		j = j,
 		mirror = mirror,
@@ -218,6 +227,49 @@ local function reach(phase: string, seed: number, charge: number?): Sim
 end
 
 describe("WheelJudge: a round the judge and the person's mirror play together", function()
+	it(
+		"sizes the foes and starts the animals hurt as a campaign level does, judge and mirror equal throughout",
+		function()
+			for _, at in { { 1, 1 }, { 3, 7 }, { 6, 10 }, { 10, 9 } } do
+				for seed = 1, 3 do
+					local team, titan = WheelCampaign.reference(at[1])
+					local lineup = WheelShow.fighters(team, titan)
+					for i, f in lineup do
+						f.have = math.max(1, math.floor(f.hp * (0.3 + 0.2 * (i % 3)))) -- (30%, 50%, 70%)
+					end
+					local opts = WheelCampaign.options(at[1], at[2]) :: W.Options
+					local camp = {
+						fighters = lineup,
+						fight = (opts.fights :: { W.Fight })[1],
+						foeHp = opts.foeHp :: number,
+						foeDmg = opts.foeDmg :: number,
+					}
+					local s = sim(seed, 0, false, camp)
+					expect(s.j.run.foeHp).toBe(camp.foeHp)
+					expect(s.j.run.foeDmg).toBe(camp.foeDmg)
+					expect(s.j.run.me[1].hp < s.j.run.me[1].maxHp).toBeTruthy()
+					expect(s.j.run.foe[1].hp).toBe(math.round(camp.fight.foes[1].hp * camp.foeHp))
+					playOut(s)
+					expect(s.j.over).toBeTruthy()
+					expect(s.j.run.result).toBe(s.mirror.result)
+				end
+			end
+		end
+	)
+
+	it("sizes nothing without options, as the stage preview's judge never did", function()
+		local plain = J.new(fighters(0), FIGHT, 1, 0) :: J.Judge
+		local sized = J.new(fighters(0), FIGHT, 1, 0, { foeHp = 3, foeDmg = 2 }) :: J.Judge
+		expect(plain.run.foe[1].hp).toBe(FIGHT.foes[1].hp)
+		expect(sized.run.foe[1].hp).toBe(FIGHT.foes[1].hp * 3)
+		expect(sized.run.foeDmg).toBe(2)
+		local half = J.new(fighters(0), FIGHT, 1, 0, { foeHp = 2 }) :: J.Judge
+		expect(half.run.foeDmg).toBe(1) -- (only what is given is taken)
+		local bad, why = J.new(fighters(0), FIGHT, 1, 0, { foeHp = -1 })
+		expect(bad).toBeNil()
+		expect(why ~= nil).toBeTruthy()
+	end)
+
 	it("takes every input the screens send and stays equal to the mirror to the end of the run", function()
 		for seed = 1, 14 do
 			local s = sim(seed, if seed % 3 == 0 then 250 else 0, false)

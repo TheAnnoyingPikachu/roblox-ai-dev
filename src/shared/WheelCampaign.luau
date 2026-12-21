@@ -12,8 +12,9 @@
 -- Foes are sized by the battle's number, not by the team (assumption of 0199, decision 0188): a region asks for an
 -- animal level (`RumbleData.NEEDS`) and `HP` and `DMG` are fitted with bots so that a team of the War Map's reference
 -- animals at that level clears a regular level most of the time when a human pressing 70% of its beats plays it.
--- `tests/WheelFit.luau` makes the tables again (the stored ones are `fit 1 10 150`); `WheelCampaign.spec` holds the bots'
--- win rates in their bands.
+-- `tests/WheelFit.luau` makes the tables again (the stored `HP` is `fit 1 10 150`; the stored `DMG` is that, then
+-- `refit 1 10 150`, so a walk of a region with health carried is cleared as `TARGET.clear` says: decision 0199, P10a);
+-- `WheelCampaign.spec` and `WheelRun.spec` hold the bots' win and clear rates in their bands.
 -- Every number is a draft, to be retuned with the owner's notes.
 
 local LevelRules = require("./LevelRules")
@@ -136,17 +137,21 @@ function WheelCampaign.rank(stage: number, level: number): number
 	return math.min(#WheelCampaign.REELS, rank)
 end
 
--- What the sizes were fitted to (`tests/WheelFit.luau` solves for them, and the spec holds them): for a good player (a
+-- What the sizes were fitted to (`tests/WheelFit.luau` solves for them; the specs hold bands around them): for a good player (a
 -- bot pressing 70% of its beats) at the animal level the region asks, in each level of a region, the rounds a won
 -- fight takes (`short`: region 1's, whose first six battles have one or two foes), the share of the team's average
 -- health one unparried hit of a plain foe takes before the region's `ease`, and, over the nine regular levels, the share
--- of fights won (`win`) and, of the boss's, `boss`.
+-- of fights won (`win`) and, of the boss's, `boss`. `clear` (P10a) is what `DMG` was last scaled to: the share of whole
+-- walks of a region, health carried, that the good player clears. That refit made each level easier than `win` and
+-- `boss` say (the good bot now wins 96% to 99% of the regular levels and 82% to 95% of the bosses), so the specs hold
+-- bands, not those two numbers.
 WheelCampaign.TARGET = {
 	rounds = { 2, 2, 2.5, 3, 3, 3.5, 3.5, 4, 4, 5 },
 	short = { 1.4, 1.5, 2, 2.5, 2.5, 3, 3.5, 4, 4, 5 },
 	hit = { 0.3, 0.34, 0.38, 0.42, 0.46, 0.5, 0.54, 0.58, 0.62, 0.75 },
 	win = 0.88,
 	boss = 0.6,
+	clear = 0.5,
 }
 
 -- How much health the foes have and how hard they hit in each battle (`HP[stage][level]`, `DMG[stage][level]`:
@@ -164,16 +169,16 @@ WheelCampaign.HP = {
 	{ 9.04, 10.4, 23.7, 15.3, 22.1, 28.3, 23.5, 22.7, 27.8, 17.9 },
 } :: { { number } }
 WheelCampaign.DMG = {
-	{ 10.4, 11.8, 13.2, 14.6, 16, 17.3, 18.7, 20.1, 21.5, 9.54 },
-	{ 12.7, 14.4, 16.1, 17.8, 19.5, 21.2, 22.9, 24.6, 26.3, 11.4 },
-	{ 36.3, 41.1, 45.9, 50.8, 55.6, 60.4, 65.3, 70.1, 74.9, 42.9 },
-	{ 45.9, 52, 58.1, 64.3, 70.4, 76.5, 82.6, 88.8, 94.9, 44.7 },
-	{ 44.1, 50, 55.8, 61.7, 67.6, 73.5, 79.3, 85.2, 91.1, 48.1 },
-	{ 53.5, 60.7, 67.8, 74.9, 82.1, 89.2, 96.4, 103, 111, 65.1 },
-	{ 55.9, 63.3, 70.7, 78.2, 85.6, 93.1, 101, 108, 115, 55 },
-	{ 59.3, 67.2, 75.1, 83, 91, 98.9, 107, 115, 123, 69.8 },
-	{ 72.4, 82, 91.6, 101, 111, 121, 130, 140, 150, 85.9 },
-	{ 83, 94.1, 105, 116, 127, 138, 149, 160, 172, 93.8 },
+	{ 5.65, 6.41, 7.17, 7.93, 8.69, 9.4, 10.2, 10.9, 11.7, 5.18 },
+	{ 7.66, 8.69, 9.71, 10.7, 11.8, 12.8, 13.8, 14.8, 15.9, 6.88 },
+	{ 22.9, 25.9, 28.9, 32, 35, 38.1, 41.1, 44.2, 47.2, 27 },
+	{ 30.3, 34.3, 38.3, 42.4, 46.5, 50.5, 54.5, 58.6, 62.6, 29.5 },
+	{ 26.4, 29.9, 33.4, 36.9, 40.5, 44, 47.5, 51, 54.5, 28.8 },
+	{ 33.2, 37.7, 42.1, 46.5, 51, 55.4, 59.9, 64, 68.9, 40.4 },
+	{ 30.3, 34.3, 38.4, 42.4, 46.4, 50.5, 54.8, 58.6, 62.4, 29.8 },
+	{ 33.1, 37.5, 41.9, 46.3, 50.8, 55.2, 59.7, 64.2, 68.7, 39 },
+	{ 41, 46.4, 51.9, 57.2, 62.8, 68.5, 73.6, 79.3, 84.9, 48.6 },
+	{ 45, 51, 56.9, 62.9, 68.9, 74.8, 80.8, 86.8, 93.3, 50.9 },
 } :: { { number } }
 
 -- The multipliers a run's `foeHp` and `foeDmg` take for battle (`stage`, `level`).

@@ -34,6 +34,7 @@ export type Fighter = {
 	id: string,
 	class: string, -- "attack" | "defense" | "utility": decides its reels, its QTEs and when it rolls
 	hp: number,
+	have: number?, -- the health it starts the fight with, more than 0 and at most `hp` (default `hp`): the campaign's carry-over; `hp` stays its most
 	power: number?, -- a multiplier on the damage it deals, moves and specials (default 1): the strength stat's hook
 	charge: number?, -- the power bar it starts every fight with, 0 to 300 (default 0; v5's START CHARGED is 300): the War Drums' hook
 	guard: number?, -- the share of a foe's hit it shrugs off, 0 to K.stat.GUARD_MAX (default 0), and its parry cuts that much more: the defence stat's hook
@@ -1853,6 +1854,10 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		if not finite(start) or start < 0 or start > K.power.MAX or not finite(strength) or strength <= 0 then
 			return nil, "fighter"
 		end
+		local have = f.have or f.hp -- (no 0: an animal is down by its flag, and a 0 that is not down would be a trap)
+		if not finite(have) or have <= 0 or have > f.hp then
+			return nil, "fighter"
+		end
 		local S = K.stat
 		local guard, wide, gain = f.guard or 0, f.wide or 1, f.gain or 1
 		if
@@ -1867,7 +1872,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 			id = f.id,
 			class = f.class,
 			kit = kit,
-			hp = f.hp,
+			hp = have,
 			maxHp = f.hp,
 			start = start,
 			strength = strength,
