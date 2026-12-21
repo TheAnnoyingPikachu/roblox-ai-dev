@@ -7,8 +7,10 @@
 -- request) and sends "wheel" on the Fx event; nothing here pays, saves or reaches a run. The Wheel campaign (P10b,
 -- `wheel_campaign`) stands the same stage a level at a time: the stage message adds `campaign` (the run), the answer
 -- to the input that ends a fight adds `done` (what it came to and what it paid), and the button after the round is
--- NEXT LEVEL (`wheel_next`); only the person plays it, the server judges and pays. LEAVE is `rumble_leave`, and
--- an idle preview ends as an idle battle does. One part of the HUD: Hud.client.luau loads the parts in order, and
+-- NEXT LEVEL (`wheel_next`); only the person plays it, the server judges and pays. The daily bounty and the weekly tower
+-- (P12d, `wheel_bounty` and `wheel_tower`) stand the same stage with a `kind` in `campaign`: their header is the twist or
+-- the floor, their result has no stars or banked share (neither counts), and the button is the next floor, a new climb
+-- or another try at an unwon bounty. LEAVE is `rumble_leave`, and an idle preview ends as an idle battle does. One part of the HUD: Hud.client.luau loads the parts in order, and
 -- HudApp holds what they share.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,7 +22,9 @@ local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
 local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelRound = require(script.Parent:WaitForChild("WheelRound"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
+local RumbleData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleData"))
 local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
+local WheelMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelMode"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
 local fx = remotes:WaitForChild("Fx") :: RemoteEvent
@@ -138,6 +142,7 @@ end
 local last = { stage = 1, n = 3, boss = 0 } -- the request that stood this stage, for AGAIN
 local show: any, seed = nil, 0 -- the last "wheel" message's sheet and seed
 local info: any, done: any = nil, nil -- a Wheel campaign level's run (the stage message's `campaign`), and what its fight came to (the answer's `done`)
+local againAsk = "wheel_next" -- what the button after a campaign fight asks for: the next level, or a new climb
 
 -- What a campaign fight came to: the title, the line under it and what the button says.
 local function verdict(d: any): (string, string, string)
@@ -162,6 +167,42 @@ local function verdict(d: any): (string, string, string)
 		return "THE BOSS WON THIS ONE", "your team is rested: one more go", "TRY THE BOSS AGAIN"
 	end
 	return "DEFEAT", "the run starts again at level 1", "START AGAIN"
+end
+
+-- What a bounty or a climb came to (P12d): no stars and no banked share, because neither counts. The button is nil when
+-- there is nothing to press (a won bounty is claimed for the day: LEAVE is the way out); the last is the request it asks.
+local function modeVerdict(d: any, kind: string, floor: number): (string, string, string?, string?)
+	local note = d.note
+	if kind == "bounty" then
+		if d.kind ~= "cleared" then
+			return "BOUNTY LOST", "Nothing is lost: today's bounty is still there to try", "TRY AGAIN", "wheel_bounty"
+		end
+		local p = note and note.bounty
+		if p == nil then
+			return "BOUNTY WON", "Today's bounty was claimed already", nil, nil
+		end
+		local parts = { `+{p.coins} coins`, `+{p.xp} XP` }
+		if p.train and p.train > 0 then
+			table.insert(parts, `training {p.train // 60} min sooner`)
+		end
+		if p.card then
+			table.insert(parts, "a power card")
+		end
+		if note.friend then
+			table.insert(parts, "friend +10%")
+		end
+		return "BOUNTY WON", table.concat(parts, " · "), nil, nil
+	end
+	local t = note and note.tower
+	local pay = if t
+		then `best this week: floor {t.best}` .. (if t.coins > 0 then `  ·  {t.coins} coins this climb` else "")
+		else ""
+	if d.kind == "next" then
+		return `FLOOR {floor} CLEARED`, pay, "NEXT FLOOR", "wheel_next"
+	elseif d.kind == "cleared" then
+		return "TOP OF THE TOWER!", pay, "CLIMB AGAIN", "wheel_tower"
+	end
+	return `THE CLIMB ENDS ON FLOOR {floor}`, pay, "CLIMB AGAIN", "wheel_tower"
 end
 
 local function close()
@@ -195,11 +236,25 @@ local watchHooks: WheelRound.Hooks = {
 	end,
 	finished = function(result) -- (a round that could not play keeps its own caption)
 		if info then -- (a campaign level: the server's word on it, which came with the answer that ended it)
+			local kind = info.kind or "campaign"
 			if done then
-				line.Text, small.Text, again.Text = verdict(done)
-				again.Visible = true
-			else -- (the server stopped answering: its level is still on, and LEAVE would give the run up)
+				local button: string?
+				againAsk = "wheel_next"
+				if kind == "campaign" then
+					line.Text, small.Text, again.Text = verdict(done)
+					button = again.Text
+				else
+					local title, sub, text, ask = modeVerdict(done, kind, info.floor or 0)
+					line.Text, small.Text, button = title, sub, text
+					if text then
+						again.Text, againAsk = text, ask or "wheel_next"
+					end
+				end
+				again.Visible = button ~= nil
+			elseif kind == "campaign" then -- (the server stopped answering: its level is still on, and LEAVE would give the run up)
 				small.Text = "LEAVE gives this level and the run up; wait 3 minutes and the run is kept"
+			else
+				small.Text = "The server stopped answering: LEAVE ends it"
 			end
 			return
 		end
@@ -234,8 +289,8 @@ end, "night", UDim2.fromOffset(170, 44))
 watch.AnchorPoint, watch.Position, watch.Visible = Vector2.new(1, 1), UDim2.new(0.5, -6, 1, -18), false
 again = Style.button(gui, "AGAIN", function()
 	again.Visible = false
-	if info then -- (a campaign: the level after this one, or the region again)
-		local ok, code = request:InvokeServer("wheel_next")
+	if info then -- (a campaign: the level after this one, or the region again; a climb's next floor or a new climb)
+		local ok, code = request:InvokeServer(againAsk)
 		if not ok then
 			again.Visible = true
 			Style.toast(screen, App.REFUSED[code] or `Can't do that ({code})`, nil, "bad")
@@ -270,9 +325,12 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		if payload.why == "idle" then
 			Style.toast(screen, "No move for five minutes, so the stage preview ended.", nil, "info")
 		elseif payload.why == "late" then
+			local mode = if info then info.kind or "campaign" else "campaign"
 			Style.toast(
 				screen,
-				"Too slow: the stage closed. Your run is kept as this level began, for an hour.",
+				if mode == "campaign"
+					then "Too slow: the stage closed. Your run is kept as this level began, for an hour."
+					else "Too slow: the stage closed, and that one is over.",
 				nil,
 				"info"
 			)
@@ -284,7 +342,15 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	line.Text, small.Text = "", ""
 	show, seed = payload.show, payload.seed
 	info, done = payload.campaign, nil
-	if info then
+	againAsk = "wheel_next"
+	if info and info.kind == "bounty" then
+		local twist = RumbleData.TWISTS[info.twist]
+		line.Text = `DAILY BOUNTY  ·  {if twist then twist.name else tostring(info.twist)}`
+		small.Text = WheelMode.about(info.twist)
+	elseif info and info.kind == "tower" then
+		line.Text = `WEEKLY TOWER  ·  FLOOR {info.floor}`
+		small.Text = `region {info.stage}, floor {info.level} of {info.levels}  ·  a loss ends the climb`
+	elseif info then
 		line.Text = `REGION {info.stage}  ·  LEVEL {info.level} OF {info.levels}`
 		small.Text = if info.retry
 			then "the boss again: your last go"
@@ -332,8 +398,26 @@ local function startCampaign(stage: number, fresh: number)
 	end
 end
 
+local function startAside(ask: string)
+	if S.fighting then
+		Style.toast(screen, "Leave the battle first.", 3, "bad")
+		return
+	end
+	App.show(nil)
+	local ok, code = request:InvokeServer(ask)
+	if not ok then
+		Style.toast(screen, App.REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+	end
+end
+
 -- the admin test's way in: the admin menu's Spawn tab
 if App.adminTests then
+	for _, ask in { { "Wheel Bounty (today's)", "wheel_bounty" }, { "Wheel Tower (a climb)", "wheel_tower" } } do
+		Style.button(App.adminTests, ask[1], function()
+			startAside(ask[2])
+		end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =
+			-1
+	end
 	local runs: { { name: string, stage: number, fresh: number } } = {
 		{ name = "Wheel Campaign: region 1", stage = 1, fresh = 0 },
 		{ name = "Wheel Campaign: region 1, new run", stage = 1, fresh = 1 },

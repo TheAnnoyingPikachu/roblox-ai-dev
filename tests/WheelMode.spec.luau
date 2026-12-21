@@ -517,6 +517,21 @@ describe("WheelMode the redraws the judge and the mirror are made with (P12c)", 
 	)
 end)
 
+describe("WheelMode.about (P12d)", function()
+	it(
+		"words each twist, Drought for the Wheel's redraws, the others as the card combat does, and nothing for a stranger",
+		function()
+			expect(WheelMode.about("drought")).toBe("No redraws, not even from stamina")
+			expect(WheelMode.about("iron")).toBe(RumbleData.TWISTS.iron.about)
+			expect(WheelMode.about("fury")).toBe(RumbleData.TWISTS.fury.about)
+			expect(WheelMode.about("nothing")).toBe("")
+			for twist in RumbleData.TWISTS do
+				expect(#WheelMode.about(twist) > 0).toBe(true)
+			end
+		end
+	)
+end)
+
 describe("WheelMode.nextRun (P12c)", function()
 	local function at(stage: number, level: number): WheelRun.Run
 		local run = WheelRun.new(stage, 3, 0) :: WheelRun.Run
