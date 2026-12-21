@@ -1,0 +1,38 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-323",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "A repeatable way to make a new animal from a rigged one with no generator credits (closed skin, new paint, new pieces, longer tail, its own clips), with the Ankylo Rhino as the first: the rhino's dinosaur variant. Concept only: nothing is uploaded or in the game.",
+  "inputs": [
+    "docs/decisions/0133-stations-rig-pipeline.md",
+    "tools/blender/stations/rigs/README.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "tools/blender/stations/rigs/variant.py",
+    "tools/blender/stations/rigs/close_skin.py",
+    "tools/blender/stations/rigs/preview.py",
+    "tools/blender/stations/rigs/loops.py",
+    "tools/blender/stations/rigs/pieces.py",
+    "tools/blender/stations/rigs/into_game.sh",
+    "tools/blender/stations/rigs/splice_rig.py",
+    "tools/blender/stations/rigs/variants/**",
+    "tools/blender/stations/rigs/clipsets/rhino_ankylo.py",
+    "tools/blender/stations/rigs/README.md",
+    "studio/tasks/STATION-323.json"
+  ],
+  "tests": [],
+  "acceptance_criteria": [
+    "variant.py builds the Ankylo Rhino from the rhino's rig under Roblox's 20,000 triangles",
+    "preview.py and loops.py show it moving, and export_game.py takes it",
+    "close_skin.py's self-check passes",
+    "into_game.sh runs from the repo alone, and on the Ankylo Rhino changes nothing already committed",
+    "preview.py reports a piece that floats or comes off (pieces.py's self-check passes); loops.py writes one sheet of every clip"
+  ],
+  "verification": "Built, rendered and exported into a scratch folder on the PC; close_skin.py's self-check run. pieces.py's self-check run; copies of the rig with a plate tied to a foot, the tail club pulled off and a plate floating were each reported.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

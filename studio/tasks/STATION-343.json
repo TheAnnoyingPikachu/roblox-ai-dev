@@ -1,0 +1,52 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-343",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Frill Meerkat in the game as the Dino Egg's sixth dinosaur, with no trait of its own yet.",
+  "inputs": [
+    "docs/decisions/0192-animal-stations-frill-meerkat.md",
+    "docs/decisions/0191-animal-stations-stego-tortoise.md"
+  ],
+  "dependencies": [
+    "STATION-342"
+  ],
+  "files": [
+    "assets/stations/creature_meerkat_dino_forge*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "src/stations-client/Clips/creature_meerkat_dino_forge.luau",
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Meerkat.luau",
+    "docs/decisions/0192-animal-stations-frill-meerkat.md",
+    "docs/assets/register.md",
+    "tests/PowerFlipbooks.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "studio/tasks/STATION-343.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Dino Egg hatches it, and no other egg",
+    "It has its model, ten coats, clips, power attacks and spell",
+    "It fights with the Meerkat's trait until one is picked",
+    "The Dino-Elephant is still the egg's smallest share"
+  ],
+  "verification": "lune run tests/run; the animal, its Frill Flare seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

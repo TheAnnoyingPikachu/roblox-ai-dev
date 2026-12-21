@@ -260,7 +260,7 @@ function Creature.build(m,live)
  end
  local stepShape=restSteps[s]
  local plan=settle[m:GetAttribute("Asset"):sub(10,-7)]
- 
+
  local preview=not live
  local profile=motion[s]
  local catPaw=s=="lion" or s=="cheetah" or s=="jackal"

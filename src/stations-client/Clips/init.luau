@@ -150,7 +150,7 @@ function Clips.has(asset: string, name: string): boolean
 	if data and asset:match("^creature_elephant_") and (name=="tuskArc" or name=="herdQuake") then
   return data.clips.idle~=nil
  end
- 
+
 return data ~= nil and data.clips[name] ~= nil
 end
 

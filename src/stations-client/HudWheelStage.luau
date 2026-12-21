@@ -1,0 +1,357 @@
+--!strict
+-- The Wheel Duel stage preview (decision 0199, P4) and its round (P5): the team and a region's foes standing in a free
+-- arena as a battle stands them, the camera on them (`WheelStage`), a name over each, a LEAVE and, from P5, a round of
+-- Wheel Duel on the stage (`WheelRound`): PLAY ROUND for the person's own screens along the bottom (`WheelPlay`, P5b) or
+-- WATCH BOT for a bot's play, while this says what is happening and how charged each animal's power bar is. Admins open it from the admin menu's Spawn tab ("Stage Preview", or "Boss
+-- Preview" for a region's boss and two guards). The server stands the models (`Rumble.wheel`, the `wheel_stage`
+-- request) and sends "wheel" on the Fx event; nothing here pays, saves or reaches a run. The Wheel campaign (P10b,
+-- `wheel_campaign`) stands the same stage a level at a time: the stage message adds `campaign` (the run), the answer
+-- to the input that ends a fight adds `done` (what it came to and what it paid), and the button after the round is
+-- NEXT LEVEL (`wheel_next`); only the person plays it, the server judges and pays. LEAVE is `rumble_leave`, and
+-- an idle preview ends as an idle battle does. One part of the HUD: Hud.client.luau loads the parts in order, and
+-- HudApp holds what they share.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Workspace = game:GetService("Workspace")
+
+local Style = require(script.Parent:WaitForChild("Style"))
+local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
+local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
+local WheelRound = require(script.Parent:WaitForChild("WheelRound"))
+local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
+local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
+local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
+local request = remotes:WaitForChild("Request") :: RemoteFunction
+local fx = remotes:WaitForChild("Fx") :: RemoteEvent
+local App: any = require(script.Parent:WaitForChild("HudApp"))
+local S = App.S
+local Hud = App.Hud
+local screen = App.screen
+
+local N = Style.N
+
+local gui = Instance.new("ScreenGui")
+gui.Name, gui.ResetOnSpawn, gui.IgnoreGuiInset, gui.Enabled = "WheelStagePreview", false, true, false
+gui.DisplayOrder, gui.ZIndexBehavior = screen.DisplayOrder + 1, Enum.ZIndexBehavior.Sibling
+gui.Parent = screen.Parent
+local function label(size: number, y: number, h: number, colour: Color3): TextLabel
+	local t = Instance.new("TextLabel")
+	t.Size, t.AnchorPoint, t.Position = UDim2.fromOffset(520, h), Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, y)
+	t.BackgroundTransparency, t.Font, t.TextSize = 1, Enum.Font.FredokaOne, size
+	t.TextColor3, t.Text = colour, ""
+	Style.outline(t)
+	t.Parent = gui
+	return t
+end
+local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
+
+local play: TextButton
+local watch: TextButton
+local again: TextButton
+
+-- the round line along the top: the fight, the round, whose roll, the chain
+local pill, setPill = Kit.roundLine(gui)
+pill.Position = UDim2.new(0.5, 0, 0, 8)
+local pillFit = Instance.new("UIScale")
+pillFit.Parent = pill
+
+-- the chips along the foot of the deck, one a team animal (the deck is `WheelPlay`'s, below)
+local deck = WheelPlay.new(gui) -- the player's own screens, along the bottom while a round runs
+local CHIP_X, CHIP_W = { 19, 262, 506, 750 }, 231 -- the boards' four across, at the deck's own scale
+local chips: { Kit.Chip } = {}
+local lastShown: any = nil
+local lastStatus: WheelRound.Status = { fight = 1, round = 0, chain = 0, label = "", active = 0, offer = false }
+local CREAM, GOLD = Color3.fromRGB(255, 246, 220), Color3.fromRGB(255, 210, 60)
+
+local function refresh()
+	local st = lastStatus
+	local parts: { Kit.Part } = { { text = `FIGHT {st.fight}`, colour = CREAM } }
+	if st.round > 0 then
+		table.insert(parts, { text = `ROUND {st.round}`, colour = GOLD })
+	end
+	if st.label ~= "" then
+		table.insert(parts, { text = st.label, colour = Color3.fromRGB(106, 208, 255) })
+	end
+	table.insert(parts, { text = `CHAIN {math.floor(st.chain * 100 + 0.5)}%`, colour = Color3.fromRGB(217, 207, 232) })
+	setPill(parts)
+	for i, c in chips do
+		local u = if lastShown then lastShown.me[i] else nil
+		if u then
+			local mine = st.active == i
+			c.set({ hp = u.hp, maxHp = u.maxHp, pw = u.pw, down = u.down, active = mine, offer = mine and st.offer })
+		end
+	end
+end
+
+-- The deck takes the foot of the screen, the round line the top, and the lines of the round sit under it.
+local function tighten()
+	local cam = Workspace.CurrentCamera
+	local s = if cam then WheelPlay.scale(cam.ViewportSize) else 1
+	local tight = Style.compact(screen.AbsoluteSize.Y)
+	pillFit.Scale = s
+	local top = 8 + 33 * s + 6
+	line.TextSize, line.Position = if tight then 22 else 28, UDim2.new(0.5, 0, 0, top)
+	small.TextSize, small.Position = if tight then 15 else 18, UDim2.new(0.5, 0, 0, top + (if tight then 26 else 36))
+	local lift = (Kit.CHIP_H + 6) * s + 18 -- (the buttons sit over the chips, not on them)
+	play.Position, watch.Position = UDim2.new(0.5, 6, 1, -lift), UDim2.new(0.5, -6, 1, -lift)
+	again.Position = UDim2.new(0.5, 0, 1, -lift)
+end
+
+local function build(fighters: { any })
+	for _, c in chips do
+		c.root:Destroy()
+	end
+	chips = {}
+	for i, f in fighters do
+		chips[i] = Kit.chip(deck.chips, f.class, CHIP_X[i] or 0, CHIP_W)
+		local u = { hp = f.have or f.hp, maxHp = f.hp, pw = f.charge or 0, down = false }
+		lastShown = lastShown or { me = {} }
+		lastShown.me[i] = u
+	end
+	refresh()
+end
+
+-- A chip's name and portrait come from its model, which streams in a moment after the stage is stood.
+local function dress()
+	for _ = 1, 20 do
+		local bare = 0
+		for i, c in chips do
+			local m = WheelStage.model(1, i)
+			local sp, va = if m then m:GetAttribute("Species") else nil, if m then m:GetAttribute("Variant") else nil
+			if m and type(sp) == "string" then
+				c.face(
+					tostring(m:GetAttribute("StageName") or sp),
+					StationRules.assetOf(sp, if type(va) == "string" then va else nil)
+				)
+			else
+				bare += 1
+			end
+		end
+		if bare == 0 then
+			return
+		end
+		task.wait(0.25)
+	end
+end
+
+local last = { stage = 1, n = 3, boss = 0 } -- the request that stood this stage, for AGAIN
+local show: any, seed = nil, 0 -- the last "wheel" message's sheet and seed
+local info: any, done: any = nil, nil -- a Wheel campaign level's run (the stage message's `campaign`), and what its fight came to (the answer's `done`)
+
+-- What a campaign fight came to: the title, the line under it and what the button says.
+local function verdict(d: any): (string, string, string)
+	local parts = {}
+	local note = d.note
+	if d.kind == "next" or d.kind == "cleared" then
+		table.insert(parts, `{d.stars} STAR{if d.stars == 1 then "" else "S"}`)
+	end
+	if note and note.banked then
+		table.insert(parts, if note.banked.already then "already banked today" else `+{note.banked.coins} coins`)
+	end
+	local settled = note and note.settled
+	if settled then
+		table.insert(parts, `region pay +{settled.coins} coins, {#settled.cards} cards`)
+	end
+	local pay = table.concat(parts, "  ·  ")
+	if d.kind == "next" then
+		return `LEVEL {d.level} WON`, pay, "NEXT LEVEL"
+	elseif d.kind == "cleared" then
+		return "REGION CLEARED", pay, "PLAY AGAIN"
+	elseif d.kind == "retry" then
+		return "THE BOSS WON THIS ONE", "your team is rested: one more go", "TRY THE BOSS AGAIN"
+	end
+	return "DEFEAT", "the run starts again at level 1", "START AGAIN"
+end
+
+local function close()
+	if not gui.Enabled then
+		return
+	end
+	WheelRound.stop()
+	gui.Enabled = false
+	WheelStage.leave()
+	S.fighting = false
+	Hud.navShown()
+end
+
+local leave = Style.button(gui, "LEAVE", function()
+	request:InvokeServer("rumble_leave") -- (the server's closed message comes too: close is safe twice)
+	close()
+end, "ghost", UDim2.fromOffset(120, 44))
+leave.AnchorPoint, leave.Position, leave.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 10), 50 -- (over the deck)
+
+local watchHooks: WheelRound.Hooks = {
+	caption = function(a, b)
+		line.Text, small.Text = a, b or ""
+	end,
+	shown = function(s)
+		lastShown = s
+		refresh()
+	end,
+	status = function(st)
+		lastStatus = st
+		refresh()
+	end,
+	finished = function(result) -- (a round that could not play keeps its own caption)
+		if info then -- (a campaign level: the server's word on it, which came with the answer that ended it)
+			if done then
+				line.Text, small.Text, again.Text = verdict(done)
+				again.Visible = true
+			else -- (the server stopped answering: its level is still on, and LEAVE would give the run up)
+				small.Text = "LEAVE gives this level and the run up; wait 3 minutes and the run is kept"
+			end
+			return
+		end
+		if result == "won" or result == "lost" then
+			line.Text, small.Text =
+				if result == "won" then "ROUND WON" else "ROUND LOST", "AGAIN stands the stage afresh"
+		end
+		again.Visible = true
+	end,
+}
+local playHooks: WheelRound.Hooks = {
+	caption = watchHooks.caption,
+	shown = watchHooks.shown,
+	finished = watchHooks.finished,
+	status = watchHooks.status,
+	play = deck,
+}
+
+local function begin(hooks: WheelRound.Hooks)
+	if show then
+		play.Visible, watch.Visible = false, false
+		WheelRound.begin(show, seed, hooks)
+	end
+end
+play = Style.button(gui, "PLAY ROUND", function()
+	begin(playHooks)
+end, "primary", UDim2.fromOffset(200, 44))
+play.AnchorPoint, play.Position, play.Visible = Vector2.new(0, 1), UDim2.new(0.5, 6, 1, -18), false
+watch = Style.button(gui, "WATCH BOT", function()
+	begin(watchHooks)
+end, "night", UDim2.fromOffset(170, 44))
+watch.AnchorPoint, watch.Position, watch.Visible = Vector2.new(1, 1), UDim2.new(0.5, -6, 1, -18), false
+again = Style.button(gui, "AGAIN", function()
+	again.Visible = false
+	if info then -- (a campaign: the level after this one, or the region again)
+		local ok, code = request:InvokeServer("wheel_next")
+		if not ok then
+			again.Visible = true
+			Style.toast(screen, App.REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+		end
+		return
+	end
+	request:InvokeServer("wheel_stage", last.stage, last.n, last.boss) -- (stands it afresh: the models are whole again)
+end, "primary", UDim2.fromOffset(250, 44))
+again.AnchorPoint, again.Position, again.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), false
+
+local viewCam = Workspace.CurrentCamera
+if viewCam then
+	viewCam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+		if gui.Enabled then
+			tighten() -- (the deck refits itself; the round line, the captions and the buttons follow it)
+		end
+	end)
+end
+
+fx.OnClientEvent:Connect(function(kind: string, payload: any)
+	if kind ~= "wheel" then
+		return
+	elseif payload.answer then -- (the judge's answer to a person's input: the round takes it)
+		if payload.answer.done then
+			done = payload.answer.done
+		end
+		WheelRound.answer(payload.answer.seq, payload.answer.applied)
+		return
+	end
+	if payload.closed then
+		close()
+		if payload.why == "idle" then
+			Style.toast(screen, "No move for five minutes, so the stage preview ended.", nil, "info")
+		elseif payload.why == "late" then
+			Style.toast(
+				screen,
+				"Too slow: the stage closed. Your run is kept as this level began, for an hour.",
+				nil,
+				"info"
+			)
+		end
+		return
+	end
+	WheelRound.stop()
+	tighten()
+	line.Text, small.Text = "", ""
+	show, seed = payload.show, payload.seed
+	info, done = payload.campaign, nil
+	if info then
+		line.Text = `REGION {info.stage}  ·  LEVEL {info.level} OF {info.levels}`
+		small.Text = if info.retry
+			then "the boss again: your last go"
+			elseif info.resumed then "your run, where you left it"
+			else ""
+	end
+	lastShown = nil
+	lastStatus = { fight = 1, round = 0, chain = 0, label = "", active = 0, offer = false }
+	build(if show then show.fighters else {})
+	task.spawn(dress)
+	again.Text = "AGAIN" -- (a campaign result's own wording is not for the next stage)
+	play.Visible, watch.Visible, again.Visible = show ~= nil, show ~= nil and info == nil, false -- (a campaign level is the person's: no bot)
+	gui.Enabled = true
+	S.fighting = true
+	Hud.navShown()
+	local cam = Workspace.CurrentCamera
+	if cam then
+		payload.rect = WheelPlay.rect(cam.ViewportSize) -- (the stage keeps clear of the deck the round draws)
+	end
+	WheelStage.enter(payload)
+end)
+
+local function start(boss: number)
+	if S.fighting then
+		Style.toast(screen, "Leave the battle first.", 3, "bad")
+		return
+	end
+	App.show(nil)
+	last = { stage = 1, n = 3, boss = boss }
+	local ok, code = request:InvokeServer("wheel_stage", last.stage, last.n, last.boss)
+	if not ok then
+		Style.toast(screen, App.REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+	end
+end
+
+local function startCampaign(stage: number, fresh: number)
+	if S.fighting then
+		Style.toast(screen, "Leave the battle first.", 3, "bad")
+		return
+	end
+	App.show(nil)
+	local ok, code = request:InvokeServer("wheel_campaign", stage, fresh)
+	if not ok then
+		Style.toast(screen, App.REFUSED[code] or `Can't do that ({code})`, nil, "bad")
+	end
+end
+
+-- the admin test's way in: the admin menu's Spawn tab
+if App.adminTests then
+	local runs: { { name: string, stage: number, fresh: number } } = {
+		{ name = "Wheel Campaign: region 1", stage = 1, fresh = 0 },
+		{ name = "Wheel Campaign: region 1, new run", stage = 1, fresh = 1 },
+		{ name = "Wheel Campaign: region 5", stage = 5, fresh = 0 },
+		{ name = "Wheel Campaign: region 10", stage = 10, fresh = 0 },
+	}
+	for _, c in runs do
+		Style.button(App.adminTests, c.name, function()
+			startCampaign(c.stage, c.fresh)
+		end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =
+			-1
+	end
+	for _, kind in { { "Stage Preview", 0 }, { "Boss Preview", 1 } } do
+		Style.button(App.adminTests, kind[1] :: string, function()
+			start(kind[2] :: number)
+		end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =
+			-1
+	end
+end
+
+return nil

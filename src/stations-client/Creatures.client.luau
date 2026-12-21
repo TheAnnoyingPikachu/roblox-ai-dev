@@ -4549,7 +4549,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 				end
 			end
 		end
-		
+
 		local baked, named, walkPhase = Clips.pose(model, anim, t, time)
 		if baked and named then
    local barn=model:GetAttribute("BarnRoamer")==true and anim=="idle"

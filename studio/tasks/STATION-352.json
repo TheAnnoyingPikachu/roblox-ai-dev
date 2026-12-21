@@ -1,0 +1,34 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-352",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "design",
+  "objective": "Record the owner's decisions of 19 December 2026 to make Wheel Duel v5 the campaign's combat (decision 0199) and correct the text that still says Rumble Turns is admin only.",
+  "inputs": [
+    "docs/decisions/0167-animal-stations-rumble-campaign-build.md",
+    "docs/decisions/0168-animal-stations-qa-sweep-fixes.md",
+    "docs/decisions/0176-animal-stations-bars-not-reels.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "docs/checkpoints/STATION-DECISIONS.md",
+    "docs/game-design/game7-gdd.md",
+    "src/stations/CLAUDE.md",
+    "src/stations/StationsServer.server.luau",
+    "studio/tasks/STATION-352.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Decision 0199 records the owner's 22 decisions, labels its assumptions and hypotheses apart from the facts, and lists the PR sequence",
+    "No doc or comment still says the Rumble Turns campaign is admin only; the unpaid admin test (rumble_start) still is",
+    "StationRelease.spec passes with the server comment changed"
+  ],
+  "verification": "CI (lune run tests/run, task and scope checks); a QA thread reads the decision.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

@@ -7,6 +7,7 @@
 
 local Rng = require("./Rng")
 local RumbleRules = require("./RumbleRules")
+local RumbleData = require("./RumbleData")
 local StationProgress = require("./StationProgress")
 
 local RumbleCampaign = {}
@@ -14,7 +15,7 @@ local RumbleCampaign = {}
 type Profile = StationProgress.Profile
 
 -- What opens when (decision 0167 E), by the best battle won: Sell, combos and items once region 1's boss has fallen.
-RumbleCampaign.OPEN_AT = RumbleRules.LEVELS
+RumbleCampaign.OPEN_AT = RumbleData.LEVELS
 -- A boss's chest (decisions 0167 E and F): 3 cards the first time its region is cleared, 1 on a replay. It holds ★
 -- cards from region 1, ★★ from region 2, ★★★ from region 5 and move cards from region 3; a kind it holds is drawn
 -- by its weight.
@@ -30,9 +31,9 @@ export type Settled = { first: boolean, coins: number, xp: number, samples: numb
 -- The code says why not: "stage", "closed" or "no_team". (Who may play the campaign at all is the server's:
 -- StationConfig.RUMBLE_OPEN.)
 function RumbleCampaign.canStart(p: Profile, stage: number): (boolean, string?)
-	if type(stage) ~= "number" or stage ~= math.floor(stage) or stage < 1 or stage > #RumbleRules.STAGES then
+	if type(stage) ~= "number" or stage ~= math.floor(stage) or stage < 1 or stage > #RumbleData.STAGES then
 		return false, "stage"
-	elseif p.best < RumbleRules.number(stage, 1) - 1 then
+	elseif p.best < RumbleData.number(stage, 1) - 1 then
 		return false, "closed"
 	elseif #StationProgress.fighters(p) == 0 then
 		return false, "no_team"
@@ -53,19 +54,19 @@ end
 RumbleCampaign.DECK_SUIT = 12
 function RumbleCampaign.deck(p: Profile): { string }
 	local take: { [string]: number } = {}
-	for _, suit in RumbleRules.SUITS do
+	for _, suit in RumbleData.SUITS do
 		local room = RumbleCampaign.DECK_SUIT
-		for stars = #RumbleRules.CHAIN, 1, -1 do
+		for stars = #RumbleData.CHAIN, 1, -1 do
 			local kind = string.sub(suit, 1, 1) .. stars
 			take[kind] = math.min(room, p.cards[kind] or 0)
 			room -= take[kind]
 		end
 	end
-	for _, move in RumbleRules.MOVE_DECK do
-		take[move] = math.min(RumbleCampaign.DECK_SUIT // #RumbleRules.MOVE_DECK, p.cards[move] or 0)
+	for _, move in RumbleData.MOVE_DECK do
+		take[move] = math.min(RumbleCampaign.DECK_SUIT // #RumbleData.MOVE_DECK, p.cards[move] or 0)
 	end
 	local out = {}
-	for _, kind in RumbleRules.CARD_KINDS do
+	for _, kind in RumbleData.CARD_KINDS do
 		for _ = 1, take[kind] or 0 do
 			table.insert(out, kind)
 		end
@@ -77,12 +78,12 @@ end
 -- what opens at best `wave` opens with the boss of region `gate(wave)`. `here` is the region the next battle is in and
 -- the level it starts from: a kept run's, else 1.
 function RumbleCampaign.gate(wave: number): number
-	return math.ceil(wave / RumbleRules.LEVELS)
+	return math.ceil(wave / RumbleData.LEVELS)
 end
 
 -- The highest region `p` may start.
 local function highest(p: Profile): number
-	return math.min(p.best // RumbleRules.LEVELS + 1, #RumbleRules.STAGES)
+	return math.min(p.best // RumbleData.LEVELS + 1, #RumbleData.STAGES)
 end
 
 function RumbleCampaign.here(p: Profile, size: number, now: number): (number, number)
@@ -92,7 +93,7 @@ function RumbleCampaign.here(p: Profile, size: number, now: number): (number, nu
 end
 
 -- The run `p` left at `stage` with a team of `size` (the Titan counted), if it is still kept at `now`; else nil.
-function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: number): RumbleRules.Snapshot?
+function RumbleCampaign.kept(p: Profile, stage: number, size: number, now: number): RumbleData.Snapshot?
 	local run = p.run
 	if run and run.stage == stage and #run.hp == size and now - run.at <= StationProgress.RUN_SECONDS then
 		return run
@@ -119,12 +120,12 @@ end
 -- The wins still to go, from the level their next battle starts at, and the cards the chest will hold.
 function RumbleCampaign.ahead(p: Profile, size: number, now: number): (number, number)
 	local stage, level = RumbleCampaign.here(p, size, now)
-	return RumbleRules.LEVELS - level + 1, RumbleCampaign.boss(p, stage)
+	return RumbleData.LEVELS - level + 1, RumbleCampaign.boss(p, stage)
 end
 
 -- How many cards the chest of `stage`'s boss holds for `p`.
 function RumbleCampaign.boss(p: Profile, stage: number): number
-	local first = p.best < RumbleRules.number(stage, RumbleRules.LEVELS)
+	local first = p.best < RumbleData.number(stage, RumbleData.LEVELS)
 	return if first then RumbleCampaign.CHEST.first else RumbleCampaign.CHEST.replay
 end
 
@@ -159,7 +160,7 @@ function RumbleCampaign.claimed(p: Profile, day: number): boolean
 end
 
 -- Keep the run for an hour from `now`: `snap` is RumbleRules.snapshot's, the level being played as it began.
-function RumbleCampaign.keep(p: Profile, snap: RumbleRules.Snapshot, now: number): Profile
+function RumbleCampaign.keep(p: Profile, snap: RumbleData.Snapshot, now: number): Profile
 	local run = table.clone(snap) :: any
 	run.at = now
 	p.run = run
@@ -176,8 +177,8 @@ end
 -- it is kept as the boss's level began but with the team rested (full health: a badly pressing player reaches the
 -- boss hurt, and the same hurt team lost again 48 times in 49), marked `retry`, for an hour from `now`: one more go
 -- at the boss, not all ten levels again (QA sweep, PLAY-32, ECO-9). Any other loss drops it. Whether it was kept.
-function RumbleCampaign.lost(p: Profile, snap: RumbleRules.Snapshot, now: number): (Profile, boolean)
-	if snap.level < RumbleRules.LEVELS or snap.retry then
+function RumbleCampaign.lost(p: Profile, snap: RumbleData.Snapshot, now: number): (Profile, boolean)
+	if snap.level < RumbleData.LEVELS or snap.retry then
 		return RumbleCampaign.drop(p), false
 	end
 	local run = table.clone(snap)
@@ -188,7 +189,7 @@ end
 -- What to keep of battle `b` now: the level being played as it began, or nil when no run is left (lost, or its boss
 -- fell). A card pick still open is made first (the first card offered), so a player who leaves the game on the pick
 -- comes back to the next level: the level just banked is never played and banked again.
-function RumbleCampaign.left(b: RumbleRules.Battle): RumbleRules.Snapshot?
+function RumbleCampaign.left(b: RumbleRules.Battle): RumbleData.Snapshot?
 	if b.phase == "pick" then
 		RumbleRules.pick(b, if b.offer[1] then { b.offer[1].id } else {})
 	end
@@ -256,10 +257,10 @@ function RumbleCampaign.bank(
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
 		return p, false, why, nil
-	elseif type(level) ~= "number" or level ~= math.floor(level) or level < 1 or level > RumbleRules.LEVELS then
+	elseif type(level) ~= "number" or level ~= math.floor(level) or level < 1 or level > RumbleData.LEVELS then
 		return p, false, "level", nil
 	end
-	local n = RumbleRules.number(stage, level)
+	local n = RumbleData.number(stage, level)
 	p.won = math.min(p.won + 1, 1e9) -- (a win counts for the goals whether or not it banks: StationGoals' "wave3")
 	if RumbleCampaign.banked(p, n, day) then
 		return p, true, nil, { coins = 0, xp = 0, samples = 0, already = true }
@@ -274,7 +275,7 @@ end
 -- How likely a chest of `stage`'s boss is to hold each kind of card: its weight, 0 for a kind it does not hold.
 function RumbleCampaign.holds(stage: number): { [string]: number }
 	local out = {}
-	for _, kind in RumbleRules.CARD_KINDS do
+	for _, kind in RumbleData.CARD_KINDS do
 		local stars = tonumber(string.match(kind, "%d$")) -- a move card has none
 		local from = if stars then RumbleCampaign.STARS_FROM[stars] else RumbleCampaign.MOVES_FROM
 		local weight = if stars then RumbleCampaign.STARS_WEIGHT[stars] else RumbleCampaign.MOVE_WEIGHT
@@ -286,17 +287,17 @@ end
 -- The `n` cards in a chest of `stage`'s boss, rolled with `rng` (the server's). `power`: no move card among them.
 function RumbleCampaign.chest(stage: number, n: number, rng: Rng.State, power: boolean?): ({ string }, Rng.State)
 	local weights, total = RumbleCampaign.holds(stage), 0
-	for _, move in if power then RumbleRules.MOVE_DECK else {} do
+	for _, move in if power then RumbleData.MOVE_DECK else {} do
 		weights[move] = 0
 	end
-	for _, kind in RumbleRules.CARD_KINDS do
+	for _, kind in RumbleData.CARD_KINDS do
 		total += weights[kind]
 	end
 	local out = {}
 	for _ = 1, n do
 		local r
 		r, rng = Rng.int(rng, 1, total)
-		for _, kind in RumbleRules.CARD_KINDS do
+		for _, kind in RumbleData.CARD_KINDS do
 			r -= weights[kind]
 			if r <= 0 then
 				table.insert(out, kind)
@@ -345,7 +346,7 @@ export type Prize = { coins: number, xp: number, samples: number, train: number?
 function RumbleCampaign.claim(
 	p: Profile,
 	stage: number,
-	bounty: RumbleRules.Bounty,
+	bounty: RumbleData.Bounty,
 	rng: Rng.State,
 	friend: boolean?
 ): (Profile, boolean, string?, Prize?, Rng.State)
@@ -356,7 +357,7 @@ function RumbleCampaign.claim(
 		return p, false, "claimed", nil, rng
 	end
 	p.bounty = bounty.day
-	local coins, xp = RumbleCampaign.prize(p, RumbleRules.number(stage, bounty.level), friend)
+	local coins, xp = RumbleCampaign.prize(p, RumbleData.number(stage, bounty.level), friend)
 	give(p, coins, xp, 0)
 	local cards
 	cards, rng = RumbleCampaign.chest(stage, 1, rng, true)
@@ -381,13 +382,13 @@ function RumbleCampaign.settle(
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
 		return p, false, why, nil, rng
-	elseif type(stars) ~= "table" or #stars ~= RumbleRules.LEVELS then
+	elseif type(stars) ~= "table" or #stars ~= RumbleData.LEVELS then
 		return p, false, "stars", nil, rng
 	end
-	local last = RumbleRules.number(stage, RumbleRules.LEVELS)
+	local last = RumbleData.number(stage, RumbleData.LEVELS)
 	local out: Settled = { first = p.best < last, coins = 0, xp = 0, samples = 0, cards = {} }
-	for level = 1, RumbleRules.LEVELS do
-		local n = RumbleRules.number(stage, level)
+	for level = 1, RumbleData.LEVELS do
+		local n = RumbleData.number(stage, level)
 		local _, rest = RumbleCampaign.pays(p, n, friend)
 		out.coins += rest.coins
 		out.xp += rest.xp

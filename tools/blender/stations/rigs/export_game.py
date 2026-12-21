@@ -121,7 +121,8 @@ def packed(pose):
             worst = max(worst, p.length)
         x, y, z = (dec(turn[k:k + 3], -1, 1) for k in (0, 3, 6))
         got = Quaternion((math.sqrt(max(0.0, 1 - x * x - y * y - z * z)), x, y, z))
-        assert q.rotation_difference(got).angle < 1e-3, (bones[i].name, q, got)
+        # (a turn of nearly half a circle has w about 0, which three coordinates give back less exactly: 0.6 degrees is plenty)
+        assert q.rotation_difference(got).angle < (1e-3 if q.w > 0.05 else 1e-2), (bones[i].name, q, got)
     return "".join(row), worst
 
 

@@ -42,7 +42,7 @@ The model must face -Y (its head at -Y), stand in a neutral stance with its legs
 | 5 | `clips.py` | Bakes every clip of the set (`clipsets/<set>.py`) at 60 frames a second, with follow-through on the tail, measures its stretch and renders it. |
 | 6 | `rom.py`, `bones.py` | Each joint at its limit, and the skeleton drawn over the model. |
 | 7 | `build_board.py` | `board/index.html`: every clip as a loop with its stretch, the joint tests, the bones. |
-| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `export_assets.py`, `coats.py`, `moves/rigdata.py` and the upload as for any model. |
+| 8 | `export_game.py` | The model with every bone as `build/blender/stations/<asset>.fbx`, its manifest entry, and the picked clips baked into `src/stations-client/Clips/<asset>.luau`. Then `into_game.sh <repo> <asset>` (textures, coats, rig data, asset module) and the upload as for any model. |
 
 ## Clips
 
@@ -61,3 +61,70 @@ a second, which is a walk, not a trot.
 
 Stretch is the share of the surface whose faces have an edge a quarter longer than at rest. Look at the renders as
 well as the number: a tear can move without the number changing.
+
+## Warping
+
+For a face or trunk that bends out of shape in a clip. Optional keys in `species.json`, then run `quadrig.py` and
+`transfer_rig.py` again:
+
+| Key | What it does |
+|---|---|
+| `face_hold: [from_y, to_y]` | the face stays solid, with a soft blend from `from_y` (none) to `to_y` (all head) |
+| `ruff: [y, z]` | a chest mane ahead of `y` and above `z` is not pulled by the forelegs |
+| `rigid_body`, `stiff` | the trunk rides the hips whole, and the neck turns `stiff` times as much |
+| `paw: height` | the paw (below the ankle, blended over `height`) rides the foot bone and stays flat on the floor; skinned to the forearm it tips into the floor |
+| `sink` | the most the hips sink to keep a foot planted, for a swipe that drags the belly to the floor |
+| `soft: degrees` | smooth shading below that angle, for a dense mesh that looks crumpled |
+
+`blender -b <creature>/rig/rig_full.blend -P warp.py -- <this folder> <species.json> <clip set> <clip,clip>` measures
+it: for face, mane and trunk, how far each leaves its rest shape.
+
+## A variant of a rigged animal
+
+A new animal (a dinosaur rhino, say) from one already rigged, on the same skeleton, so it keeps that animal's clips.
+No generator and no credits: Blender only, about a minute a build.
+
+```
+blender -b <base>/rig/rig_full.blend -P variant.py -- <recipe> <dir>     # <dir>/rig/rig_full.blend, texture.png
+blender -b <dir>/rig/rig_full.blend -P preview.py -- <dir> <clip set> idle=<clip> attack=<clip> ...
+uv run --with pillow python loops.py <dir>                               # <dir>/loops/*.webp
+blender -b <dir>/rig/rig_full.blend -P export_game.py -- ...             # as for any animal, once it is picked
+./into_game.sh <repo> <asset>                                            # then its textures, coats and rig data
+```
+
+Before showing one, read what `preview.py` prints: want **0 floating** pieces at rest and each clip's **loose** under
+0.03 (`pieces.py` has the measure and its self-check). `loops.py` also writes `<dir>/sheet.jpg`, every clip on one page.
+
+A recipe (`variants/<name>.py`, `rhino_ankylo` to copy) says how the hide is painted, what is built on it (spikes,
+plates, lumps, a tail; each rides the skin under it or a named bone) and where a longer tail's joints go. Its clip
+set (`clipsets/<name>.py`) starts from the base animal's and adds what shows off the new parts.
+
+`variant.py` first closes the skin (`close_skin.py`): generated models are full of small holes, so the shape is
+filled as voxels and skinned again, faceted, and weighted like the skin it replaces. Small painted detail is lost on
+the way (eyes, nails): a recipe builds those as pieces. Look at the renders for pieces that float or leave the body
+in a clip, and give armour on the trunk a trunk bone, or it swings with whichever leg is nearest.
+
+To close the holes of an animal already in the game without changing how it looks, `backing.py` puts a closed skin just
+inside it: its texture, coats and clips stay good, and only its FBX is exported and uploaded again.
+
+```
+blender -b <creature>/rig/rig_full.blend -P backing.py -- <dir>          # <dir>/rig/rig_full.blend
+```
+
+## Wiring a new variant into the game
+
+Every file the Ankylo Rhino touched, so none is found by a failing test (all under `src/shared/` unless said):
+
+| File | What to add |
+|---|---|
+| `StationConfig.luau` | the variant (name, rarity, job, value) and its weight in the egg that holds it |
+| `StationRules.luau` | the asset it is drawn with |
+| `RumbleRules.luau` | its battle trait (two versions of one animal may not share one) |
+| `PowerFlipbooks.luau` | its three power attacks, and a `STAGES` entry for a new one |
+| `src/stations-client/Spells/init.luau`, `Spells/<Species>.luau` | where its effect starts, and the effect |
+| `StationProgress.luau` | `VERSION` up by one (new content in the save) |
+| `tests/StationProgress.spec.luau`, `tests/PowerFlipbooks.spec.luau` | the `VERSION` and `CONTENT` record; the staged-attack count |
+| `docs/assets/register.md`, `docs/decisions/`, `studio/tasks/` | a row for each file uploaded, the numbers chosen, the task |
+
+`into_game.sh` writes `AnimalRig.luau`, `StationAssets.luau` and the coats. The upload run writes `uploaded.json`
+(take its entries by name). Then `lune run tests/run`.

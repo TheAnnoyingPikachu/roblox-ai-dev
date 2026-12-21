@@ -65,6 +65,10 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(StationConfig.RUMBLE_OPEN).toBe(true)
 	end)
 
+	it("keeps the Wheel Duel campaign for the admin until P15 flips it (decision 0199)", function()
+		expect(StationConfig.WHEEL_OPEN).toBe(false)
+	end)
+
 	it("keeps the Fossil Dig under construction (decision 0180)", function()
 		expect(StationConfig.DIG_OPEN).toBe(false)
 	end)

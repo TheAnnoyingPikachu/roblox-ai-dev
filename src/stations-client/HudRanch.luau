@@ -8,7 +8,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
+local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Style = require(script.Parent:WaitForChild("Style"))
 local App: any = require(script.Parent:WaitForChild("HudApp"))
@@ -190,7 +191,7 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 	local what = if share then string.upper(string.sub(u.gives, 3, 3)) .. string.sub(u.gives, 4) else u.gives
 	local function said(v: number): string
 		if u.id == "drums" then -- what the War Drums are worth in a battle (QA sweep, ECO-11)
-			v = RumbleRules.headStart(v)
+			v = RumbleData.headStart(v)
 		end
 		return if share then `{v}%` else tostring(v)
 	end
@@ -203,10 +204,16 @@ function Hud.upgradeCard(u: StationConfig.Upgrade, order: number)
 			words ..= ` Next: {u.share[level + 1]}%.`
 		end
 	end
+	if u.id == "fishing" then -- "fishing power" says nothing a player can use: say what the level buys
+		local bait = FishingRules.bucket(now)
+		words = if cost
+			then `Holds {bait} bait. Next: {FishingRules.bucket(cost.value)}, a stronger line and rarer catches.`
+			else `Holds {bait} bait, with the strongest line and the best odds.`
+	end
 	if not built then
 		local first = if cost then cost.value else now
 		words = if share then `A ruin. Repaired: {what} {said(first)}.` else `A ruin. Repaired: {first} {what}.`
-	elseif cost then
+	elseif cost and u.id ~= "fishing" then
 		words ..= ` Next: {said(cost.value)}.`
 	end
 	local gives = Style.small(card, words, 14, C.muted, UDim2.new(1, -146, 0, 38))

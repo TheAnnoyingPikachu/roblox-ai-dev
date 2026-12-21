@@ -3,7 +3,7 @@ The remeshed skin in rig.blend (smoothly weighted by quadrig.py) is only a weigh
 tidied (pieces welded, every face turned to face out, as skin_forge.py does: a face is drawn from its front only) and
 each of its vertices takes the bone weights of the nearest point of the proxy; a small loose piece (a plate, a band, a
 gem) takes its average so it moves whole. The original mesh then replaces the proxy (and the kit) as "body"."""
-import bpy, bmesh, os, sys
+import bpy, bmesh, math, os, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
@@ -60,6 +60,10 @@ bm.normal_update()
 for f in bm.faces:
     f.smooth = False
 bm.to_mesh(me); bm.free()
+if bpy.data.objects["rig"].get("soft"):  # (a dense generated mesh looks crumpled with every face flat)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.set_sharp_from_angle(angle=math.radians(bpy.data.objects["rig"]["soft"]))
 tris = sum(len(p.vertices) - 2 for p in me.polygons)
 print("TIDY faces turned out", flipped, "tris", tris)
 if tris > 20000:

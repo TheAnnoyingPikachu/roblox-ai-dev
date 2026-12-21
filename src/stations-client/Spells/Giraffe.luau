@@ -13,7 +13,7 @@ return function(S: any)
 	local own, hit = S.own, S.hit
 	local BROWN, CREAM = Color3.new(0.35, 0.22, 0.1), Color3.new(0.95, 0.9, 0.7)
 
-	return {
+	local spells = {
 		-- Sky Lance: points its head at the sky; a great spear of light forms high over the target and plunges into it
 		giraffe = function(f)
 			local k, t = f.k, f.t
@@ -577,4 +577,10 @@ return function(S: any)
 			end
 		end,
 	}
+	-- (the Diplo Giraffe's are the Giraffe's own, and so are their effects)
+	spells.creature_giraffe_dino_forge = spells.giraffe
+	for _, name in { "skykick", "lancerain" } do
+		spells[`creature_giraffe_dino_forge@{name}`] = spells[`creature_giraffe_forge@{name}`]
+	end
+	return spells
 end

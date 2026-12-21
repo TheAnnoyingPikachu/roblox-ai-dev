@@ -13,6 +13,7 @@
         "FightFx": { "$path": "src/shared/FightFx.luau" },
         "FishingRules": { "$path": "src/shared/FishingRules.luau" },
         "TrainGames": { "$path": "src/shared/TrainGames.luau" },
+        "BroodGames": { "$path": "src/shared/BroodGames.luau" },
         "DigRules": { "$path": "src/shared/DigRules.luau" },
         "LevelRules": { "$path": "src/shared/LevelRules.luau" },
         "LiveTuning": { "$path": "src/shared/LiveTuning.luau" },
@@ -20,6 +21,7 @@
         "PowerFlipbooks": { "$path": "src/shared/PowerFlipbooks.luau" },
         "Rng": { "$path": "src/shared/Rng.luau" },
         "RumbleCampaign": { "$path": "src/shared/RumbleCampaign.luau" },
+        "RumbleData": { "$path": "src/shared/RumbleData.luau" },
         "RumbleRules": { "$path": "src/shared/RumbleRules.luau" },
         "StationAssets": { "$path": "src/shared/StationAssets.luau" },
         "StationConfig": { "$path": "src/shared/StationConfig.luau" },
@@ -38,7 +40,16 @@
           "SelectMap": { "$path": "src/stations-preview/SelectMap.luau" },
           "WindyBasin": { "$path": "src/stations-preview/WindyBasin.luau" }
         },
-        "WaveRuns": { "$path": "src/shared/WaveRuns.luau" }
+        "WaveRuns": { "$path": "src/shared/WaveRuns.luau" },
+        "WheelCampaign": { "$path": "src/shared/WheelCampaign.luau" },
+        "WheelCardLook": { "$path": "src/shared/WheelCardLook.luau" },
+        "WheelDuelRules": { "$path": "src/shared/WheelDuelRules.luau" },
+        "WheelJudge": { "$path": "src/shared/WheelJudge.luau" },
+        "WheelPay": { "$path": "src/shared/WheelPay.luau" },
+        "WheelQte": { "$path": "src/shared/WheelQte.luau" },
+        "WheelRun": { "$path": "src/shared/WheelRun.luau" },
+        "WheelShow": { "$path": "src/shared/WheelShow.luau" },
+        "WheelStats": { "$path": "src/shared/WheelStats.luau" }
       },
       "Kit": { "$path": "src/kit" },
       "KitRoblox": { "$path": "src/kit-roblox/modules" },

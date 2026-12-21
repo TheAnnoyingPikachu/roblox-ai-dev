@@ -135,7 +135,8 @@ local DESK = {
 	right = 16,
 	top = 110, -- under HudRumble's LEAVE, with room for the flames over the dial
 	w = 240,
-	bottom = 240, -- the column ends this far above the screen's bottom: clear of the menus' bottom band
+	bottom = 76, -- in the bottom right corner, over an admin's Admin button
+	padded = 240, -- while the touch pad's PRESS is up
 	gap = 6,
 	bar = 20,
 	button = Vector2.new(140, 46),
@@ -150,7 +151,8 @@ local PHONE = {
 	right = 6,
 	top = 64,
 	w = 132,
-	bottom = 124, -- clear of the touch pad's PRESS
+	bottom = 8, -- in the bottom right corner
+	padded = 124, -- clear of the touch pad's PRESS
 	gap = 3,
 	bar = 14,
 	button = Vector2.new(110, 40),
@@ -192,7 +194,8 @@ export type Meter = {
 	armed: (on: boolean, titan: boolean) -> (), -- titan: one stands to join a full-charge RUMBLE!
 	-- height: the HUD root's design height, clear: how far above its bottom the column must end (the menu's band);
 	-- the gauge places itself (root: its column, anchored at its top right)
-	compact: (on: boolean, height: number, clear: number?) -> (),
+	compact: (on: boolean, height: number) -> (),
+	lift: (pad: boolean) -> (),
 	-- (go, later) while shown; onGo/onLater run when they are pressed (kept until replaced)
 	unleash: (show: boolean, onGo: (() -> ())?, onLater: (() -> ())?) -> (TextButton?, TextButton?),
 	forecast: (points: number?) -> (), -- while planning: the ghost pin at the set's predicted points (nil clears)
@@ -943,8 +946,15 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		end
 	end)
 
+	-- The column down to the screen's bottom right corner, or up off the touch pad's PRESS while it is there.
+	local rootH, tall, padUp = 900, 0, false
+	local function seat()
+		local from = rootH - (if padUp then L.padded else L.bottom) - tall
+		root.Position = UDim2.new(1, -L.right, 0, math.max(L.top, from))
+	end
+
 	-- Place every piece for the layout L on a HUD root `rootH` design units tall.
-	local function lay(rootH: number, clear: number)
+	local function lay()
 		local w = L.w
 		local gh = w * ASPECT
 		hub = HUB * w
@@ -955,7 +965,8 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		put(button, w / 2, y + L.button.Y / 2, L.button.X, L.button.Y)
 		y += L.button.Y
 		root.Size = UDim2.fromOffset(w, y)
-		root.Position = UDim2.new(1, -L.right, 0, math.max(L.top, rootH - math.max(L.bottom, clear) - y))
+		tall = y
+		seat()
 		plain.Position, plain.Size = UDim2.fromOffset(w / 2, gh * 0.08), UDim2.fromOffset(w * 0.94, gh * 0.78)
 		face.Position, face.Size = UDim2.fromOffset(w / 2, 0), UDim2.fromOffset(w, gh)
 		for _, b in { bandBase, bandFill, bandDim } do
@@ -987,10 +998,15 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 		setText.TextSize, allText.TextSize = L.text, L.text
 	end
 
-	local function compact(on: boolean, height: number, clear: number?)
+	local function lift(pad: boolean)
+		padUp = pad
+		seat()
+	end
+
+	local function compact(on: boolean, height: number)
 		isCompact = on
-		L = if on then PHONE else DESK
-		lay(height, clear or 0)
+		L, rootH = if on then PHONE else DESK, height
+		lay()
 		snap(if known then target else 0) -- (a relayout mid-moment: the value as it stands)
 	end
 
@@ -1027,6 +1043,7 @@ function RumbleMeter.new(layer: Frame, onRumble: () -> ()): Meter
 			label()
 		end,
 		compact = compact,
+		lift = lift,
 		unleash = unleash,
 		forecast = function(points: number?)
 			ahead = if points and points >= 1 then points else nil

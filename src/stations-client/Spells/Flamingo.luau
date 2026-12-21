@@ -105,7 +105,7 @@ return function(S: any)
 		end
 	end
 
-	return {
+	local spells = {
 		-- Feather Darts: spreads its wings as glowing pink feathers form along them, then sweeps them forward and fires
 		-- the feathers in a volley
 		flamingo = function(f)
@@ -817,4 +817,10 @@ return function(S: any)
 			call(f, 4.6, 5.0, C.YELLOW)
 		end,
 	}
+	-- (the Ptero Flamingo's are the Flamingo's own, and so are their effects)
+	spells.creature_flamingo_dino_forge = spells.flamingo
+	for _, name in { "stiltkick", "flamboyance" } do
+		spells[`creature_flamingo_dino_forge@{name}`] = spells[`creature_flamingo_forge@{name}`]
+	end
+	return spells
 end

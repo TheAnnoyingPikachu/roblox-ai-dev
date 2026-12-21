@@ -32,6 +32,9 @@ local SPECS = {
 	["RumbleRules.spec.luau"] = function()
 		require("./RumbleRules.spec")
 	end,
+	["RumbleData.spec.luau"] = function()
+		require("./RumbleData.spec")
+	end,
 	["RumbleJudging.spec.luau"] = function()
 		require("./RumbleJudging.spec")
 	end,
@@ -49,6 +52,9 @@ local SPECS = {
 	end,
 	["TrainGames.spec.luau"] = function()
 		require("./TrainGames.spec")
+	end,
+	["BroodGames.spec.luau"] = function()
+		require("./BroodGames.spec")
 	end,
 	["DigRules.spec.luau"] = function()
 		require("./DigRules.spec")
@@ -122,6 +128,9 @@ local SPECS = {
 	["WheelRules.spec.luau"] = function()
 		require("./WheelRules.spec")
 	end,
+	["WheelDuelRules.spec.luau"] = function()
+		require("./WheelDuelRules.spec")
+	end,
 	["StationRules.spec.luau"] = function()
 		require("./StationRules.spec")
 	end,
@@ -154,6 +163,30 @@ local SPECS = {
 	end,
 	["StationRelease.spec.luau"] = function()
 		require("./StationRelease.spec")
+	end,
+	["WheelQte.spec.luau"] = function()
+		require("./WheelQte.spec")
+	end,
+	["WheelShow.spec.luau"] = function()
+		require("./WheelShow.spec")
+	end,
+	["WheelCardLook.spec.luau"] = function()
+		require("./WheelCardLook.spec")
+	end,
+	["WheelJudge.spec.luau"] = function()
+		require("./WheelJudge.spec")
+	end,
+	["WheelStats.spec.luau"] = function()
+		require("./WheelStats.spec")
+	end,
+	["WheelCampaign.spec.luau"] = function()
+		require("./WheelCampaign.spec")
+	end,
+	["WheelRun.spec.luau"] = function()
+		require("./WheelRun.spec")
+	end,
+	["WheelPay.spec.luau"] = function()
+		require("./WheelPay.spec")
 	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")

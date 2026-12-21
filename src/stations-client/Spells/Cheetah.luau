@@ -19,7 +19,7 @@ return function(S: any)
 	end
 	local own, prints, after, hit = S.own, S.prints, S.after, S.hit
 
-	return {
+	local spells = {
 		-- Wind Blades: two quick swipes send crescents of wind at the target, then a double swipe sends a big one at the
 		-- impact
 		cheetah = function(f)
@@ -662,4 +662,10 @@ return function(S: any)
 			end
 		end,
 	}
+	-- (the Carno Cheetah's are the Cheetah's own, and so are their effects)
+	spells.creature_cheetah_dino_forge = spells.cheetah
+	for _, name in { "skypounce", "galerush" } do
+		spells[`creature_cheetah_dino_forge@{name}`] = spells[`creature_cheetah_forge@{name}`]
+	end
+	return spells
 end

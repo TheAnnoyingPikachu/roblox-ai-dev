@@ -1,0 +1,61 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-360",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P5a of the Wheel Duel v5 plan: a whole round of WheelDuelRules on the admin stage preview, played by a bot and watched. The run is made on the client from the sheet and seed the server sends; each batch of events is played as a queue (lunges, hits, deaths, floating words, a caption, the power bars, the Legion's turn and the parry); nothing is paid or saved and nothing reaches RumbleCampaign. P5b puts the player's own screens in the bot's place.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P5)",
+    "src/shared/WheelDuelRules.luau (the rules and their events)",
+    "src/stations/Rumble.luau (Rumble.wheel, P4)",
+    "src/stations-client/WheelStage.luau, HudWheelStage.luau (P4)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-357"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelActors.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "studio/tasks/STATION-360.json",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelShow.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelShow (shared, pure) makes the fighters and the fight from a team and foes at v5's own health, holds the bot (lifted from WheelDuelRules.spec, which now uses it), a beat for every event (the spec fails on an event with no entry) and a display copy of health, down and power that the spec keeps equal to the run after every batch",
+    "WheelDuelRules emits an `act` event (unit, id, side, first target) at the start of each plan that plays, and its spec checks that the units named come in the order they did their QTEs",
+    "Rumble.wheel stands the stage at v5's health and sends `show` and `seed` with the 'wheel' message; a new admin-only request `wheel_beat` (no arguments, existing Request remote) refreshes the preview's idle clock; no new remote, no new OnServerEvent; WheelDuelRules and WheelShow are listed in stations.project.json",
+    "On the stage preview PLAY ROUND has a bot play one round to its end (VICTORY or DEFEAT, ROUND WON or ROUND LOST), AGAIN stands the stage afresh, LEAVE during a round stops it and gives the camera back; the round pays and saves nothing and calls no RumbleCampaign function",
+    "No change to what a player sees: every button is admin-only"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio Play check of a whole round (16:9 and a phone) with the build stamp.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P5a of two (decision 0199, P5a note): the player's own screens are P5b. v5's own health, not the animals' real health (P8 and P9 bring the real numbers). Client-judged until P6. One admin request (wheel_beat) and one rules event (act) are added; both are in the decision record.",
+  "evidence": [
+    "lune run tests/run: 1332 passed, 0 failed, 0 load errors (origin/main 19a813ee: 1321; +WheelShow.spec with its multi-fight case; WheelDuelRules.spec now plays through WheelShow.bot and still passes). Mutation check: with WheelShow.apply's fightStart case disabled, only 'WheelShow.shown across fights > starts the foes and the power over with each new fight' fails",
+    "selene src tests: 0 errors, 0 warnings, 0 parse errors; stylua --check src tests: clean; node tools/validate-tasks.mjs: 429 valid; rojo build then check-place: build/stations.rbxl matches stations.project.json (StationRelease.spec: WheelDuelRules and WheelShow are required by something under src/stations and src/stations-client, still one .OnServerEvent)",
+    "Two read-only reviewers (the rules contract and repo rules; Luau and client correctness, including luau-lsp strict analysis and 108 headless rounds through WheelRound's real handler): the wheel_beat keepalive kept running after a round ended (fixed: it now stops with the round), WheelShow.apply drifted from the second fight on (fixed: fightStart now carries the foes' health and the team's power, with a spec over v5's three default fights), a failed round's caption was overwritten, a stale round could write a caption after stop, a floating word kept its outline while fading (all fixed)",
+    "Studio, a throwaway unsaved place (build stamp: [Build] dev (place 0), local build, no CI stamp), the branch's files put in by script from commit 3794b5b7 (raw files fetched by sha; lengths equal the repo's): Play on the client, Admin > Spawn > Stage Preview > PLAY ROUND: a bot played a whole round to VICTORY and ROUND WON (desk 1736 x 764): captions for each roll and play, lunges, hits and deaths, floating words, the Legion's turn and its parry, the power bars filling; a Boss Preview round (the Ogre Enforcer and two guards) also to ROUND WON; no script error on the client or server in the console",
+    "AGAIN stood the stage afresh with every model whole and PLAY ROUND back; LEAVE during a round stopped it and gave the camera back (camera type Custom, no pill or word left in the gui); a second wheel_stage while one is up re-stood it cleanly",
+    "Requests: wheel_beat answers true while a preview is up, false/none after LEAVE, and false/payload when sent an argument (the router refuses it)",
+    "Phone: StudioDeviceSimulatorService iphone_14 (749 x 388): controls, caption and power bars fit and the caption clears the Admin button (smaller lines on Style.compact)",
+    "Not run: a 21:9 screen, a real phone, a gamepad, a preview with a Titan (the admin test save has none), a round past the server's 300 s idle limit (the keepalive is exercised, the sweep is not), two admins at once. The Heavy Knight stays upright after it dies (its Anim is die and its Hp 0, so it is that model's own clip, not checked against the card combat)"
+  ]
+}

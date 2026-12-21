@@ -31,7 +31,7 @@ local TOP = { [0] = 0.45, [1] = 0.9, [2] = 1.4 } -- a square's top over the grou
 local DIRT = {
 	[0] = Color3.fromRGB(201, 156, 96),
 	[1] = Color3.fromRGB(226, 189, 124),
-	[2] = Color3.fromRGB(141, 98, 54),
+	[2] = Color3.fromRGB(150, 82, 52),
 }
 local BONE = Color3.fromRGB(243, 232, 203)
 local CRACKED = Color3.fromRGB(190, 168, 128)
@@ -243,7 +243,7 @@ local function words(v: DigRules.View?): string
 		return "FIVE BONES\nARE BURIED\nHERE"
 	end
 	local head = if v.over then "DIG OVER" else `DIGS LEFT  {v.digs}`
-	return `{head}\nBONES  {v.found} / {#DigRules.BONES}\nWHOLE  {v.whole}`
+	return `{head}\nBONES  {v.found} / {#DigRules.BONES}\nCRACKED  {v.found - v.whole}`
 end
 
 local function mine(pit: Pit): boolean
@@ -443,6 +443,48 @@ for k, t in TOOLS do
 end
 choose(tool)
 
+-- How to play: opens with the session's first dig, and again from the "?" on the toolbar --------------------------------
+
+local help = Style.sheet(root, "digHelp", "How to dig", function()
+	App.show(nil)
+end, 560)
+App.sheets.digHelp = help
+local limit = help.frame:FindFirstChildOfClass("UISizeConstraint") :: UISizeConstraint
+limit.MaxSize = Vector2.new(560, 560) -- no blank foot
+Style.list(help.body, 10)
+local numbered = 0
+local function step(k: number, art: string?, text: string)
+	local card = Style.card(help.body, UDim2.new(1, 0, 0, 66))
+	card.LayoutOrder = k
+	local icon: GuiObject
+	if art then
+		icon = GameArt.image(card, art, 46)
+	else
+		numbered += 1
+		local chip = Style.frame(card, UDim2.fromOffset(34, 34), INK)
+		Style.round(chip, 17)
+		local n = Style.text(chip, tostring(numbered), 20, Color3.new(1, 1, 1), UDim2.fromScale(1, 1))
+		n.TextXAlignment = Enum.TextXAlignment.Center
+		icon = chip
+	end
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.new(0, 36, 0.5, 0)
+	local line = Style.text(card, text, 16, C.text, UDim2.new(1, -82, 1, 0))
+	line.Position = UDim2.fromOffset(70, 0)
+end
+step(1, nil, "Walk onto your squares. Tap or click one to dig it (or press F).")
+step(2, "brush", `Brush, {DigRules.TOOLS.brush} dig: one layer off. Safe, and a bone below peeks through.`)
+step(3, "pick", `Pick, {DigRules.TOOLS.pick} dig: clears the square. Cracks a bone under it.`)
+step(4, "hammer", `Hammer, {DigRules.TOOLS.hammer} digs: clears a plus of five. Cracks any bone there.`)
+step(5, nil, "A number on an empty square is how many bones touch it, corners too.")
+step(6, nil, `Find all {#DigRules.BONES} bones before your digs run out. Uncracked bones pay more.`)
+
+local again = Style.button(bar, "?", function()
+	App.show("digHelp")
+end, "ghost", UDim2.fromOffset(36, 36))
+again.AnchorPoint, again.Position, again.ZIndex = Vector2.new(0.5, 0.5), UDim2.new(1, -6, 0, 4), 6
+Style.radius(again, 18)
+local explained = false
+
 -- Digging -------------------------------------------------------------------------------------------------------------
 
 local function near(pit: Pit, from: Vector3, cell: number): boolean
@@ -465,6 +507,9 @@ local function dig(cell: number?)
 	local v, pit = view, myPit()
 	local rootPart, humanoid = body()
 	if waiting or v == nil or v.over or cell == nil or pit == nil or rootPart == nil or humanoid == nil then
+		return
+	end
+	if S.openName then -- not from behind the how-to or a menu
 		return
 	end
 	if (tool ~= "hammer" and v.cells[cell].layers == 0) or not near(pit, rootPart.Position, cell) then
@@ -666,6 +711,10 @@ function Hud.digFx(payload: any)
 	local v = payload.view :: DigRules.View
 	local old = view
 	view = v
+	if not explained then
+		explained = true
+		App.show("digHelp")
+	end
 	local pit = myPit()
 	local arrived = false
 	if pit then
@@ -701,8 +750,8 @@ function Hud.digFx(payload: any)
 	if v.over and not (old and old.over) then
 		local whole = v.found >= #DigRules.BONES and v.whole == v.found
 		local said = if whole
-			then "The whole skeleton, not a crack on it!"
-			else `Dig over: {v.found} of {#DigRules.BONES} bones, {v.whole} of them whole.`
+			then `All {#DigRules.BONES} bones, not a crack on them!`
+			else `Dig over: {v.found} of {#DigRules.BONES} bones, {v.found - v.whole} cracked.`
 		local after = `{payload.left} more paying dig{if payload.left == 1 then "" else "s"} today.`
 		if payload.eggs >= DigRules.EGGS_PER_DAY then
 			after = "That's all of today's Dino Eggs."

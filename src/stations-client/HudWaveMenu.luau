@@ -12,7 +12,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BattleRules = require(Shared:WaitForChild("BattleRules"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
@@ -562,12 +562,12 @@ local function bountyCard(parent: Instance, at: UDim2, short: boolean): TextButt
 	local now = Workspace:GetServerTimeNow()
 	local day = StationRewards.day(now)
 	local o = RumbleCampaign.bounty(S.profile, day)
-	local bounty = o.bounty :: RumbleRules.Bounty
-	local twist = RumbleRules.TWISTS[bounty.twist]
+	local bounty = o.bounty :: RumbleData.Bounty
+	local twist = RumbleData.TWISTS[bounty.twist]
 	local claimed = RumbleCampaign.claimed(S.profile, day)
 	local coins, xp = RumbleCampaign.prize(
 		S.profile,
-		RumbleRules.number(o.stage :: number, bounty.level),
+		RumbleData.number(o.stage :: number, bounty.level),
 		player:GetAttribute("Friend") == true
 	)
 	local b = Style.button(parent, "", function()
@@ -738,12 +738,23 @@ local function world()
 	end
 end
 
--- What RumbleRules.odds says of a region, in the War Map's words (QA sweep, ECO-8).
+-- The colour of a region's level line, by RumbleData.odds (decision 0188).
 local ODDS = {
-	easy = { "looks easy for your team", C.good:Lerp(C.ink, 0.3) },
-	even = { "an even match for your team", C.text },
-	hard = { "looks hard for your team", C.bad },
+	easy = C.good:Lerp(C.ink, 0.3),
+	even = C.text,
+	hard = C.bad,
 }
+
+-- "Needs Lv 16. Your team is Lv 12.": what a region asks for, in place of easy and hard (decision 0188).
+local function levelLine(team: { any }, n: number): (string, Color3)
+	local need, ours = RumbleData.NEEDS[n], RumbleData.teamLevel(team)
+	local odds = RumbleData.odds(team, n)
+	local says = if need == 0 then "No training needed." else `Needs Lv {need}. Your team is Lv {ours}.`
+	if odds == "hard" and need > 0 and ours >= need then -- (the level is a rare animal's)
+		says ..= " Rarer animals would help."
+	end
+	return says, ODDS[odds]
+end
 
 -- A region's War Map: its ten battles on a road to the boss's fort, the picked one under the map with Next.
 -- In Rumble Turns a region is one run of ten levels (QA sweep, HUD-3): the nodes are the run's levels and cannot be
@@ -858,7 +869,7 @@ local function region(team: { any })
 	bar.AnchorPoint, bar.Position = Vector2.new(0, 1), UDim2.new(0, 4, 1, -6)
 	local boss = if S.wave % LevelRules.BOSS_EVERY == 0 then LevelRules.boss(S.wave) else nil
 	if rumble then -- Rumble Turns' boss of the region, under its own name (decision 0167 B)
-		boss = StationConfig.foe(RumbleRules.STAGES[st.n].boss)
+		boss = StationConfig.foe(RumbleData.STAGES[st.n].boss)
 	end
 	local head = Style.text(
 		bar,
@@ -872,16 +883,19 @@ local function region(team: { any })
 	)
 	head.Position, head.ZIndex, head.TextTruncate = UDim2.fromOffset(16, 10), 3, Enum.TextTruncate.AtEnd
 	local ours, theirs = BattleRules.teamPower(team, 1), LevelRules.power(S.wave)
-	local looks = ODDS[if rumble then RumbleRules.odds(team, st.n) else "even"]
+	local needs, tint = "", C.text
+	if rumble then
+		needs, tint = levelLine(team, st.n)
+	end
 	local odds = Style.small(
 		bar,
 		if rumble
-			then `{if run then `Your run waits at level {run.level}` else "Ten levels in one run"} · {looks[1]}`
+			then `{if run then `Your run waits at level {run.level}` else "Ten levels in one run"} · {needs}`
 			else `{#LevelRules.enemies(S.wave)} of the Legion · {if ours >= theirs
 				then "you are stronger"
 				else "they are stronger"}`,
 		14,
-		if rumble then looks[2] elseif ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad,
+		if rumble then tint elseif ours >= theirs then C.good:Lerp(C.ink, 0.3) else C.bad,
 		UDim2.new(0.5, 0, 0, 18)
 	)
 	odds.Position, odds.ZIndex = UDim2.fromOffset(16, 42), 3
@@ -936,7 +950,7 @@ end
 -- Start, or Resume when a run is kept for it. The two items are picked here once they are open (0167 E).
 local slots = { pods = true, horn = true } :: { [string]: boolean }
 local function stagePanel(left: Instance, right: Instance, team: { any }, n: number)
-	local stage = RumbleRules.STAGES[n]
+	local stage = RumbleData.STAGES[n]
 	local card = Style.card(left, UDim2.new(1, -8, 0, 0))
 	card.AutomaticSize, card.LayoutOrder = Enum.AutomaticSize.Y, 3
 	local inner = Instance.new("Frame")
@@ -1007,7 +1021,7 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 	if RumbleCampaign.unlocks(S.profile.best).items then
 		Style.small(right, "Two items for the run", 13, C.muted, UDim2.new(1, -8, 0, 18)).LayoutOrder = 2
 		for k, id in { "pods", "feather", "gourd", "horn" } do
-			local b = Style.button(right, RumbleRules.ITEMS[id].name, function()
+			local b = Style.button(right, RumbleData.ITEMS[id].name, function()
 				local held = 0
 				for _ in slots do
 					held += 1
@@ -1022,7 +1036,7 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 				redraw.waves()
 			end, if slots[id] then "good" else "ghost", UDim2.new(1, -8, 0, 44))
 			b.LayoutOrder, b.TextSize = 1 + 2 * k, 15
-			local about = Style.small(right, RumbleRules.ITEMS[id].about, 12, C.muted, UDim2.new(1, -8, 0, 0))
+			local about = Style.small(right, RumbleData.ITEMS[id].about, 12, C.muted, UDim2.new(1, -8, 0, 0))
 			about.LayoutOrder, about.AutomaticSize, about.TextWrapped = 2 + 2 * k, Enum.AutomaticSize.Y, true
 		end
 	end

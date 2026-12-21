@@ -1,0 +1,379 @@
+# 0199: Animal Stations: Wheel Duel v5 becomes the campaign's combat
+
+Status: proposed (SHANNON's answers of 19 December 2026 are recorded below as decisions; the plan, the numbers and the
+assumptions are Claude's draft). Date: 2026-12-19. Tasks: STATION-352 (this record), STATION-353 (the QTE Lab). More
+tasks follow one PR at a time (the sequence below).
+
+## What the owner asked
+
+On 19 December SHANNON asked to "get wheelspin version 5 in the game, make it the new base combat system for the 100 wave
+campaign, make a plan and ask me all the things you need to be clear on". "Wheel Duel v5" is the browser prototype
+"Jungle Rumble - Wheel Duel v5" (a 400x720 canvas page; every number in it says it is a draft). The owner answered four
+rounds of questions on 19 December; the answers are the Decisions section.
+
+## Facts (read in the repo and in the prototype on 19 December)
+
+- "The 100 wave campaign" is Rumble Turns (decisions 0166, 0167): ten regions of ten battles, each level two to four waves
+  of three to six foes, a boss and two guards on level 10. It has been open to every player since 13 December
+  (`StationConfig.RUMBLE_OPEN = true`, STATION-296). Its combat is a card deck (stamina, items, selling, combos, the
+  RUMBLE! meter, a score gauge); its presses are judged by the server (the `Press` event and a server walker, decision 0168).
+- The older real-time wave fights (300 waves, decisions 0043, 0107, 0108) are still reachable from the War Map as Rift
+  Dive and the `wave` request. They write `best` and `stars`, which gate regions, eggs and the Titan.
+- Wheel Duel in the game today is PR #183 only (admin only, client only, pays and saves nothing). It follows an older
+  browser sample (one animal acts at a time, plus a timed reel stop). It is not v5.
+- v5: every animal on the team stops a move reel and an effect reel (any tap stops a reel and the card aimed at lands, no
+  grade), the player drags the cards to set the play order, aims, then every animal does a QTE in the style of its class
+  (attack: timed hits; defence: button prompts; utility: skill checks). The effect card adds QTEs (+0 to +3). Landed QTEs
+  charge a three-level power bar (100 a level) that can be spent for a guaranteed special. Then each foe spins its own
+  reels and the player parries. Twelve QTEs (four a class), a fight of three foes, a run of three fights, a reel upgrade
+  pick after a fight. All of it is judged and random on the client.
+- v5's QTE windows at their base are 105 to 133 ms either side; the narrowest (a thin move with Steady Hand off, and a
+  Perfect-only Clutch) is about 50 ms.
+- The server's press judge believes a time up to 0.36 s older than its arrival (`RumbleRules.allowance`, `TIMING.lag`).
+  It refuses forged latency; it does not refuse a script that presses at the right moment (decision 0168 accepted
+  that). The pay is capped by the campaign's tables, not by the judge.
+- Decision 0176 removed slot reels, a coin shower and "JACKPOT" from the egg hatch because they read as gambling to
+  Roblox's content questions; the owner chose to re-skin them before launch.
+- Every animal that has power attacks has three, a star, a two-star and a three-star one (41 animals, 123 books,
+  `PowerFlipbooks`). The three-star attack runs about 6 seconds.
+- `RumbleRules` (about 2,700 lines) holds the combat and also data that about twelve other modules import (`unit`,
+  `STAGES`, `NEEDS`, `SIZE`, the traits, the card kinds, `LEVELS`).
+
+## Decisions (SHANNON, 19 December 2026)
+
+1. The card combat is replaced in place (the end state). It is built next to the card combat on main behind a pinned
+   switch and flipped in its own PR (below); the card code is deleted after a stable publish.
+2. One level is one fight of up to three foes. Early levels are short (one or two foes, one or two rounds); later levels
+   and every tenth are full fights, with the boss and two guards on level 10.
+3. The player's own team fights: up to three animals plus the Titan. An animal's class decides its reels.
+4. PR #183 is closed and Wheel Duel is rebuilt from main with new ids (349 and 0198 are taken by the Ocean Egg branch).
+5. A reel stops as in v5: a plain aimed tap, no timing grade and no Focus stars.
+6. Power-bar level 1, 2 and 3 plays that animal's own one-, two- and three-star attack. The effect (burn, mark, heal,
+   stun, shield) comes from the animal's class and the level.
+7. The fight is shown over the existing 3D stage from the start (models, camera, lunge and hit, the power films).
+8. The reels are re-skinned as horizontal card strips under a gold frame: no slot frame, coins or JACKPOT words, and
+   spins and redraws are never sold for Robux.
+9. Boss chests give permanent reel cards. The picks between levels tune the current stage only. Selling and combos
+   retire; items shrink to the healing items.
+10. Cards players own are converted to reel cards (this needs SHANNON's approval of the mapping and the save change).
+11. The first release has nine QTEs: strike, charge, flurry, block, chain and the dial family (skill, triple, reverse,
+    echo). The bouncing-orb combo, break free and the pattern-memory QTE follow.
+12. Desktop first. A real-phone test is required before anything is published.
+13. The first build is client judged, admin only and pays nothing. The server judges every QTE before the switch opens.
+14. The daily bounty and the weekly tower are rebuilt on v5 (the tower capped at ten floors). Rift Dive stays but no
+    longer raises `best` or `stars`. Breach is left as it is.
+15. The power bar resets every battle.
+16. Players already in the campaign get a one-time scripted lesson battle, flagged in the save.
+17. Every stat does one visible thing: health is hit points, strength damage, defence less damage taken and a stronger
+    parry, speed wider QTE windows, mana faster power charge, stamina a second team redraw at high levels. The War
+    Camp's War Drums becomes "the power bar starts partly charged".
+18. Before the switch is flipped: gamepad play, a QTE assist setting (wider windows) and a reduce-flashing-and-shake
+    setting. Fast mode follows the flip.
+19. Main is published first with the switch off; Wheel is switched on in a later publish of its own.
+20. v5 is built as the prototype plays; its numbers go into one tuning table and are retuned with bots and with the
+    owner's notes after he plays it in the game.
+21. The work is delivered as independent small PRs, each with Studio screenshots that record the build stamp. Nothing is
+    published without the owner's go.
+22. The first thing to play is an admin QTE Lab.
+23. (SHANNON, 21 December, after P9) The power is picked with one SPECIAL button that, when pressed, uses the entire bar and
+    replaces the spin that round, not with three level cards. It is a later HUD slice (the rules take it as they are:
+    `{ t = "special", level = powerLevel }`; built in STATION-371, where the rules spend the whole bar, see "HUD slice 2").
+
+## Assumptions (Claude's; each is open to the owner)
+
+- Wheel Duel is solo, as Rumble Turns is.
+- Foes are sized by battle number (decision 0188: training and levels matter), not from the team's own stats. The
+  campaign multipliers fitted for the card combat are not inherited; they are fitted again with bots.
+- A reel's result comes from a server-owned seed (start position and speed) and the stop time the server believes, the
+  trust level the presses have today. A cheating client can choose among about two or three cards, and a script can always
+  choose the best card. It is not anti-bot.
+- The losing, leaving and kept-run rules of decisions 0166 and 0167 stay: a 25% health floor each level, a loss goes back to
+  level 1 with one retry of a boss level, backing out keeps the banked pay, a run is kept for an hour. The turn clock of
+  decision 0186 and the idle sweep of decision 0168 apply to every phase.
+- The third star is earned by the share of QTEs landed (a target such as 85%), in place of the score gauge.
+- Cards that need an ally or a utility animal (Cheer, Steady Pass, Mark, Revive, Opener) turn into plain bonuses when
+  nobody on the team can use them.
+- The Titan has its own reel (its shipped kit) and three class specials.
+- Art is placeholder (shapes, text, emoji, existing icons). Paid image generation is not used.
+- The new intro for new players is a scripted fight that cannot be lost; it is completed on the server.
+- The save version is bumped last, in the PR that needs it, and `SAVE_SET` is never changed (it wipes every player).
+
+## Hypotheses (to test)
+
+- A round of v5 takes 60 to 100 seconds and a full fight three to five rounds, so a hundred full fights would be ten
+  hours or more. Mixed-length levels (decision 2) and the QTE cap are the answer; to be measured in the Lab and in play.
+- QTE windows below about 90 ms are not fair at normal Roblox latency; the server judge will use windows of at least
+  about 90 ms.
+- v5's numbers are too soft for the game's animals (the earlier Wheel Duel sample needed twice the enemy damage and 2.4
+  times the foe health). v5's numbers will be re-fitted with bots.
+
+## The plan (every PR is based on main; the switch is off until the flip)
+
+| PR | What | Shows the owner |
+|---|---|---|
+| P0 (STATION-352) | this record, the stale "admin only" text, the ids | the doc |
+| P1 (STATION-353) | `WheelQte`: nine QTE patterns, their judge and tests; the widgets; the admin QTE Lab | play the nine QTEs |
+| P2 | `WheelDuelRules` v5 core: the round, the power bar, the tuning table, the bot spec (copied from #183, which then closes) | bot numbers |
+| P3 | `RumbleRules` split: the data that other modules import moves to its own module, no behaviour change | nothing |
+| P4 | a Wheel engine inside the `Rumble.luau` host, a stage module copied and trimmed from `HudRumble`, an admin stage preview | the arena with a team and three foes |
+| P5 | a whole round on the stage (reels, order drag, aim, power bar, the Legion's turn and parry), unjudged, unable to reach the campaign | a round |
+| P6 | the server judge (reel stops and the nine QTEs), a decision for the remote contract; two PRs: P6a the pure judge and its wire, P6b the stage, the request and the client's judged path (the P6 note says why it is a request and not the `Press` event) | nothing new |
+| P7 | the specials: the power bar plays the star films; class effects; a fallback for animals without films | specials |
+| P8 | the stat hooks (speed, mana, stamina, War Drums) | nothing |
+| P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
+| P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
+| P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
+| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval) | chests |
+| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars` | modes |
+| P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
+| P14 | gamepad play, QTE assist, reduce flashing | settings |
+| gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
+| P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec` | |
+| P16 | deletions after a stable publish: the card combat on the server and the client, the combat half of `RumbleRules`, its tests, its docs | |
+| P17 | the three later QTEs, Fast mode, phone polish | |
+
+Independent PRs (P1, P2, P3) can be open together; the others follow what they need.
+
+## Server judging, said plainly
+
+A QTE is judged from the press times the client reports, against a pattern the server's seed fixed. The server's walker
+checks that a time is plausible and that the whole turn took at least its minimum; it does not check that a human pressed.
+Pay is capped by the campaign's tables. Nothing pays or saves from Wheel Duel until P6 and P10 are in, and the QTE Lab,
+the stage preview and the round of P5 can never reach `RumbleCampaign`.
+
+## P4: the stage preview and its one request (STATION-357)
+
+P4 adds one admin request, `wheel_stage` (region, foes, boss or not), on the existing `Request` remote: no new remote and no new listener, so the `Press` event stays the one `OnServerEvent`. The server stands the player's own team (else the strongest test team) and a region's foes in a free arena through `Rumble.wheel`, from a sheet and no battle, and tells the client on the existing `Fx` event as kind "wheel" (`HudRumble` ignores kinds that are not "rumble"). It is admin-only, pays and saves nothing, holds an arena like a battle, ends with `rumble_leave` or the idle sweep, and cannot reach `RumbleCampaign`. `WheelDuelRules` is not required yet, so it is still not in `stations.project.json`; P5 puts a run in the same `Stage` and lists it.
+
+## P5a: a round on the stage, played by a bot (STATION-360)
+
+P5 is two pull requests, both on main. **P5a** (this one) puts a whole round of `WheelDuelRules` on the stage preview, played by a bot and watched: the reels are said in a caption, not drawn; the plays lunge and strike, the Legion's turn and the parry come, the power bars fill, the fight ends. **P5b** puts the player's own screens in the bot's place (the reels, the order drag, the aim and the QTEs over `WheelQteView`, the parry). Splitting it keeps each at about ten files and lets the owner judge the look of the round before any input is built.
+
+What changes for the contract (rule 8):
+
+- One new admin request, `wheel_beat` (no arguments), on the existing `Request` remote: it only refreshes the preview's idle clock, so the idle sweep spares a round that lasts longer than five minutes of server silence. The client sends it every 40 s while a round runs. No new remote and no new listener.
+- The "wheel" message on the `Fx` event now also carries `show` (the fighters and the fight, `WheelShow.setup`) and `seed`. The round is the client's to judge for now, as decided (client-judged and admin-only first); P6 puts a judge over the same sheet and seed. It pays and saves nothing and cannot reach `RumbleCampaign`.
+- (P5; P8 stands the animals at their real stats' health, not v5's flat numbers.) The stage is now stood at v5's own health (animals 100, 140 and 90 by class, foes 60, 90 and 260), not at the animals' real health as P4 said: a round at real health would need a normaliser, and the real numbers are P8's and P9's. The Titan counts as a fourth attacker, and two attackers take v5's tiger and wolf reels in turn.
+- `WheelDuelRules` gains one event, `act` (the unit that plays, what it plays, and its first target), so a screen can lunge the right animal: the play-out had no such marker. Events are not in the replay log, so no replay changes.
+- `WheelDuelRules` and `WheelShow` are now in `stations.project.json` (`WheelShow` requires the rules).
+
+Not in P5a: a drawn reel, the order drag, aiming, the QTEs and the parry as the player's inputs (P5b), the power-bar level playing the animal's own N-star attack (P7), stat hooks (P8), the campaign's data (P9).
+
+## P5b: the player's own screens (STATION-361)
+
+**P5b** puts the player's own screens in the bot's place on the stage preview. PLAY ROUND now plays a round by hand and WATCH BOT keeps P5a's bot. Nothing in the contract changes (rule 8): no request, no remote, no rules event, no listener; the rules still judge every input on the client, as P5a decided, and P6 puts a judge over them.
+
+What the player sees, along the bottom of the screen on a deck that scales like the QTE Lab's board (the stage keeps clear of it by the camera's rect):
+
+- **Choose** (an animal with 100 power or more): the one SPECIAL button and SPIN INSTEAD (STATION-371: P5b had three special cards and UNLEASH LEVEL n).
+- **Spin**: the move reel and the effect reel as two strips of cards (drawn as the HUD boards' cards, see the first slice of the boards below). A tap anywhere on the strips stops the move reel, a second tap the effect reel; a tap is `at` seconds on the reels' clock from when they were released, so the card it lands on is the rules' (`WheelShow.slide` settles it on the slot `landAt` names). A tap in the first 0.15 s does nothing.
+- **Landed** (a redraw is left): REDRAW MOVE, REDRAW CARD, LOCK IN. A redraw restarts only the reel redrawn, on a fresh clock.
+- **Order**: the rolled moves as columns, in v5's own start order (Utility, Defence, Attack); tap two to swap or drag one along, RESET, CONFIRM ORDER.
+- **Aim**: a ring over each foe or ally the move may hit; the ring is as wide as the room between the foes allows, at least 44 pixels across.
+- **QTE and parry**: `WheelQteView` over the stage, scaled to the screen, stepped here with `WheelQte`; only `hits` and `n` are sent.
+
+**The v5 HUD boards, first slice (STATION-363).** The owner's HUD boards (the PC and phone boards of each state, the card kit and the UI kit) are drawn from their own numbers: the kit's pixels at the 1280 x 720 board, times 0.78125 at the deck's 1000-wide design, so the pieces look as the boards do when the screen is 1280 wide. In this slice:
+- A card face (`WheelHudKit.card`): a plum body with an edge in the card's class colour, a picture window (a field shaded from the class colour's light to its dark, with a glyph; the boards' is radial), a name bar, a class pill, the middle card's one-line rule, and a badge top left (purple with a move's number of inputs, gold with an effect's +N QTEs). What each class and card looks like is `WheelCardLook` (pure and specced, colours as plain numbers so the spec runs under lune): attack red, defence blue, utility green, skull grey, the legion's rose, and the effect categories amplify gold, QTE blue, bonus green, team violet, dud grey, special purple.
+- A reel's panel: nine cards a strip on the boards' curve (the middle card full size, the next ones at 75%, 58% and 46%, fading, and the rest folded away behind them), the panel's word (MOVE, EFFECT) on the left and the middle card's one-line head on the right ("Opening Slash: +50% vs a full-health foe", "3x: +3 QTEs, Move becomes its amplified form"), a gold frame with a pointer over and under it. The head and the rule lines are `WheelCardLook.RULES`, one line for each of the 19 moves and 19 cards (the first nine are the boards' own words; the rest are written to the rules' own tables).
+- The round line along the top (FIGHT, ROUND, whose roll or the order, the aim, the QTE, the parry, the legion's turn, and the chain's bonus) and a chip for each animal along the foot of the deck (a portrait ring in its role colour, the name, health, three power pips, a gold edge on its turn, a flame while its power can be spent, DOWN). Both are fed by the round's own events as they play (`WheelRound`'s `status` hook), never by the run, which is already at the end of the batch.
+- The deck is 1000 x 276 now (the 220 of the screens, then the chips), and the stage's rect, the QTE and the buttons keep clear of it; the deck's scale leaves 340 design units of the screen's height for the stage, as it did.
+Placeholders: the card glyphs are emoji (a glyph for each move and card in `WheelCardLook.GLYPHS`; their look in Roblox is the system's emoji, and a card with no glyph falls back to one for its class), the portraits are the animals' own, and every number above is the boards'. The stage preview's title (`STAGE PREVIEW · n animals`) and its list of power rows are gone, the pill and the chips say it better.
+Not in this slice: the SPECIAL and SPIN INSTEAD single-button power pick on the boards (the three level cards stay here, so a level can be picked as in P5b; STATION-371 replaced them with the one button), the foe name plates and status badges (burn, mark, bleed, sap, stun, shield, heal), the order board's and aim's looks, the banners, any card art (P7), and a phone's layout (P14). The deck's buttons were not moved to the boards' positions.
+
+Keys, in one place (`WheelPlay`'s `onKey`, so the gamepad pass has one binder to move): Space, Enter or A is the main action of each screen (stop a reel, lock in, special or spin by default, confirm the order, take the first target, or a QTE tap), 1 to 4 pick a column or a target, R and C redraw, S spins instead, and the arrows and WASD are the QTE's block and chain.
+
+Decisions: a screen reads the run only when it is asked for an input, never between (the run is already at the end of the batch the stage is still playing), so each keeps its own copy of what its reels or columns show; the QTE's seed is made in one place (`WheelShow.qteSeed`, different for every input of a run) and is the one the judge uses too, from the run, so the client and the server make the same one; the camera's rect leaves the HUD's level and coins alone (the title and power rows of P5b are gone with STATION-363: the round line and chips replace them).
+
+Not in P5b: a gamepad's focus and a full-screen swipe zone for block and chain on a phone (P14); card art, the long card texts, the banners and the burn and fire effects (P7); the parry's red frame; the pick screen between fights (P9 to P11).
+
+## P6: the server judge (STATION-362, P6a)
+
+P6 is two pull requests, both on main. **P6a** (this one) is `WheelJudge`, a pure shared module with its spec: the judge and the wire. Nothing in the game calls it yet, so no remote, listener or request changes here; the contract it makes is decided below and changes in **P6b**, which puts a judge in the stage preview, adds the request, and makes the client's person path send each input and apply the judge's answer in place of its own. A round is still admin-only and pays and saves nothing.
+
+**What the judge is.** It owns the authoritative `WheelDuelRules` run, made from the sheet and the seed the server already sends. The client keeps a mirror run from the same seed and applies what the judge returns, so the two stay equal (the spec plays whole runs with a mirror and compares them after every input). The client's opinion of a QTE is never taken.
+
+**The channel (a change from the plan row, which said the `Press` event).** One new request, `wheel_input(seq, kind, number, text)`, on the existing `Request` remote, admin-only until P10, is how an input is sent. Not the `Press` event, for these reasons: the press channel is per key because the card combat's server opens each ring itself and walks it live, and a mash is faster than the router's four a second; a Wheel QTE is timed by the client's own show and can be replayed from one report, so its whole log is one request (a mash of forty taps is one message), and every other input is one request a phase. The client waits for each answer, so order needs no event and no second listener (the `Press` event stays the one `OnServerEvent`, no new remote). The router's burst of six and four a second fit the round's pace; no new `Payload` validator is needed, as `WheelJudge.encode` and `decode` turn every input into an enum, a number and a text (a QTE's presses and an order's list are the text).
+
+**What it judges.**
+- Order and count: each input carries `seq`; a skipped, repeated or old one is refused, and nothing is taken once the run is over.
+- Meaning: every input goes through `WheelDuelRules.apply`, so a forged phase, order, aim, level or pick is refused as it is on the client, with the run untouched.
+- Reel stops: `at` is seconds on the reel's own clock, so it cannot exceed the seconds the server has seen since it last asked the person for something new (the answer to the last input; a first stop leaves the other reel running on the same clock, so it does not restart it, and a redraw does). A stop is refused `early` past that, with 0.05 s for a clock's rounding. The client's clock only starts after it has heard the last answer, so latency never makes an honest stop late.
+- QTEs: a QTE is reported as its presses, each on the QTE's own fixed clock, a whole tick of 1/120 s (`WheelQte.STEP`) and a press code (tap, release or an arrow), at most 160 of them and at most three on one tick, in order. The server replays them over the pattern the run's own QTE seed and spec fixed, and takes the hits that gives. The replay is the client host's loop, not `WheelQte.replay`: for each tick, the presses of that tick, then one `WheelQte.step` of a tick, so the two do the same float sums (a replay that sliced seconds disagreed with a live run on rare ties in the echo QTE). A press later than the seconds that have gone by is refused `early`: a QTE cannot be answered sooner than it takes to play. A report with no presses is a legal answer and scores no hits.
+- The mirror and the judge agree on a QTE when the client plays on the same tick clock: the spec drives live QTEs a tick at a time, with a bot and with random presses (300 echo runs with mashing among them), and the judge's score of the log is the live run's every time. P6b moves the QTE host from `WheelQte.step` per frame to whole ticks for that reason: a frame step of another size differs in most kinds (worst in charge, triple and echo).
+- The reels' clock restarts for whatever is asked next: a first stop (the other reel still running, the same roller) keeps it; a redraw, a lock, and a stop that completes a roll and hands the reels to the next roller restart it. The judge's `now` must be a number, or the input is refused `bad`.
+
+**What it does not judge.** That a human pressed. A script that presses at the right moment gets the right result, as it does on the card combat's press channel (decision 0168); the pay is capped by the campaign's tables, not by the judge. Nothing is judged for the bot (WATCH BOT stays on the client), and the turn clock and idle sweep of decisions 0168 and 0186 are unchanged.
+
+**How the answer gets back (for P6b).** The router's handler can say only accepted or refused (`Router.handle` returns `true, nil` and drops anything else), so the judge's answer, `{ seq, applied }` (a QTE's applied input holds the server's hits), travels on the existing "wheel" message on the `Fx` event, and the client waits for the message carrying its `seq` before it applies the input to its mirror. The request's own return says only that the input was taken or why not. A refusal by the router (its rate limit) consumes no `seq` and the same input may be sent again; a refusal by the judge ends the round.
+
+**Open for P6b.** The cost of waiting for each answer is one round trip a phase (the client queues one tap pressed while an answer is in flight, so a quick second reel stop is not lost); a refusal ends the round with the reason on screen, as the client's own refusal does now. The author's mutation checks (the time bounds, `seq`, the tick scale, hits taken from the client, the reels' clock, the per-tick and length limits, the replay itself) each make the spec fail, and are recorded in the task's evidence.
+
+## P6b: the judge in the stage (STATION-364)
+
+P6b wires P6a's judge in, on the stage preview and for a person's round only (admin only, as the preview is). Nothing is paid or saved, and nothing changes for the card combat or the campaign.
+
+- **Server.** `Rumble.wheel` makes the stage's `WheelJudge` from the same sheet and seed it sends (the seed is now `Rumble`'s own unguessable one, not `math.random`), and a stage is a `Preview` (a `Stage` with its judge). `Rumble.wheelInput(player, seq, kind, number, text)` decodes the wire, gives the judge the input at the server's clock (`Workspace:GetServerTimeNow()`), and on success sends `{ answer = { seq, applied } }` on the "wheel" message; on a refusal it returns the reason and the run is as it was. The router entry is `wheel_input(seq, kind, number, text)`: `Payload.int` seq, `Payload.enum(WheelJudge.KINDS)`, `Payload.number`, `Payload.string` of at most `TEXT_MAX`; admin only until P10, and no new remote or listener. `wheel_beat` takes an optional `begun`: a person's round makes that report first and waits for its answer before anything of the round plays, and it starts the reels' clock if no input has been taken (a stage can stand minutes before PLAY, so the first stop's time bound counts from the report, not from the stand; waiting for the answer keeps it causal, as every later bound is: the client's own clock starts after the server's).
+- **Client.** `WheelRound` sends each input of a person's round (`WheelJudge.encode`), waits for the answer with its `seq` (the "wheel" message is routed by `HudWheelStage`; ten seconds, then the round ends "no answer"), and applies `applied` to its mirror run: a QTE counts the server's hits, and a refusal ends the round with the reason on the caption. WATCH BOT is the client's own run and never touches the judge.
+- **The QTE host.** `WheelPlay` runs a QTE with `WheelJudge.host`: it steps `WheelQte` in whole ticks of 1/120 s whatever the frame's length, applies each press at once and stamps it with the tick it came in on, and sends the log (`press`, `advance`). A press the judge would refuse is dropped and not applied (a fourth on one tick, a 161st, one past a minute, a non-press), and so is one after the QTE is done (the judge ignores it, but it would use up the log): an honest hand on a slow frame loses the extra mash, not the round. The spec plays the QTEs of whole runs with this code at several frame lengths (30, 60, 144 and 240 Hz and an odd one) and checks the judge's score of the log is the host's own hits every time.
+- **The tap in flight.** The second reel's stop can be pressed while the first stop's answer is on its way. `WheelPlay` keeps one such stop (its time clamped again to what the rules now take) and gives it to the next ask of the reels, so a quick second tap is not lost and the reel does not respin under the person's finger. Any other press made while an answer is in flight (a second LOCK IN, a redraw) changes nothing and is dropped, as one pressed during a batch's play-out already was.
+- **Not done in P6b.** The judge for the bot (WATCH BOT is the client's own run), and the boards' SPECIAL and SPIN INSTEAD pair (a HUD piece; STATION-371).
+
+## P8: the stat hooks (STATION-365)
+
+Decision 17 says every stat does one visible thing. P8 makes that so in the rules and in `WheelShow.setup`, which now builds an animal's fighter from its real stats (`WheelStats.of`) in place of v5's fixed health. The foes stay at v5's own numbers (60, 90 and 260) until P9 sizes them by battle number, so the stage preview of a trained team is easy: that is P9's to fit, not a defect of this.
+
+| Stat | One thing | How |
+|---|---|---|
+| health | hit points | the wave fights' own formula (`BattleRules.HP_BASE + HP_PER_HEALTH x health`) over that of a reference health (45; an uncommon's, near enough), times the class's v5 health (100, 140, 90) |
+| strength | damage | the wave fights' formula (`DMG_BASE + DMG_PER_STRENGTH x strength`) over a reference strength's (25): a `Fighter.power` multiplier on every hit, move and special |
+| defence | less damage taken, and a stronger parry | `guard = defence / (defence + 100)` (100 defence halves a hit, as in a wave fight), at most 0.8: a foe's hit is cut by it after the parry and the brace (Gore's bleed, a v5 quirk that ignores all of those, ignores it too), and a parry's cut is `min(0.95, cut x (1 + guard))`, so a Miss still cuts nothing |
+| speed | wider QTE windows | `wide = 1 + 0.5 x speed / (speed + 100)` (the card combat's), at most 1.5 in practice and 3 in the rules: its own QTE windows and its parry's are that many times as wide (its own QTE's before that window's floor; the parry's has none) |
+| mana | faster power charge | `gain = 1 + mana / (mana + 100)` (the card combat's), up to x2: every power it gains (a hit, a bonus, a parry) is that many times, rounded |
+| stamina | a second team redraw | from stamina level 70 (`WheelStats.SPARE_LEVEL`, the end of the plain levels; the stars run on to 140): while the animal stands, the team has two redraws a round, not one, however many have it; one downed by the round's bleed does not count |
+| War Camp | attack, health, War Drums | its attack and health percents multiply power and hp as in a wave fight; its charge percent over 100 starts the power bar partly charged (the card combat's `headStart`, times the bar's three levels) |
+
+An animal with no stats (as a test sheet has) gets exactly v5's numbers, and so does a fighter that leaves the new fields out; a real animal never does (its defence, speed and mana are never 0, so it always has a little guard, width and charge, and its health and strength are measured from 45 and 25): every new `Fighter` field is optional and defaults to them, a spec plays the default team with the fields explicit and absent and compares the events, and `WheelDuelRules` refuses a field out of its limits (`K.stat`) as it does the others. The formulas are first numbers, chosen to match the wave fights and the card combat so a stat means the same thing in all three, and are to be refitted with the bots (decision 20). Nothing is saved or paid.
+
+Not done in P8: showing a stat's effect on a screen (a chip's second-redraw mark, the widened ring), which belongs to the HUD pieces.
+
+## P9: the hundred fights (STATION-366)
+
+`WheelCampaign` (pure, in `src/shared`) holds the campaign's data beside the live one and does not touch it: nothing requires it from the game yet (P10 will), so it is not in `stations.project.json`. It reads `RumbleData` (ten regions, their pools, elites and bosses, `NEEDS`, the reference animals) and builds, for battle (`stage`, `level`), the fight `WheelDuelRules.new` takes. Everything below is Claude's draft for the owner to retune after playing; none of it is yet agreed.
+
+| Part | The draft |
+|---|---|
+| One level | one fight (the card combat's several rounds of a level become one wheel fight) |
+| Foes | battles 1 and 2 have one foe, 3 to 6 two, from battle 7 on three; level 10 is two guards and the region's boss (the second, `boss = true`); from level 4 the last foe is one of the region's elites (regions 1 to 5 have no elite list, as the card campaign's data says, so it is a pool foe, at the elite's health). Foes are drawn from the region's pools for levels 1 to 3, 4 to 6 and 7 to 10 by a fixed golden-ratio step on the battle number: the same battle is always the same, no fight repeats a foe, and neighbouring battles start the pool at a different place (a region whose pool is three foes has the same three in each of its first three levels, in a rotated order). Region 1 introduces `cavalry` at level 3, `heavy_knight` at 5 and `battle_priest` at 7 as the first foe |
+| Foe health | v5's tiers times the kind's share (`KIND_HP`, copied from `RumbleRules` so the doomed card combat is not depended on): a grunt 60, a brute 110, a guard 90, a captain 260; then the battle's `foeHp` multiplier |
+| Foe reels | five sets: ranks 1 to 3 are v5's three fights, 4 and 5 are harder; `rank = 1 + (region - 1) // 2 + (level >= 7)`, at least 3 for a boss, at most 5; the boss's fight is `index = 2` (v5's captain) |
+| Pay | unchanged: by battle number, through the live `StationProgress.payout`. P9 changes no payout, so no economy change |
+| Stars | one for the win, one more if no animal was knocked out, one more if the share of QTE beats landed (the player's own QTEs and its parries; a Safety Net's save is not counted) reaches `THIRD[region]` = 0.60, 0.65, 0.70, 0.75, 0.80, then 0.85 for the last five. A loss has none. The rules count `qtes`, `landed` and `fell` in the run's stats for this |
+| Size | `HP[region][level]` and `DMG[region][level]` are the `foeHp` and `foeDmg` of each of the hundred, fitted by `tests/WheelFit.luau` against the reference team at the region's `NEEDS` level, from full health (the hp carry-over and its 25% floor are P10's). A foe's hit is `14 x` its power cap-limited `x` its multiplier, so a multiplier of 10 to 170 looks large: a Perfect parry cuts 85%, a Great 55%, and a short fight ends before the foes act at all |
+
+How the sizes were fitted (all bots play the real rules through `WheelShow.bot`, with their own dice): a *good* bot presses 70% of its beats. Per battle, health is solved so that a won fight takes the target rounds (`WheelCampaign.TARGET`: 2, 2, 2.5, 3, 3, 3.5, 3.5, 4, 4 and 5 rounds over a region's levels; region 1's first six are shorter, 1.4 to 3); the hit is the share of the team's average health one unparried hit takes (0.30 at level 1 to 0.62 at level 9, 0.75 at the boss) times a per-region ease, bisected so the good bot wins 88% of the nine regular levels, and a boss ease so it wins the tenth 60% of the time.
+
+The bots' table (reference team at the region's own level; made by `lune run tests/WheelFit table`, whose seeds lie among the fit's, so it shows what the fit reached and not how it holds up on other dice (the spec does that); win % over the nine regular levels / the boss, then the good bot's rounds and stars over all ten levels, the boss's included):
+
+| Region | perfect | good | middling (40%) | poor (25%) | good: rounds, stars |
+|---|---|---|---|---|---|
+| 1 | 100 / 100 | 88 / 57 | 46 / 2 | 22 / 0 | 3.3, 2.22 |
+| 2 | 100 / 100 | 90 / 57 | 34 / 2 | 13 / 0 | 3.7, 2.13 |
+| 3 | 100 / 100 | 87 / 65 | 28 / 0 | 8 / 0 | 3.8, 1.67 |
+| 4 | 100 / 100 | 88 / 60 | 30 / 0 | 11 / 0 | 3.8, 1.43 |
+| 5 | 100 / 100 | 91 / 52 | 24 / 0 | 7 / 0 | 3.8, 1.24 |
+| 6 | 100 / 100 | 87 / 52 | 23 / 0 | 7 / 0 | 3.7, 1.16 |
+| 7 | 100 / 100 | 88 / 65 | 21 / 0 | 4 / 0 | 3.7, 1.15 |
+| 8 | 100 / 100 | 89 / 52 | 21 / 0 | 4 / 0 | 3.7, 1.19 |
+| 9 | 100 / 100 | 89 / 55 | 15 / 0 | 3 / 0 | 3.8, 1.10 |
+| 10 | 100 / 100 | 87 / 57 | 14 / 0 | 3 / 0 | 3.8, 1.10 |
+
+And the good bot with teams of other animal levels (win %, regular levels / boss; the region asks for the level in brackets):
+
+| Region (asks) | level 0 | 4 | 8 | 16 | 24 | 36 | 42 | 70 |
+|---|---|---|---|---|---|---|---|---|
+| 1 (0) | 88 / 63 | 94 / 83 | 97 / 93 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| 3 (8) | 65 / 17 | 80 / 53 | 88 / 70 | 98 / 90 | 100 / 97 | 100 / 100 | 100 / 100 | 100 / 100 |
+| 5 (16) | 40 / 0 | 56 / 7 | 71 / 13 | 91 / 50 | 98 / 93 | 100 / 100 | 100 / 100 | 100 / 97 |
+| 7 (25) | 24 / 0 | 34 / 0 | 48 / 3 | 70 / 17 | 87 / 63 | 97 / 93 | 97 / 93 | 99 / 100 |
+| 10 (42) | 15 / 0 | 19 / 0 | 28 / 0 | 46 / 3 | 66 / 13 | 81 / 47 | 87 / 63 | 95 / 80 |
+
+What this shows and does not: a perfect player never loses, a good one wins nearly nine in ten of the regular fights and half to two thirds of the bosses, a middling one cannot get far in the later regions, and a team under what the region asks fails it while one far over it walks it. The first three levels of a region are won nearly always, levels 4 to 6 mostly (the good bot's 65% to 100%, lowest at level 6 of the last regions) and levels 7 to 9 are the real fights (40% to 90%); the third star is rare for the good bot in the later regions (about one star in every fight but the early ones), which is the point of it. The fights run 10 to 25% longer than the target rounds at the later levels, because the win-rate ease slows them after health was solved. The spec holds these as bands (`tests/WheelCampaign.spec.luau`, wide ones, with seeds the fit did not use); the stored `HP` is the output of `lune run tests/WheelFit fit 1 10 150` (fewer seeds give slightly different tables) and the stored `DMG` is that table refitted by P10a (see the P10 section), to be made again the same way when a band is broken on purpose or a foe changes. The rates in this P9 section are P9's first fit; the P10 section's numbers replace them.
+
+P10a refits the `DMG` table (below), because the P9 fit was made from full health at every level and a walk of a region does not have it. Not done in P9, and why it is not a defect: no hp carry-over, no 25% floor and no kept run between the ten fights (P10a and P10b); the real player's team is not the reference one (its stats come from `WheelStats` and its training, so a real region is easier or harder than the table by how it differs); the Titan of regions 3 to 10 inflates the team's average health, so those fits lean on it; no engine pass (no Studio of its own was free); and every target (88%, 60%, the rounds, the hit shares, the third-star shares) is a draft.
+
+## P10: the campaign's pure half (STATION-367, P10a) and its host (P10b)
+
+P10 was one plan row ("the campaign glue ... in a new module") and is two pull requests, both on main: a read of the code found that the glue cannot be only a new module. The rules cannot start an animal below its full health, the judge and the client's mirror cannot size the foes, and nothing in the host (`Rumble`, `StationsServer`) sees a Wheel run when it keeps, drops or sweeps a card run. **P10a** (this) is every pure part and changes no request, remote, message or save, so no contract changes (rule 8): nothing in the game requires `WheelRun` or `WheelCampaign` yet, so neither is in `stations.project.json`. **P10b** is the host and the screens, with its own record of the contract.
+
+**What P10a adds.**
+- `WheelDuelRules`: an optional `Fighter.have`, the health a fighter starts the fight with (more than 0, at most `hp`; `hp` stays its most, so a heal stops there). Absent or equal to `hp` the run is event for event what it was, it draws nothing from the dice, and a replay from the log rebuilds it. A bad `have` is refused `fighter`.
+- `WheelJudge.new` takes an optional fifth argument `{ foeHp, foeDmg }`, the campaign's sizing, so the judge's run is the one `WheelCampaign.options` describes. The client's mirror (P10b) must be made with the same.
+- `WheelRun` (pure, with a spec; `RumbleCampaign` is not required, so it outlives the card combat): a `Run` is `{ stage, level, hp, stars, retry?, at }`, the card campaign's snapshot without the seed, hand, points, sets and charge, so P11 can put it in the save by adding the seed. `new`, `kept`, `start`, `keep` (a kept run is good for an hour from its last keep, for its region and a team of the same size, as the card campaign's), `level` (the fight of the run's level for a team: the fighters at their real stats, each starting on the health the run carries but at least a quarter of its most, and the campaign's fight and sizing), `shares` and `verdict` (read off the rules' run when a fight is over, or capped), `finish` (how a fight's end moves the run on) and `late`.
+- `WheelFit` gains `campaign` (bots walk whole regions) and `refit`, and `WheelCampaign.TARGET.clear`.
+
+**The rules of a walk (drafts, each for the owner to change).**
+- A won level goes on to the next with the team healed as v5's own pick screen heals it (40% of its health, a fallen animal back at 30%), then the card campaign's 25% floor. The heal is new: the card combat's own healing (items, a pick's boon) does not exist here before P11, and without it a walk is not clearable (below).
+- A lost level goes back to level 1, except the first loss on level 10, which is kept as that level with the team rested (health whole) and the stars of the nine levels, once (the card campaign's rule, decision 0167). The power bar starts every fight at the animal's own start (decision 15).
+- A fight that passes 12 rounds is lost (the rules have no limit; the client already stops at 12). A person who has not answered for `TURN` = 180 s (the card turn's 120 s and 60 s for the client to play out the last answer) is late: P10b will close the stage and keep the run at the level's start, as the idle sweep does, in place of the card combat's "the team loses the turn", for which a wheel phase has no analogue.
+- A level restarts from its beginning with a fresh seed whenever it is resumed or retried (the card campaign's rule): the seed is sent to the client, so the same one twice would be a fight played with full knowledge.
+- Pay is not here. P10b calls `RumbleCampaign.bank` after each win and `settle` (with `finish`'s ten stars) after the boss, so a win of battle n pays exactly what a card win pays, the replay share is banked once a day per battle, and `settle` moves `best` and the saved stars and rolls the boss chest's cards; an admin who plays the Wheel campaign changes their real save. No payout changes.
+- Where the kept run lives until P11: server memory, per player, for an hour (so it survives leaving and rejoining the same server and not a restart), because the save's one `run` slot is the card campaign's, read by its War Map and cleared by its `settle`, and a discriminator is a schema change, which is P11's with the owner's approval.
+
+**The finding that moved the numbers.** P9 fitted each level alone, from full health (a good bot won about 88% of the regular levels and 60% of the bosses). A walk has no full health and a loss goes back to level 1. Played through `WheelRun` with P9's sizes, a good bot (70% of its beats) cleared a region on 5% to 20% of its walks and a middling bot (40%) on none, so a region was a wall. A walk with only the 25% floor and no heal was worse (a scratch run: 0 to 6% for the good bot). `refit` scales each region's whole row of `DMG` (one factor a region) until the good bot clears 50% of its walks (`TARGET.clear`; about every second walk), seeds fixed: the factors are 0.54 to 0.66, nearly the same in every region, which is the carry-over's cost. `HP` is untouched. The stored `DMG` is `fit 1 10 150` then `refit 1 10 150`; `HP` is `fit 1 10 150`.
+
+The bots' campaign table (`lune run tests/WheelFit campaign 150`; cleared % of walks of the region at its own animal level, and the mean fights a walk takes; a walk is level 1 to the boss, a loss starts it again; the seeds are 1 to 150, the ones the refit bisected on, so the good column's 50% is the target reproduced and in-sample):
+
+| Region | perfect | good (70%) | middling (40%) |
+|---|---|---|---|
+| 1 | 100% (10.0) | 50% (9.3) | 0% (5.5) |
+| 2 | 100% (10.0) | 51% (9.1) | 0% (4.0) |
+| 3 | 100% (10.0) | 50% (9.2) | 0% (3.4) |
+| 4 | 100% (10.0) | 51% (9.1) | 0% (3.2) |
+| 5 | 100% (10.0) | 51% (9.2) | 0% (3.3) |
+| 6 | 100% (10.0) | 51% (9.0) | 0% (3.2) |
+| 7 | 100% (10.0) | 50% (9.1) | 0% (3.1) |
+| 8 | 100% (10.0) | 50% (9.2) | 0% (3.2) |
+| 9 | 100% (10.0) | 51% (9.1) | 0% (2.7) |
+| 10 | 100% (10.0) | 50% (9.0) | 0% (2.7) |
+
+On fresh seeds (5001 to 5040, the ones `WheelRun.spec` plays, 40 walks a region) the good bot clears 57, 52, 37, 37, 47, 45, 45, 40, 37 and 35% of regions 1 to 10 (mean 43.5%): a little under the target and within the noise of 40 walks (about 8 points a region); the spec holds it between 30% and 72%.
+
+The good bot's walks cleared when the team's animal level is not the region's (`campaign 60 <level>`):
+
+| Region (asks) | level 0 | 8 | 24 | 70 |
+|---|---|---|---|---|
+| 1 (0) | 47% | 95% | 100% | 100% |
+| 3 (8) | 0% | 48% | 98% | 100% |
+| 5 (16) | 0% | 2% | 87% | 100% |
+| 8 (30) | 0% | 0% | 25% | 95% |
+| 10 (42) | 0% | 0% | 2% | 85% |
+
+Level by level from full health (`table 40`, the P9 table after the refit; win % over the nine regular levels / the boss): perfect 100 / 100 everywhere; good 96 to 99 / 82 to 95 (P9's: 87 to 91 / 52 to 65); middling 26 to 62 / 0 to 8; poor 7 to 37 / 0. A fight takes the same rounds (3.1 to 3.8 for the good bot) and the good bot's stars are 2.63 in region 1 down to 1.3 in regions 6 to 10.
+
+What this does and does not say: a perfect player never loses; a good player loses about one walk in two, always late (a walk takes 9 fights on average), which a loss that restarts the region makes expensive; a middling player cannot clear a region at its own level and has to train or practise; a team far over the region's level walks it and one far under it never clears. Whether a good player should clear on half of the walks, and whether a loss should restart the region at all in a combat whose fights take a minute or more each, is the owner's to say after playing; both are drafts (`TARGET.clear`, `WheelRun.finish`). The real team is not the reference one, so a real region is easier or harder than the tables by how it differs; the Titan of regions 3 to 10 inflates the team's average health.
+
+**What is open for P10b and later.** (1) A turn clock that only closes the stage and keeps the run is not v5's, and not the card combat's; the owner may prefer a missed phase to play a default input. (2) Settled in STATION-371: the one SPECIAL button (decision 23) spends the whole bar, the part under a whole level included. (3) The save (P11) and with it a kept run that survives a restart. (4) A heal between levels the player can choose (items, utility) in place of the fixed 40%.
+
+Not run in the engine (no Studio of its own was free); nothing in P10a reaches a screen.
+
+## P10b: the host and the screens (STATION-368)
+
+The campaign now plays on the stage preview's stage, a level at a time, judged by the server and paid by the card campaign's own bank and settle. It stays shut: the new pinned flag `StationConfig.WHEEL_OPEN` is false, so only an admin can start it, and P15 flips it. This is the contract (rule 8); there is no save change, no schema or version change and no payout change.
+
+**New requests** (both `StationConfig.WHEEL_OPEN or isAdmin`; `Payload` validators only):
+- `wheel_campaign(stage 1..10, fresh 0|1 optional)`: starts region `stage` with the player's own team, or the run kept for it (`fresh` 1 starts it over). Refused `in_run` (a party), `loading` (no save yet), `tutorial` (decision 0170), `closed` or `no_team` (`RumbleCampaign.canStart`; an admin is let past both: with no team they get the strongest test team, and what they bank is what the save has opened, so a region the save has not opened pays nothing), `busy` (no free arena). It checks before it leaves anything: a refused start keeps the stage and the run as they were.
+- `wheel_next()`: the level after the one just fought, once its fight is over (refused `phase` while one is on, `none` with no campaign stage): the run goes on, or a lost or cleared region starts again at level 1.
+- `wheel_beat` and `wheel_input` are open to the same people; `wheel_stage` (the bot preview) stays admin-only.
+
+**Messages** on the existing "wheel" Fx event: the stage message gains `campaign = { stage, level, levels, resumed, stars, retry }` (`resumed` only when `wheel_campaign` picked a kept run up); the `show` sheet gains `foeHp` and `foeDmg` (the client's mirror is made with them, and its chips start on each animal's carried health, `Fighter.have`); the judge's `answer` gains `done = { kind, level, stars, list, note, next }` on the input that ends a fight (`kind` is `WheelRun.finish`'s: next, cleared, retry or lost; `note` is what `WheelPay` paid); a `closed` message has why `late` besides `idle`.
+
+**What each exit does to the run** (the kept run is server memory, `kept[UserId]`, an hour; a server restart loses it until P11):
+| | the run |
+|---|---|
+| the level's fight ends | as `WheelRun.finish` left it: the next level (carried health), the boss's rested retry, or gone (lost, cleared) |
+| LEAVE, another battle or a wave fight, between two levels | kept as it is |
+| LEAVE, another battle or a wave fight, mid-fight (`rumbleOut` calls `Rumble.wheelOut`) | dropped: the next start is level 1, what the won levels banked stays |
+| idle for five minutes, disconnect, or the turn clock | kept as the level began (the idle sweep and `PlayerRemoving` stop the stage, never `wheelOut`) |
+
+**The server judges the end.** Each accepted input is checked against `WheelRun.verdict`: the rules' own end, or a fight past 12 rounds (lost, the judge closed). `WheelRun.finish` moves the run on and the owner's `step` pays, once, inside the same input's handling. The turn clock (`arm`, one `task.delay` chain a stage) compares `WheelRun.late` with the judge's `askedAt`; late stops the stage with why `late`, walks the player back to the portal as the idle sweep does, and the HUD says so.
+
+**Pay** (`WheelPay`, pure, with a spec; called from `StationsServer`'s `wheelStep` inside `saves.apply`, with `campaignStep`'s dice dance and `Analytics.because(player, "rumble_pay")`): a won level is `RumbleCampaign.bank` (so the replay share is once a day a battle, and a closed region pays nothing); the boss falling adds `RumbleCampaign.settle` with the ten stars (best, the saved stars, the chest's card kinds). A lost fight or the boss's first loss pays and saves nothing. Equal to the card campaign's pay by test (`WheelPay.spec`: bank and settle compared with the card path's, a whole perfect walk saves ten stars). `settle` also clears `Profile.run` (the card campaign's slot): an admin who plays the Wheel campaign moves their real save, and a card run they had kept is lost.
+
+**Screens.** The stage's header reads REGION n, LEVEL k OF 10; after the fight a result panel shows the verdict, the stars and what it paid, and AGAIN becomes NEXT LEVEL, PLAY AGAIN (after a clear), TRY THE BOSS AGAIN or START AGAIN. No bot is offered in a campaign level: the bot never sends its inputs to the judge, so it could not finish one. The Spawn tab gains "Wheel Campaign" buttons (regions 1, 5 and 10; region 1 from a new run).
+
+**Caveats.** The seed is sent to the client (the judge, not secrecy, is what keeps a fight honest). All the numbers are the drafts of P10a. A level left to expire (the turn clock, idle, a disconnect) keeps the run as it began and resumes on a fresh seed, so a fight that is going badly can be rerolled at the cost of the wait; the card campaign's idle keep is the same. A round whose judge stops answering (a refused input, no reply in 10 s) leaves the client with LEAVE only, which gives the level and run up, and a line saying so. The admin fallback team and the `canStart` bypass exist for tests only. `StationsServer` is near Luau's 200-local limit, so the logic lives in `Rumble` and `WheelPay`.
+
+**Not yet** (later PRs): reel cards, chests and the conversion in the save (P11), the bounty and tower (P12), the intro (P13), gamepad and reduced flashing (P14), the flip (P15).
+
+## HUD slice 2: the one SPECIAL button (STATION-371)
+
+Decision 23 built. In the choose phase (an animal with 100 power or more) the deck shows the boards' pc-05 pair: a gold SPECIAL button (the word, a star for each whole level the bar holds, "spends the whole bar") and SPIN INSTEAD. The three level cards, UNLEASH and the digit keys are gone from that phase; Space, Enter or A is the special, S or B spins, and the 0.25 s guard against a stray press stays. The button sends `{ t = "special", level = powerLevel }`, as the bots always did. The headline names the animal and the special it would play ("SUN LION CAN SPEND POWER", "FLAME POUNCE: a guaranteed special, or spin as usual").
+
+**The rules change (the one).** `onSpecial` now spends the whole bar: `pw` goes to 0 and the `special` event's `spent` and the `power` event's `amount` are the bar as it was (250, not 200). v5 spent `level` levels and kept the rest, and the rest bought nothing: a special's strength is the level the bar held. So this is the owner's "uses your entire bar" read as written, closing P10's open item (2). The `level` input stays (a bar of 300 asked for level 1 empties itself for the level 1 special; only the button's level is sensible, and a modified client can only hurt itself). Balance: the bots always send the highest level, so the fitted tables are what they were fitted on, except that about 5% fewer specials are cast in a walk (the part of a bar kept under a level was spent later, on average 30 power a special). Measured by emulation before the change (800 fresh seeds a region, the good bot, `WheelRun` walks) the clear rate moved by -1 to +3 points a region, inside the noise and the spec's band, so `DMG` is not refitted; the numbers on the real rules are in the task's evidence.
+
+**Draft choices.** The pair stands in the room the hidden strips leave (the board floats it above the deck, over the stage), at 340 x 76 and 200 x 52 deck units (the board's are 258 x 44 and 156 x 44: a phone's scale makes 44 units about 28 px). The strips stay hidden in the choose phase as before (they would show the previous roll). The look is the boards' (gradient #ffd23c to #f2b632, edge #6b4a0a, shadow), the star glyph and the type are placeholders. The phone layout is P14's.
+
+## Not decided here
+
+Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and
+P12. Any change to the monetisation (none is planned) needs its own record.

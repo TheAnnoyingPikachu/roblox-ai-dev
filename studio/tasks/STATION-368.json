@@ -1,0 +1,60 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-368",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P10b of the Wheel Duel v5 plan: the campaign's host and screens. The stage preview's stage now plays the Wheel campaign a level at a time: two new requests (wheel_campaign, wheel_next), Rumble.wheelCampaign / wheelNext / wheelOut and a turn clock, the server ends each fight on the rules' end or the round cap and pays it through the card campaign's own bank and settle (new pure WheelPay, called from StationsServer's wheelStep), the client mirror is sized and the chips start on the carried health, and the stage HUD gets a level header, a result panel and NEXT LEVEL. It stays shut behind a new pinned flag StationConfig.WHEEL_OPEN (false) so only an admin can start it until the flip PR. No save, schema, version or payout change; the kept run is server memory.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the plan row P10, decisions 15 and 23, the P10a section and the new P10b section)",
+    "src/shared/WheelRun.luau, src/shared/WheelCampaign.luau, src/shared/WheelJudge.luau (P10a, merged)",
+    "src/shared/RumbleCampaign.luau (bank, settle, canStart: the pay this reuses), src/stations/StationsServer.server.luau (campaignStep, the model for wheelStep)",
+    "src/stations/Rumble.luau, src/stations-client/HudWheelStage.luau, src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-367"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationConfig.luau",
+    "src/shared/WheelPay.luau",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "studio/tasks/STATION-368.json",
+    "tests/StationRelease.spec.luau",
+    "tests/WheelPay.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelPay.spec.luau",
+    "StationRelease.spec.luau",
+    "Compile.spec.luau",
+    "Purity.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A won level banks exactly what RumbleCampaign.bank pays (the replay share once a day a level, a closed region pays nothing, the friend bonus); the boss falling adds RumbleCampaign.settle with the ten stars (best, saved stars, the chest's card kinds, Profile.run cleared); a lost fight, a boss retry and the boss's first loss pay and save nothing; the same dice give the same chest (the write runs twice)",
+    "wheel_campaign and wheel_next, and the open wheel_beat and wheel_input, are refused for a non-admin while StationConfig.WHEEL_OPEN is false (pinned in StationRelease); wheel_stage stays admin-only",
+    "The kept run lives in server memory only: LEAVE or another battle mid-fight drops it, between two levels keeps it, idle, disconnect and the turn clock keep it as the level began; nothing is written to the save's run slot until P11",
+    "The server ends a fight on the rules' end or past 12 rounds, once, and the answer to the input that ends it carries done = { kind, level, stars, list, note, next }; a person who has not answered for 180 s closes the stage (why late) with the run kept",
+    "The client mirror is made with the level's foeHp and foeDmg and its chips start on Fighter.have; the stage HUD shows REGION n LEVEL k OF 10, then the result panel and NEXT LEVEL (wheel_next); no bot is offered in a campaign level",
+    "stations.project.json lists WheelCampaign, WheelPay and WheelRun (now reached from game code) and the place still builds and matches"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks of WheelPay; luau-lsp analyze of the changed files; an engine pass in Studio; an adversarial review.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P10b (decision 0199). Pays the card campaign's own bank and settle, so no number is new; the flag keeps it admin-only. 14 files, over rule 11's ten: the host, the pay module, the HUD, the pin and the project list move together, as P10a's 13 did.",
+  "evidence": [
+    "lune run tests/run: 1463/1463 passed (1451 on main after P10a; 12 new: 11 in the new WheelPay spec and the WHEEL_OPEN pin in StationRelease)",
+    "selene: 0 errors, 0 warnings; stylua --check clean; validate-tasks: 437 valid; rojo build + check-place: matches stations.project.json (WheelCampaign, WheelPay and WheelRun are now listed because the game reaches them). luau-lsp analyze of Rumble, StationsServer and HudWheelStage: no error on a changed line (the ones it reports were there before: the Strike union, Model? in Rumble's battle code, the stage preview buttons' list)",
+    "Mutation checks of WheelPay: 19 mutants (a lost fight or a retry banking, bank at the wrong stage, level, day or without the friend bonus, the boss not settling, settle at the wrong stage or without the friend bonus, the dice not advanced, missing or wrong notes, and a fresh profile returned from each of the three returns): all killed. Three more (returning p for q or r) are equivalent: RumbleCampaign.bank and settle change the profile they are given in place and return it. StationConfig.WHEEL_OPEN = true fails the pin",
+    "Adversarial review (wf_71ff448e-ac2: four lenses, authority, lifecycle, client, rules, each checked by a refuting verifier): confirmed and fixed: the turn clock's late close left the player standing in the arena (four reviewers found it; the idle sweep and LEAVE walk back to the portal, now late does too, through the owner's toPortal); the AGAIN button kept a campaign result's wording on the next plain preview; a campaign round whose judge stopped answering gave no word of what LEAVE does (a line now says it); no WheelPay spec held the profile step returns, which the server saves (now asserted: a fresh profile from any return fails); the two 'Admins only' comments, a CLAUDE.md row that said Rumble requires WheelCampaign (it reaches it through WheelRun), the misplaced Preview comment, and arm now calls WheelRun.late as the record says. Refuted or accepted as the chosen design: a level left to expire resumes on a fresh seed (the card campaign's idle keep does the same; written in the decision's caveats), the header line being replaced by round captions, wheel_beat holding a stage for ever (its own arena only, nothing paid), the pin not covering the four gate lines (the repo pins flags by value)",
+    "Studio (a throwaway unsaved place built from this tree, build stamp dev local build no CI stamp, DataStores offline; the first pass on the commit before the review fixes, the second on this tree): a script on the client played as a person would, with its own mirror, wheel_input and the press logs timed on the real clock, as the HUD sends them. Region 1: ten levels in a row, 3 stars each, each banking the card campaign's share (the first one 16 coins and 5 xp, a replay the same day 'already banked' and 0), then the boss falling cleared the region and settled it (first clear: 311 coins, 196 xp, 8 samples and three chest cards, best and ten stars saved); LEAVE between two levels kept the run and wheel_campaign resumed at level 2 (resumed true); LEAVE mid-fight dropped it (level 1, resumed false); wheel_next now sends resumed false; an unanswered stage closed with why late after 180.5 s and 181.0 s, and wheel_campaign then resumed the kept level; on this tree the late close also put the character back before the portal as LEAVE does. The Spawn tab shows the four Wheel Campaign buttons, the stage shows REGION 5 LEVEL 1 OF 10, the run line 'your run, where you left it' and the team chips on the carried health. No script error in the output (the usual offline DataStore and ContentId rbxassetid://203785492 messages only). Not checked: the result panel and NEXT LEVEL button on screen (the script, not the HUD's deck, sent the inputs), the late toast, a lost level or the boss's retry in the engine, a person playing by hand on this build, a phone, a gamepad, a non-admin account with the flag off"
+  ]
+}

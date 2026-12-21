@@ -1,0 +1,54 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-356",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Switch the modules that only read Rumble Turns data to read it from RumbleData (STATION-355), with no change in behaviour: nine modules and one spec stop loading the 2,700-line card combat, and the two that also use combat (RumbleCampaign, StationsServer) read their data from the leaf and keep RumbleRules for the combat.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (plan row P3b)",
+    "src/shared/RumbleData.luau (STATION-355, on main)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationGoals.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationRewards.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudAnimals.luau",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudRanch.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/Analytics.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/RumbleData.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "studio/tasks/STATION-356.json"
+  ],
+  "tests": [
+    "RumbleData.spec.luau",
+    "StationProgress.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationProgress, StationGoals, StationRewards, Analytics, Hud.client, HudAnimals, HudRanch, HudIntro, HudWaveMenu and tests/StationProgress.spec require RumbleData and no longer name RumbleRules in code; a new RumbleData.spec test reads their sources and fails if one does",
+    "RumbleCampaign and StationsServer require RumbleData as well and read LEVELS, STAGES, number, SUITS, CHAIN, MOVE_DECK, CARD_KINDS, ITEMS, Snapshot and Bounty from it; they keep RumbleRules for the combat (new, pick, snapshot, aside, decode, Battle, Options)",
+    "No behaviour changes: RumbleRules re-exports every moved name as the same value, so the whole suite passes unchanged; in Studio the HUD, the War Map and the Animals panel show what they showed"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio Play check of the HUD, War Map and Animals panel.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P3b of the Wheel Duel v5 plan (decision 0199): the importers of STATION-355 (PR #188, on main). Each change is a name swap, RumbleRules.X to RumbleData.X for the data names, plus a require line in the two mixed modules; the one comment that names a combat function (StationProgress, RumbleRules.snapshot) is left alone. The other seven readers in the map (StationIntro, Rumble.luau, HudRumble, RumbleCards, RumbleMenu, RumbleMeter, RumbleQte) use combat only and are the later phases to rewrite or delete. A new test pins that the nine data-only readers never name RumbleRules again.",
+  "evidence": [
+    "lune run tests/run on origin/main (0e244fe0): 1320 passed, 0 failed, 0 load errors; after the change: 1321 passed (one new RumbleData.spec test), 0 failed, 0 load errors",
+    "A one-off script over the 12 changed files: 80 RumbleData.<name> uses all resolve on the leaf (or are its types), and none of the 20 remaining RumbleRules.<name> uses is a moved name",
+    "Mutation check on the new guard, reverted: HudRanch.luau reading RumbleRules.headStart again makes RumbleData.spec fail (the only failure in the suite)",
+    "selene src tests: 0 errors, 0 warnings, 0 parse errors; stylua --check src tests: clean; node tools/validate-tasks.mjs: 425 valid; check-scope against origin/main: all 14 files in scope; rojo build then check-place: build/stations.rbxl matches stations.project.json",
+    "Studio, a throwaway unsaved place, Play on the client: the RumbleData module and the 11 swapped importers were put in by script, and nine of the eleven match this tree byte for byte (the other two, StationProgress and StationsServer, are 97 and 19 bytes shorter: that place held older copies of them). The console shows no script error. The ranch HUD loads (level, coins, dock, To battle: Region 1 Level 1, 10 wins to the boss), the Animals panel shows the press hint and the trait line (RumbleData.PRESS, TRAITS, traitOf), the War Map shows ten regions, the daily bounty twist (TWISTS), 0 / 30 stars (LEVELS), a region page with its foes and boss (STAGES) and Start Region 1; RumbleRules there was still the old module, which holds its own copy of the same data",
+    "Not run: the phone layout, and a battle (Rumble.luau and HudRumble are untouched)"
+  ]
+}

@@ -28,7 +28,7 @@ return function(S: any)
 		end
 	end
 
-	return {
+	local spells = {
 		-- Sun Orb: Holds its paws up and gathers a little sun overhead, rays turning round it, then hurls it at the
 		-- target.
 		meerkat = function(f)
@@ -551,4 +551,10 @@ return function(S: any)
 			end
 		end,
 	}
+	-- (the Frill Meerkat's three are the Meerkat's own, and so are their effects)
+	spells.creature_meerkat_dino_forge = spells.meerkat
+	for _, name in { "quickclaw", "burrow" } do
+		spells[`creature_meerkat_dino_forge@{name}`] = spells[`creature_meerkat_forge@{name}`]
+	end
+	return spells
 end

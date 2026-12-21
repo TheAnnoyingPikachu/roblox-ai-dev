@@ -21,6 +21,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
+local WheelRun = require(Shared:WaitForChild("WheelRun"))
+local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
@@ -36,6 +39,42 @@ type Phase = {
 	got: number, -- messages of the press channel taken since it opened (`done` waits for all the client sent)
 	told: number, -- the client has been told every ring's grade up to this one
 }
+-- What the models of a battle need and nothing of its rules: where they stand, whose they are, and a `battle` read for
+-- its team's and foes' `hp`, `maxHp`, `id`, `name`, `boss`, `elite` and `tactic`, and its `level` and `wave`. A Live is a
+-- Stage with a RumbleRules battle behind it; the Wheel Duel stage preview (decision 0199, P4) is one with a plain
+-- sheet and a judge (decision 0199, P6) and nothing else.
+type Stage = {
+	battle: any,
+	arena: number,
+	folder: Folder,
+	centre: CFrame,
+	land: RaycastParams,
+	models: { { Model? } },
+	homes: { { CFrame } },
+	shown: string,
+	token: number,
+	at: number,
+	owned: { Owned },
+	titan: number?,
+	send: (payload: any) -> (),
+	player: Player,
+}
+-- A Wheel campaign level on a stage preview (decision 0199, P10b): the region, the run as the level began, the level the
+-- judge is judging and, once the fight is over, what it came to. `step` is the owner's (StationsServer): it pays what
+-- the fight earned and returns the `note` the HUD shows; `away` walks the player back to the portal when the turn clock
+-- closes the stage (as the idle sweep does); `turn` counts the turn clock's arming.
+type Campaign = {
+	stage: number,
+	run: WheelRun.Run,
+	level: WheelRun.Level,
+	out: WheelRun.Outcome?,
+	step: (player: Player, info: { stage: number, level: number, out: WheelRun.Outcome }) -> any?,
+	away: (player: Player) -> (),
+	turn: number,
+}
+-- A stage preview: a Stage and the judge of the person's round on it (decision 0199, P6): the run its inputs are
+-- judged against, and for a Wheel campaign level (P10b) the level.
+type Preview = Stage & { judge: WheelJudge.Judge, campaign: Campaign? }
 type Live = {
 	battle: Battle,
 	press: Phase?, -- the press phase open now
@@ -57,6 +96,10 @@ type Live = {
 	send: (payload: any) -> (),
 	on: ((player: Player, b: Battle) -> any?)?, -- after each turn and dodge: what to tell the HUD of it (`note`)
 	note: any?,
+	player: Player,
+	ends: number?, -- the shared clock when the turn being planned runs out (decision 0186); nil while none runs
+	turn: string?, -- the turn `ends` was wound for
+	late: boolean?, -- the last turn ran out: its dodges do not count as the player being there (`at`)
 }
 
 local Rumble = {}
@@ -67,9 +110,11 @@ Rumble.STEP = 9 -- an attacker steps up to this far from its target
 Rumble.PAD = 6 -- studs between two neighbours' sides in a line, whatever their size (SHANNON: "enough space")
 Rumble.SLANT = 4 -- each next animal stands this much further back, the Titan last
 Rumble.FILE, Rumble.STAGGER = 14, 7 -- the Legion's second file: this far behind the first, this far to the side
+Rumble.GRACE = 1.5 -- a GO pressed as the clock shows 0:00 still has this long to arrive
 Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
+local wheels: { [Player]: Preview } = {} -- the stage previews: models and a judge, no battle, so no turn or press reaches one
 local counter = 0
 local random = Random.new() -- (seeded by the engine: nothing a client can work out)
 
@@ -92,12 +137,17 @@ function Rumble.active(a: number): boolean
 			return true
 		end
 	end
+	for _, W in wheels do
+		if W.arena == a then
+			return true
+		end
+	end
 	return false
 end
 
--- Whether `player` is in one.
+-- Whether `player` is in one (or in a stage preview, which holds an arena the same way).
 function Rumble.has(player: Player): boolean
-	return lives[player] ~= nil
+	return lives[player] ~= nil or wheels[player] ~= nil
 end
 
 local function stand(arena: number): BasePart?
@@ -123,7 +173,7 @@ local function lanes(w: { number }): { number }
 end
 
 -- The point `x` along the battle and `z` across it, its feet on the land, facing the other side.
-local function stood(L: Live, side: number, x: number, z: number): CFrame
+local function stood(L: Stage, side: number, x: number, z: number): CFrame
 	local land = (L.centre * CFrame.new(x, 0, z)).Position
 	local hit = Workspace:Raycast(land + Vector3.new(0, 60, 0), Vector3.new(0, -120, 0), L.land)
 	local y = if hit then hit.Position.Y + 0.05 else land.Y
@@ -134,7 +184,7 @@ end
 -- Every slot of side `side` (1 the team, 2 this wave's foes), left to right as the camera behind the team sees
 -- them. The team is one line in team order, each a little further back; the Legion files of three, the second
 -- STAGGER over so none hides behind another. Neighbours stand PAD apart by their models' widths: big ones take room.
-local function homes(L: Live, side: number): { CFrame }
+local function homes(L: Stage, side: number): { CFrame }
 	local w = {}
 	if side == 1 then
 		for i, a in L.owned do
@@ -160,7 +210,7 @@ local function homes(L: Live, side: number): { CFrame }
 end
 
 -- Health on model `i` of `side` as the battle has it now, or `hp` (a fallen one lies down, a revived one stands).
-local function one(L: Live, side: number, i: number, hp: number?)
+local function one(L: Stage, side: number, i: number, hp: number?)
 	local x = ((if side == 1 then L.battle.team else L.battle.foes) :: { any })[i]
 	local m = L.models[side][i]
 	if m == nil or x == nil then
@@ -179,7 +229,7 @@ end
 
 -- Every model's health as the battle has it. During a turn the bars fall hit by hit (`struck`) instead: the
 -- battle already holds the end of the turn.
-local function sync(L: Live)
+local function sync(L: Stage)
 	for side = 1, 2 do
 		for i in L.models[side] do
 			one(L, side, i)
@@ -188,7 +238,7 @@ local function sync(L: Live)
 end
 
 -- The foe models for the battle's level and wave.
-local function standFoes(L: Live)
+local function standFoes(L: Stage)
 	for _, m in L.models[2] do
 		if m then
 			m:Destroy()
@@ -222,7 +272,7 @@ local function standFoes(L: Live)
 	sync(L)
 end
 
-local function standTeam(L: Live)
+local function standTeam(L: Stage)
 	for _, m in L.models[1] do
 		if m then
 			m:Destroy()
@@ -248,6 +298,7 @@ end
 -- (QA sweep, SRV-6, SRV-14, RUM-25).
 local function message(L: Live, events: { any }?)
 	L.send({
+		ends = if events or L.busy then nil else L.ends,
 		battle = if events then nil else RumbleRules.public(L.battle),
 		events = events,
 		busy = L.busy,
@@ -473,6 +524,15 @@ local function show(L: Live, token: number, events: { any })
 			if not hold(L, token, Rumble.ITEM) then
 				return
 			end
+		elseif e.t == "roar" then -- the Titan rears up and stamps as it roars (its "magic" clip lands 0.92 s in)
+			local m = T[e.unit]
+			if m then
+				m:SetAttribute("PowerAim", "") -- (no spell of an earlier turn's aim with it)
+				Creatures.play(m, "magic")
+			end
+			hold(L, token, 1.2)
+		elseif e.t == "late" then -- the turn clock ran out (decision 0186): a beat to read why
+			hold(L, token, 0.95)
 		elseif e.t == "wave" or e.t == "won" then
 			if not hold(L, token, 0.8) then
 				return
@@ -484,6 +544,8 @@ end
 -- Play `events` on the models, then let the player go on. Whatever throws on the way, the turn still ends: the
 -- battle already holds its result, and a play-out that died with `busy` set refused every later request (QA sweep,
 -- SRV-5 and RUM-15).
+local wind: (Live) -> () -- (below: the turn clock, which plays a missed turn)
+
 local function play(L: Live, events: { any })
 	local token = L.token
 	L.busy, L.skip = true, false
@@ -510,7 +572,36 @@ local function play(L: Live, events: { any })
 		}
 	end
 	L.busy = false
+	wind(L)
 	message(L, nil)
+end
+
+-- The turn being planned has TURN_SECONDS (decision 0186): when they run out the team misses it and the Legion takes
+-- its turn. Wound once a turn, as the turn is shown; a scripted battle waits for its player. `play` is its show.
+function wind(L: Live)
+	local b = L.battle
+	local key = `{b.stage}:{b.level}:{b.wave}:{b.turn}`
+	if b.phase ~= "plan" or b.scripted or L.turn == key then
+		return
+	end
+	local ends = clock() + RumbleRules.TURN_SECONDS
+	L.turn, L.ends = key, ends
+	task.delay(RumbleRules.TURN_SECONDS + Rumble.GRACE, function()
+		if lives[L.player] ~= L or L.ends ~= ends or L.press or L.busy then
+			return -- (the battle is gone, or the turn was taken)
+		end
+		b.seed = seed()
+		local events = RumbleRules.skip(b)
+		if events == nil then
+			return
+		end
+		L.ends, L.late = nil, true -- (not `at`: a player who has walked off still goes idle)
+		if L.on then
+			local ok, note = pcall(L.on, L.player, b)
+			L.note = if ok then note else nil
+		end
+		play(L, events)
+	end)
 end
 
 -- Start a battle for `player` with `team` (its Titan at `titan`) and `items`, in arena `arena`; `send` sends
@@ -569,6 +660,7 @@ function Rumble.start(
 		send = send,
 		on = on,
 		note = note,
+		player = player,
 	}
 	lives[player] = L
 	standTeam(L)
@@ -581,8 +673,368 @@ function Rumble.start(
 			player.Character:PivotTo(to)
 		end
 	end)
+	wind(L)
 	message(L, nil)
 	return true, nil
+end
+
+-- Wheel campaign runs kept for the hour, by UserId (decision 0199, P10b): the level as it began, for a run left without
+-- backing out (the player left the game, the stage went idle or the turn clock ran out) or between two levels. P11
+-- moves them into the save; until then a server restart forgets them.
+local kept: { [number]: WheelRun.Run } = {}
+
+-- The sheet the stage's models and bars read: each animal at the health it starts on (`have`, else its most) and each
+-- foe at its sized health (`foeHp`; the stage preview has none).
+local function sheetOf(team: { Owned }, fighters: { any }, foes: { any }, foeHp: number?, level: number): any
+	local sheet =
+		{ level = level, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
+	for i, a in team do
+		local va = if a.v then StationConfig.variant(a.s, a.v) else nil -- (Odin Jackal, not Jackal)
+		local sp = StationConfig.species(a.s)
+		local f = fighters[i]
+		sheet.team[i] = { hp = f.have or f.hp, maxHp = f.hp, name = if va then va.name elseif sp then sp.name else a.s }
+	end
+	for i, f in foes do
+		local hp = math.round(f.hp * (foeHp or 1))
+		sheet.foes[i] = { id = f.id, boss = f.boss, name = f.name, hp = hp, maxHp = hp }
+	end
+	return sheet
+end
+
+-- The client's name pills (the models carry them as StageName).
+local function named(W: Stage)
+	for side, list in { W.battle.team, W.battle.foes } do
+		for i, m in W.models[side] do
+			if m then
+				m:SetAttribute("StageName", list[i].name)
+			end
+		end
+	end
+end
+
+-- Stand a stage for `player`: a folder in `arena`'s field with the team and the foes of `sheet` on it, the player
+-- out of shot, and the judge of the round on it. Nothing is sent.
+local function raise(
+	player: Player,
+	team: { Owned },
+	titan: number?,
+	arena: number,
+	send: (any) -> (),
+	sheet: any,
+	judge: WheelJudge.Judge
+): (Preview?, string?)
+	Rumble.stop(player)
+	local s = stand(arena)
+	if s == nil then
+		return nil, "arena"
+	end
+	counter += 1
+	local folder = Instance.new("Folder")
+	folder.Name = `Rumble{player.UserId}`
+	folder.Parent = Workspace
+	local land = RaycastParams.new()
+	land.FilterType = Enum.RaycastFilterType.Include
+	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
+	local W: Preview = {
+		battle = sheet,
+		arena = arena,
+		folder = folder,
+		centre = CFrame.new(s.Position) * CFrame.new(0, 0, -Rumble.AHEAD),
+		land = land,
+		models = { {}, {} },
+		homes = { {}, {} },
+		shown = "",
+		token = counter,
+		at = os.clock(),
+		owned = team,
+		titan = titan,
+		send = send,
+		player = player,
+		judge = judge,
+	}
+	wheels[player] = W
+	standTeam(W)
+	standFoes(W)
+	named(W)
+	player:SetAttribute("Rumble", folder.Name)
+	task.spawn(function() -- stand the player out of shot, as a battle does
+		local to = Rumble.spot(player) :: CFrame
+		pcall(player.RequestStreamAroundAsync, player, to.Position)
+		if player.Character and wheels[player] == W then
+			player.Character:PivotTo(to)
+		end
+	end)
+	return W, nil
+end
+
+-- The "wheel" message that stands a round: `{ folder, centre, team, foes, show, seed }` (the fighters and the fight the
+-- round runs from, and its seed), and for a campaign level `campaign`.
+local function standing(W: Preview, sheet: any, roundSeed: number, campaign: any?): any
+	return {
+		folder = W.folder.Name,
+		centre = W.centre,
+		team = #W.battle.team,
+		foes = #W.battle.foes,
+		show = sheet,
+		seed = roundSeed,
+		campaign = campaign,
+	}
+end
+
+-- The Wheel Duel stage preview (decision 0199, P4; admins only, StationsServer's `wheel_stage`): `team` (its Titan at
+-- `titan`) and `foes` (Legion ids, a boss marked) stand in arena `arena` as a battle stands them, from a sheet of
+-- numbers and no battle, at the animals' real stats against v5's foes (`WheelShow.setup`). No turn clock runs, and nothing is saved or paid (no
+-- campaign, no `on`); it ends with `Rumble.stop` and the idle sweep (`Rumble.beat` holds that off during a round),
+-- like a battle. A person's round on it is judged (P6): the stage holds the round's `WheelJudge`, and
+-- `Rumble.wheelInput` takes each input of it. `send` takes the "wheel" message: `{ folder, centre, team, foes, show,
+-- seed }` (the fighters and the fight a round runs from, and its seed), `{ answer = { seq, applied } }` for each input
+-- the judge takes (`applied` is the input as the rules took it: a QTE's hits are the server's), and `{ closed, why }`
+-- at its end.
+function Rumble.wheel(
+	player: Player,
+	team: { Owned },
+	titan: number?,
+	foes: { { id: string, boss: boolean? } },
+	arena: number,
+	send: (any) -> ()
+): (boolean, string?)
+	local setup = WheelShow.setup(team, titan, foes) -- (the animals by their real stats, P8; the foes at v5's own health)
+	local roundSeed = seed()
+	local judge = WheelJudge.new(setup.fighters, setup.fight, roundSeed, clock())
+	if judge == nil then
+		return false, "judge"
+	end
+	local sheet = sheetOf(team, setup.fighters, setup.fight.foes, nil, 1)
+	local W, why = raise(player, team, titan, arena, send, sheet, judge)
+	if W == nil then
+		return false, why
+	end
+	-- (the client plays a mirror of the round from the sheet and the seed, and takes what the judge answers)
+	send(standing(W, setup, roundSeed, nil))
+	return true, nil
+end
+
+-- The level `run` is at for `team`: the fight and its sizing, a judge on a new seed (a level resumed or played again
+-- is never the same dice), and what the client is sent to play it. `why` when it cannot be made.
+local function levelOf(
+	run: WheelRun.Run,
+	team: { Owned },
+	titan: number?
+): (WheelRun.Level?, WheelJudge.Judge?, number, string?)
+	local lv = WheelRun.level(run, team, titan)
+	if lv == nil then
+		return nil, nil, 0, "level"
+	end
+	local roundSeed = seed()
+	local judge = WheelJudge.new(lv.fighters, lv.fight, roundSeed, clock(), lv.opts)
+	if judge == nil then
+		return nil, nil, 0, "judge"
+	end
+	return lv, judge, roundSeed, nil
+end
+
+local function showOf(lv: WheelRun.Level): any
+	return { fighters = lv.fighters, fight = lv.fight, foeHp = lv.opts.foeHp, foeDmg = lv.opts.foeDmg }
+end
+
+-- What the HUD is told of the run at the level now on.
+local function runOf(run: WheelRun.Run, resumed: boolean): any
+	return {
+		stage = run.stage,
+		level = run.level,
+		levels = WheelRun.LEVELS,
+		resumed = resumed,
+		stars = table.clone(run.stars),
+		retry = run.retry == true,
+	}
+end
+
+-- The turn clock (decision 0186's, with `WheelRun.TURN`): a person who leaves the server waiting past it loses the
+-- stage, and the run stays as the level began. It reads the judge's own record of when it last asked (`askedAt`), so
+-- one chain of timers serves the whole level, and ends with the level or the stage.
+local function arm(W: Preview)
+	local c = W.campaign
+	if c == nil then
+		return
+	end
+	c.turn += 1
+	local mine = c.turn
+	local function check()
+		if wheels[W.player] ~= W or c.turn ~= mine or c.out ~= nil then
+			return
+		end
+		local asked, now = W.judge.askedAt, clock()
+		if WheelRun.late(asked, now) then
+			Rumble.stop(W.player, "late")
+			task.spawn(c.away, W.player)
+		else
+			task.delay(math.max(WheelRun.TURN - (now - asked), 0) + 0.5, check)
+		end
+	end
+	task.delay(WheelRun.TURN + 0.5, check)
+end
+
+-- The Wheel Duel campaign (decision 0199, P10b; StationsServer's `wheel_campaign`): the player's `team` (the Titan at
+-- `titan`) walk region `stage` a level at a time, on the stage preview's stage. The run is the one kept for them (an
+-- hour, in memory), else level 1; `fresh` starts again. Each level stands its own foes at the campaign's sizing and the
+-- animals on the health the run carries; the judge is the level's (a person's inputs are `wheelInput`'s). When a
+-- fight is over `step(player, { stage, level, out })` pays what it earned (the host's, in the save) and what it
+-- returns rides the answer as `done.note`; `wheelNext` stands the level after it. The "wheel" message adds
+-- `campaign = { stage, level, levels, resumed, stars, retry }` to the preview's.
+function Rumble.wheelCampaign(
+	player: Player,
+	team: { Owned },
+	titan: number?,
+	stage: number,
+	arena: number,
+	send: (any) -> (),
+	step: (
+		player: Player,
+		info: { stage: number, level: number, out: WheelRun.Outcome }
+	) -> any?,
+	fresh: boolean?,
+	away: (player: Player) -> ()
+): (boolean, string?)
+	local now = os.time()
+	for id, old in kept do -- (the stale ones go)
+		if WheelRun.kept(old, old.stage, #old.hp, now) == nil then
+			kept[id] = nil
+		end
+	end
+	if fresh then
+		kept[player.UserId] = nil
+	end
+	local run, resumed = WheelRun.start(kept[player.UserId], stage, #team, now)
+	if run == nil then
+		return false, "run"
+	end
+	local lv, judge, roundSeed, why = levelOf(run, team, titan)
+	if lv == nil or judge == nil then
+		return false, why
+	end
+	local sheet = sheetOf(team, lv.fighters, lv.fight.foes, lv.opts.foeHp, run.level)
+	local W, no = raise(player, team, titan, arena, send, sheet, judge)
+	if W == nil then
+		return false, no
+	end
+	W.campaign = { stage = stage, run = run, level = lv, out = nil, step = step, away = away, turn = 0 }
+	kept[player.UserId] = WheelRun.keep(run, now)
+	arm(W)
+	send(standing(W, showOf(lv), roundSeed, runOf(run, resumed)))
+	return true, nil
+end
+
+-- The level after the one just fought, on the same stage: the run goes on (a won level's next, the boss's retry), or
+-- a lost or cleared region starts again at level 1. Refused while a level is on.
+function Rumble.wheelNext(player: Player): (boolean, string?)
+	local W = wheels[player]
+	local c = if W then W.campaign else nil
+	if W == nil or c == nil then
+		return false, "none"
+	elseif c.out == nil then
+		return false, "phase"
+	end
+	local now = os.time()
+	local run = c.out.run or WheelRun.new(c.stage, #W.owned, now) -- (pressing NEXT is not resuming: `resumed` is for wheelCampaign's pick-up)
+	if run == nil then
+		return false, "run"
+	end
+	local lv, judge, roundSeed, why = levelOf(run, W.owned, W.titan)
+	if lv == nil or judge == nil then
+		return false, why
+	end
+	c.run, c.level, c.out = run, lv, nil
+	W.judge, W.battle = judge, sheetOf(W.owned, lv.fighters, lv.fight.foes, lv.opts.foeHp, run.level)
+	W.at = os.clock()
+	kept[player.UserId] = WheelRun.keep(run, now)
+	standTeam(W)
+	standFoes(W)
+	named(W)
+	arm(W)
+	W.send(standing(W, showOf(lv), roundSeed, runOf(run, false)))
+	return true, nil
+end
+
+-- `player` backs out of the campaign level now on (LEAVE, another battle, a wave fight): the run is dropped, and what
+-- its won levels banked stays. Between two levels (or after a loss) the run is as `finish` left it: kept for the boss's
+-- retry or the next level, gone otherwise.
+function Rumble.wheelOut(player: Player)
+	local W = wheels[player]
+	local c = if W then W.campaign else nil
+	if c and c.out == nil then
+		kept[player.UserId] = nil
+	end
+end
+
+-- The input a person's screens send for the round on their stage preview (decision 0199, P6): `seq` is its count and
+-- (`kind`, `number`, `text`) is `WheelJudge.encode`'s wire. Taken, the judge's answer goes out on the "wheel" message
+-- with its `seq`, and the preview counts as busy. Refused, the reason comes back and the run is as it was. On a
+-- campaign level, the input that ends the fight (the rules' own end, or the round past `WheelRun.ROUND_CAP`) also
+-- settles it: `WheelRun.finish` moves the run on, the host's `step` pays, and the answer carries `done = { kind,
+-- level, stars, list, note, next }`.
+function Rumble.wheelInput(player: Player, seq: number, kind: string, number: number, text: string): (boolean, string?)
+	local W = wheels[player]
+	if W == nil then
+		return false, "none"
+	end
+	local input = WheelJudge.decode(kind, number, text)
+	if input == nil then
+		return false, "bad"
+	end
+	local ok, why, applied = WheelJudge.input(W.judge, seq, input, clock())
+	if not ok then
+		return false, why
+	end
+	W.at = os.clock()
+	local answer: any = { seq = seq, applied = applied }
+	local c = W.campaign
+	if c and c.out == nil then
+		local rules = W.judge.run
+		local verdict = WheelRun.verdict(rules)
+		if verdict then
+			W.judge.over = true -- (a fight past the round cap is lost: nothing more is taken from it)
+			local now = os.time()
+			local out = WheelRun.finish(c.run, verdict, rules.stats, WheelRun.shares(rules), now) :: WheelRun.Outcome
+			c.out = out
+			local upNext = out.run
+			if upNext then
+				kept[player.UserId] = WheelRun.keep(upNext, now)
+			else
+				kept[player.UserId] = nil
+			end
+			local fine, note = pcall(c.step, player, { stage = c.stage, level = c.run.level, out = out })
+			if not fine then
+				warn(`[Rumble] the campaign's owner failed after a fight: {tostring(note)}`)
+				note = nil
+			end
+			answer.done = {
+				kind = out.kind,
+				level = c.run.level,
+				stars = out.stars,
+				list = out.list,
+				note = note,
+				next = if upNext then upNext.level else nil,
+			}
+		end
+	end
+	W.send({ answer = answer })
+	return true, nil
+end
+
+-- A stage preview's round is under way: the idle sweep must not end it (the client reports every minute or so).
+-- `begun` is the report a person's round makes as it starts, which the client waits to have answered before anything
+-- of the round plays: the reels' clock starts then (not when the stage stood, which may be minutes before the person
+-- pressed PLAY), if no input of it has been taken yet. So a stop's time never counts from before the client heard it.
+function Rumble.beat(player: Player, begun: boolean?): boolean
+	local W = wheels[player]
+	if W == nil then
+		return false
+	end
+	W.at = os.clock()
+	if begun and W.judge.seq == 0 then
+		W.judge.askedAt = clock()
+	end
+	return true
 end
 
 -- `player`'s live battle, if any (the campaign's owner reads its phase, stage and stars).
@@ -594,14 +1046,14 @@ end
 -- Where `player`'s character stands for their battle, if they are in one: off to the camera's side, out of the
 -- FOV-48 home shot on 16:9, 21:9 and a phone. A character reset in a battle is put back here (StationsServer).
 function Rumble.spot(player: Player): CFrame?
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	return if L then L.centre * CFrame.new(0, 4, 135) else nil
 end
 
 -- os.clock() of the last move `player`'s battle accepted (a turn, a dodge, a pick, or its start), if they are in
 -- one: StationsServer ends a battle left idle (ArenaRules.idle).
 function Rumble.at(player: Player): number?
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	return if L then L.at else nil
 end
 
@@ -644,7 +1096,7 @@ function Rumble.turn(player: Player, plan: RumbleRules.Plan): (boolean, string?)
 	if cost == nil then
 		return false, no
 	end
-	L.at = os.clock()
+	L.at, L.ends, L.late = os.clock(), nil, nil
 	L.press = {
 		J = RumbleRules.judging(RumbleRules.rings(RumbleRules.presses(b, plan)), clock(), b.scripted ~= nil),
 		plan = plan,
@@ -728,7 +1180,9 @@ function Rumble.done(player: Player, sent: number): (boolean, string?)
 	if events == nil then -- (cannot be: the plan was checked as the phase opened and nothing has changed since)
 		return false, no
 	end
-	L.at = os.clock()
+	if not L.late then
+		L.at = os.clock()
+	end
 	L.note = noted(L, player)
 	task.spawn(play, L, events)
 	return true, nil
@@ -750,6 +1204,7 @@ function Rumble.pick(player: Player, ids: { number }, boon: string?): (boolean, 
 	L.at = os.clock()
 	L.note = nil
 	standFoes(L)
+	wind(L)
 	message(L, nil)
 	return true, nil
 end
@@ -765,9 +1220,10 @@ function Rumble.again(player: Player): (boolean, string?)
 	if not ok then
 		return false, no
 	end
-	L.at, L.press = os.clock(), nil
+	L.at, L.press, L.turn, L.late = os.clock(), nil, nil, nil
 	standTeam(L)
 	standFoes(L)
+	wind(L)
 	message(L, nil)
 	return true, nil
 end
@@ -790,11 +1246,11 @@ end
 -- The player leaves their battle (or left the game): its models go. `why` tells the HUD when the battle was ended
 -- for them ("idle").
 function Rumble.stop(player: Player, why: string?)
-	local L = lives[player]
+	local L: Stage? = lives[player] or wheels[player]
 	if L == nil then
 		return
 	end
-	lives[player] = nil
+	lives[player], wheels[player] = nil, nil
 	L.token = -1
 	L.folder:Destroy()
 	if player.Parent then

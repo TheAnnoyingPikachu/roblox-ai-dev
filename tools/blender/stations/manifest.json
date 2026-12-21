@@ -1830,9 +1830,9 @@
       7.56,
       15.98
     ],
-    "tris": 8773,
+    "tris": 13773,
     "parts": {
-      "creature_rhino_forge_body": 8773
+      "creature_rhino_forge_body": 13773
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
@@ -7755,9 +7755,9 @@
       13.94,
       34.0
     ],
-    "tris": 14249,
+    "tris": 15894,
     "parts": {
-      "creature_elephant_dino_forge_body": 14249
+      "creature_elephant_dino_forge_body": 15894
     },
     "tris_budget": 20000,
     "script": "tools/blender/stations/rigs/export_game.py",
@@ -14821,5 +14821,1819 @@
       ]
     },
     "joints": {}
+  },
+  "creature_rhino_dino_forge": {
+    "fbx": "build/blender/stations/creature_rhino_dino_forge.fbx",
+    "png": "build/blender/stations/creature_rhino_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_rhino_dino_forge_rest.png",
+    "size_studs": [
+      9.71,
+      8.97,
+      23.9
+    ],
+    "tris": 10433,
+    "parts": {
+      "creature_rhino_dino_forge_body": 10433
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the rhino_ankylo set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_rhino_dino_forge_body": [
+        0.0,
+        4.485,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_rhino_dino_forge_root": [
+        0.015,
+        0.005,
+        3.979
+      ],
+      "creature_rhino_dino_forge_spine": [
+        0.015,
+        4.093,
+        1.694
+      ],
+      "creature_rhino_dino_forge_chest": [
+        0.015,
+        4.26,
+        3.996
+      ],
+      "creature_rhino_dino_forge_neck1": [
+        0.015,
+        4.426,
+        6.315
+      ],
+      "creature_rhino_dino_forge_head": [
+        0.015,
+        4.426,
+        8.117
+      ],
+      "creature_rhino_dino_forge_leg_fl": [
+        1.95,
+        3.592,
+        5.548
+      ],
+      "creature_rhino_dino_forge_lower_fl": [
+        2.167,
+        1.79,
+        5.331
+      ],
+      "creature_rhino_dino_forge_foot_fl": [
+        2.234,
+        0.439,
+        5.715
+      ],
+      "creature_rhino_dino_forge_leg_fr": [
+        -1.921,
+        3.592,
+        5.548
+      ],
+      "creature_rhino_dino_forge_lower_fr": [
+        -2.138,
+        1.79,
+        5.331
+      ],
+      "creature_rhino_dino_forge_foot_fr": [
+        -2.204,
+        0.439,
+        5.715
+      ],
+      "creature_rhino_dino_forge_tail": [
+        0.015,
+        4.793,
+        -1.276
+      ],
+      "creature_rhino_dino_forge_tail2": [
+        0.015,
+        4.727,
+        -3.529
+      ],
+      "creature_rhino_dino_forge_tail3": [
+        0.015,
+        4.56,
+        -5.531
+      ],
+      "creature_rhino_dino_forge_tail4": [
+        0.015,
+        4.426,
+        -7.366
+      ],
+      "creature_rhino_dino_forge_leg_bl": [
+        1.833,
+        3.592,
+        -0.125
+      ],
+      "creature_rhino_dino_forge_lower_bl": [
+        2.033,
+        1.79,
+        0.092
+      ],
+      "creature_rhino_dino_forge_foot_bl": [
+        2.15,
+        0.439,
+        -0.075
+      ],
+      "creature_rhino_dino_forge_leg_br": [
+        -1.804,
+        3.592,
+        -0.125
+      ],
+      "creature_rhino_dino_forge_lower_br": [
+        -2.004,
+        1.79,
+        0.092
+      ],
+      "creature_rhino_dino_forge_foot_br": [
+        -2.121,
+        0.439,
+        -0.075
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.015,
+      3.759,
+      -0.626
+    ]
+  },
+  "creature_lion_dino_forge": {
+    "fbx": "build/blender/stations/creature_lion_dino_forge.fbx",
+    "png": "build/blender/stations/creature_lion_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_lion_dino_forge_rest.png",
+    "size_studs": [
+      4.59,
+      7.99,
+      18.0
+    ],
+    "tris": 15027,
+    "parts": {
+      "creature_lion_dino_forge_body": 15027
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion_dino set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_lion_dino_forge_body": [
+        0.0,
+        3.994,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_lion_dino_forge_root": [
+        0.0,
+        0.003,
+        -0.0
+      ],
+      "creature_lion_dino_forge_spine": [
+        0.0,
+        5.21,
+        1.174
+      ],
+      "creature_lion_dino_forge_chest": [
+        0.0,
+        5.399,
+        3.351
+      ],
+      "creature_lion_dino_forge_neck1": [
+        0.0,
+        5.588,
+        5.51
+      ],
+      "creature_lion_dino_forge_head": [
+        0.0,
+        5.588,
+        6.627
+      ],
+      "creature_lion_dino_forge_leg_fl": [
+        1.098,
+        4.642,
+        5.036
+      ],
+      "creature_lion_dino_forge_lower_fl": [
+        1.231,
+        2.313,
+        4.752
+      ],
+      "creature_lion_dino_forge_foot_fl": [
+        1.287,
+        0.552,
+        5.283
+      ],
+      "creature_lion_dino_forge_leg_fr": [
+        -1.098,
+        4.642,
+        5.036
+      ],
+      "creature_lion_dino_forge_lower_fr": [
+        -1.231,
+        2.313,
+        4.752
+      ],
+      "creature_lion_dino_forge_foot_fr": [
+        -1.287,
+        0.552,
+        5.283
+      ],
+      "creature_lion_dino_forge_tail": [
+        0.0,
+        4.168,
+        -1.496
+      ],
+      "creature_lion_dino_forge_tail2": [
+        0.0,
+        3.411,
+        -3.522
+      ],
+      "creature_lion_dino_forge_tail3": [
+        0.0,
+        2.748,
+        -5.358
+      ],
+      "creature_lion_dino_forge_tail4": [
+        0.0,
+        4.017,
+        -7.157
+      ],
+      "creature_lion_dino_forge_leg_bl": [
+        0.985,
+        4.642,
+        -0.417
+      ],
+      "creature_lion_dino_forge_lower_bl": [
+        1.098,
+        2.313,
+        -0.133
+      ],
+      "creature_lion_dino_forge_foot_bl": [
+        1.174,
+        0.552,
+        -0.189
+      ],
+      "creature_lion_dino_forge_leg_br": [
+        -0.985,
+        4.642,
+        -0.417
+      ],
+      "creature_lion_dino_forge_lower_br": [
+        -1.098,
+        2.313,
+        -0.133
+      ],
+      "creature_lion_dino_forge_foot_br": [
+        -1.174,
+        0.552,
+        -0.189
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      4.831,
+      -0.985
+    ]
+  },
+  "creature_jackal_dino_forge": {
+    "fbx": "build/blender/stations/creature_jackal_dino_forge.fbx",
+    "png": "build/blender/stations/creature_jackal_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_jackal_dino_forge_rest.png",
+    "size_studs": [
+      2.95,
+      7.13,
+      10.5
+    ],
+    "tris": 11748,
+    "parts": {
+      "creature_jackal_dino_forge_body": 11748
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_jackal_dino_forge_body": [
+        0.0,
+        3.563,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_jackal_dino_forge_root": [
+        0.022,
+        0.005,
+        -0.0
+      ],
+      "creature_jackal_dino_forge_spine": [
+        0.022,
+        3.61,
+        0.586
+      ],
+      "creature_jackal_dino_forge_chest": [
+        0.022,
+        3.72,
+        1.957
+      ],
+      "creature_jackal_dino_forge_neck1": [
+        0.022,
+        3.831,
+        3.339
+      ],
+      "creature_jackal_dino_forge_head": [
+        0.022,
+        4.129,
+        3.947
+      ],
+      "creature_jackal_dino_forge_leg_fl": [
+        0.718,
+        3.278,
+        3.074
+      ],
+      "creature_jackal_dino_forge_lower_fl": [
+        0.796,
+        1.642,
+        2.875
+      ],
+      "creature_jackal_dino_forge_foot_fl": [
+        0.84,
+        0.392,
+        3.151
+      ],
+      "creature_jackal_dino_forge_leg_fr": [
+        -0.675,
+        3.278,
+        3.074
+      ],
+      "creature_jackal_dino_forge_lower_fr": [
+        -0.752,
+        1.642,
+        2.875
+      ],
+      "creature_jackal_dino_forge_foot_fr": [
+        -0.797,
+        0.392,
+        3.151
+      ],
+      "creature_jackal_dino_forge_tail": [
+        0.022,
+        3.444,
+        -0.907
+      ],
+      "creature_jackal_dino_forge_tail2": [
+        0.022,
+        3.72,
+        -2.112
+      ],
+      "creature_jackal_dino_forge_tail3": [
+        0.022,
+        4.041,
+        -3.04
+      ],
+      "creature_jackal_dino_forge_tail4": [
+        0.022,
+        4.339,
+        -3.969
+      ],
+      "creature_jackal_dino_forge_leg_bl": [
+        0.718,
+        3.278,
+        -0.453
+      ],
+      "creature_jackal_dino_forge_lower_bl": [
+        0.796,
+        1.642,
+        -0.254
+      ],
+      "creature_jackal_dino_forge_foot_bl": [
+        0.851,
+        0.392,
+        -0.398
+      ],
+      "creature_jackal_dino_forge_leg_br": [
+        -0.675,
+        3.278,
+        -0.453
+      ],
+      "creature_jackal_dino_forge_lower_br": [
+        -0.752,
+        1.642,
+        -0.254
+      ],
+      "creature_jackal_dino_forge_foot_br": [
+        -0.808,
+        0.392,
+        -0.398
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.022,
+      3.389,
+      -0.785
+    ]
+  },
+  "dig_ground": {
+    "fbx": "build/blender/stations/dig_ground.fbx",
+    "png": "build/blender/stations/dig_ground.png",
+    "preview": "build/blender/stations/previews/dig_ground.png",
+    "size_studs": [
+      80.57,
+      3.58,
+      68.24
+    ],
+    "tris": 4100,
+    "parts": {
+      "dig_ground_body": 4100
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The Fossil Dig's red earth, rocks, grass and boardwalk.",
+    "glow": {},
+    "centres": {
+      "dig_ground_body": [
+        0.644,
+        1.791,
+        -3.175
+      ]
+    },
+    "joints": {},
+    "lift": -0.972
+  },
+  "dig_bones": {
+    "fbx": "build/blender/stations/dig_bones.fbx",
+    "png": "build/blender/stations/dig_bones.png",
+    "preview": "build/blender/stations/previews/dig_bones.png",
+    "size_studs": [
+      66.75,
+      27.83,
+      46.62
+    ],
+    "tris": 7808,
+    "parts": {
+      "dig_bones_body": 7808
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The giant's ribs, spine and tail over the Fossil Dig.",
+    "glow": {},
+    "centres": {
+      "dig_bones_body": [
+        3.053,
+        13.915,
+        -9.658
+      ]
+    },
+    "joints": {},
+    "lift": -0.435
+  },
+  "dig_camp": {
+    "fbx": "build/blender/stations/dig_camp.fbx",
+    "png": "build/blender/stations/dig_camp.png",
+    "preview": "build/blender/stations/previews/dig_camp.png",
+    "size_studs": [
+      63.46,
+      8.28,
+      47.16
+    ],
+    "tris": 5332,
+    "parts": {
+      "dig_camp_body": 5252,
+      "dig_camp_body_glow": 80
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/dig.py",
+    "notes": "The Fossil Dig's fence, lamps, tent, table, tools, sieves, crates and plinth.",
+    "glow": {
+      "dig_camp_body_glow": [
+        255,
+        214,
+        130
+      ]
+    },
+    "centres": {
+      "dig_camp_body": [
+        4.327,
+        4.138,
+        -3.42
+      ],
+      "dig_camp_body_glow": [
+        0.6,
+        4.726,
+        -0.0
+      ]
+    },
+    "joints": {},
+    "lift": -0.076
+  },
+  "dig_skull": {
+    "fbx": "build/blender/stations/dig_skull.fbx",
+    "png": "build/blender/stations/dig_skull.png",
+    "preview": "build/blender/stations/previews/dig_skull.png",
+    "size_studs": [
+      13.44,
+      18.06,
+      20.0
+    ],
+    "tris": 12000,
+    "parts": {
+      "dig_skull_body": 12000
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/dig_skull.py",
+    "notes": "The giant's skull beside the Fossil Dig (a ForgeGUI model).",
+    "glow": {},
+    "centres": {
+      "dig_skull_body": [
+        -27.6,
+        9.028,
+        5.1
+      ]
+    },
+    "joints": {},
+    "lift": -0.9
+  },
+  "creature_tortoise_dino_forge": {
+    "fbx": "build/blender/stations/creature_tortoise_dino_forge.fbx",
+    "png": "build/blender/stations/creature_tortoise_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_tortoise_dino_forge_rest.png",
+    "size_studs": [
+      9.07,
+      6.29,
+      14.0
+    ],
+    "tris": 15195,
+    "parts": {
+      "creature_tortoise_dino_forge_body": 15195
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 21 bones, clips baked from the tortoise_dino set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_tortoise_dino_forge_body": [
+        0.0,
+        3.145,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_tortoise_dino_forge_root": [
+        0.0,
+        0.002,
+        -0.018
+      ],
+      "creature_tortoise_dino_forge_spine": [
+        0.0,
+        2.163,
+        -0.915
+      ],
+      "creature_tortoise_dino_forge_chest": [
+        0.0,
+        2.31,
+        1.291
+      ],
+      "creature_tortoise_dino_forge_neck1": [
+        0.0,
+        2.457,
+        3.496
+      ],
+      "creature_tortoise_dino_forge_head": [
+        0.0,
+        2.825,
+        4.614
+      ],
+      "creature_tortoise_dino_forge_leg_fl": [
+        2.088,
+        1.722,
+        3.011
+      ],
+      "creature_tortoise_dino_forge_lower_fl": [
+        2.323,
+        0.854,
+        2.893
+      ],
+      "creature_tortoise_dino_forge_foot_fl": [
+        2.323,
+        0.207,
+        2.952
+      ],
+      "creature_tortoise_dino_forge_leg_fr": [
+        -2.088,
+        1.722,
+        3.011
+      ],
+      "creature_tortoise_dino_forge_lower_fr": [
+        -2.323,
+        0.854,
+        2.893
+      ],
+      "creature_tortoise_dino_forge_foot_fr": [
+        -2.323,
+        0.207,
+        2.952
+      ],
+      "creature_tortoise_dino_forge_tail": [
+        0.0,
+        2.604,
+        -4.164
+      ],
+      "creature_tortoise_dino_forge_tail2": [
+        0.0,
+        3.045,
+        -5.164
+      ],
+      "creature_tortoise_dino_forge_tail3": [
+        0.0,
+        3.428,
+        -5.914
+      ],
+      "creature_tortoise_dino_forge_leg_bl": [
+        1.941,
+        1.722,
+        -2.679
+      ],
+      "creature_tortoise_dino_forge_lower_bl": [
+        2.147,
+        0.854,
+        -2.576
+      ],
+      "creature_tortoise_dino_forge_foot_bl": [
+        2.147,
+        0.207,
+        -2.723
+      ],
+      "creature_tortoise_dino_forge_leg_br": [
+        -1.941,
+        1.722,
+        -2.679
+      ],
+      "creature_tortoise_dino_forge_lower_br": [
+        -2.147,
+        0.854,
+        -2.576
+      ],
+      "creature_tortoise_dino_forge_foot_br": [
+        -2.147,
+        0.207,
+        -2.723
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      1.869,
+      -3.12
+    ]
+  },
+  "creature_meerkat_dino_forge": {
+    "fbx": "build/blender/stations/creature_meerkat_dino_forge.fbx",
+    "png": "build/blender/stations/creature_meerkat_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_meerkat_dino_forge_rest.png",
+    "size_studs": [
+      3.15,
+      6.52,
+      6.0
+    ],
+    "tris": 11500,
+    "parts": {
+      "creature_meerkat_dino_forge_body": 11500
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 18 bones, clips baked from the meerkat set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_meerkat_dino_forge_body": [
+        0.0,
+        3.258,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_meerkat_dino_forge_root": [
+        0.0,
+        0.002,
+        0.01
+      ],
+      "creature_meerkat_dino_forge_spine": [
+        0.0,
+        2.206,
+        1.62
+      ],
+      "creature_meerkat_dino_forge_chest": [
+        0.0,
+        2.84,
+        1.839
+      ],
+      "creature_meerkat_dino_forge_neck1": [
+        0.0,
+        3.475,
+        1.777
+      ],
+      "creature_meerkat_dino_forge_head": [
+        0.0,
+        3.993,
+        1.893
+      ],
+      "creature_meerkat_dino_forge_leg_fl": [
+        0.614,
+        3.475,
+        1.777
+      ],
+      "creature_meerkat_dino_forge_leg_fr": [
+        -0.614,
+        3.475,
+        1.777
+      ],
+      "creature_meerkat_dino_forge_tail": [
+        0.0,
+        1.428,
+        1.102
+      ],
+      "creature_meerkat_dino_forge_tail2": [
+        0.014,
+        1.394,
+        0.044
+      ],
+      "creature_meerkat_dino_forge_tail3": [
+        0.007,
+        1.844,
+        -0.686
+      ],
+      "creature_meerkat_dino_forge_tail4": [
+        -0.007,
+        2.813,
+        -1.327
+      ],
+      "creature_meerkat_dino_forge_leg_bl": [
+        0.559,
+        1.428,
+        1.245
+      ],
+      "creature_meerkat_dino_forge_lower_bl": [
+        0.662,
+        0.786,
+        1.825
+      ],
+      "creature_meerkat_dino_forge_foot_bl": [
+        0.662,
+        0.213,
+        2.057
+      ],
+      "creature_meerkat_dino_forge_leg_br": [
+        -0.559,
+        1.428,
+        1.245
+      ],
+      "creature_meerkat_dino_forge_lower_br": [
+        -0.662,
+        0.786,
+        1.825
+      ],
+      "creature_meerkat_dino_forge_foot_br": [
+        -0.662,
+        0.213,
+        2.057
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      1.564,
+      1.177
+    ]
+  },
+  "creature_cheetah_dino_forge": {
+    "fbx": "build/blender/stations/creature_cheetah_dino_forge.fbx",
+    "png": "build/blender/stations/creature_cheetah_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_cheetah_dino_forge_rest.png",
+    "size_studs": [
+      3.23,
+      7.89,
+      13.0
+    ],
+    "tris": 15046,
+    "parts": {
+      "creature_cheetah_dino_forge_body": 15046
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the cheetah set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_cheetah_dino_forge_body": [
+        0.0,
+        3.943,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_cheetah_dino_forge_root": [
+        0.0,
+        -0.003,
+        -0.023
+      ],
+      "creature_cheetah_dino_forge_spine": [
+        0.0,
+        3.625,
+        -0.078
+      ],
+      "creature_cheetah_dino_forge_chest": [
+        0.0,
+        3.762,
+        1.763
+      ],
+      "creature_cheetah_dino_forge_neck1": [
+        0.0,
+        3.898,
+        3.605
+      ],
+      "creature_cheetah_dino_forge_head": [
+        0.0,
+        4.962,
+        4.532
+      ],
+      "creature_cheetah_dino_forge_leg_fl": [
+        0.832,
+        3.216,
+        3.209
+      ],
+      "creature_cheetah_dino_forge_lower_fl": [
+        0.914,
+        1.607,
+        3.005
+      ],
+      "creature_cheetah_dino_forge_foot_fl": [
+        0.941,
+        0.393,
+        3.387
+      ],
+      "creature_cheetah_dino_forge_leg_fr": [
+        -0.832,
+        3.216,
+        3.209
+      ],
+      "creature_cheetah_dino_forge_lower_fr": [
+        -0.914,
+        1.607,
+        3.005
+      ],
+      "creature_cheetah_dino_forge_foot_fr": [
+        -0.941,
+        0.393,
+        3.387
+      ],
+      "creature_cheetah_dino_forge_tail": [
+        0.0,
+        4.034,
+        -1.933
+      ],
+      "creature_cheetah_dino_forge_tail2": [
+        0.0,
+        2.643,
+        -2.628
+      ],
+      "creature_cheetah_dino_forge_tail3": [
+        0.0,
+        2.111,
+        -3.692
+      ],
+      "creature_cheetah_dino_forge_tail4": [
+        0.0,
+        1.757,
+        -4.838
+      ],
+      "creature_cheetah_dino_forge_leg_bl": [
+        0.532,
+        3.216,
+        -1.51
+      ],
+      "creature_cheetah_dino_forge_lower_bl": [
+        0.586,
+        1.607,
+        -1.319
+      ],
+      "creature_cheetah_dino_forge_foot_bl": [
+        0.668,
+        0.393,
+        -1.251
+      ],
+      "creature_cheetah_dino_forge_leg_br": [
+        -0.532,
+        3.216,
+        -1.51
+      ],
+      "creature_cheetah_dino_forge_lower_br": [
+        -0.586,
+        1.607,
+        -1.319
+      ],
+      "creature_cheetah_dino_forge_foot_br": [
+        -0.668,
+        0.393,
+        -1.251
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      3.352,
+      -1.919
+    ]
+  },
+  "creature_flamingo_dino_forge": {
+    "fbx": "build/blender/stations/creature_flamingo_dino_forge.fbx",
+    "png": "build/blender/stations/creature_flamingo_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_flamingo_dino_forge_rest.png",
+    "size_studs": [
+      5.8,
+      11.69,
+      9.0
+    ],
+    "tris": 11494,
+    "parts": {
+      "creature_flamingo_dino_forge_body": 11494
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 20 bones, clips baked from the flamingo set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_flamingo_dino_forge_body": [
+        0.0,
+        5.846,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_flamingo_dino_forge_root": [
+        0.0,
+        -0.008,
+        -0.015
+      ],
+      "creature_flamingo_dino_forge_spine": [
+        0.0,
+        5.369,
+        0.477
+      ],
+      "creature_flamingo_dino_forge_chest": [
+        0.0,
+        6.034,
+        1.388
+      ],
+      "creature_flamingo_dino_forge_neck1": [
+        0.0,
+        6.698,
+        2.286
+      ],
+      "creature_flamingo_dino_forge_neck2": [
+        0.0,
+        7.559,
+        2.163
+      ],
+      "creature_flamingo_dino_forge_neck3": [
+        0.0,
+        8.298,
+        1.548
+      ],
+      "creature_flamingo_dino_forge_head": [
+        0.0,
+        9.159,
+        1.055
+      ],
+      "creature_flamingo_dino_forge_leg_fl": [
+        1.796,
+        5.948,
+        0.932
+      ],
+      "creature_flamingo_dino_forge_leg_fr": [
+        -1.796,
+        5.948,
+        0.932
+      ],
+      "creature_flamingo_dino_forge_tail": [
+        0.0,
+        5.578,
+        -1.159
+      ],
+      "creature_flamingo_dino_forge_tail2": [
+        0.0,
+        5.984,
+        -2.279
+      ],
+      "creature_flamingo_dino_forge_tail3": [
+        0.0,
+        5.505,
+        -2.451
+      ],
+      "creature_flamingo_dino_forge_tail4": [
+        0.0,
+        5.615,
+        -2.71
+      ],
+      "creature_flamingo_dino_forge_leg_bl": [
+        0.406,
+        4.459,
+        -0.409
+      ],
+      "creature_flamingo_dino_forge_lower_bl": [
+        0.455,
+        2.232,
+        -0.778
+      ],
+      "creature_flamingo_dino_forge_foot_bl": [
+        0.455,
+        0.583,
+        -0.409
+      ],
+      "creature_flamingo_dino_forge_leg_br": [
+        -0.394,
+        4.459,
+        -0.433
+      ],
+      "creature_flamingo_dino_forge_lower_br": [
+        -0.431,
+        2.232,
+        -0.802
+      ],
+      "creature_flamingo_dino_forge_foot_br": [
+        -0.431,
+        0.583,
+        -0.433
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      4.705,
+      -0.421
+    ]
+  },
+  "creature_giraffe_dino_forge": {
+    "fbx": "build/blender/stations/creature_giraffe_dino_forge.fbx",
+    "png": "build/blender/stations/creature_giraffe_dino_forge.png",
+    "preview": "build/blender/stations/previews/creature_giraffe_dino_forge_rest.png",
+    "size_studs": [
+      5.47,
+      17.83,
+      22.0
+    ],
+    "tris": 15094,
+    "parts": {
+      "creature_giraffe_dino_forge_body": 15094
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 24 bones, clips baked from the giraffe set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_giraffe_dino_forge_body": [
+        0.0,
+        8.915,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_giraffe_dino_forge_root": [
+        -0.006,
+        0.012,
+        -0.045
+      ],
+      "creature_giraffe_dino_forge_spine": [
+        -0.006,
+        8.851,
+        0.742
+      ],
+      "creature_giraffe_dino_forge_chest": [
+        -0.006,
+        9.083,
+        3.241
+      ],
+      "creature_giraffe_dino_forge_neck1": [
+        -0.006,
+        10.24,
+        4.305
+      ],
+      "creature_giraffe_dino_forge_neck2": [
+        -0.006,
+        11.628,
+        4.884
+      ],
+      "creature_giraffe_dino_forge_neck3": [
+        -0.006,
+        13.48,
+        6.087
+      ],
+      "creature_giraffe_dino_forge_head": [
+        -0.006,
+        14.868,
+        6.99
+      ],
+      "creature_giraffe_dino_forge_leg_fl": [
+        1.059,
+        8.157,
+        5.023
+      ],
+      "creature_giraffe_dino_forge_lower_fl": [
+        1.175,
+        4.084,
+        4.537
+      ],
+      "creature_giraffe_dino_forge_foot_fl": [
+        1.244,
+        0.983,
+        5.185
+      ],
+      "creature_giraffe_dino_forge_leg_fr": [
+        -1.07,
+        8.157,
+        5.023
+      ],
+      "creature_giraffe_dino_forge_lower_fr": [
+        -1.186,
+        4.084,
+        4.537
+      ],
+      "creature_giraffe_dino_forge_foot_fr": [
+        -1.255,
+        0.983,
+        5.185
+      ],
+      "creature_giraffe_dino_forge_tail": [
+        -0.006,
+        8.042,
+        -1.827
+      ],
+      "creature_giraffe_dino_forge_tail2": [
+        -0.006,
+        5.797,
+        -3.354
+      ],
+      "creature_giraffe_dino_forge_tail3": [
+        -0.006,
+        3.668,
+        -4.997
+      ],
+      "creature_giraffe_dino_forge_tail4": [
+        -0.006,
+        3.182,
+        -7.89
+      ],
+      "creature_giraffe_dino_forge_leg_bl": [
+        1.151,
+        8.157,
+        -1.063
+      ],
+      "creature_giraffe_dino_forge_lower_bl": [
+        1.267,
+        4.084,
+        -0.577
+      ],
+      "creature_giraffe_dino_forge_foot_bl": [
+        1.337,
+        0.983,
+        -0.994
+      ],
+      "creature_giraffe_dino_forge_leg_br": [
+        -1.163,
+        8.157,
+        -1.063
+      ],
+      "creature_giraffe_dino_forge_lower_br": [
+        -1.278,
+        4.084,
+        -0.577
+      ],
+      "creature_giraffe_dino_forge_foot_br": [
+        -1.348,
+        0.983,
+        -0.994
+      ]
+    },
+    "skinned": true,
+    "root": [
+      -0.006,
+      8.389,
+      -1.758
+    ]
+  },
+  "creature_elephant_ocean_forge": {
+    "fbx": "build/blender/stations/creature_elephant_ocean_forge.fbx",
+    "png": "build/blender/stations/creature_elephant_ocean_forge.png",
+    "preview": "build/blender/stations/previews/creature_elephant_ocean_forge_rest.png",
+    "size_studs": [
+      21.18,
+      17.49,
+      24.0
+    ],
+    "tris": 15418,
+    "parts": {
+      "creature_elephant_ocean_forge_body": 15418
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 28 bones, clips baked from the elephant set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_elephant_ocean_forge_body": [
+        0.0,
+        8.744,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_elephant_ocean_forge_root": [
+        0.006,
+        0.005,
+        0.012
+      ],
+      "creature_elephant_ocean_forge_spine": [
+        0.006,
+        9.528,
+        -3.49
+      ],
+      "creature_elephant_ocean_forge_chest": [
+        0.006,
+        9.78,
+        0.038
+      ],
+      "creature_elephant_ocean_forge_neck1": [
+        0.006,
+        10.032,
+        3.59
+      ],
+      "creature_elephant_ocean_forge_head": [
+        0.006,
+        10.032,
+        6.26
+      ],
+      "creature_elephant_ocean_forge_trunk1": [
+        0.006,
+        3.506,
+        9.334
+      ],
+      "creature_elephant_ocean_forge_trunk2": [
+        0.006,
+        3.003,
+        8.956
+      ],
+      "creature_elephant_ocean_forge_trunk3": [
+        0.006,
+        2.499,
+        8.981
+      ],
+      "creature_elephant_ocean_forge_trunk4": [
+        0.006,
+        1.995,
+        8.805
+      ],
+      "creature_elephant_ocean_forge_ear_l": [
+        3.105,
+        11.342,
+        4.723
+      ],
+      "creature_elephant_ocean_forge_ear_r": [
+        -3.093,
+        11.342,
+        4.723
+      ],
+      "creature_elephant_ocean_forge_leg_fl": [
+        2.475,
+        8.772,
+        2.431
+      ],
+      "creature_elephant_ocean_forge_lower_fl": [
+        2.752,
+        4.388,
+        1.902
+      ],
+      "creature_elephant_ocean_forge_foot_fl": [
+        2.803,
+        1.063,
+        2.658
+      ],
+      "creature_elephant_ocean_forge_leg_fr": [
+        -2.463,
+        8.772,
+        2.431
+      ],
+      "creature_elephant_ocean_forge_lower_fr": [
+        -2.74,
+        4.388,
+        1.902
+      ],
+      "creature_elephant_ocean_forge_foot_fr": [
+        -2.79,
+        1.063,
+        2.658
+      ],
+      "creature_elephant_ocean_forge_tail": [
+        0.006,
+        10.258,
+        -7.924
+      ],
+      "creature_elephant_ocean_forge_tail2": [
+        0.006,
+        8.495,
+        -9.158
+      ],
+      "creature_elephant_ocean_forge_tail3": [
+        0.006,
+        6.504,
+        -10.04
+      ],
+      "creature_elephant_ocean_forge_tail4": [
+        0.006,
+        4.413,
+        -10.72
+      ],
+      "creature_elephant_ocean_forge_leg_bl": [
+        2.525,
+        8.772,
+        -6.286
+      ],
+      "creature_elephant_ocean_forge_lower_bl": [
+        2.803,
+        4.388,
+        -5.757
+      ],
+      "creature_elephant_ocean_forge_foot_bl": [
+        2.828,
+        1.063,
+        -6.16
+      ],
+      "creature_elephant_ocean_forge_leg_br": [
+        -2.513,
+        8.772,
+        -6.286
+      ],
+      "creature_elephant_ocean_forge_lower_br": [
+        -2.79,
+        4.388,
+        -5.757
+      ],
+      "creature_elephant_ocean_forge_foot_br": [
+        -2.815,
+        1.063,
+        -6.16
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.006,
+      9.024,
+      -7.042
+    ]
+  },
+  "egg_ocean": {
+    "fbx": "build/blender/stations/egg_ocean.fbx",
+    "png": "build/blender/stations/egg_ocean.png",
+    "preview": "build/blender/stations/previews/egg_ocean.png",
+    "size_studs": [
+      2.67,
+      3.18,
+      2.88
+    ],
+    "tris": 5068,
+    "parts": {
+      "egg_ocean_body": 5040,
+      "egg_ocean_body_glow": 28
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/assets/eggs.py",
+    "notes": "Ocean Egg (secret): teal scales, a fin up the back, pink coral, pearls, a starfish with a Neon heart.",
+    "glow": {
+      "egg_ocean_body_glow": [
+        90,
+        240,
+        255
+      ]
+    },
+    "centres": {
+      "egg_ocean_body": [
+        0.0,
+        1.59,
+        -0.0
+      ],
+      "egg_ocean_body_glow": [
+        -0.186,
+        1.425,
+        1.395
+      ]
+    },
+    "joints": {}
+  },
+  "creature_lion_ocean_forge": {
+    "fbx": "build/blender/stations/creature_lion_ocean_forge.fbx",
+    "png": "build/blender/stations/creature_lion_ocean_forge.png",
+    "preview": "build/blender/stations/previews/creature_lion_ocean_forge_rest.png",
+    "size_studs": [
+      12.71,
+      8.94,
+      14.0
+    ],
+    "tris": 15081,
+    "parts": {
+      "creature_lion_ocean_forge_body": 15081
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the lion set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_lion_ocean_forge_body": [
+        0.0,
+        4.469,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_lion_ocean_forge_root": [
+        0.0,
+        -0.0,
+        -0.025
+      ],
+      "creature_lion_ocean_forge_spine": [
+        0.0,
+        3.998,
+        0.567
+      ],
+      "creature_lion_ocean_forge_chest": [
+        0.0,
+        4.146,
+        2.64
+      ],
+      "creature_lion_ocean_forge_neck1": [
+        0.0,
+        4.295,
+        4.699
+      ],
+      "creature_lion_ocean_forge_head": [
+        0.0,
+        4.768,
+        5.44
+      ],
+      "creature_lion_ocean_forge_leg_fl": [
+        0.992,
+        3.554,
+        4.388
+      ],
+      "creature_lion_ocean_forge_lower_fl": [
+        1.111,
+        1.777,
+        4.181
+      ],
+      "creature_lion_ocean_forge_foot_fl": [
+        1.066,
+        0.429,
+        4.566
+      ],
+      "creature_lion_ocean_forge_leg_fr": [
+        -0.992,
+        3.554,
+        4.388
+      ],
+      "creature_lion_ocean_forge_lower_fr": [
+        -1.111,
+        1.777,
+        4.181
+      ],
+      "creature_lion_ocean_forge_foot_fr": [
+        -1.066,
+        0.429,
+        4.566
+      ],
+      "creature_lion_ocean_forge_tail": [
+        0.0,
+        3.732,
+        -2.202
+      ],
+      "creature_lion_ocean_forge_tail2": [
+        0.0,
+        2.917,
+        -3.358
+      ],
+      "creature_lion_ocean_forge_tail3": [
+        0.0,
+        1.718,
+        -4.128
+      ],
+      "creature_lion_ocean_forge_tail4": [
+        0.0,
+        1.614,
+        -5.549
+      ],
+      "creature_lion_ocean_forge_leg_bl": [
+        1.126,
+        3.554,
+        -1.047
+      ],
+      "creature_lion_ocean_forge_lower_bl": [
+        1.244,
+        1.777,
+        -0.825
+      ],
+      "creature_lion_ocean_forge_foot_bl": [
+        1.259,
+        0.429,
+        -0.973
+      ],
+      "creature_lion_ocean_forge_leg_br": [
+        -1.126,
+        3.554,
+        -1.047
+      ],
+      "creature_lion_ocean_forge_lower_br": [
+        -1.244,
+        1.777,
+        -0.825
+      ],
+      "creature_lion_ocean_forge_foot_br": [
+        -1.259,
+        0.429,
+        -0.973
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      3.702,
+      -1.491
+    ]
+  },
+  "creature_rhino_ocean_forge": {
+    "fbx": "build/blender/stations/creature_rhino_ocean_forge.fbx",
+    "png": "build/blender/stations/creature_rhino_ocean_forge.png",
+    "preview": "build/blender/stations/previews/creature_rhino_ocean_forge_rest.png",
+    "size_studs": [
+      7.09,
+      9.91,
+      21.0
+    ],
+    "tris": 13063,
+    "parts": {
+      "creature_rhino_ocean_forge_body": 13063
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 21 bones, clips baked from the rhino set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_rhino_ocean_forge_body": [
+        0.0,
+        4.955,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_rhino_ocean_forge_root": [
+        0.0,
+        -0.004,
+        0.08
+      ],
+      "creature_rhino_ocean_forge_spine": [
+        0.0,
+        5.795,
+        -3.346
+      ],
+      "creature_rhino_ocean_forge_chest": [
+        0.0,
+        6.015,
+        -0.491
+      ],
+      "creature_rhino_ocean_forge_neck1": [
+        0.0,
+        6.234,
+        2.365
+      ],
+      "creature_rhino_ocean_forge_head": [
+        0.0,
+        6.234,
+        4.957
+      ],
+      "creature_rhino_ocean_forge_leg_fl": [
+        1.977,
+        5.136,
+        1.245
+      ],
+      "creature_rhino_ocean_forge_lower_fl": [
+        2.197,
+        2.566,
+        0.937
+      ],
+      "creature_rhino_ocean_forge_foot_fl": [
+        2.24,
+        0.611,
+        1.486
+      ],
+      "creature_rhino_ocean_forge_leg_fr": [
+        -1.977,
+        5.136,
+        1.245
+      ],
+      "creature_rhino_ocean_forge_lower_fr": [
+        -2.197,
+        2.566,
+        0.937
+      ],
+      "creature_rhino_ocean_forge_foot_fr": [
+        -2.24,
+        0.611,
+        1.486
+      ],
+      "creature_rhino_ocean_forge_tail": [
+        0.0,
+        5.927,
+        -7.3
+      ],
+      "creature_rhino_ocean_forge_tail2": [
+        0.0,
+        5.202,
+        -8.091
+      ],
+      "creature_rhino_ocean_forge_tail3": [
+        0.0,
+        4.236,
+        -9.255
+      ],
+      "creature_rhino_ocean_forge_leg_bl": [
+        1.889,
+        5.136,
+        -5.543
+      ],
+      "creature_rhino_ocean_forge_lower_bl": [
+        2.087,
+        2.566,
+        -5.235
+      ],
+      "creature_rhino_ocean_forge_foot_bl": [
+        2.197,
+        0.611,
+        -5.433
+      ],
+      "creature_rhino_ocean_forge_leg_br": [
+        -1.889,
+        5.136,
+        -5.543
+      ],
+      "creature_rhino_ocean_forge_lower_br": [
+        -2.087,
+        2.566,
+        -5.235
+      ],
+      "creature_rhino_ocean_forge_foot_br": [
+        -2.197,
+        0.611,
+        -5.433
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      5.356,
+      -6.202
+    ]
+  },
+  "creature_jackal_ocean_forge": {
+    "fbx": "build/blender/stations/creature_jackal_ocean_forge.fbx",
+    "png": "build/blender/stations/creature_jackal_ocean_forge.png",
+    "preview": "build/blender/stations/previews/creature_jackal_ocean_forge_rest.png",
+    "size_studs": [
+      2.2,
+      5.94,
+      8.0
+    ],
+    "tris": 13498,
+    "parts": {
+      "creature_jackal_ocean_forge_body": 13498
+    },
+    "tris_budget": 20000,
+    "script": "tools/blender/stations/rigs/export_game.py",
+    "notes": "Made by the rig pipeline (tools/blender/stations/rigs): 22 bones, clips baked from the jackal set into src/stations-client/Clips.",
+    "glow": {},
+    "centres": {
+      "creature_jackal_ocean_forge_body": [
+        0.0,
+        2.972,
+        -0.0
+      ]
+    },
+    "joints": {
+      "creature_jackal_ocean_forge_root": [
+        0.0,
+        0.003,
+        -0.017
+      ],
+      "creature_jackal_ocean_forge_spine": [
+        0.0,
+        2.802,
+        0.153
+      ],
+      "creature_jackal_ocean_forge_chest": [
+        0.0,
+        2.887,
+        1.227
+      ],
+      "creature_jackal_ocean_forge_neck1": [
+        0.0,
+        2.972,
+        2.31
+      ],
+      "creature_jackal_ocean_forge_head": [
+        0.0,
+        3.335,
+        2.851
+      ],
+      "creature_jackal_ocean_forge_leg_fl": [
+        0.533,
+        2.549,
+        2.081
+      ],
+      "creature_jackal_ocean_forge_lower_fl": [
+        0.592,
+        1.28,
+        1.929
+      ],
+      "creature_jackal_ocean_forge_foot_fl": [
+        0.609,
+        0.307,
+        2.183
+      ],
+      "creature_jackal_ocean_forge_leg_fr": [
+        -0.533,
+        2.549,
+        2.081
+      ],
+      "creature_jackal_ocean_forge_lower_fr": [
+        -0.592,
+        1.28,
+        1.929
+      ],
+      "creature_jackal_ocean_forge_foot_fr": [
+        -0.609,
+        0.307,
+        2.183
+      ],
+      "creature_jackal_ocean_forge_tail": [
+        0.0,
+        2.523,
+        -1.023
+      ],
+      "creature_jackal_ocean_forge_tail2": [
+        0.0,
+        2.498,
+        -1.776
+      ],
+      "creature_jackal_ocean_forge_tail3": [
+        0.0,
+        2.354,
+        -2.571
+      ],
+      "creature_jackal_ocean_forge_tail4": [
+        0.0,
+        2.422,
+        -3.155
+      ],
+      "creature_jackal_ocean_forge_leg_bl": [
+        0.55,
+        2.549,
+        -0.676
+      ],
+      "creature_jackal_ocean_forge_lower_bl": [
+        0.609,
+        1.28,
+        -0.524
+      ],
+      "creature_jackal_ocean_forge_foot_bl": [
+        0.651,
+        0.307,
+        -0.642
+      ],
+      "creature_jackal_ocean_forge_leg_br": [
+        -0.55,
+        2.549,
+        -0.676
+      ],
+      "creature_jackal_ocean_forge_lower_br": [
+        -0.609,
+        1.28,
+        -0.524
+      ],
+      "creature_jackal_ocean_forge_foot_br": [
+        -0.651,
+        0.307,
+        -0.642
+      ]
+    },
+    "skinned": true,
+    "root": [
+      0.0,
+      2.633,
+      -0.93
+    ]
   }
 }

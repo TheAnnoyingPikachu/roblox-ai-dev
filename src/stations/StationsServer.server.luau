@@ -4,6 +4,7 @@
 -- loads saves (kit Saves), shows each ranch as its owner has built it and the eggs in its hatchery
 -- (Ranch.luau), and routes every request (kit Router): buying eggs, starting one hatching and
 -- opening it, ranch upgrades, the team and training. The client only names an action; prices, hatches and timings are decided here.
+local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
@@ -191,6 +192,7 @@ local function join(player: Player): boolean
 	end
 	owners[slot] = player
 	player:SetAttribute("Ranch", slot)
+	player:SetAttribute("RanchAt", World.ranchFrame(slot).Position) -- the intro's tour points its camera from here
 	World.setRanchOwner(slot, player)
 	task.spawn(World.land, slot) -- start on its land straight away (it yields as it writes)
 	local function spawned(character: Model)
@@ -236,10 +238,13 @@ local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local TrainGames = require(Shared:WaitForChild("TrainGames"))
+local BroodGames = require(Shared:WaitForChild("BroodGames"))
 local DigRules = require(Shared:WaitForChild("DigRules"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
+local WheelPay = require(Shared:WaitForChild("WheelPay"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -563,6 +568,82 @@ local function playEnd(player: Player, sent: string): (boolean, string?)
 	return ok, why
 end
 
+-- Turn the Egg (decision 0202): the same shape as a training game. `brood_start` checks the egg may be turned now and
+-- stands near its nest, and answers with the course's seed; `brood_end` replays what was pressed (BroodGames.replay),
+-- refuses a run that ended before its own clock could, and takes the grade's share off the egg's hatch time.
+local broodRuns: { [Player]: { k: number, seed: number, at: number } } = {}
+local BROOD_REACH = 24 -- how near its nest a player must stand to turn an egg
+
+local function nearNest(player: Player, k: number): boolean
+	local i = ranchOf(player)
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
+	if i == nil or root == nil then
+		return false
+	end
+	for _, pr in CollectionService:GetTagged("Egg") do
+		local shell = pr.Parent
+		if pr:GetAttribute("Ranch") == i and pr:GetAttribute("Index") == k and shell and shell:IsA("BasePart") then
+			return (root.Position - shell.Position).Magnitude <= BROOD_REACH
+		end
+	end
+	return false
+end
+
+local function broodStart(player: Player, k: number): (boolean, string?)
+	local p = saves.get(player)
+	if p == nil then
+		return false, "loading"
+	end
+	local now = os.time()
+	-- (a run worth nothing changes nothing: this only asks whether the egg may be turned)
+	local _, can, code = StationProgress.brood(StationProgress.sanitize(p, now), k, 0, now)
+	if not can then
+		return false, code
+	elseif not nearNest(player, k) then
+		return false, "brood_far"
+	end
+	local seed
+	seed, rng = Rng.int(rng, 1, 2 ^ 31 - 1)
+	broodRuns[player] = { k = k, seed = seed, at = os.clock() }
+	remotes.fx(player, "brood", { k = k, seed = seed })
+	return true, nil
+end
+
+local function broodEnd(player: Player, sent: string): (boolean, string?)
+	local run = broodRuns[player]
+	if run == nil then
+		return false, "brood_none"
+	end
+	broodRuns[player] = nil
+	local game = BroodGames.replay(run.seed, sent)
+	-- a run cannot end sooner than its own course takes
+	if game == nil or os.clock() - run.at < game.endedAt - 1 then
+		return false, "brood_bad"
+	end
+	local score = BroodGames.score(game)
+	local grade = BroodGames.grade(score)
+	local now, took = os.time(), 0
+	local ok, why = apply(player, function(q)
+		local r, done, code, share = StationProgress.brood(q, run.k, grade.warm, now)
+		took = share
+		return r, done, code
+	end)
+	if ok then
+		local p = saves.get(player)
+		local e = if p then p.eggs[run.k] else nil
+		remotes.fx(player, "brood", {
+			k = run.k,
+			score = score,
+			warm = took,
+			earned = grade.warm,
+			due = if p and e then StationProgress.dueAt(p, e) else nil,
+			next = now + StationProgress.BROOD_EVERY,
+		})
+	end
+	return ok, why
+end
+
 local function digsLeft(p: StationProgress.Profile, day: number): number
 	return math.max(0, DigRules.PER_DAY - (if p.dug.day == day then p.dug.n else 0))
 end
@@ -755,6 +836,7 @@ local WaveShow = require(script.Parent:WaitForChild("WaveShow"))
 local TradeLedger = require(script.Parent:WaitForChild("TradeLedger"))
 local Breach = require(script.Parent:WaitForChild("Breach"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 type Look = { s: string?, v: string?, foe: string?, asset: string }
 local LOOKS: { Look } = {}
@@ -1053,6 +1135,7 @@ local function rumbleOut(player: Player)
 	if b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" then -- (a bounty or climb has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
+	Rumble.wheelOut(player) -- (a Wheel campaign level on is backed out of the same way: its run is dropped, between levels it is kept)
 	Rumble.stop(player)
 end
 
@@ -1065,8 +1148,8 @@ task.spawn(function()
 	while true do
 		task.wait(10)
 		for _, player in Players:GetPlayers() do
-			local b, at = Rumble.battle(player), Rumble.at(player)
-			if b and at and not b.scripted and ArenaRules.idle(at, os.clock()) then
+			local b, at = Rumble.battle(player), Rumble.at(player) -- (a stage preview has `at` and no battle)
+			if at and not (b and b.scripted) and ArenaRules.idle(at, os.clock()) then
 				campaignKeep(player)
 				Rumble.stop(player, "idle")
 				task.spawn(toPortal, player)
@@ -1126,12 +1209,34 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	return { banked = banked, settled = settled, friend = friend }
 end
 
+-- The end of a Wheel Duel campaign fight (decision 0199, P10b; Rumble.wheelInput's `step`): a won level banks and the boss
+-- falling settles the region, as the card campaign's `campaignStep` does and through the same bank and settle
+-- (WheelPay); a lost fight pays nothing. The fight was judged by the server, input by input (rule 4). What it returns
+-- is the `note` the HUD shows with the result.
+local function wheelStep(player: Player, info: { stage: number, level: number, out: any }): any?
+	if info.out.kind ~= "next" and info.out.kind ~= "cleared" then
+		return nil
+	end
+	local friend = player:GetAttribute("Friend") == true
+	local day, state, first = StationRewards.day(os.time()), rng, true
+	local note: WheelPay.Note? = nil
+	Analytics.because(player, "rumble_pay")
+	saves.apply(player, function(q)
+		local r, n, after = WheelPay.step(q, info.stage, info.level, info.out, day, friend, state)
+		if first then -- (at write time it runs again from the same state: the same cards)
+			first, note, rng = false, n, after
+		end
+		return r
+	end)
+	return note
+end
+
 -- The daily bounty's battle (decision 0174): nothing of it is kept or banked; winning it claims the day's prize.
 local function bountyStep(player: Player, b: RumbleRules.Battle): any?
 	if b.phase ~= "cleared" then
 		return nil
 	end
-	local stage, bounty, state, first = b.stage, b.bounty :: RumbleRules.Bounty, rng, true
+	local stage, bounty, state, first = b.stage, b.bounty :: RumbleData.Bounty, rng, true
 	local friend = player:GetAttribute("Friend") == true
 	local prize: RumbleCampaign.Prize? = nil
 	Analytics.because(player, "rumble_pay")
@@ -1154,7 +1259,7 @@ local function towerStep(player: Player, b: RumbleRules.Battle): any?
 	end
 	local week = RumbleCampaign.week(StationRewards.day(os.time()))
 	if b.phase ~= "lost" then
-		local floor, coins, first = RumbleRules.number(b.stage, b.level), 0, true
+		local floor, coins, first = RumbleData.number(b.stage, b.level), 0, true
 		local friend = player:GetAttribute("Friend") == true
 		Analytics.because(player, "rumble_pay")
 		saves.apply(player, function(q)
@@ -1178,7 +1283,7 @@ end
 local function rumbleItems(text: string): { string }
 	local picked = {}
 	for id in string.gmatch(text, "[%a]+") do
-		if RumbleRules.ITEMS[id] and #picked < 2 then
+		if RumbleData.ITEMS[id] and #picked < 2 then
 			table.insert(picked, id)
 		end
 	end
@@ -1908,6 +2013,8 @@ local router = Router.new({
 		-- the training grounds' games and the Fossil Dig (decision 0180)
 		play_start = { args = { Payload.enum(ids(StationConfig.STATIONS)) }, handler = playStart },
 		play_end = { args = { Payload.string({ max = 6000, pattern = "^[%d:,]*$" }) }, handler = playEnd },
+		brood_start = { args = { Payload.int({ min = 1, max = 100 }) }, handler = broodStart },
+		brood_end = { args = { Payload.string({ max = 1500, pattern = "^[%d:,]*$" }) }, handler = broodEnd },
 		dig_start = { args = {}, handler = digStart },
 		dig_cell = {
 			args = {
@@ -2465,11 +2572,156 @@ local router = Router.new({
 				end, { stage = tonumber(string.match(items, "%d+")) })
 			end,
 		},
+		-- The Wheel Duel stage preview (decision 0199, P4): admins only. The admin's own team (else the strongest test
+		-- team) and `n` of region `stage`'s foes, the region's boss first and the rest its guards when `boss` is 1,
+		-- stand in a free arena with nothing behind them: no battle, nothing pressed, paid or saved, and no
+		-- RumbleCampaign. LEAVE is rumble_leave; an idle preview ends as an idle battle does.
+		wheel_stage = {
+			args = {
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
+				Payload.int({ min = 1, max = 3 }),
+				Payload.int({ min = 0, max = 1 }),
+			},
+			handler = function(player, stage: number, n: number, boss: number)
+				if not isAdmin(player) then
+					return false, "admin"
+				elseif partyOf[player] then
+					return false, "in_run"
+				end
+				local p = saves.get(player)
+				local team = if p then StationProgress.fighters(StationProgress.sanitize(p, os.time())) else {}
+				if #team == 0 then
+					team = WaveShow.team("mythics")
+				end
+				local titan = nil
+				for i, a in team do
+					if StationRules.role(a) == "titan" then
+						titan = i
+					end
+				end
+				local region = RumbleData.STAGES[stage]
+				local pool = region.pools[#region.pools]
+				local foes = {}
+				for i = 1, n do
+					if boss == 1 and i == 1 then
+						table.insert(foes, { id = region.boss, boss = true })
+					else
+						table.insert(foes, { id = pool[(i - 1) % #pool + 1] })
+					end
+				end
+				rumbleOut(player)
+				WaveShow.clear(player)
+				local a = freeArena(nil)
+				if a == nil then
+					return false, "busy"
+				end
+				makeWay(a, { player })
+				return Rumble.wheel(player, team, titan, foes, a, function(payload)
+					remotes.fx(player, "wheel", payload)
+				end)
+			end,
+		},
+		-- A round on the stage preview is under way (P5): the client reports it every minute or so, and the idle sweep
+		-- leaves the preview alone; `begun` (1) is the first report, as the round starts. Admins until
+		-- StationConfig.WHEEL_OPEN, and only while a preview is up.
+		wheel_beat = {
+			args = { Payload.optional(Payload.int({ min = 0, max = 1 })) },
+			handler = function(player, begun: number?)
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
+					return false, "admin"
+				elseif not Rumble.beat(player, begun == 1) then
+					return false, "none"
+				end
+				return true, nil
+			end,
+		},
+		-- A person's input to the round on their stage preview (decision 0199, P6): its count `seq` and the wire of
+		-- `WheelJudge.encode` (a kind, a number, a text). The server judges it (rule 4): taken, the judge's answer
+		-- comes on the "wheel" message with the `seq`; refused, the reason comes back and the round is over. Admins until StationConfig.WHEEL_OPEN.
+		wheel_input = {
+			args = {
+				Payload.int({ min = 1, max = 1e6 }),
+				Payload.enum(WheelJudge.KINDS),
+				Payload.number({ min = 0, max = 1e6 }),
+				Payload.string({ max = WheelJudge.TEXT_MAX }),
+			},
+			handler = function(player, seq: number, kind: string, num: number, text: string)
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
+					return false, "admin"
+				end
+				return Rumble.wheelInput(player, seq, kind, num, text)
+			end,
+		},
+		-- The Wheel Duel campaign (decision 0199, P10b): region `stage` with the player's own team, a level at a time on the
+		-- stage preview's stage, or the run kept for it (`fresh` 1 starts it over). Each fight is judged by the server
+		-- (wheel_input) and pays the card campaign's bank and settle (WheelPay, wheelStep). LEAVE is rumble_leave: backing
+		-- out of a level drops the run, between two levels it is kept; an idle or late stage keeps it for an hour. Admins
+		-- until StationConfig.WHEEL_OPEN; an admin may start a region the save has not opened and, without a team, with the
+		-- test team (such a fight banks nothing the save has not opened).
+		wheel_campaign = {
+			args = {
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
+				Payload.optional(Payload.int({ min = 0, max = 1 })),
+			},
+			handler = function(player, stage: number, fresh: number?)
+				local admin = isAdmin(player)
+				if not (StationConfig.WHEEL_OPEN or admin) then
+					return false, "admin"
+				elseif partyOf[player] then
+					return false, "in_run"
+				end
+				local save, now = saves.get(player), os.time()
+				if save == nil then
+					return false, "loading"
+				end
+				local copy = StationProgress.sanitize(save, now)
+				local at = StationIntro.step(copy)
+				if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
+					return false, "tutorial"
+				end
+				local ok, why = RumbleCampaign.canStart(copy, stage)
+				if not ok and not (admin and (why == "closed" or why == "no_team")) then
+					return false, why
+				end
+				-- Only after the checks above: a refused start leaves the stage and its run as they were
+				rumbleOut(player)
+				local team = StationProgress.fighters(copy)
+				if #team == 0 then -- (only an admin gets here without a team: the strongest test team)
+					team = WaveShow.team("mythics")
+				end
+				local titan = nil
+				for i, a in team do
+					if StationRules.role(a) == "titan" then
+						titan = i
+					end
+				end
+				WaveShow.clear(player)
+				local a = freeArena(nil)
+				if a == nil then
+					return false, "busy"
+				end
+				makeWay(a, { player })
+				return Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
+					remotes.fx(player, "wheel", payload)
+				end, wheelStep, fresh == 1, toPortal)
+			end,
+		},
+		-- The next level of the Wheel campaign stage the player is on, once the one just fought is over: the run goes on,
+		-- or a lost or cleared region starts again at level 1 (decision 0199, P10b).
+		wheel_next = {
+			args = {},
+			handler = function(player)
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
+					return false, "admin"
+				end
+				return Rumble.wheelNext(player)
+			end,
+		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
-		-- `items` as rumble_start's ("pods,horn"). Admins only until StationConfig.RUMBLE_OPEN.
+		-- `items` as rumble_start's ("pods,horn"). Everyone since StationConfig.RUMBLE_OPEN (true); admins always.
 		rumble_campaign = {
 			args = {
-				Payload.int({ min = 1, max = #RumbleRules.STAGES }),
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
 				Payload.optional(Payload.string({ max = 40 })),
 			},
 			handler = function(player, stage: number, items: string?)
@@ -2513,7 +2765,7 @@ local router = Router.new({
 				for d in string.gmatch(idsText, "%d+") do
 					table.insert(picked, tonumber(d) :: number)
 				end
-				local boon = if idsText == "heal" or idsText == "stamina" then idsText else nil
+				local boon = if idsText == "heal" then idsText else nil
 				local ok, why = Rumble.pick(player, picked, boon)
 				if ok then -- the next level has begun: a campaign run is kept from here
 					campaignKeep(player)
@@ -2644,7 +2896,8 @@ local router = Router.new({
 		},
 		-- the intro (decisions 0116, 0158 and 0170). "fight" starts the Professor's battle, which cannot be lost;
 		-- winning it pays for the eggs and starts the tutorial. "next" moves past tutorial step `k` (the save's `tour`:
-		-- a doing step only when done, or after PASS_AFTER at it). "look" streams the castle in for the Professor's
+		-- a doing step only when done, or after PASS_AFTER at it). "look" streams in what the Professor's words look at
+		-- (`k` 0 the castle, else the player's own training ground `k`, decision 0185) for the
 		-- words. "skip" leaves a replay: only a player who has finished may, and a replay gives nothing.
 		intro = {
 			args = { Payload.enum({ "fight", "next", "skip", "look" }), Payload.int({ min = 0, max = 100 }) },
@@ -2657,7 +2910,12 @@ local router = Router.new({
 				local finished = StationIntro.step(copy) == nil
 				if what == "look" then
 					local at = StationIntro.CASTLE_AT
-					pcall(player.RequestStreamAroundAsync, player, Vector3.new(at[1], at[2], at[3]), 5)
+					local to = Vector3.new(at[1], at[2], at[3])
+					local slot = player:GetAttribute("Ranch") :: number?
+					if k > 0 and k <= #StationConfig.STATIONS and slot then
+						to = World.areaFrame(slot, k).Position
+					end
+					pcall(player.RequestStreamAroundAsync, player, to, 5)
 					return true, nil
 				elseif what == "next" then
 					if copy.tour ~= k then -- (a second press of the same step moves nothing)
@@ -3011,8 +3269,8 @@ saves = Saves.start({
 		-- The funnel's steps a save shows (decision 0113; QA sweep, REL-11). Only the furthest is logged: Roblox
 		-- counts the steps before it as done. `best` is the battle number in the campaign and in the waves; the
 		-- campaign moves it only when a boss falls, so its battles before the first boss are logged by campaignStep.
-		local step = if profile.best >= RumbleRules.LEVELS
-			then Analytics.BOSS + math.min(profile.best // RumbleRules.LEVELS, #RumbleRules.STAGES)
+		local step = if profile.best >= RumbleData.LEVELS
+			then Analytics.BOSS + math.min(profile.best // RumbleData.LEVELS, #RumbleData.STAGES)
 			elseif profile.best >= 1 then Analytics.BATTLE + profile.best
 			elseif profile.intro and profile.tour == 0 then Analytics.INTRO_DONE
 			elseif #profile.animals > 0 then Analytics.ANIMAL
@@ -3133,7 +3391,7 @@ Players.PlayerRemoving:Connect(function(player)
 	stepAt[player] = nil
 	task.spawn(BestBoard.leave, player)
 	payingGoals[player] = nil
-	casts[player], playing[player], digging[player] = nil, nil, nil
+	casts[player], playing[player], digging[player], broodRuns[player] = nil, nil, nil, nil
 	Badges.forget(player)
 	task.defer(updateFame) -- after the player has gone
 	task.defer(Analytics.forget, player)

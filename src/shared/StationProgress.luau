@@ -6,7 +6,7 @@
 -- as arguments, so SaveStore can run it twice. No Roblox APIs; the server owns the Rng and the clock.
 
 local LevelRules = require("./LevelRules")
-local RumbleRules = require("./RumbleRules")
+local RumbleData = require("./RumbleData")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
@@ -38,7 +38,16 @@ export type Trades = { day: number, count: number, total: number, off: boolean, 
 -- egg storage), and the animal the server rolled for it when it was bought. The animal is never
 -- sent to the client (`public`).
 -- `quick`: one of the intro's starter eggs, which hatches in QUICK_SECONDS (decision 0116).
-export type HeldEgg = { egg: string, since: number?, animal: StationRules.Owned, quick: boolean? }
+-- `warm`: the share of its hatch time Turn the Egg has taken off (0 to BROOD_CAP), `tended`: when it was last turned
+-- (os.time), for the wait between runs (decision 0202).
+export type HeldEgg = {
+	egg: string,
+	since: number?,
+	animal: StationRules.Owned,
+	quick: boolean?,
+	warm: number?,
+	tended: number?,
+}
 -- A boost (decision 0094): from `from` to `to` (os.time), eggs hatch (or animals train) twice as fast.
 export type Window = { from: number, to: number }
 export type Boosts = { hatch: { Window }, train: { Window } }
@@ -61,7 +70,7 @@ export type Rewards = {
 }
 -- A campaign run of Rumble Turns left without backing out (decision 0167 H): the level it was on as that level
 -- began (RumbleRules.snapshot) and when it was kept (os.time).
-export type Run = RumbleRules.Snapshot & { at: number }
+export type Run = RumbleData.Snapshot & { at: number }
 export type Profile = {
 	version: number,
 	coins: number,
@@ -92,7 +101,7 @@ export type Profile = {
 	-- used, and the UTC day of the last one
 	sound: Sound, -- the player's volumes (decision 0122)
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
-	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleRules.CARD_KINDS
+	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleData.CARD_KINDS
 	run: Run?, -- the campaign run to resume (decision 0167 H, RumbleCampaign); nil when there is none
 	-- the campaign battles whose replay share was banked on UTC `day` (decision 0168, RumbleCampaign.bank: a level
 	-- banks once a day): their numbers, each once; a new day starts the list again
@@ -136,7 +145,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 11 -- 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 23 -- 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -167,11 +176,11 @@ StationProgress.MAX_CODES, StationProgress.CODE_LENGTH = 100, 24 -- redeemed cod
 StationProgress.MAX_CARDS = 99
 StationProgress.STARTER_CARDS = { a1 = 3, d1 = 3, u1 = 3 } :: { [string]: number }
 StationProgress.RUN_SECONDS = 3600
-StationProgress.MAX_HAND = RumbleRules.HAND_START + RumbleRules.PICKS * (RumbleRules.LEVELS - 1)
+StationProgress.MAX_HAND = RumbleData.HAND_START + RumbleData.PICKS * (RumbleData.LEVELS - 1)
 local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer matters
 
 local NO_CARDS: { [string]: number } = {}
-for _, kind in RumbleRules.CARD_KINDS do
+for _, kind in RumbleData.CARD_KINDS do
 	NO_CARDS[kind] = 0
 end
 
@@ -229,7 +238,7 @@ end
 -- Add `cards` (a count for each kind) to those `p` owns, each kind up to MAX_CARDS; an unknown kind is left out.
 function StationProgress.addCards(p: Profile, cards: { [string]: number }): Profile
 	p.cards = table.clone(p.cards)
-	for _, kind in RumbleRules.CARD_KINDS do
+	for _, kind in RumbleData.CARD_KINDS do
 		local n = math.max(0, math.floor(cards[kind] or 0))
 		p.cards[kind] = math.min(StationProgress.MAX_CARDS, (p.cards[kind] or 0) + n)
 	end
@@ -334,18 +343,18 @@ local function cleanRun(x: any, now: number?): Run?
 		end
 		return n == #v -- nothing but the list
 	end
-	local good = whole(x.stage, 1, #RumbleRules.STAGES)
-		and whole(x.level, 1, RumbleRules.LEVELS)
+	local good = whole(x.stage, 1, #RumbleData.STAGES)
+		and whole(x.level, 1, RumbleData.LEVELS)
 		and whole(x.seed, 1, 2147483646)
 		and whole(x.at, 0, MAX_TIME)
 		and real(x.points, 0, 1e7)
 		and whole(x.sets, 0, 1e5)
-		and real(x.charge, 0, RumbleRules.CHARGE[#RumbleRules.CHARGE].at)
+		and real(x.charge, 0, RumbleData.CHARGE[#RumbleData.CHARGE].at)
 		and list(x.hp, 1, StationProgress.TEAM_SIZE + 1, function(v)
 			return real(v, 0, 1)
 		end)
 		and list(x.hand, 0, StationProgress.MAX_HAND, function(v)
-			return type(v) == "string" and table.find(RumbleRules.CARD_KINDS, v) ~= nil
+			return type(v) == "string" and table.find(RumbleData.CARD_KINDS, v) ~= nil
 		end)
 		and list(x.stars, x.level - 1, x.level - 1, function(v) -- one for every level won so far
 			return whole(v, 1, 3)
@@ -364,7 +373,6 @@ local function cleanRun(x: any, now: number?): Run?
 		charge = x.charge,
 		stars = table.clone(x.stars),
 		retry = if x.retry == true then true else nil, -- (its second go at the boss: RumbleCampaign.lost)
-		rested = if x.rested == true then true else nil, -- (a full pool picked after the level before)
 		at = math.min(x.at, now or MAX_TIME), -- never ahead of the clock
 	}
 end
@@ -433,10 +441,24 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 			if animal and type(e.egg) == "string" and StationConfig.egg(e.egg) and room then
 				local started = type(e.since) == "number" and StationProgress.hatching(p) < StationProgress.MAX_EGGS
 				local since = if started then int(e.since, 0, MAX_TIME, now or 0) else nil
-				table.insert(
-					p.eggs,
-					{ egg = e.egg, since = since, animal = animal, quick = if e.quick == true then true else nil }
-				)
+				local quick = e.quick == true
+				table.insert(p.eggs, {
+					egg = e.egg,
+					since = since,
+					animal = animal,
+					quick = if quick then true else nil,
+					warm = if since
+							and not quick
+							and type(e.warm) == "number"
+							and e.warm > 0
+						then math.min(StationProgress.BROOD_CAP, e.warm)
+						else nil,
+					tended = if since
+							and not quick
+							and type(e.tended) == "number"
+						then int(e.tended, 0, MAX_TIME, 0)
+						else nil,
+				})
 			end
 		end
 	end
@@ -573,7 +595,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	-- Rumble Turns' cards (decision 0167 F): known kinds, capped. A save that finished the intro before there were
 	-- cards gets the starter cards here, once: from then on the save holds `cards`.
 	if type(record.cards) == "table" then
-		for _, kind in RumbleRules.CARD_KINDS do
+		for _, kind in RumbleData.CARD_KINDS do
 			p.cards[kind] = int(record.cards[kind], 0, StationProgress.MAX_CARDS, 0)
 		end
 	elseif p.intro then
@@ -583,7 +605,7 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	-- the levels banked today (decision 0168): real battle numbers, each once, so never more than there are battles;
 	-- a save from before it has none
 	local banked = if type(record.banked) == "table" then record.banked else {}
-	local last = RumbleRules.number(#RumbleRules.STAGES, RumbleRules.LEVELS)
+	local last = RumbleData.number(#RumbleData.STAGES, RumbleData.LEVELS)
 	p.banked.day = int(banked.day, 0, 1e7, 0)
 	for _, n in if type(banked.list) == "table" then banked.list else {} do
 		local whole = type(n) == "number" and n == math.floor(n)
@@ -781,7 +803,7 @@ end
 
 -- When `p`'s egg `e` can be opened (os.time; nil while it waits in storage): its hatch time from when it
 -- started, but twice as fast during a hatching boost (decision 0094).
-function StationProgress.dueAt(p: Profile, e: { egg: string, since: number? }): number?
+function StationProgress.dueAt(p: Profile, e: { egg: string, since: number?, warm: number? }): number?
 	local egg = StationConfig.egg(e.egg)
 	if egg == nil or e.since == nil then
 		return nil
@@ -790,6 +812,7 @@ function StationProgress.dueAt(p: Profile, e: { egg: string, since: number? }): 
 		return (e.since :: number) + StationProgress.QUICK_SECONDS
 	end
 	local t, left = e.since :: number, StationProgress.hatchSeconds(p, egg)
+	left = math.ceil(left * (1 - math.clamp((e :: any).warm or 0, 0, StationProgress.BROOD_CAP)))
 	local windows = table.clone(p.boosts.hatch)
 	table.sort(windows, function(a, b)
 		return a.from < b.from
@@ -1033,7 +1056,7 @@ function StationProgress.public(p: Profile): any
 	copy.codes = nil -- the client has no use for them
 	copy.eggs = {}
 	for k, e in p.eggs do
-		copy.eggs[k] = { egg = e.egg, since = e.since, quick = e.quick }
+		copy.eggs[k] = { egg = e.egg, since = e.since, quick = e.quick, warm = e.warm, tended = e.tended }
 	end
 	copy.rewards = table.clone(p.rewards)
 	copy.rewards.pending = {}
@@ -1482,6 +1505,36 @@ function StationProgress.play(
 		end
 	end
 	return p, false, "not_training", 0
+end
+
+-- Turn the Egg (decision 0202): a run on the `k`th egg, which is hatching, earned `warm` (BroodGames.grade): that share
+-- of its hatch time comes off, to BROOD_CAP in all, and each egg may be turned once every BROOD_EVERY seconds. A share,
+-- not seconds, so a boost window or the Brooder counts as for the rest of the wait (`dueAt`). With `warm` 0 nothing
+-- changes: this only asks whether the egg may be turned. Also returns the share taken.
+StationProgress.BROOD_CAP = 0.3
+StationProgress.BROOD_EVERY = 1800
+function StationProgress.brood(p: Profile, k: number, warm: number, now: number): (Profile, boolean, string?, number)
+	local e = p.eggs[k]
+	if e == nil or e.since == nil then
+		return p, false, "brood_egg", 0
+	elseif e.quick then
+		return p, false, "brood_quick", 0
+	elseif StationProgress.due(p, e, now) then
+		return p, false, "brood_ready", 0
+	elseif now - (e.tended or 0) < StationProgress.BROOD_EVERY then
+		return p, false, "brood_wait", 0
+	elseif (e.warm or 0) >= StationProgress.BROOD_CAP then
+		return p, false, "brood_full", 0
+	end
+	local took = math.clamp(warm, 0, StationProgress.BROOD_CAP - (e.warm or 0))
+	if took <= 0 then
+		return p, true, nil, 0
+	end
+	local copy = table.clone(e)
+	copy.warm, copy.tended = (e.warm or 0) + took, now
+	p.eggs = table.clone(p.eggs)
+	p.eggs[k] = copy
+	return p, true, nil, took
 end
 
 -- Count a Fossil Dig started on UTC day `day` (StationRewards.day). There is no limit: only the day's first

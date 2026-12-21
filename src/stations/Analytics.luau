@@ -5,7 +5,7 @@
 -- would spend the place's rate limit (120 + 20 per player a minute).
 
 local AnalyticsService = game:GetService("AnalyticsService")
-local RumbleRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("RumbleRules"))
+local RumbleData = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("RumbleData"))
 
 local Analytics = {}
 
@@ -87,11 +87,11 @@ Analytics.INTRO_EGGS = 4
 Analytics.ANIMAL = 5
 Analytics.INTRO_DONE = 6
 Analytics.BATTLE = 7 -- step BATTLE + n is "Won battle n", for the battles before the first boss
-for n = 1, RumbleRules.LEVELS - 1 do
+for n = 1, RumbleData.LEVELS - 1 do
 	table.insert(Analytics.STEPS, `Won battle {n}`)
 end
 Analytics.BOSS = #Analytics.STEPS -- step BOSS + r is "Beat the region r boss"
-for r = 1, #RumbleRules.STAGES do
+for r = 1, #RumbleData.STAGES do
 	table.insert(Analytics.STEPS, `Beat the region {r} boss`)
 end
 local stepped: { [Player]: { [number]: boolean } } = {}

@@ -79,12 +79,15 @@ Spells.HOT = {
 	creature_jackal_pharaoh_forge = { "crown", C.TURQ },
 	creature_jackal_sphinx_forge = { "crown", C.SAND },
 	creature_tortoise_forge = { "back", C.JADE },
+	creature_tortoise_dino_forge = { "back", C.JADE },
 	creature_tortoise_gemshell_forge = { "back", C.AQUA },
 	creature_tortoise_island_forge = { "chest", C.SEA },
 	creature_meerkat_forge = { "paws", C.SUN },
+	creature_meerkat_dino_forge = { "paws", C.SUN },
 	creature_meerkat_star_forge = { "paw_r", C.STAR },
 	creature_meerkat_storm_forge = { "paw_r", C.ALIEN },
 	creature_cheetah_forge = { "paw_r", C.MINT },
+	creature_cheetah_dino_forge = { "paw_r", C.MINT },
 	creature_cheetah_lightning_forge = { "tail", C.ELEC },
 	creature_cheetah_thunder_forge = { "back", C.STORM },
 	creature_giraffe_amber_forge = { "crown", C.AMBER },
@@ -92,6 +95,7 @@ Spells.HOT = {
 	creature_rhino_lava_forge = { "horn", C.LAVA },
 	creature_rhino_crystal_forge = { "horn", C.DIAMOND },
 	creature_flamingo_forge = { "back", C.PINK },
+	creature_flamingo_dino_forge = { "back", C.PINK },
 	creature_flamingo_peacock_forge = { "tail", C.GOLD },
 	creature_lion_sahara_forge = { "nose", C.SUN },
 	creature_elephant_sahara_forge = { "nose", C.SUN },
@@ -102,8 +106,11 @@ Spells.HOT = {
 	creature_lion_moon_forge = { "nose", C.MOON },
 	creature_jackal_odin_forge = { "nose", C.SHADOW },
 	creature_jackal_zeus_forge = { "nose", C.YELLOW },
+	creature_jackal_dino_forge = { "nose", C.AQUA },
 	creature_meerkat_blackhole_forge = { "paw_r", C.VIOLET },
 	creature_elephant_dino_forge = { "tail", C.SAND },
+	creature_lion_dino_forge = { "nose", C.EMBER },
+	creature_rhino_dino_forge = { "tail", C.SAND },
 	creature_tortoise_mesa_forge = { "chest", C.AMBER },
 	creature_flamingo_thunderbird_forge = { "back", C.ELEC },
 	creature_flamingo_frost_forge = { "back", C.FROST },
@@ -1024,6 +1031,7 @@ export type Frame = {
 	t: number, -- seconds into the clip
 	kit: Kit,
 	model: Model,
+	power: number, -- how hard a regular attack lands (its press grade: `StrikePower`, 1 when nobody says)
 	A: { [string]: Vector3 }, -- the anchors (AnimalRig): nose, crown, horn, trunk, paw_l/r, wing_l/r, tail, back, chest
 	T: Vector3, -- the ground under the target
 	TC: Vector3, -- the target's middle
@@ -1048,7 +1056,12 @@ local function drawOf(model: Model, strike: (boolean | string)?): ((Frame) -> ()
 	if type(strike) == "string" then -- a staged power attack's own (Creatures.client's STAGED)
 		return ALL[asset .. "@" .. strike]
 	elseif strike then
+		-- its own (an Eternal's), else its family's for the move it plays (`Strike`, a Wheel Duel move), else the family's
+		local family = string.match(asset, "^creature_(%l+)") or asset
+		local move = model:GetAttribute("Strike")
 		return ALL[asset .. "@attack"]
+			or (if type(move) == "string" then ALL[family .. "@" .. move] else nil)
+			or ALL[family .. "@attack"]
 	end
 	return ALL[asset] or ALL[string.match(asset, "^creature_(%l+)") or ""]
 end
@@ -1093,6 +1106,7 @@ local function begin(model: Model, at: number, bones: { [string]: { bone: Bone, 
 		t = 0,
 		kit = newKit(model, right, fwd, Spells.HOT[(model:GetAttribute("Asset") :: string?) or ""] ~= nil),
 		model = model,
+		power = math.clamp((model:GetAttribute("StrikePower") :: number?) or 1, 0.5, 1.5),
 		A = {},
 		T = T,
 		TC = T + UP * math.clamp(height / 2, 1.5, 8),

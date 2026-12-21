@@ -210,6 +210,8 @@ StationConfig.SPECIES = {
 			v("sphinx_jackal", "Sphinx Jackal", "legendary", "speed", 4),
 			v("odin_jackal", "Odin Jackal", "divine", "strength", 8.1), -- decision 0136
 			v("zeus_jackal", "Zeus Jackal", "legendary", "speed", 4.05), -- decision 0136
+			v("dino_jackal", "Raptor Jackal", "legendary", "speed", 4.2), -- the Dino Egg's (decision 0190)
+			v("ocean_jackal", "Shark Jackal", "legendary", "speed", 4.2), -- the Ocean Egg's (decision 0201)
 		},
 	},
 	{
@@ -224,6 +226,7 @@ StationConfig.SPECIES = {
 			v("island_tortoise", "Island Tortoise", "mythic", "health", 4.05),
 			v("woodland_tortoise", "Woodland Tortoise", "legendary", "stamina", 2.85), -- decision 0136
 			v("mesa_tortoise", "Mesa Tortoise", "epic", "strength", 2), -- decision 0136
+			v("dino_tortoise", "Stego Tortoise", "legendary", "defence", 3), -- the Dino Egg's (decision 0191)
 			v("sahara_tortoise", "Sunfire War-Tortoise", "eternal", "defence", 11, true), -- decision 0117
 		},
 	},
@@ -239,6 +242,7 @@ StationConfig.SPECIES = {
 			v("storm_meerkat", "Alien Meerkat", "epic", "mana", 2.9),
 			v("star_meerkat", "Comet Meerkat", "legendary", "speed", 4),
 			v("blackhole_meerkat", "Black Hole Meerkat", "mythic", "mana", 6.1), -- decision 0136
+			v("dino_meerkat", "Frill Meerkat", "legendary", "speed", 4.3), -- the Dino Egg's (decision 0192)
 		},
 	},
 	{
@@ -253,6 +257,7 @@ StationConfig.SPECIES = {
 			-- the id stays "fire_cheetah" so saves and eggs keep it; SHANNON made it the Thunder Cheetah (decision 0102)
 			v("fire_cheetah", "Thunder Cheetah", "mythic", "strength", 4),
 			v("hurricane_cheetah", "Hurricane Cheetah", "legendary", "stamina", 2.8), -- decision 0136
+			v("dino_cheetah", "Carno Cheetah", "epic", "speed", 2.4), -- the Dino Egg's (decision 0193)
 		},
 	},
 	{
@@ -267,6 +272,8 @@ StationConfig.SPECIES = {
 			v("crystal_rhino", "Crystal Rhino", "divine", "defence", 4),
 			v("earth_rhino", "Earth Rhino", "epic", "health", 1.55), -- decision 0136
 			v("sahara_rhino", "Molten Sun Rhino", "eternal", "strength", 8, true), -- decision 0117
+			v("dino_rhino", "Ankylo Rhino", "mythic", "defence", 3.2), -- the Dino Egg's (decision 0184)
+			v("ocean_rhino", "Anglerfish Rhino", "legendary", "defence", 2.4), -- the Ocean Egg's (decision 0200)
 		},
 	},
 	{
@@ -281,6 +288,7 @@ StationConfig.SPECIES = {
 			v("peacock_flamingo", "King Flamingo", "epic", "stamina", 2.25), -- renamed by SHANNON (decision 0102); the id stays
 			v("thunderbird_flamingo", "Thunderbird Flamingo", "legendary", "speed", 3.2), -- decision 0136
 			v("frost_flamingo", "Frost Phoenix Flamingo", "legendary", "defence", 3.2), -- decision 0136
+			v("dino_flamingo", "Ptero Flamingo", "epic", "mana", 2.5), -- the Dino Egg's (decision 0194)
 		},
 	},
 	{
@@ -295,6 +303,8 @@ StationConfig.SPECIES = {
 			v("shadow_lion", "Shadow Lion", "mythic", "speed", 2.6),
 			v("moon_lion", "Moon Lion", "divine", "mana", 3.85), -- decision 0136
 			v("sahara_lion", "Sahara Guardian", "eternal", "strength", 7, true), -- decision 0117
+			v("dino_lion", "Dino Lion", "mythic", "strength", 3.2), -- the Dino Egg's (decision 0187)
+			v("ocean_lion", "Lionfish Lion", "legendary", "strength", 2.4), -- the Ocean Egg's (decision 0197)
 		},
 	},
 	{ -- decision 0079: draft numbers, a little over the Lion's total
@@ -308,6 +318,7 @@ StationConfig.SPECIES = {
 			v("diamond_giraffe", "Diamond Giraffe", "mythic", "defence", 2.7),
 			v("acacia_giraffe", "Acacia Giraffe", "legendary", "health", 1.9), -- decision 0103
 			v("amber_giraffe", "Amber Giraffe", "epic", "stamina", 1.35), -- decision 0136
+			v("dino_giraffe", "Diplo Giraffe", "legendary", "health", 1.9), -- the Dino Egg's (decision 0195)
 		},
 	},
 	{
@@ -321,6 +332,7 @@ StationConfig.SPECIES = {
 			v("frost_elephant", "Frost Mammoth", "divine", "health", 2.65),
 			v("war_elephant", "War Elephant", "mythic", "strength", 2),
 			v("dino_elephant", "Dino-Elephant", "celestial", "stamina", 3.8), -- decision 0136
+			v("ocean_elephant", "Orca Elephant", "mythic", "strength", 2.2), -- the Ocean Egg's (decision 0196)
 			v("sahara_elephant", "Sahara Mammoth", "eternal", "strength", 5, true), -- decision 0117
 		},
 	},
@@ -878,6 +890,7 @@ StationConfig.EGGS = {
 -- (RumbleRules), a row here (the ppm add up to a million), its model and rainbow coat. The Dino-Elephant is meant
 -- to stay the egg's best drop (SHANNON): give it the smallest share once there are others.
 StationConfig.DINO_EGG = "dino"
+StationConfig.OCEAN_EGG = "ocean"
 StationConfig.SECRET_EGGS = {
 	egg({
 		id = StationConfig.DINO_EGG,
@@ -889,7 +902,33 @@ StationConfig.SECRET_EGGS = {
 		only = true,
 		odds = {},
 		rare = {
-			w("elephant", "dino_elephant", 1000000),
+			w("cheetah", "dino_cheetah", 140000),
+			w("flamingo", "dino_flamingo", 140000),
+			w("giraffe", "dino_giraffe", 120000),
+			w("jackal", "dino_jackal", 120000),
+			w("tortoise", "dino_tortoise", 120000),
+			w("meerkat", "dino_meerkat", 120000),
+			w("rhino", "dino_rhino", 90000),
+			w("lion", "dino_lion", 90000),
+			w("elephant", "dino_elephant", 60000), -- the egg's best drop
+		},
+	}),
+	-- The Ocean Egg (decision 0196): the Fishing Hole's rare catch (FishingRules.CATCHES) and the only way to an ocean
+	-- animal. A new one: its variant on its species, a row here (the ppm add up to a million), its model and coats.
+	egg({
+		id = StationConfig.OCEAN_EGG,
+		name = "Ocean Egg",
+		price = 0,
+		xp = 0,
+		hatch = 6 * 3600,
+		secret = true,
+		only = true,
+		odds = {},
+		rare = {
+			w("jackal", "ocean_jackal", 300000),
+			w("lion", "ocean_lion", 275000),
+			w("rhino", "ocean_rhino", 275000),
+			w("elephant", "ocean_elephant", 150000), -- the egg's best drop
 		},
 	}),
 } :: { Egg }
@@ -1252,6 +1291,11 @@ StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: s
 -- decision 0168, "Opened to everyone"). false gives everyone but the admin the old real-time waves again.
 -- shortcut: the judged presses and the battle's screens have not been seen at phone size, do that before publishing.
 StationConfig.RUMBLE_OPEN = true
+
+-- The Wheel Duel campaign (decision 0199), `wheel_campaign` and the requests of its rounds (`wheel_next`,
+-- `wheel_input`, `wheel_beat`): false keeps them to the admin. P15 flips it with the HUD's way in; no screen of a player
+-- reaches the Wheel Duel before then.
+StationConfig.WHEEL_OPEN = false
 
 -- The product sold as Roblox developer product `productId`, or nil.
 function StationConfig.product(productId: number): Product?

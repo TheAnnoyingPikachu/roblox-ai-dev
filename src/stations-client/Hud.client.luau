@@ -18,9 +18,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
-local StationGoals = require(Shared:WaitForChild("StationGoals"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
-local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
+local RumbleData = require(Shared:WaitForChild("RumbleData"))
+local FishingRules = require(Shared:WaitForChild("FishingRules"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local StationTrade = require(Shared:WaitForChild("StationTrade"))
 local UiLayout = require(Shared:WaitForChild("UiLayout"))
@@ -277,7 +277,7 @@ local redraw: { [string]: () -> () } = {}
 S.openName = nil
 local nav = Instance.new("Frame") -- the ranch's HUD (the dock, the goal, To battle): it makes way for the rest
 function Hud.navShown() -- not under an open menu, in a fight, or before the intro is done (its tutorial shows it)
-	nav.Visible = S.openName == nil and not S.fighting and (not S.intro or S.tourNav == true)
+	nav.Visible = S.openName == nil and not S.fighting and not S.fishing and (not S.intro or S.tourNav == true)
 end
 
 local function show(name: string?)
@@ -623,22 +623,26 @@ local _, travelButton = dockButton("Travel", "travel", Enum.KeyCode.Five, functi
 	travel.Visible = not travel.Visible
 end)
 travelButton.BackgroundColor3 = Color3.fromRGB(207, 232, 251)
-local tradeDot, tradeButton = dockButton("Trade", "swap", Enum.KeyCode.Six, function()
+-- the goal log (decision 0115, amended 2026-12-14: a button here, no longer a strip across the top)
+dockButton("Goals", "goal", Enum.KeyCode.Six, function()
+	show("goals")
+end, "goals")
+local tradeDot, tradeButton = dockButton("Trade", "swap", Enum.KeyCode.Seven, function()
 	show("trade")
 end, "trade")
 if not StationTrade.ON then -- off until trading is hardened (SHANNON, 2026-11-24)
-	tradeButton.Visible, hotkeys[Enum.KeyCode.Six] = false, nil
+	tradeButton.Visible, hotkeys[Enum.KeyCode.Seven] = false, nil
 end
-local _, moreButton = dockButton("More", "cog", Enum.KeyCode.Seven, function()
+local _, moreButton = dockButton("More", "cog", Enum.KeyCode.Eight, function()
 	travel.Visible = not travel.Visible
 end)
-hotkeys[Enum.KeyCode.Seven] = nil
+hotkeys[Enum.KeyCode.Eight] = nil
 nav:GetPropertyChangedSignal("Visible"):Connect(function()
 	if not nav.Visible then -- not when a menu closes: key 5 closes one and opens this list (QA sweep, PLAY-27)
 		travel.Visible = false
 	end
 end)
--- A desk: one column on the left edge. A phone: Animals, Eggs, Gifts and More in a square above jump,
+-- A desk: one column on the left edge. A phone: Animals, Eggs, Gifts, Goals and More in pairs above jump,
 -- where the right thumb rests; Ranch and Travel fold into More.
 table.insert(layouts, function(small)
 	ranchButton.Visible, travelButton.Visible, moreButton.Visible = not small, not small, small
@@ -650,7 +654,7 @@ table.insert(layouts, function(small)
 	-- Roblox's jump button is bigger and higher on a touch screen over 500 pixels across (a tablet): stand over it
 	local lift = if Style.touch() and math.min(screen.AbsoluteSize.X, screen.AbsoluteSize.Y) > 500 then -220 else -112
 	dock.Position = if small then UDim2.new(1, -14, 1, lift) else UDim2.fromOffset(16, 96)
-	dock.Size = if small then UDim2.fromOffset(156, 128) else UDim2.fromOffset(84, 480)
+	dock.Size = if small then UDim2.fromOffset(156, 198) else UDim2.fromOffset(84, 480)
 	travel.Size = UDim2.fromOffset(236, if small then 268 else 214) -- room for Visit and Sound by the title
 	travel.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.new(0, 1)
 	travel.Position = if small then UDim2.new(1, -182, 1, lift) else UDim2.fromOffset(114, 488)
@@ -713,7 +717,7 @@ do
 		local now = math.floor(game:GetService("Workspace"):GetServerTimeNow())
 		local wins, cards = RumbleCampaign.ahead(p, #StationProgress.fighters(p), now)
 		aheadText.Text = `{Format.plural(wins, "win")} to the boss: {Format.plural(cards, "new card")}`
-		setAhead(1 - wins / RumbleRules.LEVELS)
+		setAhead(1 - wins / RumbleData.LEVELS)
 	end
 end
 
@@ -734,52 +738,6 @@ UserInputService.InputBegan:Connect(function(input, typing)
 		hot.run()
 	end
 end)
-
--- The goal (decision 0115): the next thing to do and what it pays, always at the top.
-do
-	local goal = Style.pill(nav, UDim2.fromOffset(456, 58), 16)
-	goal.Name = "Goal"
-	App.goalStrip = goal -- (HudTour hides it but on its own card)
-	local openLog = Instance.new("TextButton") -- the strip opens the goal log
-	openLog.Name, openLog.Text, openLog.BackgroundTransparency = "Open", "", 1
-	openLog.Size, openLog.ZIndex = UDim2.fromScale(1, 1), 5
-	openLog:SetAttribute("Guide", "GoalStrip") -- (the tutorial rings it: HudTour)
-	openLog.Parent = goal
-	openLog.Activated:Connect(function()
-		show("goals")
-	end)
-	goal.AnchorPoint, goal.Position, goal.Visible = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12), false
-	Style.icon(goal, "goal", 34).Position = UDim2.fromOffset(12, 12)
-	local goalText = Style.text(goal, "", 17, C.text, UDim2.new(1, -212, 0, 20))
-	goalText.Position, goalText.TextWrapped, goalText.TextTruncate =
-		UDim2.fromOffset(54, 8), false, Enum.TextTruncate.AtEnd
-	local goalBar, setGoal = Style.bar(goal, UDim2.fromOffset(140, 10), C.good)
-	goalBar.Position = UDim2.fromOffset(54, 35)
-	local goalCount = Style.small(goal, "", 12, C.muted, UDim2.fromOffset(104, 14))
-	goalCount.Position = UDim2.fromOffset(202, 33)
-	local goalPays = Style.frame(goal, UDim2.fromOffset(144, 42), C.cardHi)
-	goalPays.AnchorPoint, goalPays.Position = Vector2.new(1, 0.5), UDim2.new(1, -8, 0.5, 0)
-	Style.round(goalPays, 12)
-	local goalPaysIcon = Instance.new("ImageLabel")
-	goalPaysIcon.BackgroundTransparency = 1
-	goalPaysIcon.Position, goalPaysIcon.Size = UDim2.fromOffset(5, 5), UDim2.fromOffset(32, 32)
-	goalPaysIcon.Parent = goalPays
-	local goalPaysText = Style.text(goalPays, "", 14, C.text, UDim2.new(1, -46, 1, 0))
-	table.insert(layouts, function(small) -- a phone: narrower, the reward as its picture only
-		goal.Size = UDim2.fromOffset(if small then 350 else 456, 58)
-		goalPays.Size = UDim2.fromOffset(if small then 42 else 144, 42)
-		goalText.Size = UDim2.new(1, if small then -110 else -212, 0, 20)
-		goalPaysText.Visible = not small
-	end)
-	goalPaysText.Position = UDim2.fromOffset(42, 0)
-	-- `text` nil hides the strip (every goal is done).
-	function Hud.showGoal(text: string?, f: number?, count: string?, pays: string?, icon: string?)
-		goal.Visible = text ~= nil
-		goalText.Text, goalCount.Text = text or "", count or ""
-		goalPaysText.Text, goalPaysIcon.Image = pays or "", icon or ""
-		setGoal(f or 0)
-	end
-end
 
 -- What is hatching and what is training, beside the dock: two small pills side by side (SHANNON, 2026-12-03:
 -- "make the egg hatching ui a bit smaller ... and put a similar training UI next to it"), the soonest three of each.
@@ -982,19 +940,15 @@ do
 	table.insert(layouts, function(small)
 		showMates()
 		eggNote.Size = UDim2.fromOffset(if small then 250 else 300, 62)
-		-- a phone's dock fills the right edge under the letter: the notes stand left of it, under the goal, and the
-		-- invite row last of them, clear of the Breach's STRIKE button
+		-- a phone's dock fills the right edge: the notes stand left of it, under the Admin button
 		side.Position = if small then UDim2.new(1, -180, 0, 80) else UDim2.new(1, -14, 0, 12)
-		mates.LayoutOrder = if small then 3 else 0
+		-- and the invite button goes up to the right end of Roblox's top bar, out of the way (the owner, 2026-12-14)
+		mates.Parent = if small then nav else side
+		mates.AnchorPoint = if small then Vector2.new(1, 0) else Vector2.zero
+		mates.Position = if small then UDim2.new(1, -14, 0, -50) else UDim2.new()
 	end)
 	-- messages always stack under the notes and move down when a note shows (STATION-160): Style.toast's stack
 	game:GetService("RunService").Heartbeat:Connect(function()
-		local notes = 0
-		for _, note in side:GetChildren() do
-			notes += if note ~= mates and note:IsA("GuiObject") and note.Visible then 1 else 0
-		end
-		-- a phone has room for two of these above the battle button: the invite row steps aside for two notes
-		mates.Visible = notes < 2 or not Style.compact(root.Size.Y.Offset)
 		local stack = screen:FindFirstChild("Messages") :: Frame?
 		if stack == nil then
 			return
@@ -1100,8 +1054,11 @@ for _, part in
 		"HudFishing",
 		"HudGames",
 		"HudDig",
+		"HudBrood",
 		"HudPrompts",
 		"HudRumble",
+		"HudWheelLab",
+		"HudWheelStage",
 	}
 do
 	require(script.Parent:WaitForChild(part))
@@ -1155,14 +1112,6 @@ local function refresh()
 	end
 	Hud.arenaPlace.Text = if Hud.rumbles() then "Battle arena" else "Wave arena"
 	Hud.nextReward(if Hud.rumbles() then S.profile else nil)
-	local goal = StationGoals.next(S.profile)
-	if goal then
-		local done, of = StationGoals.progress(S.profile, goal)
-		local items = StationGoals.items(S.profile, goal)
-		Hud.showGoal(goal.text, done / of, StationGoals.label(S.profile, goal), rewardWords(items), (iconsOf(items)))
-	else
-		Hud.showGoal(nil)
-	end
 	Hud.waiting()
 	if S.openName and redraw[S.openName] then
 		redraw[S.openName]()
@@ -1252,7 +1201,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	elseif CollectionService:HasTag(prompt, "Teleporter") then -- the hub's and every ranch's (decision 0151)
 		Hud.teleportMenu()
 	elseif CollectionService:HasTag(prompt, "Egg") then
-		Hud.openEgg((prompt.Parent :: BasePart).Position)
+		local due = prompt:GetAttribute("Due")
+		if type(due) == "number" and Workspace:GetServerTimeNow() < due then -- still hatching: turn it (decision 0202)
+			Hud.brood(prompt:GetAttribute("Index"))
+		else
+			Hud.openEgg((prompt.Parent :: BasePart).Position)
+		end
 	elseif CollectionService:HasTag(prompt, "Mill") then
 		send("collect")
 	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
@@ -1609,6 +1563,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.fishFx(payload)
 	elseif kind == "play" then -- a training game's course, or how a run went (decision 0180)
 		Hud.playFx(payload)
+	elseif kind == "brood" then -- Turn the Egg's course, or how a run went (decision 0202)
+		Hud.broodFx(payload)
 	elseif kind == "dig" then
 		Hud.digFx(payload)
 	elseif kind == "collected" then
@@ -1624,9 +1580,12 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		local u = StationConfig.upgrade(payload)
 		if u and S.profile then
 			local v = StationProgress.value(S.profile, u.id)
-			v = if u.id == "drums" then RumbleRules.headStart(v) else v -- (QA sweep, ECO-11)
+			v = if u.id == "drums" then RumbleData.headStart(v) else v -- (QA sweep, ECO-11)
 			local gap = if string.sub(u.gives, 1, 1) == "%" then "" else " " -- "115% training speed" (HUD-25)
-			Style.toast(screen, `{u.name} upgraded: {v}{gap}{u.gives}`, 4)
+			local what = if u.id == "fishing"
+				then `holds {FishingRules.bucket(v)} bait, with a stronger line and rarer catches`
+				else `{v}{gap}{u.gives}`
+			Style.toast(screen, `{u.name} upgraded: {what}`, 4)
 		end
 	elseif kind == "refused" then
 		Style.toast(screen, REFUSED[payload] or `Can't do that ({payload})`, nil, "bad")

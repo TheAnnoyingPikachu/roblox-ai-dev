@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-342",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Put the Stego Tortoise in the game as the Dino Egg's fifth dinosaur, with no trait of its own yet.",
+  "inputs": [
+    "docs/decisions/0191-animal-stations-stego-tortoise.md",
+    "docs/decisions/0190-animal-stations-raptor-jackal.md"
+  ],
+  "dependencies": [
+    "STATION-341"
+  ],
+  "files": [
+    "assets/stations/creature_tortoise_dino_forge*",
+    "tools/blender/stations/manifest.json",
+    "tools/blender/stations/uploaded.json",
+    "tools/blender/stations/rigs/clipsets/tortoise_dino.py",
+    "src/shared/StationAssets.luau",
+    "src/shared/AnimalRig.luau",
+    "src/shared/StationConfig.luau",
+    "src/shared/StationRules.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/PowerFlipbooks.luau",
+    "src/stations-client/Clips/creature_tortoise_dino_forge.luau",
+    "src/stations-client/Spells/init.luau",
+    "src/stations-client/Spells/Tortoise.luau",
+    "docs/decisions/0191-animal-stations-stego-tortoise.md",
+    "docs/assets/register.md",
+    "tests/PowerFlipbooks.spec.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/RumbleRules.spec.luau",
+    "studio/tasks/STATION-342.json"
+  ],
+  "tests": [
+    "PowerFlipbooks.spec.luau",
+    "StationProgress.spec.luau",
+    "StationAssets.spec.luau",
+    "StationRules.spec.luau",
+    "RumbleRules.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The Dino Egg hatches it, and no other egg",
+    "It has its model, ten coats, clips, power attacks and spell",
+    "It fights with the Tortoise's trait until one is picked",
+    "The Dino-Elephant is still the egg's smallest share"
+  ],
+  "verification": "lune run tests/run; the animal, its walk and its Plate Nova seen in Studio.",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review"
+}

@@ -1,9 +1,11 @@
 --!strict
 local T = require("./framework")
 local FishingRules = require("../src/shared/FishingRules")
+local Rng = require("../src/shared/Rng")
 local StationConfig = require("../src/shared/StationConfig")
 local StationProgress = require("../src/shared/StationProgress")
 local StationRewards = require("../src/shared/StationRewards")
+local StationRules = require("../src/shared/StationRules")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
@@ -83,6 +85,38 @@ describe("FishingRules catches and the reel", function()
 		expect(table.concat(FishingRules.items(p, 7).eggs, " ")).toBe("divine") -- the Lost Egg with the Celestial Egg open
 	end)
 
+	it("catches the secret Ocean Egg, which hatches the Lionfish Lion or the Orca Elephant (0197)", function()
+		local ocean
+		for k, c in FishingRules.CATCHES do
+			if c.id == "ocean" then
+				ocean = k
+			end
+		end
+		expect(ocean).toBeTruthy()
+		expect(table.concat(FishingRules.items(at(0), ocean :: number).eggs, " ")).toBe(StationConfig.OCEAN_EGG)
+		local rng = Rng.seed(11)
+		local seen = {}
+		for _ = 1, 100 do
+			local a
+			a, rng = StationRules.hatch(StationConfig.OCEAN_EGG, rng)
+			local got = `{(a :: StationRules.Owned).s} {(a :: StationRules.Owned).v}`
+			expect(
+				got == "jackal ocean_jackal"
+					or got == "lion ocean_lion"
+					or got == "rhino ocean_rhino"
+					or got == "elephant ocean_elephant"
+			).toBe(true)
+			seen[got] = true
+		end
+		-- 30 / 27.5 / 27.5 / 15: all four turn up in 100
+		expect(
+			seen["jackal ocean_jackal"]
+				and seen["lion ocean_lion"]
+				and seen["rhino ocean_rhino"]
+				and seen["elephant ocean_elephant"]
+		).toBe(true)
+	end)
+
 	it("makes the harder catches likelier with more power, and every roll lands on one", function()
 		local low, high = FishingRules.odds(100), FishingRules.odds(250)
 		local total = 0
@@ -130,5 +164,56 @@ describe("FishingRules catches and the reel", function()
 		for level, l in u.levels do
 			expect(FishingRules.bucket(l.value)).toBe(FishingRules.bucket(u.base) + level)
 		end
+	end)
+end)
+
+describe("FishingRules fight (decision 0189)", function()
+	local function coin(): number
+		return 0.5
+	end
+	-- a player who sees at once: winds in while it rests, holding against it, and lets go while it runs
+	local function play(tier: number, power: number): (string?, number)
+		local reel = FishingRules.reel(power, tier)
+		local f = FishingRules.hook(reel, coin)
+		local t, dt = 0, 1 / 60
+		while t < FishingRules.MAX_REEL do
+			local how = FishingRules.fight(f, reel, dt, not f.run and f.tension < 0.6, -f.dir, coin)
+			t += dt
+			if how then
+				return how, t
+			end
+		end
+		return nil, t
+	end
+
+	it("lands every tier for a player with no lost moment, never sooner than minReel", function()
+		for tier = 1, 5 do
+			for _, power in { 100, 250 } do
+				local how, took = play(tier, power)
+				expect(how).toBe("landed")
+				expect(took >= FishingRules.minReel(tier) - 1e-6).toBeTruthy()
+			end
+		end
+	end)
+
+	it("snaps a line reeled through a run, and loses a catch that is never reeled", function()
+		local reel = FishingRules.reel(100, 5)
+		local held, let = FishingRules.hook(reel, coin), FishingRules.hook(reel, coin)
+		local snapped, away = nil, nil
+		for _ = 1, 3600 do
+			snapped = snapped or FishingRules.fight(held, reel, 1 / 60, true, 0, coin)
+			away = away or FishingRules.fight(let, reel, 1 / 60, false, 0, coin)
+		end
+		expect(snapped).toBe("snapped")
+		expect(away).toBe("away")
+	end)
+
+	it("strains a stronger line less", function()
+		local weak, strong = FishingRules.reel(100, 3), FishingRules.reel(250, 3)
+		local a, b = FishingRules.hook(weak, coin), FishingRules.hook(strong, coin)
+		a.run, b.run = true, true
+		FishingRules.fight(a, weak, 0.1, true, 0, coin)
+		FishingRules.fight(b, strong, 0.1, true, 0, coin)
+		expect(b.tension < a.tension).toBeTruthy()
 	end)
 end)

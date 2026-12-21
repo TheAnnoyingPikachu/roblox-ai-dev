@@ -1,0 +1,54 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-371",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "HUD slice 2 of the Wheel Duel v5 plan, decision 23: the one SPECIAL button. In the choose phase an animal with power shows the boards' pc-05 pair, a gold SPECIAL button and SPIN INSTEAD, instead of three level cards and UNLEASH. The button sends the highest level the bar holds and the rules now spend the whole bar (the part under a whole level too), which closes P10's open item (2). The strip view, the plan view, the judge and the wire are unchanged: the level input stays.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 23, the P10 open item (2), the new HUD slice 2 section)",
+    "src/shared/WheelDuelRules.luau (onSpecial)",
+    "src/stations-client/WheelReelsView.luau (the choose phase)",
+    "src/stations-client/WheelHudKit.luau (the kit's chips and panels)"
+  ],
+  "dependencies": [
+    "STATION-368"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations/CLAUDE.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/stations-client/WheelHudKit.luau",
+    "src/stations-client/WheelReelsView.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "studio/tasks/STATION-371.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau",
+    "WheelRun.spec.luau",
+    "WheelShow.spec.luau",
+    "Compile.spec.luau",
+    "Purity.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A special spends the whole bar: after it the animal's power is 0, the special event's spent and the power event's amount are the bar as it was (250, not 200), and the power event's total and level are 0.",
+    "The special's strength is still the level asked (the level the bar held); a level above the bar is refused as before.",
+    "The choose phase shows one gold SPECIAL button (a star for each whole level, 'spends the whole bar') and SPIN INSTEAD; the level cards, UNLEASH and the digit keys are gone from that phase.",
+    "Click or Space/Enter/A sends the special at the highest level, S/B sends the spin, and an answer inside the 0.25 s guard is ignored.",
+    "The fitted tables are not changed: the campaign walks stay inside the WheelRun band."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files; Studio play of the stage preview (a Studio-only charge patch, not committed)",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "HUD slice 2 (decision 0199, 23). The one rules change is that a special spends the whole bar; it is a two-line edit in onSpecial and easy to revert to 'level x 100, keep the remainder' if the owner meant that. The bots already sent the highest level, so no table is refitted; an emulation before the change (800 fresh seeds a region) put the clear rate within -1 to +3 points a region and about 5% fewer specials a walk. All sizes and the star glyph are drafts; the phone layout, foe plates, special effect text and button glow are not in this slice. No save, remote, payout or flag change.",
+  "evidence": [
+    "lune run tests/run: the full suite passes on current main (1475 with the egg and lion slices) with the one new spec and two changed assertions",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; luau-lsp: no errors in WheelReelsView, WheelHudKit, WheelDuelRules",
+    "mutation: 8 mutants of the spend rule (old level x 100 spend, bar not emptied, wrong spent/amount/total, strength by bar, level above the bar accepted) all killed",
+    "lune run tests/WheelFit campaign 150 on the new rules: perfect bot 100% in every region, good bot 49-55%, middling bot 0% (mean fights 2.7-5.5), same shape as before",
+    "Studio play (stage preview, Studio-only charge 250 patch, not committed): one gold SPECIAL (two stars, 'spends the whole bar') plus SPIN INSTEAD, no level cards; click played MOONBEAM and emptied the bar (pips 0); S spun and kept the bar (2 pips); Space played the special; digits 1, 2 and 3 left the choose phase waiting; build stamp 'dev (place 0): local build, no CI stamp'",
+    "adversarial review (three lenses: rules/replay/judge, client view, repo/docs/tests, each with a verifier): rules and view found nothing; repo found two real low findings (the missing '-- owner:' marker on onSpecial, a stale 'Not yet' line in the decision doc), both fixed",
+    "not checked: the 0.25 s guard by hand, gamepad A/B, phone layout, a lost level after a special"
+  ]
+}

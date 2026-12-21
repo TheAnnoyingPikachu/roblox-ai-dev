@@ -234,6 +234,18 @@ StationRules.FORGE = {
 	amber_giraffe = "creature_giraffe_amber_forge",
 	blackhole_meerkat = "creature_meerkat_blackhole_forge",
 	dino_elephant = "creature_elephant_dino_forge",
+	ocean_elephant = "creature_elephant_ocean_forge",
+	ocean_lion = "creature_lion_ocean_forge",
+	ocean_rhino = "creature_rhino_ocean_forge",
+	ocean_jackal = "creature_jackal_ocean_forge",
+	dino_jackal = "creature_jackal_dino_forge",
+	dino_tortoise = "creature_tortoise_dino_forge",
+	dino_lion = "creature_lion_dino_forge",
+	dino_meerkat = "creature_meerkat_dino_forge",
+	dino_cheetah = "creature_cheetah_dino_forge",
+	dino_flamingo = "creature_flamingo_dino_forge",
+	dino_giraffe = "creature_giraffe_dino_forge",
+	dino_rhino = "creature_rhino_dino_forge",
 	earth_rhino = "creature_rhino_earth_forge",
 	frost_flamingo = "creature_flamingo_frost_forge",
 	hurricane_cheetah = "creature_cheetah_hurricane_forge",
@@ -280,6 +292,15 @@ end
 -- A stat's level, 0 (untrained) to MAX_LEVEL.
 function StationRules.level(animal: Owned, stat: StationConfig.Stat): number
 	return if animal.trained then math.floor((animal.trained :: any)[stat]) else 0
+end
+
+-- An animal's own level: its six stat levels averaged, rounded down.
+function StationRules.animalLevel(animal: Owned): number
+	local sum = 0
+	for _, stat in StationConfig.STATS do
+		sum += StationRules.level(animal, stat)
+	end
+	return sum // #StationConfig.STATS
 end
 
 -- A level's multiplier, in 4900ths of the species value (decision 0123): 4900 (x1) at level 0, rising fast and

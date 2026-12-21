@@ -46,7 +46,7 @@ return function(S: any)
 		{ __mode = "k" }
 	) :: any
 
-	return {
+	local spells = {
 		-- Horn Lance: lowers its head while light gathers on its horn, then fires an amber beam from the horn into the
 		-- target
 		rhino = function(f)
@@ -848,5 +848,38 @@ return function(S: any)
 				kit:burst(f.T + UP * 0.1 * H, u, 18, 0.8 * L, C.SAND, 243, 0.03 * L, nil, 0)
 			end
 		end,
+
+		-- Club Quake (decision 0184): its tail club comes down on the blow; the ground rings and throws stones, and a
+		-- row of rock spikes runs from the club to the target, the last coming up under it
+		creature_rhino_dino_forge = function(f)
+			local t, kit, L, H = f.t, f.kit, f.L, f.H
+			local st = own(f)
+			if t >= 0.92 then
+				st.club = st.club or S.ground(f, f.A.tail) -- (the club moves on as it hops back)
+				local from = st.club :: Vector3
+				local u = seg(t, 0.92, 1.5)
+				if u ~= nil then
+					kit:shock(from + UP * 0.08, (0.1 + 0.6 * ease(u)) * L, 0.02 * L, C.SAND, 1 - u)
+					kit:burst(from + UP * 0.05 * H, u, 14, 0.35 * L, C.ROCK, 251, 0.025 * L, nil, 0)
+				end
+				for i = 1, 6 do -- each a little later and taller
+					local v = seg(t, 0.92 + 0.04 * i, 1.6)
+					if v ~= nil then
+						local up = ease(math.min(1, v * 4)) * (1 - ease(math.max(0, (v - 0.6) / 0.4)))
+						local base = from:Lerp(f.T, i / 6)
+						kit:spike(base, base + UP * (0.15 + 0.07 * i) * up * H, (0.02 + 0.006 * i) * L, C.ROCK, 0, 1)
+					end
+				end
+				local hit = seg(t, 1.16, 1.6)
+				if hit ~= nil then
+					S.hit(f, hit, C.AMBER, 1.2, 253)
+				end
+			end
+		end,
 	}
+	-- (its two charges are the Rhino's own, and so are their effects)
+	for _, name in { "shouldercharge", "stampede" } do
+		spells[`creature_rhino_dino_forge@{name}`] = spells[`creature_rhino_forge@{name}`]
+	end
+	return spells
 end
