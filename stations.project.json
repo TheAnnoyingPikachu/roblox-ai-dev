@@ -40,6 +40,7 @@
         "WheelCardLook": { "$path": "src/shared/WheelCardLook.luau" },
         "WheelDuelRules": { "$path": "src/shared/WheelDuelRules.luau" },
         "WheelJudge": { "$path": "src/shared/WheelJudge.luau" },
+        "WheelMode": { "$path": "src/shared/WheelMode.luau" },
         "WheelPay": { "$path": "src/shared/WheelPay.luau" },
         "WheelQte": { "$path": "src/shared/WheelQte.luau" },
         "WheelRun": { "$path": "src/shared/WheelRun.luau" },

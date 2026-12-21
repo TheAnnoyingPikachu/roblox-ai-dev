@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
+local WheelMode = require(Shared:WaitForChild("WheelMode"))
 local WheelRun = require(Shared:WaitForChild("WheelRun"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
@@ -59,16 +60,33 @@ type Stage = {
 	send: (payload: any) -> (),
 	player: Player,
 }
+-- What the owner is told of a fight that is over: the region, the level (as it was fought), what it came to, the kind of
+-- campaign it was ("campaign", "bounty" or "tower", P12c), the bounty that was fought and `paid`, the coins a climb has
+-- paid so far, which the owner adds to (it is the host's, per climb).
+type StepInfo = {
+	stage: number,
+	level: number,
+	out: WheelRun.Outcome,
+	kind: string,
+	bounty: { day: number, level: number, twist: string }?,
+	paid: { coins: number },
+}
+type Step = (player: Player, info: StepInfo) -> any?
 -- A Wheel campaign level on a stage preview (decision 0199, P10b): the region, the run as the level began, the level the
 -- judge is judging and, once the fight is over, what it came to. `step` is the owner's (StationsServer): it pays what
 -- the fight earned and returns the `note` the HUD shows; `away` walks the player back to the portal when the turn clock
--- closes the stage (as the idle sweep does); `turn` counts the turn clock's arming.
+-- closes the stage (as the idle sweep does); `turn` counts the turn clock's arming. `kind` (P12c) is "campaign" (the
+-- region's levels, with the run kept for the hour) or an aside that reads and writes no kept run: "bounty" (one fight,
+-- `bounty` its day, level and twist) or "tower" (the floors of one region, a loss ending the climb).
 type Campaign = {
+	kind: string,
+	bounty: { day: number, level: number, twist: string }?,
+	paid: { coins: number },
 	stage: number,
 	run: WheelRun.Run,
 	level: WheelRun.Level,
 	out: WheelRun.Outcome?,
-	step: (player: Player, info: { stage: number, level: number, out: WheelRun.Outcome }) -> any?,
+	step: Step,
 	away: (player: Player) -> (),
 	turn: number,
 }
@@ -683,6 +701,18 @@ end
 -- moves them into the save; until then a server restart forgets them.
 local kept: { [number]: WheelRun.Run } = {}
 
+-- Keep `run` (nil: drop the slot) for `player` as the campaign's own run, as of `now`. Only a campaign's: a bounty or a
+-- climb never reaches the slot (decision 0199, P12c), so nothing it does can lose the run a player left to try one.
+local function remember(player: Player, c: Campaign, run: WheelRun.Run?, now: number)
+	if c.kind ~= "campaign" then
+		return
+	elseif run then
+		kept[player.UserId] = WheelRun.keep(run, now)
+	else
+		kept[player.UserId] = nil
+	end
+end
+
 -- The sheet the stage's models and bars read: each animal at the health it starts on (`have`, else its most) and each
 -- foe at its sized health (`foeHp`; the stage preview has none).
 local function sheetOf(team: { Owned }, fighters: { any }, foes: { any }, foeHp: number?, level: number): any
@@ -816,6 +846,15 @@ end
 
 -- The level `run` is at for `team`: the fight and its sizing, a judge on a new seed (a level resumed or played again
 -- is never the same dice), and what the client is sent to play it. `why` when it cannot be made.
+local function judgeOf(lv: WheelRun.Level): (WheelJudge.Judge?, number, string?)
+	local roundSeed = seed()
+	local judge = WheelJudge.new(lv.fighters, lv.fight, roundSeed, clock(), lv.opts)
+	if judge == nil then
+		return nil, 0, "judge"
+	end
+	return judge, roundSeed, nil
+end
+
 local function levelOf(
 	run: WheelRun.Run,
 	team: { Owned },
@@ -825,20 +864,13 @@ local function levelOf(
 	if lv == nil then
 		return nil, nil, 0, "level"
 	end
-	local roundSeed = seed()
-	local judge = WheelJudge.new(lv.fighters, lv.fight, roundSeed, clock(), lv.opts)
-	if judge == nil then
-		return nil, nil, 0, "judge"
-	end
-	return lv, judge, roundSeed, nil
+	local judge, roundSeed, why = judgeOf(lv)
+	return lv, judge, roundSeed, why
 end
 
-local function showOf(lv: WheelRun.Level): any
-	return { fighters = lv.fighters, fight = lv.fight, foeHp = lv.opts.foeHp, foeDmg = lv.opts.foeDmg }
-end
-
--- What the HUD is told of the run at the level now on.
-local function runOf(run: WheelRun.Run, resumed: boolean): any
+-- What the HUD is told of the run at the level now on: the campaign's (P10b) and which kind it is, with a bounty's twist
+-- and a climb's floor (P12c).
+local function runOf(run: WheelRun.Run, resumed: boolean, c: Campaign): any
 	return {
 		stage = run.stage,
 		level = run.level,
@@ -846,6 +878,9 @@ local function runOf(run: WheelRun.Run, resumed: boolean): any
 		resumed = resumed,
 		stars = table.clone(run.stars),
 		retry = run.retry == true,
+		kind = c.kind,
+		twist = if c.bounty then c.bounty.twist else nil,
+		floor = if c.kind == "tower" then WheelMode.floor(run) else nil,
 	}
 end
 
@@ -888,10 +923,7 @@ function Rumble.wheelCampaign(
 	stage: number,
 	arena: number,
 	send: (any) -> (),
-	step: (
-		player: Player,
-		info: { stage: number, level: number, out: WheelRun.Outcome }
-	) -> any?,
+	step: Step,
 	fresh: boolean?,
 	away: (player: Player) -> ()
 ): (boolean, string?)
@@ -917,15 +949,92 @@ function Rumble.wheelCampaign(
 	if W == nil then
 		return false, no
 	end
-	W.campaign = { stage = stage, run = run, level = lv, out = nil, step = step, away = away, turn = 0 }
+	local c: Campaign = {
+		kind = "campaign",
+		paid = { coins = 0 },
+		stage = stage,
+		run = run,
+		level = lv,
+		out = nil,
+		step = step,
+		away = away,
+		turn = 0,
+	}
+	W.campaign = c
 	kept[player.UserId] = WheelRun.keep(run, now)
 	arm(W)
-	send(standing(W, showOf(lv), roundSeed, runOf(run, resumed)))
+	send(standing(W, WheelRun.sheet(lv), roundSeed, runOf(run, resumed, c)))
 	return true, nil
 end
 
+-- The Wheel's daily bounty or weekly tower (decision 0199, P12; StationsServer's `wheel_bounty` and `wheel_tower`), stood
+-- on the stage preview's stage as `wheelCampaign` stands a level. `kind` "bounty" is day `day`'s one fight of the
+-- highest region `p` may start, under the day's twist (`WheelMode.bountyLevel`); "tower" is the ten floors of its tower
+-- region from the first (`WheelMode.towerRun`), `wheelNext` taking the next floor and a loss ending the climb. Neither
+-- reads or writes the run kept for the campaign (`remember` skips them), and `step` is told the kind (and the bounty) with
+-- each fight. Refused with `why` when `kind` is neither or the team makes no level.
+function Rumble.wheelMode(
+	player: Player,
+	kind: string,
+	p: WheelMode.Profile,
+	day: number,
+	team: { Owned },
+	titan: number?,
+	arena: number,
+	send: (any) -> (),
+	step: Step,
+	away: (player: Player) -> ()
+): (boolean, string?)
+	local lv, bounty, run
+	if kind == "bounty" then
+		lv, bounty, run = WheelMode.bountyLevel(p, day, team, titan)
+	elseif kind == "tower" then
+		run = WheelMode.towerRun(p, #team, os.time())
+		lv = if run then WheelRun.level(run, team, titan) else nil
+	else
+		return false, "kind"
+	end
+	if lv == nil or run == nil then
+		return false, "level"
+	end
+	local judge, roundSeed, why = judgeOf(lv)
+	if judge == nil then
+		return false, why
+	end
+	local sheet = sheetOf(team, lv.fighters, lv.fight.foes, lv.opts.foeHp, run.level)
+	local W, no = raise(player, team, titan, arena, send, sheet, judge)
+	if W == nil then
+		return false, no
+	end
+	local c: Campaign = {
+		kind = kind,
+		bounty = bounty,
+		paid = { coins = 0 },
+		stage = run.stage,
+		run = run,
+		level = lv,
+		out = nil,
+		step = step,
+		away = away,
+		turn = 0,
+	}
+	W.campaign = c
+	arm(W)
+	send(standing(W, WheelRun.sheet(lv), roundSeed, runOf(run, false, c)))
+	return true, nil
+end
+
+-- Whether `player` is on a level of the Wheel campaign itself (not a bounty or a climb) that is not over: starting
+-- anything else would back out of it and drop the run kept for it.
+function Rumble.wheelBusy(player: Player): boolean
+	local W = wheels[player]
+	local c = if W then W.campaign else nil
+	return c ~= nil and c.kind == "campaign" and c.out == nil
+end
+
 -- The level after the one just fought, on the same stage: the run goes on (a won level's next, the boss's retry), or
--- a lost or cleared region starts again at level 1. Refused while a level is on.
+-- a lost or cleared region starts again at level 1. A climb goes on to its next floor and is refused ("over") once it has
+-- ended, and so is a bounty, which is one fight (P12c). Refused while a level is on.
 function Rumble.wheelNext(player: Player): (boolean, string?)
 	local W = wheels[player]
 	local c = if W then W.campaign else nil
@@ -935,9 +1044,12 @@ function Rumble.wheelNext(player: Player): (boolean, string?)
 		return false, "phase"
 	end
 	local now = os.time()
-	local run = c.out.run or WheelRun.new(c.stage, #W.owned, now) -- (pressing NEXT is not resuming: `resumed` is for wheelCampaign's pick-up)
+	local run = c.out.run
+	if run == nil and c.kind == "campaign" then -- (a bounty is one fight, and a climb ends with a loss or its top floor: neither starts again)
+		run = WheelRun.new(c.stage, #W.owned, now) -- (pressing NEXT is not resuming: `resumed` is for wheelCampaign's pick-up)
+	end
 	if run == nil then
-		return false, "run"
+		return false, if c.kind == "campaign" then "run" else "over"
 	end
 	local lv, judge, roundSeed, why = levelOf(run, W.owned, W.titan)
 	if lv == nil or judge == nil then
@@ -946,12 +1058,12 @@ function Rumble.wheelNext(player: Player): (boolean, string?)
 	c.run, c.level, c.out = run, lv, nil
 	W.judge, W.battle = judge, sheetOf(W.owned, lv.fighters, lv.fight.foes, lv.opts.foeHp, run.level)
 	W.at = os.clock()
-	kept[player.UserId] = WheelRun.keep(run, now)
+	remember(player, c, run, now)
 	standTeam(W)
 	standFoes(W)
 	named(W)
 	arm(W)
-	W.send(standing(W, showOf(lv), roundSeed, runOf(run, false)))
+	W.send(standing(W, WheelRun.sheet(lv), roundSeed, runOf(run, false, c)))
 	return true, nil
 end
 
@@ -962,7 +1074,7 @@ function Rumble.wheelOut(player: Player)
 	local W = wheels[player]
 	local c = if W then W.campaign else nil
 	if c and c.out == nil then
-		kept[player.UserId] = nil
+		remember(player, c, nil, 0)
 	end
 end
 
@@ -994,15 +1106,16 @@ function Rumble.wheelInput(player: Player, seq: number, kind: string, number: nu
 		if verdict then
 			W.judge.over = true -- (a fight past the round cap is lost: nothing more is taken from it)
 			local now = os.time()
-			local out = WheelRun.finish(c.run, verdict, rules.stats, WheelRun.shares(rules), now) :: WheelRun.Outcome
+			local out =
+				WheelMode.outcome(c.kind, c.run, verdict, rules.stats, WheelRun.shares(rules), now) :: WheelRun.Outcome
 			c.out = out
 			local upNext = out.run
-			if upNext then
-				kept[player.UserId] = WheelRun.keep(upNext, now)
-			else
-				kept[player.UserId] = nil
-			end
-			local fine, note = pcall(c.step, player, { stage = c.stage, level = c.run.level, out = out })
+			remember(player, c, upNext, now)
+			local fine, note = pcall(
+				c.step,
+				player,
+				{ stage = c.stage, level = c.run.level, out = out, kind = c.kind, bounty = c.bounty, paid = c.paid }
+			)
 			if not fine then
 				warn(`[Rumble] the campaign's owner failed after a fight: {tostring(note)}`)
 				note = nil

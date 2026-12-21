@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-375",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P12c of the Wheel Duel v5 plan (decision 0199): the host for the daily bounty and the weekly tower on the Wheel. Two new requests, wheel_bounty and wheel_tower (args = {}, admin-only until StationConfig.WHEEL_OPEN, the card campaign's gates), a kind on the host's Campaign in Rumble.luau (campaign, bounty or tower) with Rumble.wheelMode and wheelBusy, wheelNext going up a climb and refusing over after a bounty or an ended climb, and a remember helper that is the only writer of the kept campaign run besides the campaign's own start, so a bounty or a climb never reads or writes it. wheelStep pays by kind through RumbleCampaign.claim and climbed, never WheelPay.step. The judge, the sheet and the client's mirror now carry redraws (WheelShow.options, WheelRun.sheet), so a Drought bounty takes the redraws away in the real fight. A remote contract change with a record in decision 0199. No save field, VERSION, SAVE_SET, payout or flag value changes; no screen shows either mode yet (P12d).",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the plan row P12, the P12a and P12c sections)",
+    "src/shared/WheelMode.luau (P12a)",
+    "src/stations/Rumble.luau (wheelCampaign, wheelNext, wheelOut, wheelInput)",
+    "src/stations/StationsServer.server.luau (campaignStart, wheelStep, bountyStep, towerStep, wheel_campaign)"
+  ],
+  "dependencies": [
+    "STATION-373",
+    "STATION-374"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationConfig.luau",
+    "src/shared/WheelJudge.luau",
+    "src/shared/WheelMode.luau",
+    "src/shared/WheelRun.luau",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "tests/StationRelease.spec.luau",
+    "tests/WheelMode.spec.luau",
+    "studio/tasks/STATION-375.json"
+  ],
+  "tests": [
+    "WheelMode.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "wheel_bounty and wheel_tower are refused \"admin\" for a non-admin while StationConfig.WHEEL_OPEN is false, and otherwise gate as campaignStart does (tutorial, claimed, tower open, a campaign level or card battle on, canStart) before anything is backed out of.",
+    "A bounty or a climb never reads or writes the kept campaign run: remember ignores them, and the only other writes of the slot are the campaign's own start. A bounty is one fight with the day's twist and a win claims the prize through RumbleCampaign.claim; a climb goes up a floor on a win, ends on a loss at any floor (the tenth too), and each floor pays through RumbleCampaign.climbed; neither moves best, stars, won or the run.",
+    "wheel_next after a bounty or an ended climb answers over; after a won floor it stands the next floor.",
+    "A judge and a client mirror made from a Drought level have no redraws (the stamina stat's second included), stay equal through a whole fight, and Iron Legion and Fury leave them as they were.",
+    "No save field, VERSION, SAVE_SET, payout or flag value changes; a remote contract record is in decision 0199."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P12c (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: the four defaults in the P12c section (an admin with no team gets no test team for these two, the tower board report waits for the flag, floors show stars nothing saves, leaving a climb ends it). Rumble.luau and the server script are not run by Lune: the pure parts have specs, the rest is held by source-text specs, the review and the Studio pass in the evidence.",
+  "evidence": []
+}

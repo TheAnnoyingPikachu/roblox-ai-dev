@@ -3,13 +3,16 @@
 -- campaign's (`claim` and `climbed`, pinned by RumbleCampaign.spec), so what is held here is what the Wheel adds: the
 -- fight, its sizing and twist, the climb and where it ends.
 local T = require("./framework")
+local Rng = require("../src/shared/Rng")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local RumbleData = require("../src/shared/RumbleData")
 local StationProgress = require("../src/shared/StationProgress")
 local W = require("../src/shared/WheelDuelRules")
 local WheelCampaign = require("../src/shared/WheelCampaign")
+local WheelJudge = require("../src/shared/WheelJudge")
 local WheelMode = require("../src/shared/WheelMode")
 local WheelRun = require("../src/shared/WheelRun")
+local WheelShow = require("../src/shared/WheelShow")
 
 local describe, it, expect = T.describe, T.it, T.expect
 
@@ -38,6 +41,14 @@ local function staminaTeam(p: Profile): { any }
 end
 
 local WON = { qtes = 10, landed = 10, fell = 0 }
+
+local function dice(seed: number): () -> number
+	local x = seed * 7919 + 1
+	return function()
+		x = (x * 48271) % 2147483647
+		return x / 2147483647
+	end
+end
 
 -- The days of one bounty cycle (level 4 to 8 and the three twists): 0 is Iron Legion, 1 Fury, 2 Drought.
 local IRON, FURY, DROUGHT = 0, 1, 2
@@ -263,4 +274,245 @@ describe("WheelMode tower", function()
 		expect(run.hp[1]).toBe(1)
 		expect(#run.stars).toBe(0)
 	end)
+end)
+
+describe("WheelMode the judge and the client's mirror (P12c)", function()
+	-- The server's judge and the client's mirror of the same level, as Rumble.wheelMode and WheelRound make them.
+	local function pair(level: WheelRun.Level, seed: number): (any, any)
+		local judge = WheelJudge.new(level.fighters, level.fight, seed, 0, level.opts) :: WheelJudge.Judge
+		local sheet = WheelRun.sheet(level)
+		local mirror = W.new(sheet.fighters, seed, WheelShow.options(sheet.fight, sheet))
+		return judge.run, mirror
+	end
+
+	it("gives a Drought bounty's judge and mirror no redraws, whichever animal has the stamina", function()
+		for _, stamina in { false, true } do
+			local p = player(25) -- (a save of its own each: `staminaTeam` trains one of the save's own animals)
+			local team = if stamina then staminaTeam(p) else teamOf(p)
+			local level = WheelMode.bountyLevel(p, DROUGHT, team, nil) :: WheelRun.Level
+			local judged, mirrored = pair(level, 11)
+			expect(judged.redraws).toBe(0)
+			expect(mirrored.redraws).toBe(0)
+		end
+	end)
+
+	it(
+		"gives an Iron Legion or Fury bounty's judge and mirror the team's redraws, the stamina stat's second too",
+		function()
+			for _, day in { IRON, FURY } do
+				local p, q = player(25), player(25) -- (staminaTeam trains one of its save's own animals)
+				local plain = WheelMode.bountyLevel(p, day, teamOf(p), nil) :: WheelRun.Level
+				local judged, mirrored = pair(plain, 11)
+				expect(judged.redraws).toBe(W.K.reel.REDRAWS)
+				expect(mirrored.redraws).toBe(W.K.reel.REDRAWS)
+				local stamina = WheelMode.bountyLevel(q, day, staminaTeam(q), nil) :: WheelRun.Level
+				local judgedS, mirroredS = pair(stamina, 11)
+				expect(judgedS.redraws).toBe(W.K.reel.REDRAWS + 1)
+				expect(mirroredS.redraws).toBe(W.K.reel.REDRAWS + 1)
+			end
+		end
+	)
+
+	it("keeps a Drought judge and its mirror equal through a whole fight, with no redraw offered", function()
+		local p = player(25)
+		local level = WheelMode.bountyLevel(p, DROUGHT, staminaTeam(p), nil) :: WheelRun.Level
+		local judged, mirrored = pair(level, 3)
+		local rnd, steps = dice(3), 0
+		for _ = 1, 20000 do
+			if WheelRun.verdict(judged) ~= nil then
+				break
+			end
+			expect(judged.redraws).toBe(0)
+			expect(mirrored.redraws).toBe(judged.redraws)
+			local input = WheelShow.bot(judged, { hit = 0.7, aim = 0.5 }, rnd)
+			expect((W.apply(judged, input))).toBe(true)
+			expect((W.apply(mirrored, input))).toBe(true)
+			steps += 1
+		end
+		expect(steps > 20).toBeTruthy() -- (a fight, not the first step)
+	end)
+
+	it("hands the run the level was made from: the bounty's level, every animal at full health", function()
+		local p = player(25)
+		local team = teamOf(p)
+		for day = 0, 9 do
+			local level, bounty, run = WheelMode.bountyLevel(p, day, team, nil)
+			assert(level and bounty and run, "a bounty")
+			expect(run.stage).toBe(level.stage)
+			expect(run.level).toBe(bounty.level)
+			expect(#run.hp).toBe(#team)
+			for _, share in run.hp do
+				expect(share).toBe(1)
+			end
+			expect(#run.stars).toBe(bounty.level - 1)
+		end
+		local none, noBounty, noRun = WheelMode.bountyLevel(p, 0, {}, nil)
+		expect(none).toBeNil()
+		expect(noBounty).toBeNil()
+		expect(noRun).toBeNil()
+	end)
+end)
+
+describe("WheelMode.outcome (P12c)", function()
+	local function at(stage: number, level: number): WheelRun.Run
+		local run = WheelRun.new(stage, 3, 0) :: WheelRun.Run
+		run.level, run.stars = level, table.create(level - 1, 3)
+		return run
+	end
+	local SHARES = { 0.5, 0.8, 1 }
+
+	it("is the campaign's own finish for the campaign", function()
+		for _, level in { 1, 7, 10 } do
+			for _, result in { "won", "lost" } do
+				local want = WheelRun.finish(at(4, level), result, WON, SHARES, 50) :: WheelRun.Outcome
+				local got = WheelMode.outcome("campaign", at(4, level), result, WON, SHARES, 50) :: WheelRun.Outcome
+				expect(got.kind).toBe(want.kind)
+				expect(got.stars).toBe(want.stars)
+				expect(#got.list).toBe(#want.list)
+				expect((got.run or {} :: any).level).toBe((want.run or {} :: any).level)
+			end
+		end
+	end)
+
+	it("is the tower's finish for the tower: the tenth floor's loss is a loss, not the boss's retry", function()
+		local lost = WheelMode.outcome("tower", at(4, 10), "lost", WON, SHARES, 50) :: WheelRun.Outcome
+		expect(lost.kind).toBe("lost")
+		expect(lost.run).toBeNil()
+		local campaign = WheelMode.outcome("campaign", at(4, 10), "lost", WON, SHARES, 50) :: WheelRun.Outcome
+		expect(campaign.kind).toBe("retry")
+		local up = WheelMode.outcome("tower", at(4, 3), "won", WON, SHARES, 50) :: WheelRun.Outcome
+		expect(up.kind).toBe("next")
+		expect((up.run :: WheelRun.Run).level).toBe(4)
+		local top = WheelMode.outcome("tower", at(4, 10), "won", WON, SHARES, 50) :: WheelRun.Outcome
+		expect(top.kind).toBe("cleared")
+		expect(top.run).toBeNil()
+	end)
+
+	it("is one fight for the bounty: a win clears it, a loss ends it, and neither goes on", function()
+		for level = 4, 8 do
+			local won = WheelMode.outcome("bounty", at(4, level), "won", WON, SHARES, 50) :: WheelRun.Outcome
+			expect(won.kind).toBe("cleared")
+			expect(won.run).toBeNil()
+			expect(won.stars).toBe(0)
+			expect(#won.list).toBe(0)
+			local lost = WheelMode.outcome("bounty", at(4, level), "lost", WON, SHARES, 50) :: WheelRun.Outcome
+			expect(lost.kind).toBe("lost")
+			expect(lost.run).toBeNil()
+		end
+	end)
+
+	it("takes no kind but those three and no result but a win or a loss", function()
+		expect(WheelMode.outcome("daily", at(4, 5), "won", WON, SHARES, 50)).toBeNil()
+		expect(WheelMode.outcome("", at(4, 5), "won", WON, SHARES, 50)).toBeNil()
+		for _, kind in { "campaign", "bounty", "tower" } do
+			expect(WheelMode.outcome(kind, at(4, 5), "draw", WON, SHARES, 50)).toBeNil()
+		end
+	end)
+
+	it("leaves the run it is given as it was", function()
+		local run = at(4, 5)
+		local before = table.clone(run.hp)
+		for _, kind in { "campaign", "bounty", "tower" } do
+			WheelMode.outcome(kind, run, "won", WON, SHARES, 50)
+			WheelMode.outcome(kind, run, "lost", WON, SHARES, 50)
+		end
+		expect(run.level).toBe(5)
+		for i, share in before do
+			expect(run.hp[i]).toBe(share)
+		end
+		expect(#run.stars).toBe(4)
+	end)
+end)
+
+describe("WheelMode what a bounty and a climb pay (P12c)", function()
+	-- The host pays them with `claim` and `climbed` and no other: neither may move what the campaign's levels do.
+	local function campaignOf(p: Profile): string
+		return `${p.best} ${p.stars} ${p.won} ${if p.run then "run" else "none"}`
+	end
+
+	it("leaves the best, the stars, the levels won and the kept run alone, for a bounty", function()
+		local p = player(25)
+		local before = campaignOf(p)
+		local _, bounty = WheelMode.bounty(p, 3)
+		local _, ok, _, prize = RumbleCampaign.claim(p, 3, bounty, Rng.seed(1, 2, 3))
+		expect(ok).toBe(true)
+		expect(prize ~= nil).toBe(true)
+		expect(campaignOf(p)).toBe(before)
+		expect(p.bounty).toBe(3)
+	end)
+
+	it("leaves the best, the stars, the levels won and the kept run alone, for each floor of a climb", function()
+		local p = player(25)
+		local before = campaignOf(p)
+		local stage = WheelMode.towerStage(p)
+		local coins = 0
+		for level = 1, 10 do
+			coins += RumbleCampaign.climbed(p, RumbleData.number(stage, level), 7, false)
+		end
+		expect(coins > 0).toBeTruthy() -- (the fifth and the tenth floor pay)
+		expect(campaignOf(p)).toBe(before)
+		expect((p.tower :: any).best).toBe(RumbleData.number(stage, 10))
+	end)
+end)
+
+describe("WheelMode the redraws the judge and the mirror are made with (P12c)", function()
+	local FIGHT = W.DEFAULT_FIGHTS[1]
+
+	it("makes the rules' options from a fight and its sizing, and the redraws of a run from them", function()
+		local plain = WheelShow.options(FIGHT, nil)
+		expect(#(plain.fights :: { W.Fight })).toBe(1)
+		expect((plain.fights :: { W.Fight })[1]).toBe(FIGHT)
+		expect(plain.foeHp).toBeNil()
+		expect(plain.foeDmg).toBeNil()
+		expect(plain.redraws).toBeNil()
+		local sized = WheelShow.options(FIGHT, { foeHp = 1.5, foeDmg = 1.4, redraws = 0 })
+		expect(sized.foeHp).toBe(1.5)
+		expect(sized.foeDmg).toBe(1.4)
+		expect(sized.redraws).toBe(0)
+		local function redraws(sizing: WheelShow.Sizing?): number
+			local run = W.new(W.DEFAULT_TEAM, 3, WheelShow.options(FIGHT, sizing))
+			assert(run, "the default team makes a run")
+			return run.redraws
+		end
+		expect(redraws(nil)).toBe(W.K.reel.REDRAWS)
+		expect(redraws({ foeHp = 1.2 })).toBe(W.K.reel.REDRAWS)
+		expect(redraws({ redraws = 0 })).toBe(0)
+	end)
+
+	it(
+		"gives the judge the redraws it is given, the rules' own when none, and refuses what the rules refuse",
+		function()
+			local function judge(opts: WheelShow.Sizing?): (WheelJudge.Judge?, string?)
+				return WheelJudge.new(W.DEFAULT_TEAM, FIGHT, 7, 0, opts)
+			end
+			expect((judge(nil) :: WheelJudge.Judge).run.redraws).toBe(W.K.reel.REDRAWS)
+			expect((judge({ foeHp = 1.2 }) :: WheelJudge.Judge).run.redraws).toBe(W.K.reel.REDRAWS)
+			expect((judge({ redraws = 0 }) :: WheelJudge.Judge).run.redraws).toBe(0)
+			for _, bad in { -1, W.K.reel.REDRAWS + 1, 0.5 } do
+				local refused, why = judge({ redraws = bad })
+				expect(refused).toBeNil()
+				expect(why).toBe("options")
+			end
+		end
+	)
+
+	it(
+		"sends a level's sizing as it is: the fighters, the fight, foeHp, foeDmg and redraws if it names them",
+		function()
+			for _, at_ in { { 1, 1 }, { 3, 7 }, { 10, 10 } } do
+				local team, titan = WheelCampaign.reference(at_[1])
+				local run = WheelRun.new(at_[1], #team, 0) :: WheelRun.Run
+				run.level = at_[2]
+				local lv = WheelRun.level(run, team, titan) :: WheelRun.Level
+				local sheet = WheelRun.sheet(lv)
+				expect(sheet.fighters).toBe(lv.fighters)
+				expect(sheet.fight).toBe(lv.fight)
+				expect(sheet.foeHp).toBe(lv.opts.foeHp)
+				expect(sheet.foeDmg).toBe(lv.opts.foeDmg)
+				expect(sheet.redraws).toBeNil() -- (a campaign level has the rules' own redraws)
+				lv.opts.redraws = 0
+				expect(WheelRun.sheet(lv).redraws).toBe(0)
+			end
+		end
+	)
 end)

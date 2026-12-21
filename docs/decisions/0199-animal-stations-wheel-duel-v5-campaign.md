@@ -124,7 +124,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval), P11c the chest paying them | chests |
-| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag, P12c the host and its two requests, P12d the client | modes |
+| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
@@ -454,7 +454,32 @@ Not measured, and the caveats: the bots redraw only a roll that lands a dud, so 
 
 **Open for the owner (the default taken in the draft is in brackets):** (1) the tower's region: the one under the highest, the highest, or the player's pick [under the highest]; (2) whether the tower pays the fifth floors under the window [yes, as before]; (3) Drought's strength [no redraws]; (4) harder twists [no change].
 
-**What follows:** P12b (Rift Dive's `waveFight` pays through a twin of `StationProgress.clear` that never raises `best` and a `setStars` that is not called, when `WHEEL_OPEN`); P12c (the host: two requests, `wheel_bounty` and `wheel_tower`, a kind on the host's `Campaign`, `redraws` carried by `WheelJudge`, `WheelShow`'s sheet, the host's `showOf` and the client mirror, none of which carries it today (a judge built from a Drought level would give the team its redraw while the rules built here do not), with a spec that a judge built from a Drought level has no redraws; the host gates with `towerOpen`, `claimed` and `canStart` as `campaignStart` does; **a remote contract change, so a record**); P12d (the client: the stage's header and result panels, the War Map's two cards pointed at them when `WHEEL_OPEN`). Each from main with the next free task id.
+**What follows (P12b and P12c are built, see below):** P12b (Rift Dive's `waveFight` pays through a twin of `StationProgress.clear` that never raises `best` and a `setStars` that is not called, when `WHEEL_OPEN`); P12c (the host: two requests, `wheel_bounty` and `wheel_tower`, a kind on the host's `Campaign`, `redraws` carried by `WheelJudge`, `WheelShow`'s sheet, the host's `showOf` and the client mirror, none of which carries it today (a judge built from a Drought level would give the team its redraw while the rules built here do not), with a spec that a judge built from a Drought level has no redraws; the host gates with `towerOpen`, `claimed` and `canStart` as `campaignStart` does; **a remote contract change, so a record**); P12d (the client: the stage's header and result panels, the War Map's two cards pointed at them when `WHEEL_OPEN`). Each from main with the next free task id.
+
+## P12c: the host for the bounty and the tower (STATION-375)
+
+**A remote contract change (rule 8).** The host stands the P12a modes. Behind `StationConfig.WHEEL_OPEN` (false): until the flip only an admin can reach any of it.
+
+**Two new requests**, both `args = {}`, both answering `(ok, why)` like the rest:
+
+- `wheel_bounty`: today's bounty on the Wheel (`WheelMode.bountyLevel`): one fight of the highest region the player may start, level `4 + day % 5`, under the day's twist, once a day. Winning it claims the card bounty's prize (`RumbleCampaign.claim`: 3 times the first-clear coins and XP, one old-kind power card, training hurry).
+- `wheel_tower`: the climb on the Wheel (`WheelMode.towerRun`): the ten floors of the region under the highest, from floor 1, `wheel_next` going up a floor and a loss ending it. Each floor won pays what the card tower's floors do (`RumbleCampaign.climbed`, every fifth floor, once a week).
+- The refusals (`why`): `admin` (not open yet and not an admin), `in_run`, `loading`, `tutorial`, `tower` (not open: region 1 not cleared), `claimed` (today's bounty is won), `in_battle`, `stage`, `closed` and `no_team` (`RumbleCampaign.canStart`), `busy` (no free arena), and `kind` and `level` (not reachable from a request). They are the gates of `campaignStart` (the card campaign's start), in the same order, then the arena.
+- **Existing requests:** `wheel_next` takes a tower's next floor and now answers `over` after a bounty or a climb that has ended; `wheel_input`, `wheel_beat` and `rumble_leave` are unchanged.
+- **Existing messages, additive:** the "wheel" message's `campaign` gains `kind` ("campaign", "bounty" or "tower"), `twist` (the bounty's) and `floor` (the climb's, its battle's number), and its `show` gains `redraws`. A client that does not know them plays as it did. The answer's `done` keeps its shape: a bounty ends "cleared" or "lost" with `note = { bounty = prize, friend }`, a floor ends "next", "cleared" or "lost" with `note = { tower = { best, coins } }`, as the card combat's notes were.
+
+**What it does and does not touch.** A bounty or a climb reads and writes **no** campaign progress and **no** kept run. The host's `Campaign` gains a `kind`; the `Run` (which P11b will copy into the save) stays campaign-only. `remember` (a local of `Rumble.luau`) is the one place that writes the kept run besides the campaign's own start, and it ignores a bounty or a climb, so `rumbleOut`, a LEAVE or a late close of one cannot drop a run left to try it. The two requests refuse `in_battle` while a level of the campaign itself is on (and while a card campaign battle is), so starting one never backs out of a run: the player LEAVEs first, as the card bounty and tower already required. What pays is `wheelStep`'s, by `info.kind`, through `claim` and `climbed` and never `WheelPay.step`, which would move `best`, the stars and `won`; a spec holds that the two branches name none of the campaign's bank, and `WheelMode.spec` that `claim` and `climbed` leave `best`, `stars`, `won` and the run alone.
+
+**Drought now reaches the fight.** P12a recorded that the judge and the mirror did not carry `redraws`. They do: `WheelShow.options(fight, sizing)` makes the rules' options from a fight and its sizing, the judge (`WheelJudge.new`) and the client's mirror (`WheelRound.begin`) are both made from it, and `WheelRun.sheet(level)` makes the sheet the client is sent from the level (the host's own `showOf` is gone). `WheelMode.spec` holds that a judge and a mirror made from a Drought level have no redraws (the stamina stat's second too) and stay equal through a whole fight, and that Iron Legion and Fury leave them as they were.
+
+**Defaults taken, open to the owner:**
+
+1. An admin with no team gets **no** test team for the bounty or the tower (the campaign's `wheel_campaign` gives one): a bounty a test team won would claim the real day. It is refused `no_team`.
+2. A win on the climb is reported to the tower board only once `WHEEL_OPEN` is true (the card tower's is, for everyone): an admin's tests on the published game stay off the players' board.
+3. The tower's floors show the stars `WheelRun.finish` works out, but nothing saves them (the card tower's floors showed none); the bounty's win has none (`stars = 0`). The result screen is P12d's to word.
+4. Leaving a climb, or a late close, ends it: the card tower had no kept run either.
+
+**Not seen:** no screen yet shows either mode (P12d), so nothing here is on a player's screen; the host's behaviour in the engine is for the Studio pass recorded in the task file.
 
 ## Not decided here
 

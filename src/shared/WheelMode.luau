@@ -2,8 +2,8 @@
 -- WheelMode (decision 0199, P12a): the daily bounty and the weekly tower on the Wheel, as the rules the host (P12c) needs
 -- and nothing it already has. Both are the card campaign's modes (decisions 0174 and 0179) moved onto v5's levels, and
 -- neither touches the campaign's progress: no `best`, no stars, no banked share, no kept run (decisions 0174 and 0179).
--- Pure, with no clock of its own. The judge and the client's mirror do not carry `Options.redraws` yet (P12c): until
--- they do, a Drought level handed to them plays with the team's redraw.
+-- Pure, with no clock of its own. A Drought level reaches the judge and the client's mirror with its `redraws` through
+-- `WheelRun.sheet` and `WheelShow.options` (P12c).
 --
 -- The bounty: one fight, level `4 + day % 5` of the highest region the player may start, every animal at full health
 -- and the foes sized by the campaign's own tables, then by the day's twist. The twists keep their names and their
@@ -25,7 +25,7 @@ local StationProgress = require("./StationProgress")
 local StationRules = require("./StationRules")
 local WheelRun = require("./WheelRun")
 
-type Profile = StationProgress.Profile
+export type Profile = StationProgress.Profile
 
 local WheelMode = {}
 
@@ -38,26 +38,27 @@ end
 
 -- The bounty's fight on day `day` for `team` (the Titan, if any, is `titan`): what `WheelJudge.new` and the client's
 -- mirror are made from, as `WheelRun.level` makes a campaign level, with the twist applied. Also the bounty, for the
--- host to pay. Nil when `day` is not a whole day or the team is not a team of one to four.
+-- host to pay, and the run the level was made from (at the bounty's level, every animal at full health: the host's
+-- campaign table wants one). Nil when `day` is not a whole day or the team is not a team of one to four.
 function WheelMode.bountyLevel(
 	p: Profile,
 	day: number,
 	team: { StationRules.Owned },
 	titan: number?
-): (WheelRun.Level?, RumbleData.Bounty?)
+): (WheelRun.Level?, RumbleData.Bounty?, WheelRun.Run?)
 	if type(day) ~= "number" or not (math.abs(day) < math.huge) or day ~= math.floor(day) then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local stage, bounty = WheelMode.bounty(p, day)
 	-- (a throwaway run at the bounty's level, at full health: `WheelRun.level` is all that reads it)
 	local run = WheelRun.new(stage, #team, 0)
 	if run == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
 	run.level, run.stars = bounty.level, table.create(bounty.level - 1, 1)
 	local level = WheelRun.level(run, team, titan)
 	if level == nil then
-		return nil, nil
+		return nil, nil, nil
 	end
 	local twist = RumbleData.TWISTS[bounty.twist]
 	if twist ~= nil then
@@ -70,7 +71,7 @@ function WheelMode.bountyLevel(
 			end
 		end
 	end
-	return level, bounty
+	return level, bounty, run
 end
 
 -- The region the tower of `p` is climbed in: the one under the highest it may start, the first at the least.
@@ -102,6 +103,27 @@ function WheelMode.finish(
 		return { kind = "lost", stars = 0, list = {}, run = nil }
 	end
 	return WheelRun.finish(run, result, stats, shares, now)
+end
+
+-- How a fight of `kind` ("campaign", "bounty" or "tower") that ended `result` moves `run` on, as `finish` has it for each:
+-- the campaign's own, the tower's, and for the bounty's single fight a win clears it ("cleared") and a loss ends it ("lost"),
+-- with no stars and no run to go on with. Nil for a result or a kind that is not one.
+function WheelMode.outcome(
+	kind: string,
+	run: WheelRun.Run,
+	result: string,
+	stats: { qtes: number, landed: number, fell: number },
+	shares: { number },
+	now: number
+): WheelRun.Outcome?
+	if kind == "campaign" then
+		return WheelRun.finish(run, result, stats, shares, now)
+	elseif kind == "tower" then
+		return WheelMode.finish(run, result, stats, shares, now)
+	elseif kind == "bounty" and (result == "won" or result == "lost") then
+		return { kind = if result == "won" then "cleared" else "lost", stars = 0, list = {}, run = nil }
+	end
+	return nil
 end
 
 return WheelMode

@@ -1292,8 +1292,8 @@ StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: s
 -- shortcut: the judged presses and the battle's screens have not been seen at phone size, do that before publishing.
 StationConfig.RUMBLE_OPEN = true
 
--- The Wheel Duel campaign (decision 0199), `wheel_campaign` and the requests of its rounds (`wheel_next`,
--- `wheel_input`, `wheel_beat`): false keeps them to the admin. P15 flips it with the HUD's way in; no screen of a player
+-- The Wheel Duel campaign (decision 0199), `wheel_campaign`, the bounty and the tower (`wheel_bounty`, `wheel_tower`) and the
+-- requests of its rounds (`wheel_next`, `wheel_input`, `wheel_beat`): false keeps them to the admin. P15 flips it with the HUD's way in; no screen of a player
 -- reaches the Wheel Duel before then.
 StationConfig.WHEEL_OPEN = false
 
