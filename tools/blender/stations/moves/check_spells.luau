@@ -187,56 +187,63 @@ local function bad(v): boolean
 	return v ~= v or math.abs(v) > 1e5
 end
 
+local ASSETS = { -- every animal model in the game (not the two retired ones)
+	"creature_jackal_forge",
+	"creature_jackal_pharaoh_forge",
+	"creature_jackal_odin_forge",
+	"creature_jackal_zeus_forge",
+	"creature_jackal_dino_forge",
+	"creature_jackal_ocean_forge",
+	"creature_tortoise_forge",
+	"creature_tortoise_island_forge",
+	"creature_tortoise_woodland_forge",
+	"creature_tortoise_mesa_forge",
+	"creature_tortoise_dino_forge",
+	"creature_tortoise_sahara_forge",
+	"creature_meerkat_forge",
+	"creature_meerkat_storm_forge",
+	"creature_meerkat_star_forge",
+	"creature_meerkat_blackhole_forge",
+	"creature_meerkat_dino_forge",
+	"creature_cheetah_forge",
+	"creature_cheetah_lightning_forge",
+	"creature_cheetah_thunder_forge",
+	"creature_cheetah_hurricane_forge",
+	"creature_cheetah_dino_forge",
+	"creature_rhino_forge",
+	"creature_rhino_lava_forge",
+	"creature_rhino_crystal_forge",
+	"creature_rhino_earth_forge",
+	"creature_rhino_sahara_forge",
+	"creature_rhino_dino_forge",
+	"creature_rhino_ocean_forge",
+	"creature_flamingo_forge",
+	"creature_flamingo_phoenix_forge",
+	"creature_flamingo_peacock_forge",
+	"creature_flamingo_thunderbird_forge",
+	"creature_flamingo_frost_forge",
+	"creature_flamingo_dino_forge",
+	"creature_lion_forge",
+	"creature_lion_sun_forge",
+	"creature_lion_shadow_forge",
+	"creature_lion_moon_forge",
+	"creature_lion_sahara_forge",
+	"creature_lion_dino_forge",
+	"creature_lion_ocean_forge",
+	"creature_giraffe_forge",
+	"creature_giraffe_diamond_forge",
+	"creature_giraffe_acacia_forge",
+	"creature_giraffe_amber_forge",
+	"creature_giraffe_dino_forge",
+	"creature_elephant_forge",
+	"creature_elephant_frost_forge",
+	"creature_elephant_war_forge",
+	"creature_elephant_dino_forge",
+	"creature_elephant_ocean_forge",
+	"creature_elephant_sahara_forge",
+}
 local keys = {}
-for _, asset in
-	{ -- every animal model's spell (the variants' own, or their species')
-		"creature_jackal_forge",
-		"creature_jackal_pharaoh_forge",
-		"creature_jackal_sphinx_forge",
-		"creature_tortoise_forge",
-		"creature_tortoise_gemshell_forge",
-		"creature_tortoise_island_forge",
-		"creature_meerkat_forge",
-		"creature_meerkat_star_forge",
-		"creature_meerkat_storm_forge",
-		"creature_cheetah_forge",
-		"creature_cheetah_lightning_forge",
-		"creature_cheetah_thunder_forge",
-		"creature_rhino_forge",
-		"creature_rhino_lava_forge",
-		"creature_rhino_crystal_forge",
-		"creature_lion_sahara_forge",
-		"creature_flamingo_forge",
-		"creature_flamingo_peacock_forge",
-		"creature_flamingo_phoenix_forge",
-		"creature_lion_forge",
-		"creature_lion_sun_forge",
-		"creature_lion_shadow_forge",
-		"creature_lion_dino_forge",
-		"creature_lion_ocean_forge",
-		"creature_giraffe_forge",
-		"creature_giraffe_acacia_forge",
-		"creature_giraffe_diamond_forge",
-		"creature_elephant_forge",
-		"creature_elephant_frost_forge",
-		"creature_elephant_war_forge",
-		"creature_elephant_sahara_forge",
-		"creature_tortoise_sahara_forge",
-		"creature_rhino_sahara_forge",
-		"creature_giraffe_amber_forge",
-		"creature_rhino_earth_forge",
-		"creature_cheetah_hurricane_forge",
-		"creature_lion_moon_forge",
-		"creature_jackal_odin_forge",
-		"creature_jackal_zeus_forge",
-		"creature_meerkat_blackhole_forge",
-		"creature_elephant_dino_forge",
-		"creature_tortoise_woodland_forge",
-		"creature_tortoise_mesa_forge",
-		"creature_flamingo_thunderbird_forge",
-		"creature_flamingo_frost_forge",
-	}
-do
+for _, asset in ASSETS do
 	table.insert(keys, asset)
 end
 
@@ -269,17 +276,22 @@ for _, asset in keys do
 	end
 	Spells.stop(model)
 	-- its regular attack's own effects, for each move that has them (a pressed grade sizes them: the biggest here)
-	for _, move in { "", "swipe", "open", "claw", "close", "bite" } do
+	for _, move in { "", "swipe", "open", "claw", "close", "bite", "fx1", "fx2" } do
 		model:SetAttribute("Strike", if move == "" then nil else move)
 		model:SetAttribute("StrikePower", 1.3)
+		local drew, peak = false, 0
 		for i = 0, 38 do
 			local okStep, err = pcall(Spells.step, model, bones, 2, i * 0.025, true)
+			drew = drew or (okStep and err == true)
 			if not okStep then
 				table.insert(problems, `attack {move} t={i * 0.025}: {err}`)
 				break
 			end
+			local n = 0
 			for _, part in workspace:GetDescendants() do
 				if part:IsA("BasePart") and part.Transparency < 1 then
+					n += 1
+					peak = math.max(peak, n)
 					local p, s = part.CFrame.Position, part.Size
 					if bad(p.X) or bad(p.Y) or bad(p.Z) or bad(s.X) or bad(s.Y) or bad(s.Z) then
 						table.insert(problems, `attack {move} t={i * 0.025}: a {part.ClassName} at {p} sized {s}`)
@@ -288,6 +300,12 @@ for _, asset in keys do
 			end
 		end
 		Spells.stop(model)
+		if string.sub(move, 1, 2) == "fx" then
+			print(`      {asset}@{move}: {if drew then `at most {peak} parts` else "MISSING"}`)
+			if peak > 400 then
+				table.insert(problems, `attack {move}: {peak} parts in a frame (keep under 400)`)
+			end
+		end
 	end
 	for _, w in warnings do
 		table.insert(problems, w)

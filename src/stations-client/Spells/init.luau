@@ -1059,7 +1059,8 @@ local function drawOf(model: Model, strike: (boolean | string)?): ((Frame) -> ()
 		-- its own (an Eternal's), else its family's for the move it plays (`Strike`, a Wheel Duel move), else the family's
 		local family = string.match(asset, "^creature_(%l+)") or asset
 		local move = model:GetAttribute("Strike")
-		return ALL[asset .. "@attack"]
+		return (if type(move) == "string" then ALL[asset .. "@" .. move] else nil) -- (an animal's own look for it)
+			or ALL[asset .. "@attack"]
 			or (if type(move) == "string" then ALL[family .. "@" .. move] else nil)
 			or ALL[family .. "@attack"]
 	end
