@@ -29,9 +29,9 @@ local WheelShow = {}
 local FIGHTER_HP = { attack = 100, defense = 140, utility = 90 }
 local FOE_HP = { grunt = 60, guard = 90, captain = 260 }
 
--- `team` in slot order (the Titan, if any, is `titan`: a fourth attacker) against `foes` of one fight: a fight with a
--- boss is v5's third, the captain's (its guards, its reels and its x1.5 hit), else its first, the outer ring's.
-function WheelShow.setup(team: { StationRules.Owned }, titan: number?, foes: { { id: string, boss: boolean? } }): Sheet
+-- `team` in slot order (the Titan, if any, is `titan`: a fourth attacker) as the fighters `WheelDuelRules.new` takes,
+-- each by its real stats (`WheelStats`); the campaign's fights (`WheelCampaign`) take the same ones.
+function WheelShow.fighters(team: { StationRules.Owned }, titan: number?): { W.Fighter }
 	local fighters: { W.Fighter } = {}
 	local attackers = 0
 	for i, a in team do
@@ -56,6 +56,13 @@ function WheelShow.setup(team: { StationRules.Owned }, titan: number?, foes: { {
 			kit = kit,
 		})
 	end
+	return fighters
+end
+
+-- `team` against `foes` of one fight: a fight with a boss is v5's third, the captain's (its guards, its reels and its
+-- x1.5 hit), else its first, the outer ring's.
+function WheelShow.setup(team: { StationRules.Owned }, titan: number?, foes: { { id: string, boss: boolean? } }): Sheet
+	local fighters = WheelShow.fighters(team, titan)
 	local captain = false
 	for _, f in foes do
 		captain = captain or f.boss == true

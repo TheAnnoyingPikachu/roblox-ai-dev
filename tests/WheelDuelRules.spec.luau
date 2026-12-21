@@ -3677,6 +3677,55 @@ describe("WheelDuelRules the stats' hooks (P8)", function()
 	end)
 end)
 
+describe("WheelDuelRules the run's stats for the stars (P9)", function()
+	it("counts the beats a fight asks of the player, its own QTEs' and its parries', and the ones landed", function()
+		local run, ev = solo("swipe", "skull", "strike", "all", { parry = "all" })
+		local grade, parry = find(ev, "grade"), find(ev, "parryResult")
+		expect(grade.hits).toBe(grade.n)
+		expect(run.stats.qtes).toBe(grade.n + parry.n)
+		expect(run.stats.landed).toBe(grade.hits + parry.hits)
+		local half, hev = solo("swipe", "under", "strike", 1, { parry = "none" }) -- (one beat of several landed)
+		local g, p = find(hev, "grade"), find(hev, "parryResult")
+		expect(g.n > 1 and g.hits == 1 and p.hits == 0).toBeTruthy()
+		expect(half.stats.qtes).toBe(g.n + p.n)
+		expect(half.stats.landed).toBe(1)
+		local missed = solo("swipe", "skull", "strike", "none", { parry = "none" })
+		expect(missed.stats.landed).toBe(0)
+		expect(missed.stats.qtes > 0).toBeTruthy()
+	end)
+
+	it("counts what was pressed, not what a Safety Net saves", function()
+		local run, ev = solo("swipe", "net", "strike", "none", { parry = "none" })
+		expect(find(ev, "grade").grade).toBe("good") -- (the Net lifted a Miss)
+		expect(find(ev, "grade").net).toBe(true)
+		expect(run.stats.landed).toBe(0)
+	end)
+
+	it("counts each knock-out of the player's side once, and none for a foe", function()
+		local win, winEv = solo("swipe", "skull", "strike", "all", { foeHp = 1 })
+		local killed = false
+		for _, e in winEv do
+			killed = killed or (e.t == "dmg" and e.side == "foe" and e.ko == true)
+		end
+		expect(killed).toBe(true) -- (a foe went down in this play)
+		expect(win.stats.fell).toBe(0)
+		local run, ev = foeTurn("eclaw", "skull", 0, { index = 0, hp = 1 })
+		expect(lost(ev, "me", 1) > 0 and run.me[1].down).toBe(true)
+		expect(run.stats.fell).toBe(1)
+		local two, evs = foeTurn("eclaw", "amp3", 0, { index = 0, hp = 1, classes = { "attack", "attack", "attack" } })
+		local kos = 0
+		for _, e in evs do
+			if e.t == "dmg" and e.side == "me" and e.ko then
+				kos += 1
+			end
+		end
+		expect(two.stats.fell).toBe(kos)
+		expect(kos >= 2).toBeTruthy()
+		local fine = foeTurn("eclaw", "skull", 3, { index = 0 })
+		expect(fine.stats.fell).toBe(0)
+	end)
+end)
+
 describe("WheelDuelRules bots", function()
 	it("has a perfect bot that wins every one of 30 seeds", function()
 		for seed = 1, 30 do

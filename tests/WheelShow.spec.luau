@@ -35,6 +35,15 @@ local function team(roles: { string }): { any }
 end
 
 local FOE_IDS = { "shadow_knight", "shadow_archer", "heavy_knight" }
+-- A list of fighters as one string, every number they carry.
+local function flat(list: { any }): string
+	local out = {}
+	for _, f in list do
+		table.insert(out, `{f.id}/{f.class}/{f.hp}/{f.power}/{f.charge}/{f.guard}/{f.wide}/{f.gain}/{f.spare}/{f.kit}`)
+	end
+	return table.concat(out, ";")
+end
+
 local function foes(n: number, boss: boolean): { { id: string, boss: boolean? } }
 	local out = {}
 	for i = 1, n do
@@ -131,6 +140,16 @@ describe("WheelShow.setup", function()
 		expect(plain.wide).toBe(1)
 		expect(plain.gain).toBe(1)
 		expect(plain.spare).toBe(false)
+	end)
+
+	it("makes the same fighters for a campaign fight as for the stage: setup's own", function()
+		for _, classes in
+			{ { "attack" }, { "attack", "defense", "utility" }, { "attack", "attack", "utility", "defense" } }
+		do
+			local t = team(classes)
+			expect(flat(WheelShow.fighters(t, #t))).toBe(flat(WheelShow.setup(t, #t, foes(1, false)).fighters))
+			expect(flat(WheelShow.fighters(t, nil))).toBe(flat(WheelShow.setup(t, nil, foes(1, false)).fighters))
+		end
 	end)
 
 	it("lets two attackers differ, as v5's do", function()

@@ -232,6 +232,51 @@ An animal with no stats (as a test sheet has) gets exactly v5's numbers, and so 
 
 Not done in P8: showing a stat's effect on a screen (a chip's second-redraw mark, the widened ring), which belongs to the HUD pieces.
 
+## P9: the hundred fights (STATION-366)
+
+`WheelCampaign` (pure, in `src/shared`) holds the campaign's data beside the live one and does not touch it: nothing requires it from the game yet (P10 will), so it is not in `stations.project.json`. It reads `RumbleData` (ten regions, their pools, elites and bosses, `NEEDS`, the reference animals) and builds, for battle (`stage`, `level`), the fight `WheelDuelRules.new` takes. Everything below is Claude's draft for the owner to retune after playing; none of it is yet agreed.
+
+| Part | The draft |
+|---|---|
+| One level | one fight (the card combat's several rounds of a level become one wheel fight) |
+| Foes | battles 1 and 2 have one foe, 3 to 6 two, from battle 7 on three; level 10 is two guards and the region's boss (the second, `boss = true`); from level 4 the last foe is one of the region's elites (regions 1 to 5 have no elite list, as the card campaign's data says, so it is a pool foe, at the elite's health). Foes are drawn from the region's pools for levels 1 to 3, 4 to 6 and 7 to 10 by a fixed golden-ratio step on the battle number: the same battle is always the same, no fight repeats a foe, and neighbouring battles start the pool at a different place (a region whose pool is three foes has the same three in each of its first three levels, in a rotated order). Region 1 introduces `cavalry` at level 3, `heavy_knight` at 5 and `battle_priest` at 7 as the first foe |
+| Foe health | v5's tiers times the kind's share (`KIND_HP`, copied from `RumbleRules` so the doomed card combat is not depended on): a grunt 60, a brute 110, a guard 90, a captain 260; then the battle's `foeHp` multiplier |
+| Foe reels | five sets: ranks 1 to 3 are v5's three fights, 4 and 5 are harder; `rank = 1 + (region - 1) // 2 + (level >= 7)`, at least 3 for a boss, at most 5; the boss's fight is `index = 2` (v5's captain) |
+| Pay | unchanged: by battle number, through the live `StationProgress.payout`. P9 changes no payout, so no economy change |
+| Stars | one for the win, one more if no animal was knocked out, one more if the share of QTE beats landed (the player's own QTEs and its parries; a Safety Net's save is not counted) reaches `THIRD[region]` = 0.60, 0.65, 0.70, 0.75, 0.80, then 0.85 for the last five. A loss has none. The rules count `qtes`, `landed` and `fell` in the run's stats for this |
+| Size | `HP[region][level]` and `DMG[region][level]` are the `foeHp` and `foeDmg` of each of the hundred, fitted by `tests/WheelFit.luau` against the reference team at the region's `NEEDS` level, from full health (the hp carry-over and its 25% floor are P10's). A foe's hit is `14 x` its power cap-limited `x` its multiplier, so a multiplier of 10 to 170 looks large: a Perfect parry cuts 85%, a Great 55%, and a short fight ends before the foes act at all |
+
+How the sizes were fitted (all bots play the real rules through `WheelShow.bot`, with their own dice): a *good* bot presses 70% of its beats. Per battle, health is solved so that a won fight takes the target rounds (`WheelCampaign.TARGET`: 2, 2, 2.5, 3, 3, 3.5, 3.5, 4, 4 and 5 rounds over a region's levels; region 1's first six are shorter, 1.4 to 3); the hit is the share of the team's average health one unparried hit takes (0.30 at level 1 to 0.62 at level 9, 0.75 at the boss) times a per-region ease, bisected so the good bot wins 88% of the nine regular levels, and a boss ease so it wins the tenth 60% of the time.
+
+The bots' table (reference team at the region's own level; made by `lune run tests/WheelFit table`, whose seeds lie among the fit's, so it shows what the fit reached and not how it holds up on other dice (the spec does that); win % over the nine regular levels / the boss, then the good bot's rounds and stars over all ten levels, the boss's included):
+
+| Region | perfect | good | middling (40%) | poor (25%) | good: rounds, stars |
+|---|---|---|---|---|---|
+| 1 | 100 / 100 | 88 / 57 | 46 / 2 | 22 / 0 | 3.3, 2.22 |
+| 2 | 100 / 100 | 90 / 57 | 34 / 2 | 13 / 0 | 3.7, 2.13 |
+| 3 | 100 / 100 | 87 / 65 | 28 / 0 | 8 / 0 | 3.8, 1.67 |
+| 4 | 100 / 100 | 88 / 60 | 30 / 0 | 11 / 0 | 3.8, 1.43 |
+| 5 | 100 / 100 | 91 / 52 | 24 / 0 | 7 / 0 | 3.8, 1.24 |
+| 6 | 100 / 100 | 87 / 52 | 23 / 0 | 7 / 0 | 3.7, 1.16 |
+| 7 | 100 / 100 | 88 / 65 | 21 / 0 | 4 / 0 | 3.7, 1.15 |
+| 8 | 100 / 100 | 89 / 52 | 21 / 0 | 4 / 0 | 3.7, 1.19 |
+| 9 | 100 / 100 | 89 / 55 | 15 / 0 | 3 / 0 | 3.8, 1.10 |
+| 10 | 100 / 100 | 87 / 57 | 14 / 0 | 3 / 0 | 3.8, 1.10 |
+
+And the good bot with teams of other animal levels (win %, regular levels / boss; the region asks for the level in brackets):
+
+| Region (asks) | level 0 | 4 | 8 | 16 | 24 | 36 | 42 | 70 |
+|---|---|---|---|---|---|---|---|---|
+| 1 (0) | 88 / 63 | 94 / 83 | 97 / 93 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 | 100 / 100 |
+| 3 (8) | 65 / 17 | 80 / 53 | 88 / 70 | 98 / 90 | 100 / 97 | 100 / 100 | 100 / 100 | 100 / 100 |
+| 5 (16) | 40 / 0 | 56 / 7 | 71 / 13 | 91 / 50 | 98 / 93 | 100 / 100 | 100 / 100 | 100 / 97 |
+| 7 (25) | 24 / 0 | 34 / 0 | 48 / 3 | 70 / 17 | 87 / 63 | 97 / 93 | 97 / 93 | 99 / 100 |
+| 10 (42) | 15 / 0 | 19 / 0 | 28 / 0 | 46 / 3 | 66 / 13 | 81 / 47 | 87 / 63 | 95 / 80 |
+
+What this shows and does not: a perfect player never loses, a good one wins nearly nine in ten of the regular fights and half to two thirds of the bosses, a middling one cannot get far in the later regions, and a team under what the region asks fails it while one far over it walks it. The first three levels of a region are won nearly always, levels 4 to 6 mostly (the good bot's 65% to 100%, lowest at level 6 of the last regions) and levels 7 to 9 are the real fights (40% to 90%); the third star is rare for the good bot in the later regions (about one star in every fight but the early ones), which is the point of it. The fights run 10 to 25% longer than the target rounds at the later levels, because the win-rate ease slows them after health was solved. The spec holds these as bands (`tests/WheelCampaign.spec.luau`, wide ones, with seeds the fit did not use); the stored `HP` and `DMG` are the output of `lune run tests/WheelFit fit 1 10 150` (fewer seeds give slightly different tables), to be run again when a band is broken on purpose or a foe changes.
+
+Not done in P9, and why it is not a defect: no hp carry-over, no 25% floor and no kept run between the ten fights (P10); the real player's team is not the reference one (its stats come from `WheelStats` and its training, so a real region is easier or harder than the table by how it differs); the Titan of regions 3 to 10 inflates the team's average health, so those fits lean on it; no engine pass (no Studio of its own was free); and every target (88%, 60%, the rounds, the hit shares, the third-star shares) is a draft.
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and
