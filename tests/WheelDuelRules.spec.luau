@@ -202,6 +202,7 @@ local function lab(classes: { string }, foeReels: { top: { string }, bot: { stri
 			wide = (opt.wides or {})[i],
 			gain = (opt.gains or {})[i],
 			spare = (opt.spares or {})[i],
+			bot = (opt.bots or {})[i],
 		})
 	end
 	local reels = foeReels or { top = { "eclaw" }, bot = { "skull" } }
@@ -3910,5 +3911,89 @@ describe("WheelDuelRules bots", function()
 		end
 		print(table.concat(lines, "\n"))
 		expect(#lines).toBe(2 + #BOTS)
+	end)
+end)
+
+describe("WheelDuelRules a fighter's own effect reel (P11a)", function()
+	local function whyNot(bot: any): string?
+		local run, why = W.new({ { id = "a", class = "attack", hp = 10, bot = bot } }, 1)
+		expect(run).toBeNil()
+		return why
+	end
+
+	it("changes nothing for a fighter whose own reel is its kit's: the same run, event for event", function()
+		for seed = 1, 3 do
+			local function game(explicit: boolean): (string, number)
+				local team = {}
+				for _, f in W.DEFAULT_TEAM do
+					local c = table.clone(f)
+					if explicit then
+						c.bot = table.clone(W.REELS[c.kit or W.KIT_OF[c.class]].bot)
+					end
+					table.insert(team, c)
+				end
+				local run = W.new(team, seed)
+				assert(run, "the team must make a run")
+				return digest(drive(run, BOTS[2], seed, 12)), run.rng
+			end
+			local a, ra = game(true)
+			local b, rb = game(false)
+			expect(a).toBe(b)
+			expect(ra).toBe(rb)
+		end
+	end)
+
+	it("gives a fighter the reel it brings, as a copy, and the others their kit's", function()
+		local own = { "amp3", "dbl", "fizzle", "skull" }
+		local run = lab({ "attack", "utility" }, nil, { bots = { own } })
+		expect(flat(run.me[1].bot)).toBe(flat(own))
+		own[1] = "pass" -- (the run does not follow the table it was given)
+		expect(run.me[1].bot[1]).toBe("amp3")
+		expect(flat(run.me[2].bot)).toBe(flat(W.REELS.owl.bot))
+		expect(flat(run.me[1].top)).toBe(flat(W.REELS.tiger.top)) -- (the move reel is the kit's)
+	end)
+
+	it("takes a reel of one slot up to EFFECT_MAX, and a card that is already on a base reel twice", function()
+		local full = {}
+		for i = 1, K.reel.EFFECT_MAX do
+			full[i] = W.CARD_POOL[i]
+		end
+		local run = W.new({ { id = "a", class = "attack", hp = 10, bot = full } }, 1)
+		expect(run ~= nil).toBe(true)
+		expect(#run.me[1].bot).toBe(K.reel.EFFECT_MAX)
+		expect(W.new({ { id = "a", class = "attack", hp = 10, bot = { "amp3", "amp3", "amp3" } } }, 1) ~= nil).toBe(
+			true
+		)
+	end)
+
+	it("refuses a reel that is empty, too long, not a list, or holds a card a reel may not", function()
+		local long = {}
+		for i = 1, K.reel.EFFECT_MAX + 1 do
+			long[i] = "dbl"
+		end
+		expect(whyNot({})).toBe("fighter")
+		expect(whyNot(long)).toBe("fighter")
+		expect(whyNot("amp3")).toBe("fighter")
+		expect(whyNot(5)).toBe("fighter")
+		expect(whyNot({ "pw1" })).toBe("fighter") -- (a special's card is never on a reel)
+		expect(whyNot({ "nope" })).toBe("fighter")
+		expect(whyNot({ "swipe" })).toBe("fighter") -- (a move is not an effect card)
+		expect(whyNot({ 5 })).toBe("fighter")
+		local keyed: any = { "amp3" }
+		keyed.x = "dbl"
+		expect(whyNot(keyed)).toBe("fighter") -- (a table with a key that is not a slot)
+		expect(whyNot({ "amp3", nil, "dbl" })).toBe("fighter")
+	end)
+
+	it("plays with the reel it was given: the same seed and bot over another reel is another game", function()
+		local function game(bot: { string }): string
+			local run = W.new({ { id = "a", class = "attack", hp = 1000, bot = bot } }, 3, {
+				fights = { { name = "F", foes = { { id = "x", hp = 100000 } }, top = { "skull" }, bot = { "skull" } } },
+			})
+			assert(run, "the team must make a run")
+			return digest(drive(run, BOTS[1], 3, 6))
+		end
+		expect(game({ "dbl" }) ~= game({ "skull" })).toBe(true)
+		expect(game({ "dbl" })).toBe(game({ "dbl" }))
 	end)
 end)

@@ -1,0 +1,51 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-372",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P11a of the Wheel Duel v5 plan: the permanent reel cards' model, pure. A fighter can bring its own effect reel (Fighter.bot, validated, absent = the run is unchanged), and a new leaf ReelCards holds the model: a card owned as a count of one of the rules' 14 upgrade-pool cards, the draft table of what each old card converts to, and fit(team, owned), which appends the best owned cards to each animal's kit effect reel. Nothing is saved, paid, sent or shown: the save field, the chest and the version bump are P11b and P11c and need the owner's approval.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 9 and 10, the plan row P11, the new P11a section)",
+    "src/shared/WheelDuelRules.luau (Fighter, REELS, CARD_POOL, new)",
+    "src/shared/StationProgress.luau and RumbleCampaign.luau (read only: where the old cards live)"
+  ],
+  "dependencies": [
+    "STATION-371"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations/CLAUDE.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/ReelCards.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/ReelCards.spec.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-372.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau",
+    "ReelCards.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A fighter with no bot plays event for event what it did; a fighter with a bot plays the reel it brings, as its own copy.",
+    "A bot of no cards, more than K.reel.EFFECT_MAX, a move, a power card, an unknown id, a non-list or a table with a key that is not a slot is refused 'fighter'.",
+    "ReelCards.CONVERT has one row for each of the 12 old card kinds, each to a different card of the pool, and ORDER holds every pool card once.",
+    "fit gives a person with no cards the very fighters they gave, hands each card out once in team order best first, leaves an animal that came with its own reel alone, and does not change the team given.",
+    "The module is pure and a leaf (it needs only the rules); nothing in the game calls it yet, and no save, remote, payout or flag changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P11a (decision 0199). Every number and table here is a draft for the owner: the slot budget (1), the order, the old-to-new conversion, copies versus unlock. The conversion applies at the flip, as a non-destructive view over the old cards, which the card combat still reads. Not measured: the pull of a reel card on the clear rate (WheelFit has no collection argument yet). Scouting found that a Wheel boss clear already stores old-kind cards, that VERSION is 23 (the next is 24) and that the golden saves v11 and v21 do not exist in the repo: all three are for P11b.",
+  "evidence": [
+    "lune run tests/run: 1491/1491 passed (1475 on main after #203; 11 new ReelCards specs, 5 new WheelDuelRules specs)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; luau-lsp: no errors in ReelCards, WheelDuelRules or the new spec (the old framework.luau line only)",
+    "mutation: 16 mutants of the rules hook (reel check, length ceiling, key-not-a-slot, reel ignored or aliased, power card allowed) and the leaf (stock not spent, worst first, own reel overwritten, no budget, clone when none taken, negative count, no clamp, duplicate target, wrong conversion) all killed; one redundant clamp that survived was removed",
+    "not checked: the pull of a reel card on the clear rate (WheelFit has no collection argument), the adversarial review (to run before the PR), anything in the engine (nothing reaches a player)"
+  ]
+}
