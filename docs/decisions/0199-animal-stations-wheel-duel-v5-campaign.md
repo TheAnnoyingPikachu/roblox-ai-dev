@@ -336,6 +336,35 @@ What this does and does not say: a perfect player never loses; a good player los
 
 Not run in the engine (no Studio of its own was free); nothing in P10a reaches a screen.
 
+## P10b: the host and the screens (STATION-368)
+
+The campaign now plays on the stage preview's stage, a level at a time, judged by the server and paid by the card campaign's own bank and settle. It stays shut: the new pinned flag `StationConfig.WHEEL_OPEN` is false, so only an admin can start it, and P15 flips it. This is the contract (rule 8); there is no save change, no schema or version change and no payout change.
+
+**New requests** (both `StationConfig.WHEEL_OPEN or isAdmin`; `Payload` validators only):
+- `wheel_campaign(stage 1..10, fresh 0|1 optional)`: starts region `stage` with the player's own team, or the run kept for it (`fresh` 1 starts it over). Refused `in_run` (a party), `loading` (no save yet), `tutorial` (decision 0170), `closed` or `no_team` (`RumbleCampaign.canStart`; an admin is let past both: with no team they get the strongest test team, and what they bank is what the save has opened, so a region the save has not opened pays nothing), `busy` (no free arena). It checks before it leaves anything: a refused start keeps the stage and the run as they were.
+- `wheel_next()`: the level after the one just fought, once its fight is over (refused `phase` while one is on, `none` with no campaign stage): the run goes on, or a lost or cleared region starts again at level 1.
+- `wheel_beat` and `wheel_input` are open to the same people; `wheel_stage` (the bot preview) stays admin-only.
+
+**Messages** on the existing "wheel" Fx event: the stage message gains `campaign = { stage, level, levels, resumed, stars, retry }` (`resumed` only when `wheel_campaign` picked a kept run up); the `show` sheet gains `foeHp` and `foeDmg` (the client's mirror is made with them, and its chips start on each animal's carried health, `Fighter.have`); the judge's `answer` gains `done = { kind, level, stars, list, note, next }` on the input that ends a fight (`kind` is `WheelRun.finish`'s: next, cleared, retry or lost; `note` is what `WheelPay` paid); a `closed` message has why `late` besides `idle`.
+
+**What each exit does to the run** (the kept run is server memory, `kept[UserId]`, an hour; a server restart loses it until P11):
+| | the run |
+|---|---|
+| the level's fight ends | as `WheelRun.finish` left it: the next level (carried health), the boss's rested retry, or gone (lost, cleared) |
+| LEAVE, another battle or a wave fight, between two levels | kept as it is |
+| LEAVE, another battle or a wave fight, mid-fight (`rumbleOut` calls `Rumble.wheelOut`) | dropped: the next start is level 1, what the won levels banked stays |
+| idle for five minutes, disconnect, or the turn clock | kept as the level began (the idle sweep and `PlayerRemoving` stop the stage, never `wheelOut`) |
+
+**The server judges the end.** Each accepted input is checked against `WheelRun.verdict`: the rules' own end, or a fight past 12 rounds (lost, the judge closed). `WheelRun.finish` moves the run on and the owner's `step` pays, once, inside the same input's handling. The turn clock (`arm`, one `task.delay` chain a stage) compares `WheelRun.late` with the judge's `askedAt`; late stops the stage with why `late`, walks the player back to the portal as the idle sweep does, and the HUD says so.
+
+**Pay** (`WheelPay`, pure, with a spec; called from `StationsServer`'s `wheelStep` inside `saves.apply`, with `campaignStep`'s dice dance and `Analytics.because(player, "rumble_pay")`): a won level is `RumbleCampaign.bank` (so the replay share is once a day a battle, and a closed region pays nothing); the boss falling adds `RumbleCampaign.settle` with the ten stars (best, the saved stars, the chest's card kinds). A lost fight or the boss's first loss pays and saves nothing. Equal to the card campaign's pay by test (`WheelPay.spec`: bank and settle compared with the card path's, a whole perfect walk saves ten stars). `settle` also clears `Profile.run` (the card campaign's slot): an admin who plays the Wheel campaign moves their real save, and a card run they had kept is lost.
+
+**Screens.** The stage's header reads REGION n, LEVEL k OF 10; after the fight a result panel shows the verdict, the stars and what it paid, and AGAIN becomes NEXT LEVEL, PLAY AGAIN (after a clear), TRY THE BOSS AGAIN or START AGAIN. No bot is offered in a campaign level: the bot never sends its inputs to the judge, so it could not finish one. The Spawn tab gains "Wheel Campaign" buttons (regions 1, 5 and 10; region 1 from a new run).
+
+**Caveats.** The seed is sent to the client (the judge, not secrecy, is what keeps a fight honest). All the numbers are the drafts of P10a. A level left to expire (the turn clock, idle, a disconnect) keeps the run as it began and resumes on a fresh seed, so a fight that is going badly can be rerolled at the cost of the wait; the card campaign's idle keep is the same. A round whose judge stops answering (a refused input, no reply in 10 s) leaves the client with LEAVE only, which gives the level and run up, and a line saying so. The admin fallback team and the `canStart` bypass exist for tests only. `StationsServer` is near Luau's 200-local limit, so the logic lives in `Rumble` and `WheelPay`.
+
+**Not yet** (later PRs): the one special button (P7 and its HUD slice), reel cards, chests and the conversion in the save (P11), the bounty and tower (P12), the intro (P13), gamepad and reduced flashing (P14), the flip (P15).
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and

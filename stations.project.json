@@ -35,10 +35,13 @@
         "UiLayout": { "$path": "src/shared/UiLayout.luau" },
         "ValleyMap": { "$path": "src/shared/ValleyMap.luau" },
         "WaveRuns": { "$path": "src/shared/WaveRuns.luau" },
+        "WheelCampaign": { "$path": "src/shared/WheelCampaign.luau" },
         "WheelCardLook": { "$path": "src/shared/WheelCardLook.luau" },
         "WheelDuelRules": { "$path": "src/shared/WheelDuelRules.luau" },
         "WheelJudge": { "$path": "src/shared/WheelJudge.luau" },
+        "WheelPay": { "$path": "src/shared/WheelPay.luau" },
         "WheelQte": { "$path": "src/shared/WheelQte.luau" },
+        "WheelRun": { "$path": "src/shared/WheelRun.luau" },
         "WheelShow": { "$path": "src/shared/WheelShow.luau" },
         "WheelStats": { "$path": "src/shared/WheelStats.luau" }
       },

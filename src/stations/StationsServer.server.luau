@@ -242,6 +242,7 @@ local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
 local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
+local WheelPay = require(Shared:WaitForChild("WheelPay"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -1056,6 +1057,7 @@ local function rumbleOut(player: Player)
 	if b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" then -- (a bounty or climb has no run)
 		saves.apply(player, RumbleCampaign.drop)
 	end
+	Rumble.wheelOut(player) -- (a Wheel campaign level on is backed out of the same way: its run is dropped, between levels it is kept)
 	Rumble.stop(player)
 end
 
@@ -1127,6 +1129,28 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	end
 	Analytics.event(player, "RegionCleared", 1, `region {stage}`, `{sum} stars`) -- (QA sweep, REL-11)
 	return { banked = banked, settled = settled, friend = friend }
+end
+
+-- The end of a Wheel Duel campaign fight (decision 0199, P10b; Rumble.wheelInput's `step`): a won level banks and the boss
+-- falling settles the region, as the card campaign's `campaignStep` does and through the same bank and settle
+-- (WheelPay); a lost fight pays nothing. The fight was judged by the server, input by input (rule 4). What it returns
+-- is the `note` the HUD shows with the result.
+local function wheelStep(player: Player, info: { stage: number, level: number, out: any }): any?
+	if info.out.kind ~= "next" and info.out.kind ~= "cleared" then
+		return nil
+	end
+	local friend = player:GetAttribute("Friend") == true
+	local day, state, first = StationRewards.day(os.time()), rng, true
+	local note: WheelPay.Note? = nil
+	Analytics.because(player, "rumble_pay")
+	saves.apply(player, function(q)
+		local r, n, after = WheelPay.step(q, info.stage, info.level, info.out, day, friend, state)
+		if first then -- (at write time it runs again from the same state: the same cards)
+			first, note, rng = false, n, after
+		end
+		return r
+	end)
+	return note
 end
 
 -- The daily bounty's battle (decision 0174): nothing of it is kept or banked; winning it claims the day's prize.
@@ -2518,12 +2542,12 @@ local router = Router.new({
 			end,
 		},
 		-- A round on the stage preview is under way (P5): the client reports it every minute or so, and the idle sweep
-		-- leaves the preview alone; `begun` (1) is the first report, as the round starts. Admins only, and only while a
-		-- preview is up.
+		-- leaves the preview alone; `begun` (1) is the first report, as the round starts. Admins until
+		-- StationConfig.WHEEL_OPEN, and only while a preview is up.
 		wheel_beat = {
 			args = { Payload.optional(Payload.int({ min = 0, max = 1 })) },
 			handler = function(player, begun: number?)
-				if not isAdmin(player) then
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
 					return false, "admin"
 				elseif not Rumble.beat(player, begun == 1) then
 					return false, "none"
@@ -2533,7 +2557,7 @@ local router = Router.new({
 		},
 		-- A person's input to the round on their stage preview (decision 0199, P6): its count `seq` and the wire of
 		-- `WheelJudge.encode` (a kind, a number, a text). The server judges it (rule 4): taken, the judge's answer
-		-- comes on the "wheel" message with the `seq`; refused, the reason comes back and the round is over. Admins only.
+		-- comes on the "wheel" message with the `seq`; refused, the reason comes back and the round is over. Admins until StationConfig.WHEEL_OPEN.
 		wheel_input = {
 			args = {
 				Payload.int({ min = 1, max = 1e6 }),
@@ -2542,10 +2566,75 @@ local router = Router.new({
 				Payload.string({ max = WheelJudge.TEXT_MAX }),
 			},
 			handler = function(player, seq: number, kind: string, num: number, text: string)
-				if not isAdmin(player) then
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
 					return false, "admin"
 				end
 				return Rumble.wheelInput(player, seq, kind, num, text)
+			end,
+		},
+		-- The Wheel Duel campaign (decision 0199, P10b): region `stage` with the player's own team, a level at a time on the
+		-- stage preview's stage, or the run kept for it (`fresh` 1 starts it over). Each fight is judged by the server
+		-- (wheel_input) and pays the card campaign's bank and settle (WheelPay, wheelStep). LEAVE is rumble_leave: backing
+		-- out of a level drops the run, between two levels it is kept; an idle or late stage keeps it for an hour. Admins
+		-- until StationConfig.WHEEL_OPEN; an admin may start a region the save has not opened and, without a team, with the
+		-- test team (such a fight banks nothing the save has not opened).
+		wheel_campaign = {
+			args = {
+				Payload.int({ min = 1, max = #RumbleData.STAGES }),
+				Payload.optional(Payload.int({ min = 0, max = 1 })),
+			},
+			handler = function(player, stage: number, fresh: number?)
+				local admin = isAdmin(player)
+				if not (StationConfig.WHEEL_OPEN or admin) then
+					return false, "admin"
+				elseif partyOf[player] then
+					return false, "in_run"
+				end
+				local save, now = saves.get(player), os.time()
+				if save == nil then
+					return false, "loading"
+				end
+				local copy = StationProgress.sanitize(save, now)
+				local at = StationIntro.step(copy)
+				if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
+					return false, "tutorial"
+				end
+				local ok, why = RumbleCampaign.canStart(copy, stage)
+				if not ok and not (admin and (why == "closed" or why == "no_team")) then
+					return false, why
+				end
+				-- Only after the checks above: a refused start leaves the stage and its run as they were
+				rumbleOut(player)
+				local team = StationProgress.fighters(copy)
+				if #team == 0 then -- (only an admin gets here without a team: the strongest test team)
+					team = WaveShow.team("mythics")
+				end
+				local titan = nil
+				for i, a in team do
+					if StationRules.role(a) == "titan" then
+						titan = i
+					end
+				end
+				WaveShow.clear(player)
+				local a = freeArena(nil)
+				if a == nil then
+					return false, "busy"
+				end
+				makeWay(a, { player })
+				return Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
+					remotes.fx(player, "wheel", payload)
+				end, wheelStep, fresh == 1, toPortal)
+			end,
+		},
+		-- The next level of the Wheel campaign stage the player is on, once the one just fought is over: the run goes on,
+		-- or a lost or cleared region starts again at level 1 (decision 0199, P10b).
+		wheel_next = {
+			args = {},
+			handler = function(player)
+				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
+					return false, "admin"
+				end
+				return Rumble.wheelNext(player)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
