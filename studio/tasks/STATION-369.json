@@ -42,5 +42,8 @@
   "risk_level": "medium",
   "status": "in_review",
   "notes": "Decision 0202. Every number is a draft for SHANNON (see the decision's checkpoint). 12 files, over rule 11's ten: the pure module, its save fields, the server requests, the screen and the paperwork go together.",
-  "evidence": []
+  "evidence": [
+    "lune run tests/run: 1462/1462 passed (1451 on main plus 11 new in BroodGames.spec: the course, grading, replay equal to the screen's frame-by-frame play, refused inputs, StationProgress.brood's refusals and cap, dueAt with warm through the Brooder and a boost, the save round trip); selene 0 warnings; stylua clean on the changed files; validate-tasks and check-scope pass; rojo build + check-place match stations.project.json",
+    "Studio (a throwaway unsaved place built from this tree, build stamp dev local build no CI stamp, DataStores offline, the test copy given one hatching Safari Egg): pressing the nest's prompt opened the Turn the Egg window; a run left alone ended 'Try again, no warmth' (the server accepted the replay and took nothing); a run played through the scene's own input actions on every roll's beat ended 'Perfect!, 10% off its wait', the Hatching pill in the HUD dropped from 57m 50s to 51m 38s, and the prompt again said 'Let it rest, you can turn it again in 29m 46s'. No script error in the output. Not checked: a person at the keyboard (the keys A and D, arrows), a phone or tablet touch layout, a gamepad, a second player, the nest scene's look from a real ranch camera with several eggs"
+  ]
 }
