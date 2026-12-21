@@ -254,11 +254,13 @@ local function wavePanel(col: Instance, team: { any })
 		back.LayoutOrder = 6
 	end
 
-	local first = S.wave > S.profile.best
+	-- (with the Wheel open a dive never raises `best`, so nothing in Rift Dive is a first clear: decision 0199, P12b)
+	local shown = if StationConfig.WHEEL_OPEN then StationProgress.replayed(S.profile, S.wave) else S.profile
+	local first = S.wave > shown.best
 	local payHead =
 		Style.small(inner, if first then "FIRST CLEAR PAYS" else "A REPLAY PAYS", 12, C.muted, UDim2.new(1, 0, 0, 16))
 	payHead.LayoutOrder = 7
-	local coinsWon, xpWon, samplesWon = StationProgress.payout(S.profile, S.wave, player:GetAttribute("Friend") == true)
+	local coinsWon, xpWon, samplesWon = StationProgress.payout(shown, S.wave, player:GetAttribute("Friend") == true)
 	local pay = Instance.new("Frame")
 	pay.BackgroundTransparency = 1
 	pay.Size, pay.LayoutOrder = UDim2.new(1, 0, 0, 26), 8

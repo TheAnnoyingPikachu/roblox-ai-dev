@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "implementation",
-  "objective": "P12b of the Wheel Duel v5 plan (decision 14): Rift Dive stops raising best and the stars once StationConfig.WHEEL_OPEN is true. StationProgress.clear takes a dive argument (a replay's share, best untouched) and a replayed helper, the wave fight passes the flag at both clear sites, the pay shown at the start is the same share, the first-clear flag is off and setStars is not called. With the flag false (published main) nothing changes. No save field, VERSION or remote changes.",
+  "objective": "P12b of the Wheel Duel v5 plan (decision 14): Rift Dive stops raising best and the stars once StationConfig.WHEEL_OPEN is true. StationProgress.clear takes a dive argument (a replay's share, best untouched) and a replayed helper, the wave fight passes the flag at both clear sites, the pay shown at the start is the same share, the first-clear flag is off and setStars is not called; the wave panel and the result screen say the same (A REPLAY PAYS, no stars, a retry no higher than one past the campaign's best). With the flag false (published main) nothing changes. No save field, VERSION or remote request changes.",
   "inputs": [
     "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 14, the plan row P12, the new P12b section)",
     "src/stations/StationsServer.server.luau (waveFight)",
@@ -17,6 +17,8 @@
     "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
     "src/shared/StationProgress.luau",
     "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations-client/Hud.client.luau",
     "tests/StationProgress.spec.luau",
     "tests/StationRelease.spec.luau",
     "studio/tasks/STATION-374.json"
@@ -29,14 +31,21 @@
   ],
   "acceptance_criteria": [
     "StationProgress.clear with dive pays what a replay of the wave pays and leaves best where it is; without dive it is what it was.",
-    "waveFight passes StationConfig.WHEEL_OPEN as the dive flag at both its clear sites, shows the same share at the fight's start, turns the first-clear flag off and does not call setStars when the flag is true; with it false every call is as before.",
-    "StationRelease.spec holds that every StationProgress.clear in the server carries the flag and that the one setStars sits under it.",
-    "No save field, VERSION, SAVE_SET, remote or flag value changes."
+    "waveFight passes StationConfig.WHEEL_OPEN as the fifth argument at both its clear sites, shows the same share at the fight's start, turns the first-clear flag off, does not call setStars, and sends the result stars 0, dive and a retry wave no higher than best + 1 when the flag is true; with it false every call and message is as before.",
+    "The Rift Dive wave panel shows a replay's pay for every wave, and the result screen shows no star goals and offers a retry no higher than the campaign has opened, when the flag is true.",
+    "StationRelease.spec holds the flag's place in each clear call and the other server and client lines; StationProgress.spec holds the dive's pay and that best stays.",
+    "No save field, VERSION, SAVE_SET, request or flag value changes."
   ],
   "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review",
-  "notes": "P12b (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: what a dive pays once nothing is a first clear (the draft is a replay's share every time). The server edits are not driven by a spec (a server script Lune cannot run): the source-text spec and the review are what hold them; they need a Studio look at the flip.",
-  "evidence": []
+  "notes": "P12b (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: what a dive pays once nothing is a first clear (the draft is a replay's share every time), and that the pot, the boss chest's egg tier and the low waves' samples follow it. The server and client edits are not driven by a spec (scripts Lune cannot run): the source-text specs and the review hold them; they need a Studio look at the flip (P15).",
+  "evidence": [
+    "lune run tests/run: 1498/1498 passed (1493 on main after #204; 3 new StationProgress specs, 2 new StationRelease specs)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; luau-lsp: no errors on the changed lines of StationProgress, StationsServer, HudWaveMenu or Hud.client (the files carry old errors elsewhere)",
+    "mutation: 15 mutants (dive still raising best, a first-clear pay, replayed lowering best or changing the profile, carried waves ignored; the flag in the wrong slot or dropped, setStars unguarded, the start-of-fight pay or first flag or stars or retry wave undone, the wave panel and both retry clamps undone) all killed",
+    "adversarial review (three lenses with verifiers): the client still said first clear and showed stars and a retry the server refuses (wave panel, result screen), the doc called the pot and the boss chest unchanged (they follow the replay share and best), and the source-text spec took the flag in any slot and did not pin the start-of-fight pay: all fixed, the client lines are in this PR and the doc is corrected",
+    "not checked: any of the flag-on behaviour in Studio (the flag is false on main; the server and client edits are held by source-text specs and the review, and need a Studio look at the flip, P15); what people think of a replay-rate dive"
+  ]
 }

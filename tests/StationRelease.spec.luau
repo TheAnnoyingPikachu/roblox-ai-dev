@@ -218,20 +218,46 @@ describe("The server's requests, read from its source", function()
 end)
 
 describe("Rift Dive with the Wheel open (decision 0199, P12b)", function()
-	-- shortcut: the wave fight is a server script Lune cannot run, so this reads its source as stylua lays it out; a
-	-- fake `game` to drive waveFight is what a test of the pay itself needs.
+	-- shortcut: the wave fight is a server script Lune cannot run, so this reads the sources as stylua lays them out
+	-- (a comment could satisfy a find); a fake `game` to drive waveFight is what a test of the pay itself needs.
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+
 	it("pays no wave clear that raises the best, and sets no stars, once StationConfig.WHEEL_OPEN is true", function()
 		local source = fs.readFile(SERVER)
 		local clears = 0
 		for call in string.gmatch(source, "StationProgress%.clear%([^\n]*") do
 			clears += 1
-			expect(string.find(call, "StationConfig.WHEEL_OPEN", 1, true) ~= nil).toBe(true)
+			-- (the flag is the fifth argument, after the friend)
+			expect(string.match(call, "%.friend, StationConfig%.WHEEL_OPEN%)%)$") ~= nil).toBe(true)
 		end
 		expect(clears).toBe(2) -- (waveFight's: a fight the taps won and one the sim won untouched)
 		local stars = string.find(source, "StationProgress.setStars(", 1, true)
 		expect(stars ~= nil).toBe(true)
 		expect(string.find(source, "StationProgress.setStars(", (stars :: number) + 1, true)).toBeNil()
 		local before = string.sub(source, math.max(1, (stars :: number) - 120), stars :: number)
-		expect(string.find(before, "if not StationConfig.WHEEL_OPEN then", 1, true) ~= nil).toBe(true)
+		expect(has(before, "if not StationConfig.WHEEL_OPEN then")).toBe(true)
 	end)
+
+	it(
+		"shows the pay a dive will make, no first clear, no stars, and a retry no higher than the campaign opened",
+		function()
+			local source = fs.readFile(SERVER)
+			expect(has(source, "if StationConfig.WHEEL_OPEN then StationProgress.replayed(copy, level) else copy,")).toBe(
+				true
+			)
+			expect(has(source, "first = level > copy.best and not StationConfig.WHEEL_OPEN,")).toBe(true)
+			expect(has(source, "out.stars, out.dive = 0, true")).toBe(true)
+			expect(has(source, "out.retry = math.min(level, (if saved then saved.best else 0) + 1)")).toBe(true)
+			local menu = fs.readFile("src/stations-client/HudWaveMenu.luau")
+			expect(
+				has(menu, "if StationConfig.WHEEL_OPEN then StationProgress.replayed(S.profile, S.wave) else S.profile")
+			).toBe(true)
+			expect(has(menu, "StationProgress.payout(shown, S.wave,")).toBe(true)
+			local hud = fs.readFile("src/stations-client/Hud.client.luau")
+			expect(has(hud, "S.wave = payload.retry or payload.wave")).toBe(true)
+			expect(has(hud, "S.wave = math.min(S.wave, payload.retry)")).toBe(true)
+		end
+	)
 end)

@@ -1577,6 +1577,11 @@ local function waveFight(player: Player, level: number, continuing: boolean?): (
 				if result.won then mine.xp else 0,
 				if result.won then mine.samples else 0
 			out.first = mine.first
+			if StationConfig.WHEEL_OPEN then -- a dive saves no stars and no best: say so, and where a retry may start
+				local saved = saves.get(m)
+				out.stars, out.dive = 0, true
+				out.retry = math.min(level, (if saved then saved.best else 0) + 1)
+			end
 			out.readyIn = math.max(0, party.readyAt - os.clock()) -- a skipped fight's next wave waits (decision 0048)
 			out.boons, out.wins, out.twice = party.run.boons, party.wins[m], WaveRuns.twice(party.run) -- for the boon cards' stacks and the run's end
 			if after then
