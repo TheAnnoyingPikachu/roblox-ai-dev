@@ -53,6 +53,9 @@ local SPECS = {
 	["TrainGames.spec.luau"] = function()
 		require("./TrainGames.spec")
 	end,
+	["BroodGames.spec.luau"] = function()
+		require("./BroodGames.spec")
+	end,
 	["DigRules.spec.luau"] = function()
 		require("./DigRules.spec")
 	end,
@@ -181,6 +184,9 @@ local SPECS = {
 	end,
 	["WheelRun.spec.luau"] = function()
 		require("./WheelRun.spec")
+	end,
+	["WheelPay.spec.luau"] = function()
+		require("./WheelPay.spec")
 	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")

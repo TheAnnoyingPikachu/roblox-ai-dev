@@ -38,7 +38,16 @@ export type Trades = { day: number, count: number, total: number, off: boolean, 
 -- egg storage), and the animal the server rolled for it when it was bought. The animal is never
 -- sent to the client (`public`).
 -- `quick`: one of the intro's starter eggs, which hatches in QUICK_SECONDS (decision 0116).
-export type HeldEgg = { egg: string, since: number?, animal: StationRules.Owned, quick: boolean? }
+-- `warm`: the share of its hatch time Turn the Egg has taken off (0 to BROOD_CAP), `tended`: when it was last turned
+-- (os.time), for the wait between runs (decision 0202).
+export type HeldEgg = {
+	egg: string,
+	since: number?,
+	animal: StationRules.Owned,
+	quick: boolean?,
+	warm: number?,
+	tended: number?,
+}
 -- A boost (decision 0094): from `from` to `to` (os.time), eggs hatch (or animals train) twice as fast.
 export type Window = { from: number, to: number }
 export type Boosts = { hatch: { Window }, train: { Window } }
@@ -432,10 +441,24 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 			if animal and type(e.egg) == "string" and StationConfig.egg(e.egg) and room then
 				local started = type(e.since) == "number" and StationProgress.hatching(p) < StationProgress.MAX_EGGS
 				local since = if started then int(e.since, 0, MAX_TIME, now or 0) else nil
-				table.insert(
-					p.eggs,
-					{ egg = e.egg, since = since, animal = animal, quick = if e.quick == true then true else nil }
-				)
+				local quick = e.quick == true
+				table.insert(p.eggs, {
+					egg = e.egg,
+					since = since,
+					animal = animal,
+					quick = if quick then true else nil,
+					warm = if since
+							and not quick
+							and type(e.warm) == "number"
+							and e.warm > 0
+						then math.min(StationProgress.BROOD_CAP, e.warm)
+						else nil,
+					tended = if since
+							and not quick
+							and type(e.tended) == "number"
+						then int(e.tended, 0, MAX_TIME, 0)
+						else nil,
+				})
 			end
 		end
 	end
@@ -780,7 +803,7 @@ end
 
 -- When `p`'s egg `e` can be opened (os.time; nil while it waits in storage): its hatch time from when it
 -- started, but twice as fast during a hatching boost (decision 0094).
-function StationProgress.dueAt(p: Profile, e: { egg: string, since: number? }): number?
+function StationProgress.dueAt(p: Profile, e: { egg: string, since: number?, warm: number? }): number?
 	local egg = StationConfig.egg(e.egg)
 	if egg == nil or e.since == nil then
 		return nil
@@ -789,6 +812,7 @@ function StationProgress.dueAt(p: Profile, e: { egg: string, since: number? }): 
 		return (e.since :: number) + StationProgress.QUICK_SECONDS
 	end
 	local t, left = e.since :: number, StationProgress.hatchSeconds(p, egg)
+	left = math.ceil(left * (1 - math.clamp((e :: any).warm or 0, 0, StationProgress.BROOD_CAP)))
 	local windows = table.clone(p.boosts.hatch)
 	table.sort(windows, function(a, b)
 		return a.from < b.from
@@ -1032,7 +1056,7 @@ function StationProgress.public(p: Profile): any
 	copy.codes = nil -- the client has no use for them
 	copy.eggs = {}
 	for k, e in p.eggs do
-		copy.eggs[k] = { egg = e.egg, since = e.since, quick = e.quick }
+		copy.eggs[k] = { egg = e.egg, since = e.since, quick = e.quick, warm = e.warm, tended = e.tended }
 	end
 	copy.rewards = table.clone(p.rewards)
 	copy.rewards.pending = {}
@@ -1481,6 +1505,36 @@ function StationProgress.play(
 		end
 	end
 	return p, false, "not_training", 0
+end
+
+-- Turn the Egg (decision 0202): a run on the `k`th egg, which is hatching, earned `warm` (BroodGames.grade): that share
+-- of its hatch time comes off, to BROOD_CAP in all, and each egg may be turned once every BROOD_EVERY seconds. A share,
+-- not seconds, so a boost window or the Brooder counts as for the rest of the wait (`dueAt`). With `warm` 0 nothing
+-- changes: this only asks whether the egg may be turned. Also returns the share taken.
+StationProgress.BROOD_CAP = 0.3
+StationProgress.BROOD_EVERY = 1800
+function StationProgress.brood(p: Profile, k: number, warm: number, now: number): (Profile, boolean, string?, number)
+	local e = p.eggs[k]
+	if e == nil or e.since == nil then
+		return p, false, "brood_egg", 0
+	elseif e.quick then
+		return p, false, "brood_quick", 0
+	elseif StationProgress.due(p, e, now) then
+		return p, false, "brood_ready", 0
+	elseif now - (e.tended or 0) < StationProgress.BROOD_EVERY then
+		return p, false, "brood_wait", 0
+	elseif (e.warm or 0) >= StationProgress.BROOD_CAP then
+		return p, false, "brood_full", 0
+	end
+	local took = math.clamp(warm, 0, StationProgress.BROOD_CAP - (e.warm or 0))
+	if took <= 0 then
+		return p, true, nil, 0
+	end
+	local copy = table.clone(e)
+	copy.warm, copy.tended = (e.warm or 0) + took, now
+	p.eggs = table.clone(p.eggs)
+	p.eggs[k] = copy
+	return p, true, nil, took
 end
 
 -- Count a Fossil Dig started on UTC day `day` (StationRewards.day). There is no limit: only the day's first

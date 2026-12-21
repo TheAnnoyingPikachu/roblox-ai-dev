@@ -89,11 +89,13 @@ function window.close()
 end
 
 -- Opens the window on an empty field with `backdrop` painted on it; `closing` runs when it shuts.
-function window.open(heading: string, backdrop: string, closing: (() -> ())?)
+function window.open(heading: string, backdrop: string?, closing: (() -> ())?)
 	window.close()
 	title.Text, note.Text = heading, ""
-	local art = GameArt.image(field, backdrop, W, H)
-	art.Position, art.ZIndex = UDim2.fromOffset(W / 2, H / 2), 0
+	if backdrop then -- (Turn the Egg paints its own, HudBrood)
+		local art = GameArt.image(field, backdrop, W, H)
+		art.Position, art.ZIndex = UDim2.fromOffset(W / 2, H / 2), 0
+	end
 	onClose = closing
 	shade.Visible = true
 	App.show(nil)

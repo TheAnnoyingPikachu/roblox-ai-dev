@@ -1054,6 +1054,7 @@ for _, part in
 		"HudFishing",
 		"HudGames",
 		"HudDig",
+		"HudBrood",
 		"HudPrompts",
 		"HudRumble",
 		"HudWheelLab",
@@ -1200,7 +1201,12 @@ game:GetService("ProximityPromptService").PromptTriggered:Connect(function(promp
 	elseif CollectionService:HasTag(prompt, "Teleporter") then -- the hub's and every ranch's (decision 0151)
 		Hud.teleportMenu()
 	elseif CollectionService:HasTag(prompt, "Egg") then
-		Hud.openEgg((prompt.Parent :: BasePart).Position)
+		local due = prompt:GetAttribute("Due")
+		if type(due) == "number" and Workspace:GetServerTimeNow() < due then -- still hatching: turn it (decision 0202)
+			Hud.brood(prompt:GetAttribute("Index"))
+		else
+			Hud.openEgg((prompt.Parent :: BasePart).Position)
+		end
 	elseif CollectionService:HasTag(prompt, "Mill") then
 		send("collect")
 	elseif CollectionService:HasTag(prompt, "Fishing") then -- the Fishing Hole's jetty (decision 0159)
@@ -1557,6 +1563,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		Hud.fishFx(payload)
 	elseif kind == "play" then -- a training game's course, or how a run went (decision 0180)
 		Hud.playFx(payload)
+	elseif kind == "brood" then -- Turn the Egg's course, or how a run went (decision 0202)
+		Hud.broodFx(payload)
 	elseif kind == "dig" then
 		Hud.digFx(payload)
 	elseif kind == "collected" then

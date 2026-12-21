@@ -63,7 +63,7 @@ function WheelActors.revive(slot: number, hp: number)
 	end
 end
 
--- How big a regular attack's own effects are drawn for the grade its press earned (STATION-368; a draft)
+-- How big a regular attack's own effects are drawn for the grade its press earned (STATION-370; a draft)
 local POWER = { miss = 0.6, good = 0.85, great = 1, perfect = 1.3 } :: { [string]: number }
 
 -- The model steps up to its target (or plays its clip on the spot), strikes, and comes back after the blow. `move`

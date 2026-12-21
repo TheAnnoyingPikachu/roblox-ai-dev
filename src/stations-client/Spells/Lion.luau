@@ -37,7 +37,7 @@ return function(S: any)
 		end
 	end
 
-	-- The lions' regular attacks (STATION-368): one look for each Wheel Duel attack move, in the lion's own colour, sized
+	-- The lions' regular attacks (STATION-370): one look for each Wheel Duel attack move, in the lion's own colour, sized
 	-- by how well it was pressed (`f.power`). The blow lands STRIKE seconds into the attack clip.
 	local STRIKE = 0.44
 	local COAT = {
