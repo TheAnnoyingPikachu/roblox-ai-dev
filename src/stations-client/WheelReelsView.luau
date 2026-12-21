@@ -1,7 +1,8 @@
 --!strict
 -- The reels of a Wheel Duel round a person plays (decision 0199, P5b): the two strips of cards (the move reel and the
 -- effect reel) on the deck under the stage, with the tap that stops each, the REDRAW and LOCK IN that follow, and the
--- power panel that comes first for an animal with power to spend. Plain boxes and text, as v5's own reel panels are;
+-- power pick that comes first for an animal with power to spend: one SPECIAL button, which spends the whole bar, and
+-- SPIN INSTEAD (decision 0199, 23). Plain boxes and text, as v5's own reel panels are;
 -- only the card faces are art in v5 and they are placeholders here. The rules (`WheelDuelRules`) do the judging: a reel
 -- is a pure function of the seconds since it was released, so this keeps its own copy of what each reel is doing (a
 -- tap is `at` seconds on the reel's clock, and the card it lands on is the rules') and reads `run` only when asked to
@@ -24,7 +25,6 @@ local STRIP_W, STRIP_H, STRIP_Y = 475, 125, 48 -- a panel of the boards' deck (6
 local GUARD = 0.25 -- seconds after a roll lands that REDRAW and LOCK IN ignore a press (v5: 0.25)
 local TICK = 0.09 -- seconds between two ticks of a spinning reel
 
-local LEVEL = { Color3.fromRGB(255, 210, 60), Color3.fromRGB(255, 122, 168), Color3.fromRGB(196, 166, 255) }
 local TARGET_WORD =
 	{ foe = "hits a foe", ally = "helps an ally", self = "works on itself", none = "does nothing" } :: { [string]: string }
 
@@ -113,12 +113,6 @@ function WheelReelsView.new(
 	tapArea.BackgroundTransparency, tapArea.Text, tapArea.AutoButtonColor, tapArea.ZIndex = 1, "", false, 60
 	tapArea.Parent = strips
 
-	-- the power panel
-	local choose = Instance.new("Frame")
-	choose.Size, choose.BackgroundTransparency, choose.Visible = UDim2.fromOffset(1000, 220), 1, false
-	choose.Parent = root
-	local picks: { TextButton } = {}
-
 	-- the buttons
 	local function button(s: string, x: number, w: number, kind: string, onClick: () -> ()): TextButton
 		local b = Style.button(root, s, onClick, kind, UDim2.fromOffset(w, 44))
@@ -129,7 +123,7 @@ function WheelReelsView.new(
 	local run: any = nil
 	local phase, key = "", ""
 	local reels: { [string]: Reel } = {}
-	local pick = 1 -- the power level selected
+	local top = 1 -- the whole power levels the animal asked holds: the level its SPECIAL sends
 	local readyAt = 0 -- the clock when REDRAW and LOCK IN take presses
 	local lastTick = 0
 	local now0 = 0
@@ -181,55 +175,27 @@ function WheelReelsView.new(
 		end
 	end)
 	local spinIt: TextButton
-	local unleash: TextButton
+	local special: Kit.SpecialButton
 	local function answerChoose(input: any)
 		if phase ~= "choose" or now0 < readyAt then
 			return
 		end
 		phase = "" -- (the run is already past this roller: nothing here reads it until the next ask)
-		choose.Visible, spinIt.Visible, unleash.Visible = false, false, false
+		spinIt.Visible, special.button.Visible = false, false
 		line1.Text, line2.Text = "", ""
 		send(input)
 	end
-	spinIt = button("SPIN INSTEAD", 330, 260, "night", function()
+	-- the pair sits in the room the strips leave while it is up, centred on the deck (the boards' are 44 high: a thumb
+	-- needs more)
+	spinIt = Style.button(root, "SPIN INSTEAD", function()
 		answerChoose({ t = "spin" })
+	end, "night", UDim2.fromOffset(200, 52))
+	spinIt.AnchorPoint, spinIt.Position, spinIt.Visible = Vector2.new(0.5, 0.5), UDim2.fromOffset(682, 100), false
+	special = Kit.special(root, Vector2.new(340, 76), function()
+		answerChoose({ t = "special", level = top })
 	end)
-	unleash = button("UNLEASH", 700, 340, "gold", function()
-		answerChoose({ t = "special", level = pick })
-	end)
-
-	local function paintPicks()
-		local u = run.me[run.cur.unit]
-		local have = W.powerLevel(u)
-		for i, b in picks do
-			local sp = W.SPECIALS[u.kit .. i]
-			local on = i == pick
-			b.TextColor3 = if i <= have then LEVEL[i] else N.muted
-			b.BackgroundTransparency = if i <= have then 0.1 else 0.5
-			local stroke = b:FindFirstChildOfClass("UIStroke")
-			if stroke then
-				stroke.Color, stroke.Thickness = if on then N.gold else N.edge, if on then 5 else 2
-			end
-			b.Text = if i <= have then `LV{i}\n{sp.name}` else `LV{i}\nneeds {i * K.power.LEVEL}`
-		end
-		unleash.Text = `UNLEASH LEVEL {pick}!`
-	end
-	for i = 1, K.power.LEVELS do
-		local b = Instance.new("TextButton")
-		b.Size, b.Position, b.AnchorPoint =
-			UDim2.fromOffset(280, 100), UDim2.fromOffset(190 + (i - 1) * 310, 56), Vector2.new(0.5, 0)
-		b.BackgroundColor3, b.Font, b.TextSize, b.AutoButtonColor = N.glass, FONT, 22, false
-		Style.round(b, 14)
-		Style.stroke(b, N.edge, 2)
-		b.Parent = choose
-		b.Activated:Connect(function()
-			if phase == "choose" and i <= W.powerLevel(run.me[run.cur.unit]) then
-				pick = i
-				paintPicks()
-			end
-		end)
-		picks[i] = b
-	end
+	special.button.AnchorPoint, special.button.Position, special.button.Visible =
+		Vector2.new(0.5, 0.5), UDim2.fromOffset(388, 100), false
 
 	-- keep the reels' own copy of one roll
 	local function sync(now: number, fresh: boolean)
@@ -267,21 +233,21 @@ function WheelReelsView.new(
 	local function open(r: any, ph: string, now: number)
 		run, phase, now0, root.Visible = r, ph, now, true
 		local who = name("me", r.cur.unit)
-		for _, b in { redrawMove, redrawCard, lock, spinIt, unleash } do
+		for _, b in { redrawMove, redrawCard, lock, spinIt, special.button } do
 			b.Visible = false
 		end
 		if ph == "choose" then
-			strips.Visible, choose.Visible = false, true
-			local have = W.powerLevel(r.me[r.cur.unit])
-			pick = have
-			paintPicks()
-			line1.Text, line1.TextColor3 = `{who} HAS POWER!`, N.gold
-			line2.Text = "Spend power on a guaranteed special, or spin as usual."
-			spinIt.Visible, unleash.Visible = true, true
+			strips.Visible = false -- (the roll it showed was the last animal's)
+			local u = r.me[r.cur.unit]
+			top = W.powerLevel(u)
+			special.set(top, "spends the whole bar")
+			line1.Text, line1.TextColor3 = `{string.upper(who)} CAN SPEND POWER`, N.gold
+			line2.Text = `{W.SPECIALS[u.kit .. top].name}: a guaranteed special, or spin as usual`
+			spinIt.Visible, special.button.Visible = true, true
 			readyAt = now + GUARD
 			return
 		end
-		strips.Visible, choose.Visible = true, false
+		strips.Visible = true
 		local k = `{r.fight}:{r.round}:{r.rollAt}`
 		local fresh = k ~= key
 		key = k
@@ -366,12 +332,8 @@ function WheelReelsView.new(
 					send({ t = "redraw", which = "effect" })
 				end
 			elseif phase == "choose" then
-				local n = tonumber(k)
-				if n and n <= W.powerLevel(run.me[run.cur.unit]) then
-					pick = n
-					paintPicks()
-				elseif k == "go" then
-					answerChoose({ t = "special", level = pick })
+				if k == "go" then
+					answerChoose({ t = "special", level = top })
 				elseif k == "s" then
 					answerChoose({ t = "spin" })
 				end
