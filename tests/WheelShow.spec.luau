@@ -1,5 +1,5 @@
 --!strict
--- WheelShow (decision 0199, P5): the fighters a team makes at v5's numbers, the bot's whole runs, a beat for every
+-- WheelShow (decision 0199, P5): the fighters a team makes (at v5's numbers, or by its animals' real stats, P8), the bot's whole runs, a beat for every
 -- event, and the screen's display copy of health, down and power staying equal to the run it follows.
 local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
@@ -118,6 +118,12 @@ describe("WheelShow.setup", function()
 		expect(f.gain).toBe(n.gain)
 		expect(f.spare).toBe(n.spare)
 		expect(n.spare and n.charge > 0 and n.guard > 0 and n.wide > 1 and n.gain > 1).toBeTruthy() -- (a case that tests them all)
+		-- health rounds to the nearest: a stat of 11 makes 100 x 0.4171 = 41.71, which is 42 (not 41, nor 41.71)
+		local small: any =
+			{ s = sp.id, stats = { speed = 0, strength = 25, stamina = 0, mana = 0, health = 11, defence = 0 } }
+		local exact = 100 * WheelStats.of(small).hp
+		expect(exact - math.floor(exact) > 0.5).toBeTruthy()
+		expect(WheelShow.setup({ small }, nil, foes(1, false)).fighters[1].hp).toBe(math.floor(exact) + 1)
 		local plain = WheelShow.setup(team({ "attack" }), nil, foes(1, false)).fighters[1]
 		expect(plain.power).toBe(1)
 		expect(plain.charge).toBe(0)

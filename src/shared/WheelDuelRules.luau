@@ -858,16 +858,16 @@ function startRound(run: any, ev: { Event })
 	run.round += 1
 	run.chain, run.redraws, run.cheerNext, run.passNext, run.struck, run.pack =
 		0, K.reel.REDRAWS, false, false, false, 0
-	for _, u in run.me do
-		if u.spare and not u.down then
-			run.redraws += 1 -- (the stamina stat: a second one for the team, once)
-			break
-		end
-	end
 	table.insert(ev, { t = "roundStart", round = run.round, fight = run.fight })
 	bleedTick(run, ev, "me")
 	if checkEnd(run, ev) then
 		return
+	end
+	for _, u in run.me do -- (after the bleed: an animal it just downed no longer gives its stamina's second redraw)
+		if u.spare and not u.down then
+			run.redraws += 1 -- (the stamina stat: a second one for the team, once however many have it)
+			break
+		end
 	end
 	local order = alive(run.me)
 	table.sort(order, function(x, y)
@@ -1537,7 +1537,7 @@ local function onStop(run: any, ev: { Event }, input: Input): string?
 	return nil
 end
 
--- The team's one redraw a round: a reel runs on from where it stopped (no new start), the other keeps its card.
+-- The team's redraw (one a round, two while an animal with the stamina stat's `spare` stands): a reel runs on from where it stopped (no new start), the other keeps its card.
 local function onRedraw(run: any, ev: { Event }, input: Input): string?
 	local which = input.which
 	if which ~= "move" and which ~= "effect" then
@@ -1711,8 +1711,8 @@ local function onParry(run: any, ev: { Event }, input: Input): string?
 		end
 		d *= 1 - u.guard
 		hurt(run, ev, "me", i, d, d >= K.display.BIG_FOE_HIT or amp ~= nil)
-		-- v5 quirk: Gore's bleed ignores the parry, the brace, the sap and the fight's scale (a flat 3 for 2 rounds) and
-		-- replaces a bleed the animal already has.
+		-- v5 quirk: Gore's bleed ignores the parry, the brace, the sap, the fight's scale and the defence stat's guard (a
+		-- flat 3 for 2 rounds) and replaces a bleed the animal already has.
 		if m.id == "egore" and not u.down then
 			local tick = math.max(S.BLEED_MIN, round(D.FOE_BASE * m.pow * S.BLEED_SHARE))
 			setStatus(ev, "me", i, u, "bleed", { tick = tick, turns = S.TURNS })
