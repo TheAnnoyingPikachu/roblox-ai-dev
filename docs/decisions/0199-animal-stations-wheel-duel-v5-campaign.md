@@ -123,7 +123,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
-| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval), P11c the chest paying them | chests |
+| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
@@ -389,7 +389,7 @@ Decision 14 ("Rift Dive stays but no longer raises `best` or `stars`"), built be
 What P11 found before any code (read-only scouting of the save, the card combat and these docs):
 
 - **A Wheel boss clear already stores cards, as old kinds.** `WheelPay.step` calls `RumbleCampaign.settle`, which rolls the chest and adds old kinds (a1 to drain) to `Profile.cards`. The Wheel cannot use them, and the stage panel shows only a count. P11c replaces it.
-- **`VERSION` is a content version, not a schema version,** and is 23 now. A save with a new field must raise it so a server on the old version never loads and strips it (it is kicked with "A new update is out" instead); the next is 24. `SAVE_SET` is a different thing (it names the DataStores; raising it wipes everyone) and is not touched by any of this. The golden saves the plan promised (v11, v21) do not exist in the repo yet: P11b builds them from the old commits.
+- **`VERSION` is a content version, not a schema version,** and is 23 now. A save with a new field must raise it so a server on the old version never loads and strips it (it is kicked with "A new update is out" instead); the next is 24. `SAVE_SET` is a different thing (it names the DataStores; raising it wipes everyone) and is not touched by any of this. The golden saves the plan promised (v11, v21) did not exist yet: P11b builds them from the old commits.
 - **Items and picks need no save field.** Items are two per-battle slots of the card combat with no inventory; the Wheel's between-level heal stays a fixed 40%. A pick changes only the run's reels, in memory.
 
 What is built (all pure, nothing saved, paid, sent or shown):
@@ -408,7 +408,7 @@ Not measured: the fitted tables (`DMG`, the bands) were fitted on base reels. A 
 
 **Open for the owner (the default taken in the draft is in brackets):** (1) are cards counts of copies, one animal each, or an unlock per id [copies]; (2) one slot an animal [1, appended]; (3) does a chest also give moves [no]; (4) the conversion table above; (5) what surplus does, since a team of four takes at most four cards while chests give about 30 over ten regions [nothing yet]; (6) should the kept Wheel run be saved in the same version bump (a `wrun` field) rather than live for an hour in server memory [yes, same bump: a second bump later kicks stale servers again]; (7) before the flip, do admin boss clears pay reel cards or keep paying the old kinds [old kinds until P11c].
 
-**What follows:** P11b (a `reels` count map in `StationProgress`, `VERSION` 24, the sanitize path and the golden saves; **needs the owner's approval, rule 7**) and P11c (the boss chest pays reel cards through `ReelCards`, `WheelShow.sheet` fits the player's, analytics parity), each with the next free task id, each from main.
+**What follows:** P11b (a `reels` count map in `StationProgress`, `VERSION` 24, the sanitize path and the golden saves; **needs the owner's approval, rule 7**: given, STATION-376) and P11c (the boss chest pays reel cards through `ReelCards`, `WheelShow.sheet` fits the player's, analytics parity), each with the next free task id, each from main.
 
 ## P12a: the bounty and the tower on the Wheel, pure (STATION-373)
 
@@ -480,6 +480,22 @@ Not measured, and the caveats: the bots redraw only a roll that lands a dud, so 
 4. Leaving a climb, or a late close, ends it: the card tower had no kept run either.
 
 **Not seen:** no screen yet shows either mode (P12d), so nothing here is on a player's screen. `Rumble.luau` and the server script were **not run in the engine**: Lune cannot, and a Studio pass was not possible on the machine this was built on (about 1 GB of its 15 GB was free with two other Studio windows open, and a third hangs). What holds the host is the pure parts' specs (`WheelMode.outcome`, `nextRun`, `sheet`, `options`, `claim` and `climbed` leaving the campaign alone), source-text specs on the lines that matter, and the review; it needs a Studio look before P15.
+
+## P11b: the reel cards in the save, and the version bump (STATION-376)
+
+**A save change (rules 7 and 8), approved by the owner** for exactly this: a `reels` count map in the player save, `VERSION` 23 to 24, golden saves. Nothing else is saved, and `SAVE_SET` stays 2 (a spec holds it).
+
+**The field.** `Profile.reels` is a count of each permanent reel card, dense (all 14 ids present, 0 when none), each at most `MAX_CARDS` (99), as `cards` is. `sanitize` reads the known ids only: a text, a negative, a fraction, a NaN or a number over the cap is repaired as `cards` is, an unknown id or a non-table `reels` leaves zeros, and a save from before the field has none. **Nothing is granted for the old cards**: unlike `cards` (whose starter cards a pre-cards save got on reading), a missing `reels` stays empty, because the conversion table is a draft the owner has not approved and it is the flip's (P15). `public` and `snapshot` carry it with no change, so the client can read it when P11c needs it.
+
+**The ids are the save's own list,** `StationProgress.REEL_IDS`, not a `require` of `ReelCards`: `StationProgress` is required by the server and every part of the HUD, and a `require` would load the 1,987-line rules into all of them (and need a new row in `stations.project.json`). `ReelCards.spec` holds the list to the rules' pool and `ReelCards.ORDER`, and the content check's list now includes the 14 ids (`r:`, 124 ids in all), so a card the pool gains or loses fails a spec until `VERSION` is raised again.
+
+**The bump.** `VERSION` is 24: a server on 23 meets a save stamped 24, answers "newer" and sends that player to a newer server with "A new update is out" rather than load it and strip `reels`. The first server on 24 to load a save re-stamps it 24, so after the first publish **a rollback below 24 locks those players out** (roll forward only; the rollback runbook already says so). Nothing publishes in this PR.
+
+**The golden saves** (`tests/fakes/golden/StationsProfileV11.json` and `V21.json`, REL-19): each was made by running a short session on the commit that first set that `VERSION` (9b0d33e8 and c4c4d1a7), with that commit's own `StationProgress` (its default save, animals given and bought, cards, stars), and written as JSON. They hold no player's data (no names, receipts, codes or notices). `tests/StationSaves.spec.luau` loads each through today's `sanitize` (every animal, the team, the eggs, the old cards, the best and the stars kept; the version 24; `reels` empty; the same read twice) and through `SaveStore` with the server's own functions (online, written back as 24), and holds that a save stamped newer than the build is never loaded or written, and that the server's `tooNew` reads `StationProgress.VERSION`.
+
+**Not done here, still the owner's:** the kept Wheel run is **not** saved (a `wrun` field was offered and not approved, so the run still lives an hour in server memory; adding it later is a second bump that kicks stale servers once more), nothing pays `reels` yet (P11c), and the draft numbers of P11a stand.
+
+**Not checked:** a save of a real player (the goldens are synthetic, from the old code), and the first load of a v24 save by a v23 server in Studio or on Roblox (a spec holds the `tooNew` rule with the fake store; the kick and its message are as for every earlier bump).
 
 ## Not decided here
 

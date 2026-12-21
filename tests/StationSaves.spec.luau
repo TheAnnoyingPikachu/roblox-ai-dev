@@ -1,0 +1,222 @@
+--!strict
+-- The save's permanent reel cards (decision 0199, P11b) and the golden saves (decision 0168, REL-19): two saves that old
+-- builds of the game wrote (VERSION 11 and 21), made by those commits' own code and holding no one's data, which every
+-- later build must still load; today's `sanitize` reads them, and so does the server's save store.
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local T = require("./framework")
+local FakeDataStore = require("./fakes/DataStore")
+local SaveStore = require("../src/kit/SaveStore")
+local RumbleData = require("../src/shared/RumbleData")
+local StationProgress = require("../src/shared/StationProgress")
+
+local describe, it, expect = T.describe, T.it, T.expect
+
+local IDS = StationProgress.REEL_IDS
+
+local function same(a: any, b: any): boolean
+	if type(a) ~= "table" or type(b) ~= "table" then
+		return a == b
+	end
+	for k, v in a do
+		if not same(v, b[k]) then
+			return false
+		end
+	end
+	for k in b do
+		if a[k] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+local function reelsTotal(p: StationProgress.Profile): number
+	local total = 0
+	for _, id in IDS do
+		total += p.reels[id]
+	end
+	return total
+end
+
+describe("The permanent reel cards in the save (decision 0199, P11b)", function()
+	it("names 14 cards, each once, and starts a save with none of any", function()
+		local seen: { [string]: boolean } = {}
+		for _, id in IDS do
+			expect(seen[id]).toBeNil()
+			seen[id] = true
+		end
+		expect(#IDS).toBe(14)
+		local p = StationProgress.defaults(0)
+		local keys = 0
+		for _ in p.reels do
+			keys += 1
+		end
+		expect(keys).toBe(14)
+		expect(reelsTotal(p)).toBe(0)
+		expect(StationProgress.defaults(0).reels ~= p.reels).toBe(true) -- (each save its own table)
+	end)
+
+	it("counts each known card up to MAX_CARDS, and drops the rest", function()
+		local junk = StationProgress.sanitize({
+			reels = {
+				amp3 = 5,
+				dbl = 1e9,
+				half = 2.7,
+				clutch = -3,
+				under = "many",
+				opener = 0 / 0,
+				ppay = true,
+				hunter = {},
+				junk = 4,
+				[1] = 9,
+			},
+		}, 0)
+		expect(`{junk.reels.amp3} {junk.reels.dbl} {junk.reels.half} {junk.reels.clutch} {junk.reels.under}`).toBe(
+			"5 99 2 0 0"
+		)
+		expect(`{junk.reels.opener} {junk.reels.ppay} {junk.reels.hunter} {junk.reels.vulture}`).toBe("0 0 0 0")
+		expect((junk.reels :: any).junk).toBeNil()
+		expect((junk.reels :: any)[1]).toBeNil()
+		local keys = 0
+		for _ in junk.reels do
+			keys += 1
+		end
+		expect(keys).toBe(14)
+		for _, notATable in { 5, "reels", true, {} } do
+			expect(reelsTotal(StationProgress.sanitize({ reels = notATable }, 0))).toBe(0)
+		end
+	end)
+
+	it("gives a save from before them none, grants nothing for the old cards, and reads again the same", function()
+		local old = StationProgress.defaults(0) :: any
+		old.intro, old.reels = true, nil -- (the intro done: the old cards' back-fill is not copied to these)
+		StationProgress.addCards(old, { a1 = 7, double = 2 })
+		local read = StationProgress.sanitize(old, 0)
+		expect(reelsTotal(read)).toBe(0)
+		expect(`{read.cards.a1} {read.cards.double}`).toBe("7 2")
+		expect(same(StationProgress.sanitize(read, 0), read)).toBe(true)
+	end)
+
+	it("survives a read, a snapshot and the trip to the client", function()
+		local p = StationProgress.defaults(0)
+		p.reels.amp3, p.reels.pass = 3, 99
+		local back = StationProgress.sanitize(p, 0)
+		expect(`{back.reels.amp3} {back.reels.pass} {back.reels.dbl}`).toBe("3 99 0")
+		expect(StationProgress.snapshot(p, 5).reels.pass).toBe(99)
+		expect(StationProgress.public(p).reels.amp3).toBe(3)
+	end)
+end)
+
+-- The clock the golden saves are read at: after every time they hold (`sanitize` clamps a time to it).
+local NOW = 1798000000
+
+type Golden = { file: string, version: number, animals: number, best: number, stars: { [number]: number } }
+local GOLDEN: { Golden } = {
+	{
+		file = "tests/fakes/golden/StationsProfileV11.json",
+		version = 11,
+		animals = 4,
+		best = 34,
+		stars = { [3] = 2, [10] = 3, [25] = 1 },
+	},
+	{
+		file = "tests/fakes/golden/StationsProfileV21.json",
+		version = 21,
+		animals = 6,
+		best = 87,
+		stars = { [3] = 2, [10] = 3, [25] = 1, [40] = 3, [80] = 2 },
+	},
+}
+
+local function loadFile(file: string): any
+	return serde.decode("json", fs.readFile(file))
+end
+
+local function tooNew(record: any): boolean -- (as StationsServer.server.luau's, which a spec below pins)
+	return type(record) == "table" and type(record.version) == "number" and record.version > StationProgress.VERSION
+end
+
+local function stationStore(key: string, record: any)
+	local store = FakeDataStore.new({ [key] = record })
+	local clock = FakeDataStore.clock()
+	local saves = SaveStore.new({
+		store = store,
+		defaults = StationProgress.defaults,
+		sanitize = StationProgress.sanitize,
+		snapshot = StationProgress.snapshot,
+		wait = clock.wait,
+		clock = clock.time,
+		newId = function()
+			return "golden"
+		end,
+		tooNew = tooNew,
+	})
+	return saves, store
+end
+
+describe("Golden saves: what old builds wrote, loaded by today's (decision 0168, REL-19)", function()
+	for _, g in GOLDEN do
+		it(`v{g.version}: is a save of its own version, from before the reel cards`, function()
+			local record = loadFile(g.file)
+			expect(record.version).toBe(g.version)
+			expect(record.reels).toBeNil()
+			expect(tooNew(record)).toBe(false)
+			expect(#record.animals).toBe(g.animals)
+		end)
+
+		it(`v{g.version}: loads through sanitize with everything it held, and no reel cards`, function()
+			local record, before = loadFile(g.file), loadFile(g.file)
+			local p = StationProgress.sanitize(record, NOW)
+			expect(same(record, before)).toBe(true) -- (reading it changes nothing of the record)
+			expect(p.version).toBe(StationProgress.VERSION)
+			expect(`{p.coins} {p.xp} {p.best} {p.nextId}`).toBe(`{record.coins} {record.xp} {g.best} {record.nextId}`)
+			expect(#p.animals).toBe(g.animals)
+			for i, animal in record.animals do
+				local got = p.animals[i]
+				expect(`{got.id} {got.s} {got.v} {got.coat}`).toBe(`{animal.id} {animal.s} {animal.v} {animal.coat}`)
+				expect(same(got.stats, animal.stats)).toBe(true)
+				expect(same(got.trained, animal.trained)).toBe(true)
+			end
+			expect(same(p.team, record.team)).toBe(true)
+			expect(#p.eggs).toBe(#record.eggs)
+			for _, kind in RumbleData.CARD_KINDS do
+				expect(p.cards[kind]).toBe(record.cards[kind])
+			end
+			for wave, stars in g.stars do
+				expect(StationProgress.starsOf(p, wave)).toBe(stars)
+			end
+			expect(reelsTotal(p)).toBe(0)
+			expect(same(StationProgress.sanitize(p, NOW), p)).toBe(true)
+		end)
+
+		it(`v{g.version}: loads through the save store and is written back as this build's version`, function()
+			local saves, store = stationStore("golden", loadFile(g.file))
+			local session = saves:load("golden", NOW)
+			expect(session.status).toBe("online")
+			expect(session.profile.best).toBe(g.best)
+			saves:apply("golden", function(p)
+				p.reels.amp3 = 4
+				return p
+			end)
+			saves:finish("golden", NOW + 1)
+			local stored = store:read("golden")
+			expect(`{stored.version} {stored.reels.amp3} {stored.reels.dbl} {stored.best}`).toBe(
+				`{StationProgress.VERSION} 4 0 {g.best}`
+			)
+		end)
+	end
+
+	it("never loads or writes back a save a newer build wrote: the reel cards' bump is what protects them", function()
+		local newer = StationProgress.defaults(NOW) :: any
+		newer.version = StationProgress.VERSION + 1
+		newer.reels = { amp3 = 5 }
+		local saves, store = stationStore("golden", newer)
+		expect(saves:load("golden", NOW).status).toBe("newer")
+		expect(store.writes).toBe(0)
+		expect(store:read("golden").reels.amp3).toBe(5)
+		-- the server's own check reads the same version (a source pin: a spec of the real one cannot run here)
+		local server = fs.readFile("src/stations/StationsServer.server.luau")
+		expect(string.find(server, "record.version > StationProgress.VERSION", 1, true) ~= nil).toBe(true)
+	end)
+end)

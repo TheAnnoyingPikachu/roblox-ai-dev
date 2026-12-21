@@ -1,0 +1,192 @@
+{
+  "animals": [
+    {
+      "id": 1,
+      "s": "jackal",
+      "stats": {
+        "defence": 10,
+        "health": 30,
+        "mana": 18,
+        "speed": 42,
+        "stamina": 15,
+        "strength": 22
+      },
+      "trained": {
+        "defence": 12,
+        "health": 12,
+        "mana": 12,
+        "speed": 12,
+        "stamina": 12,
+        "strength": 12
+      }
+    },
+    {
+      "id": 2,
+      "s": "tortoise",
+      "stats": {
+        "defence": 50,
+        "health": 55,
+        "mana": 20,
+        "speed": 5,
+        "stamina": 48,
+        "strength": 25
+      },
+      "trained": {
+        "defence": 9,
+        "health": 9,
+        "mana": 9,
+        "speed": 9,
+        "stamina": 9,
+        "strength": 9
+      }
+    },
+    {
+      "coat": "galaxy",
+      "id": 3,
+      "s": "lion",
+      "stats": {
+        "defence": 30,
+        "health": 70,
+        "mana": 25,
+        "speed": 55,
+        "stamina": 40,
+        "strength": 90
+      },
+      "trained": {
+        "defence": 20,
+        "health": 20,
+        "mana": 20,
+        "speed": 20,
+        "stamina": 20,
+        "strength": 20
+      }
+    },
+    {
+      "id": 4,
+      "s": "elephant",
+      "stats": {
+        "defence": 456,
+        "health": 760,
+        "mana": 228,
+        "speed": 114,
+        "stamina": 760,
+        "strength": 608
+      },
+      "trained": {
+        "defence": 6,
+        "health": 6,
+        "mana": 6,
+        "speed": 6,
+        "stamina": 6,
+        "strength": 6
+      },
+      "v": "dino_elephant"
+    }
+  ],
+  "banked": {
+    "day": 0,
+    "list": {}
+  },
+  "best": 34,
+  "beta": false,
+  "boosts": {
+    "hatch": {},
+    "train": {}
+  },
+  "bounty": 0,
+  "cards": {
+    "a1": 3,
+    "a2": 2,
+    "a3": 0,
+    "d1": 3,
+    "d2": 1,
+    "d3": 0,
+    "double": 0,
+    "drain": 0,
+    "sweep": 1,
+    "u1": 3,
+    "u2": 0,
+    "u3": 0
+  },
+  "chests": 0,
+  "codes": {},
+  "coins": 4110,
+  "dug": {
+    "day": 0,
+    "eggs": 0,
+    "n": 0
+  },
+  "eggs": [
+    {
+      "animal": {
+        "s": "jackal",
+        "stats": {
+          "defence": 10,
+          "health": 30,
+          "mana": 18,
+          "speed": 42,
+          "stamina": 15,
+          "strength": 22
+        }
+      },
+      "egg": "meadow"
+    }
+  ],
+  "families": {},
+  "fish": 0,
+  "goals": {},
+  "herd": 1797120000,
+  "intro": true,
+  "loan": {
+    "boss": false,
+    "day": 0
+  },
+  "met": [
+    "jackal/",
+    "tortoise/",
+    "lion/",
+    "elephant/dino_elephant"
+  ],
+  "nextId": 5,
+  "notices": {},
+  "played": {},
+  "receipts": {},
+  "rewards": {
+    "day": 0,
+    "month": 0,
+    "monthDays": 0,
+    "monthGot": {},
+    "pending": {},
+    "pity": 0,
+    "spinDay": 0,
+    "spins": 0,
+    "week": 0,
+    "weekDays": 0,
+    "weekGot": 0
+  },
+  "samples": 0,
+  "sound": {
+    "effects": 10,
+    "music": 10,
+    "mute": false
+  },
+  "stars": "0020000003000000000000001",
+  "team": [
+    1,
+    2,
+    3
+  ],
+  "titan": 4,
+  "tour": true,
+  "trades": {
+    "count": 0,
+    "day": 0,
+    "log": {},
+    "off": false,
+    "total": 0
+  },
+  "upgrades": {},
+  "version": 11,
+  "won": 0,
+  "xp": 1760
+}

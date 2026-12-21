@@ -102,6 +102,7 @@ export type Profile = {
 	sound: Sound, -- the player's volumes (decision 0122)
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
 	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleData.CARD_KINDS
+	reels: { [string]: number }, -- the Wheel's permanent reel cards owned (decision 0199, P11b): how many of each of REEL_IDS
 	run: Run?, -- the campaign run to resume (decision 0167 H, RumbleCampaign); nil when there is none
 	-- the campaign battles whose replay share was banked on UTC `day` (decision 0168, RumbleCampaign.bank: a level
 	-- banks once a day): their numbers, each once; a new day starts the list again
@@ -145,7 +146,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 23 -- 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 24 -- 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -175,6 +176,25 @@ StationProgress.MAX_CODES, StationProgress.CODE_LENGTH = 100, 24 -- redeemed cod
 -- starter eggs, how long a run left without backing out is kept, and the most cards a kept hand can hold.
 StationProgress.MAX_CARDS = 99
 StationProgress.STARTER_CARDS = { a1 = 3, d1 = 3, u1 = 3 } :: { [string]: number }
+-- The Wheel's permanent reel cards (decision 0199, P11b): the 14 ids a save counts, each up to MAX_CARDS. Its own list and
+-- not a require of `ReelCards`, so the save layer does not load the rules; `ReelCards.spec` holds it to the rules' pool
+-- and `contentIds` (the content check) makes a new card a VERSION bump.
+StationProgress.REEL_IDS = {
+	"amp3",
+	"dbl",
+	"half",
+	"clutch",
+	"under",
+	"opener",
+	"ppay",
+	"hunter",
+	"vulture",
+	"steady",
+	"slow",
+	"net",
+	"cheer",
+	"pass",
+} :: { string }
 StationProgress.RUN_SECONDS = 3600
 StationProgress.MAX_HAND = RumbleData.HAND_START + RumbleData.PICKS * (RumbleData.LEVELS - 1)
 local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer matters
@@ -182,6 +202,10 @@ local KEEP = 30 * 86400 -- a boost window ended longer ago than this no longer m
 local NO_CARDS: { [string]: number } = {}
 for _, kind in RumbleData.CARD_KINDS do
 	NO_CARDS[kind] = 0
+end
+local NO_REELS: { [string]: number } = {}
+for _, id in StationProgress.REEL_IDS do
+	NO_REELS[id] = 0
 end
 
 function StationProgress.defaults(now: number): Profile
@@ -225,6 +249,7 @@ function StationProgress.defaults(now: number): Profile
 		sound = { music = StationProgress.SOUND_STEPS, effects = StationProgress.SOUND_STEPS, mute = false },
 		herd = now or 0,
 		cards = table.clone(NO_CARDS),
+		reels = table.clone(NO_REELS),
 		banked = { day = 0, list = {} },
 		won = 0,
 		bounty = 0,
@@ -600,6 +625,13 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		end
 	elseif p.intro then
 		StationProgress.addCards(p, StationProgress.STARTER_CARDS)
+	end
+	-- the Wheel's reel cards (decision 0199, P11b): known ids, capped. A save from before has none, and nothing is
+	-- granted for the old cards here (their conversion is the flip's).
+	if type(record.reels) == "table" then
+		for _, id in StationProgress.REEL_IDS do
+			p.reels[id] = int(record.reels[id], 0, StationProgress.MAX_CARDS, 0)
+		end
 	end
 	p.run = cleanRun(record.run, now)
 	-- the levels banked today (decision 0168): real battle numbers, each once, so never more than there are battles;

@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-376",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P11b of the Wheel Duel v5 plan (decision 14), approved by the owner (rule 7): the permanent reel cards in the player save. Profile.reels is a dense count of each of the 14 reel cards (StationProgress.REEL_IDS, each up to MAX_CARDS), sanitize reads it as cards is read and grants nothing for a save from before, StationProgress.VERSION goes from 23 to 24, and the content check lists the 14 ids. Two golden saves (VERSION 11 and 21, made by those commits' own code, no player data) are kept in tests/fakes/golden and loaded by a new spec through sanitize and the save store. SAVE_SET stays 2. No wrun field, no payout, no remote request and no flag value changes.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 14, the plan row P11, the P11a section, the new P11b section)",
+    "src/shared/StationProgress.luau (Profile, VERSION, defaults, sanitize)",
+    "src/shared/ReelCards.luau (the cards and their cap)",
+    "tests/StationProgress.spec.luau (the content check)"
+  ],
+  "dependencies": [
+    "STATION-372"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationProgress.luau",
+    "src/stations/CLAUDE.md",
+    "tests/StationProgress.spec.luau",
+    "tests/ReelCards.spec.luau",
+    "tests/StationSaves.spec.luau",
+    "tests/fakes/golden/",
+    "tests/run.luau",
+    "studio/tasks/STATION-376.json"
+  ],
+  "tests": [
+    "StationSaves.spec.luau",
+    "StationProgress.spec.luau",
+    "ReelCards.spec.luau",
+    "StationRelease.spec.luau",
+    "SaveStore.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new save has reels with all 14 ids at 0; sanitize keeps a known id up to 99 and floors a fraction, and sends a text, a negative, a NaN, a boolean or a table to 0; an unknown or non-text id and a reels that is not a table leave zeros; the field survives a read, snapshot and public.",
+    "A save with no reels (every save from before) reads with none and the old cards unchanged: nothing is granted for them.",
+    "VERSION is 24 and the content check lists the 14 reel ids (124 ids); SAVE_SET is still 2; no other save field is added.",
+    "StationProgress.REEL_IDS is the 14 ids of the rules' pool and ReelCards.ORDER, held by a spec, and StationProgress does not require ReelCards or the rules.",
+    "The VERSION 11 and 21 golden saves load through sanitize with their animals, team, eggs, cards, best and stars kept, version 24 and no reel cards, read twice the same, and through SaveStore with the server's functions (online, written back as 24); a save stamped newer than the build is never loaded or written; StationsServer's tooNew reads StationProgress.VERSION."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P11b (decision 0199). A save change, approved by the owner (rule 7); nothing publishes here. The first publish after this raises the save VERSION: servers on 23 send those players to a newer server, and a rollback below 24 locks them out (roll forward only). The kept Wheel run (wrun) was offered and not approved, so it is not saved. Nothing pays reels yet (P11c).",
+  "evidence": []
+}
