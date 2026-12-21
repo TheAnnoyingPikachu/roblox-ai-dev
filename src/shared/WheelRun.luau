@@ -141,6 +141,19 @@ function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?):
 	}
 end
 
+-- What the client is sent to play `level`: the fighters and the fight and the sizing the judge was made from (a Drought
+-- bounty's `redraws` with them), so its mirror is the judge's twin (`WheelShow.options`).
+function WheelRun.sheet(level: Level): WheelShow.Sheet
+	local opts = level.opts
+	return {
+		fighters = level.fighters,
+		fight = level.fight,
+		foeHp = opts.foeHp,
+		foeDmg = opts.foeDmg,
+		redraws = opts.redraws,
+	}
+end
+
 -- Each animal's health when a fight ends, as a share of its most (0 for one that has fallen).
 function WheelRun.shares(rules: any): { number }
 	local out = {}

@@ -13,13 +13,32 @@ local WheelStats = require("./WheelStats")
 
 local K = W.K
 
--- (`foeHp` and `foeDmg` are a campaign level's sizing, `WheelCampaign.options`; the stage preview has none)
-export type Sheet = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number?, foeDmg: number? }
+-- (`foeHp` and `foeDmg` are a campaign level's sizing, `WheelCampaign.options`; `redraws` is the bounty's Drought twist, 0, and
+-- the rules' default when it is nil; the stage preview has none of them)
+export type Sizing = { foeHp: number?, foeDmg: number?, redraws: number? }
+export type Sheet = {
+	fighters: { W.Fighter },
+	fight: W.Fight,
+	foeHp: number?,
+	foeDmg: number?,
+	redraws: number?,
+}
 export type Policy = { hit: number, aim: number }
 export type Unit = { hp: number, maxHp: number, down: boolean, pw: number }
 export type Shown = { me: { Unit }, foe: { Unit } }
 
 local WheelShow = {}
+
+-- The rules' options for a round of `fight` sized by `sizing` (a sheet is one; so are a level's `opts`). The judge and the
+-- client's mirror are both made from this, so what one carries the other does (decision 0199, P12c).
+function WheelShow.options(fight: W.Fight, sizing: Sizing?): W.Options
+	return {
+		fights = { fight },
+		foeHp = if sizing then sizing.foeHp else nil,
+		foeDmg = if sizing then sizing.foeDmg else nil,
+		redraws = if sizing then sizing.redraws else nil,
+	}
+end
 
 ---------------------------------------------------------------------------------------------------------------------
 -- The fighters and the fight

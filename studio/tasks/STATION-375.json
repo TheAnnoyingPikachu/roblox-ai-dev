@@ -1,0 +1,59 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-375",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P12c of the Wheel Duel v5 plan (decision 0199): the host for the daily bounty and the weekly tower on the Wheel. Two new requests, wheel_bounty and wheel_tower (args = {}, admin-only until StationConfig.WHEEL_OPEN, the card campaign's gates), a kind on the host's Campaign in Rumble.luau (campaign, bounty or tower) with Rumble.wheelMode and wheelBusy, wheelNext going up a climb and refusing over after a bounty or an ended climb, and a remember helper that is the only writer of the kept campaign run besides the campaign's own start, so a bounty or a climb never reads or writes it. wheelStep pays by kind through RumbleCampaign.claim and climbed, never WheelPay.step. The judge, the sheet and the client's mirror now carry redraws (WheelShow.options, WheelRun.sheet), so a Drought bounty takes the redraws away in the real fight. A remote contract change with a record in decision 0199. No save field, VERSION, SAVE_SET, payout or flag value changes; no screen shows either mode yet (P12d).",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (the plan row P12, the P12a and P12c sections)",
+    "src/shared/WheelMode.luau (P12a)",
+    "src/stations/Rumble.luau (wheelCampaign, wheelNext, wheelOut, wheelInput)",
+    "src/stations/StationsServer.server.luau (campaignStart, wheelStep, bountyStep, towerStep, wheel_campaign)"
+  ],
+  "dependencies": [
+    "STATION-373",
+    "STATION-374"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationConfig.luau",
+    "src/shared/WheelJudge.luau",
+    "src/shared/WheelMode.luau",
+    "src/shared/WheelRun.luau",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/WheelRound.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "tests/StationRelease.spec.luau",
+    "tests/WheelMode.spec.luau",
+    "studio/tasks/STATION-375.json"
+  ],
+  "tests": [
+    "WheelMode.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "wheel_bounty and wheel_tower are refused \"admin\" for a non-admin while StationConfig.WHEEL_OPEN is false, and otherwise gate as campaignStart does (tutorial, claimed, tower open, a campaign level or card battle on, canStart) before anything is backed out of.",
+    "A bounty or a climb never reads or writes the kept campaign run: remember ignores them, and the only other writes of the slot are the campaign's own start. A bounty is one fight with the day's twist and a win claims the prize through RumbleCampaign.claim; a climb goes up a floor on a win, ends on a loss at any floor (the tenth too), and each floor pays through RumbleCampaign.climbed; neither moves best, stars, won or the run.",
+    "wheel_next after a bounty or an ended climb answers over; after a won floor it stands the next floor (WheelMode.nextRun, tested).",
+    "A judge and a client mirror made from a Drought level have no redraws (the stamina stat's second included), stay equal through a whole fight, and Iron Legion and Fury leave them as they were.",
+    "No save field, VERSION, SAVE_SET, payout or flag value changes; a remote contract record is in decision 0199."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "P12c (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: the four defaults in the P12c section (an admin with no team gets no test team for these two, the tower board report waits for the flag, floors show stars nothing saves, leaving a climb ends it). Rumble.luau and the server script are not run by Lune and were not run in the engine (no room for a Studio window): the pure parts have specs, the rest is held by source-text specs and the review, and needs a Studio look before P15.",
+  "evidence": [
+    "lune run tests/run: 1542/1542 passed (1493 on main after #204, 1520 after #205 and #206; 22 new WheelMode specs and 4 new StationRelease specs, the P12a ones unchanged)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid (444); rojo build + check-place 'matches stations.project.json'; check-scope: all 14 changed files in scope; luau-lsp: no errors in Rumble.luau, WheelMode, WheelRun, WheelShow, WheelJudge, WheelRound or the new spec (StationsServer shows the same {Animal} vs {Owned} noise its older handlers have: 2 more than main, in the new wheelAside)",
+    "mutation: 53 mutants in a separate worktree, all killed (pure: outcome for each kind, nextRun, the Drought redraws and spare, options, sheet, the judge's own options, bountyLevel's run; text: the kept-run guard and every write of the slot, wheelNext, wheelOut, wheelInput's kind and step info, wheelBusy, each gate of wheelAside and their order against rumbleOut, the bounty and tower pay branches and their win guards, the week, the board flag, the two request entries, the client mirror's options)",
+    "adversarial review (wf_938a4317-4d3: three lenses, host state machine, money and gates, redraws carry plus tests plus docs, each with a skeptic): no defect in the code. Findings, all fixed in the second commit: the host guards were pinned by their first token only (19 mutants survived in the reviewer's temp copy: a lost fight paying, a lost climb starting again, the kept-run guard widened, a direct write of the slot, wheelBusy always false, a gate removed); wheelNext's decision is now the pure, tested WheelMode.nextRun, the source specs read the code without its comments and pin the guard lines and every write of the slot; the record said the prize was 3 times the coins and XP (the XP is plain), left out the refusals judge and arena, claimed an unaware client plays as it did, and pointed at a Studio pass that was not made; two comments sat on the wrong function. One finding (a comment could satisfy the mirror's pin) was refuted by the skeptic and is covered by the comment-stripping anyway",
+    "not checked: Rumble.luau and the server script in the engine (Lune cannot run them and no Studio pass was possible: about 1 GB of 15 GB free with two other Studio windows open, and a third hangs), so nothing of the stage, the models, the turn clock or the requests has been seen running; a person playing either mode; Drought with people; no screen shows these modes yet (P12d)"
+  ]
+}

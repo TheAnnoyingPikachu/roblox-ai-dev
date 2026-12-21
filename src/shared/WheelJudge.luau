@@ -187,20 +187,17 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 
 -- A judge of a round of `fighters` against `fight` (WheelShow.setup's two halves), from `seed`, begun at `now`.
--- `opts` (the campaign's `foeHp` and `foeDmg`, as `WheelCampaign.options` holds them) size the foes; the client's mirror
--- must be made with the same ones. Nil and the rules' reason when they cannot make a run.
+-- `opts` (the campaign's `foeHp` and `foeDmg`, as `WheelCampaign.options` holds them, and a bounty's `redraws`) size the
+-- foes and the redraws; the client's mirror is made with the same ones (`WheelShow.options`). Nil and the rules' reason
+-- when they cannot make a run.
 function WheelJudge.new(
 	fighters: { W.Fighter },
 	fight: W.Fight,
 	seed: number,
 	now: number,
-	opts: { foeHp: number?, foeDmg: number? }?
+	opts: WheelShow.Sizing?
 ): (Judge?, string?)
-	local run, why = W.new(fighters, seed, {
-		fights = { fight },
-		foeHp = if opts then opts.foeHp else nil,
-		foeDmg = if opts then opts.foeDmg else nil,
-	})
+	local run, why = W.new(fighters, seed, WheelShow.options(fight, opts))
 	if run == nil then
 		return nil, why
 	end

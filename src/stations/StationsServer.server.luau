@@ -1209,15 +1209,65 @@ local function campaignStep(player: Player, b: RumbleRules.Battle): any?
 	return { banked = banked, settled = settled, friend = friend }
 end
 
--- The end of a Wheel Duel campaign fight (decision 0199, P10b; Rumble.wheelInput's `step`): a won level banks and the boss
--- falling settles the region, as the card campaign's `campaignStep` does and through the same bank and settle
--- (WheelPay); a lost fight pays nothing. The fight was judged by the server, input by input (rule 4). What it returns
--- is the `note` the HUD shows with the result.
-local function wheelStep(player: Player, info: { stage: number, level: number, out: any }): any?
-	if info.out.kind ~= "next" and info.out.kind ~= "cleared" then
+-- The end of a Wheel Duel fight (decision 0199, P10b and P12c; Rumble.wheelInput's `step`), by `info.kind`. The campaign's:
+-- a won level banks and the boss falling settles the region, as the card campaign's `campaignStep` does and through the
+-- same bank and settle (WheelPay); a lost fight pays nothing. The bounty's: a win claims the day's prize (`claim`, as
+-- `bountyStep` does). The tower's: each floor won counts for the week and pays its reward floors (`climbed`, as
+-- `towerStep` does) and what the climb has paid comes back with its best. The bounty and the tower pay through
+-- those two alone, never the campaign's bank and settle, which would move `best`, the stars and the levels won. The fight
+-- was judged by the server, input by input (rule 4). What it returns is the `note` the HUD shows with the result.
+local function wheelStep(
+	player: Player,
+	info: {
+		stage: number,
+		level: number,
+		out: any,
+		kind: string?,
+		bounty: RumbleData.Bounty?,
+		paid: { coins: number }?,
+	}
+): any?
+	local friend = player:GetAttribute("Friend") == true
+	local won = info.out.kind == "next" or info.out.kind == "cleared"
+	if info.kind == "bounty" then
+		if not won or info.bounty == nil then
+			return nil
+		end
+		local stage, bounty, state, first = info.stage, info.bounty, rng, true
+		local prize: RumbleCampaign.Prize? = nil
+		Analytics.because(player, "rumble_pay")
+		saves.apply(player, function(q)
+			local r, _, _, out, after = RumbleCampaign.claim(q, stage, bounty, state, friend)
+			if first then
+				first, prize, rng = false, out, after
+			end
+			return r
+		end)
+		return { bounty = prize, friend = friend }
+	elseif info.kind == "tower" then
+		local week = RumbleCampaign.week(StationRewards.day(os.time()))
+		local paid = info.paid or { coins = 0 }
+		if won then
+			local floor, coins, first = RumbleData.number(info.stage, info.level), 0, true
+			Analytics.because(player, "rumble_pay")
+			saves.apply(player, function(q)
+				local got = RumbleCampaign.climbed(q, floor, week, friend)
+				if first then
+					first, coins = false, got
+				end
+				return q
+			end)
+			paid.coins += coins
+			if StationConfig.WHEEL_OPEN and saves.isOnline(player) then -- (the board is the players': an admin's tests are not on it)
+				TowerBoard.report(player.UserId, floor)
+			end
+		end
+		local p = saves.get(player)
+		local t = if p then p.tower else nil
+		return { tower = { best = if t and t.week == week then t.best else 0, coins = paid.coins } }
+	elseif not won then
 		return nil
 	end
-	local friend = player:GetAttribute("Friend") == true
 	local day, state, first = StationRewards.day(os.time()), rng, true
 	local note: WheelPay.Note? = nil
 	Analytics.because(player, "rumble_pay")
@@ -1374,6 +1424,61 @@ local function campaignStart(
 		Analytics.step(player, Analytics.BATTLE)
 	end
 	return started, no
+end
+
+-- The Wheel's daily bounty (`tower` false) or weekly tower (decision 0199, P12c; `wheel_bounty` and `wheel_tower`): the card
+-- campaign's gates as `campaignStart` has them (the tutorial first; a bounty already claimed; a tower not yet open; a
+-- level of the campaign itself, or a card battle, still on, whose run is not touched), the same team and the same region
+-- (`canStart`), then the fight on the Wheel stage (Rumble.wheelMode). What it pays is `wheelStep`'s alone. Everyone since
+-- StationConfig.WHEEL_OPEN, the admin until then, and an admin without a team gets none (the test team is the
+-- campaign's: a bounty it won would claim the day).
+local function wheelAside(player: Player, tower: boolean): (boolean, string?)
+	if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
+		return false, "admin"
+	elseif partyOf[player] then
+		return false, "in_run"
+	end
+	local save, now = saves.get(player), os.time()
+	if save == nil then
+		return false, "loading"
+	end
+	local copy, day = StationProgress.sanitize(save, now), StationRewards.day(now)
+	local at, b = StationIntro.step(copy), Rumble.battle(player)
+	if at ~= nil and at ~= "map" then -- (decision 0170: the tutorial first)
+		return false, "tutorial"
+	elseif tower and not RumbleCampaign.towerOpen(copy) then
+		return false, "tower"
+	elseif not tower and RumbleCampaign.claimed(copy, day) then
+		return false, "claimed"
+	elseif
+		Rumble.wheelBusy(player)
+		or (b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared")
+	then
+		return false, "in_battle"
+	end
+	local aside = if tower then RumbleCampaign.tower(copy) else RumbleCampaign.bounty(copy, day)
+	local ok, why = RumbleCampaign.canStart(copy, aside.stage :: number)
+	if not ok then
+		return false, why
+	end
+	rumbleOut(player) -- (only after the checks above: a refused start leaves what is on as it was)
+	local p = StationProgress.sanitize(saves.get(player) :: any, now)
+	local team = StationProgress.fighters(p)
+	local titan = nil
+	for i, a in team do
+		if StationRules.role(a) == "titan" then
+			titan = i
+		end
+	end
+	WaveShow.clear(player)
+	local arena = freeArena(nil)
+	if arena == nil then
+		return false, "busy"
+	end
+	makeWay(arena, { player })
+	return Rumble.wheelMode(player, if tower then "tower" else "bounty", p, day, team, titan, arena, function(payload)
+		remotes.fx(player, "wheel", payload)
+	end, wheelStep, toPortal)
 end
 
 -- The intro's battle (decisions 0167 J and 0170): a scripted Rumble battle with the Professor's four that cannot be
@@ -2724,8 +2829,28 @@ local router = Router.new({
 				end, wheelStep, fresh == 1, toPortal)
 			end,
 		},
+		-- The Wheel's daily bounty (decision 0199, P12c): today's level of the highest region the player may start, under
+		-- the day's twist, with their own team, once a day; winning it claims the card bounty's prize. It reads and writes
+		-- no campaign progress and no kept run. Admins until StationConfig.WHEEL_OPEN.
+		wheel_bounty = {
+			args = {},
+			handler = function(player)
+				return wheelAside(player, false)
+			end,
+		},
+		-- The Wheel's weekly tower (decision 0199, P12c): the ten floors of the region under the highest the player may
+		-- start, one climb with their own team (a loss ends it, `wheel_next` takes the next floor); each floor won pays
+		-- what the card tower's floors do. It reads and writes no campaign progress and no kept run. Admins until
+		-- StationConfig.WHEEL_OPEN.
+		wheel_tower = {
+			args = {},
+			handler = function(player)
+				return wheelAside(player, true)
+			end,
+		},
 		-- The next level of the Wheel campaign stage the player is on, once the one just fought is over: the run goes on,
-		-- or a lost or cleared region starts again at level 1 (decision 0199, P10b).
+		-- or a lost or cleared region starts again at level 1 (decision 0199, P10b). A tower's next floor too, and
+		-- refused ("over") after a bounty or a climb that has ended (P12c).
 		wheel_next = {
 			args = {},
 			handler = function(player)

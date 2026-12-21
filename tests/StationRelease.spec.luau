@@ -261,3 +261,142 @@ describe("Rift Dive with the Wheel open (decision 0199, P12b)", function()
 		end
 	)
 end)
+
+-- A source file's code: its comments are left out, so a line of one cannot stand in for the code it names.
+local function codeOf(path: string): string
+	return (string.gsub(fs.readFile(path), "%-%-[^\n]*", ""))
+end
+
+-- The text of the top-level function that starts at `marker` in `source`: up to the `end` at the left edge.
+local function functionAt(source: string, marker: string): string
+	local from = string.find(source, marker, 1, true)
+	assert(from, `{marker} is not in the source`)
+	local to = string.find(source, "\nend\n", from :: number, true)
+	assert(to, `{marker} has no end`)
+	return string.sub(source, from :: number, to :: number)
+end
+
+describe("The Wheel's bounty and tower (decision 0199, P12c)", function()
+	-- shortcut: Rumble and the server script need a Roblox place Lune does not have, so these read their code as
+	-- stylua lays it out, line by line where a line is a guard; the pure parts (WheelMode, WheelRun.sheet, the judge's
+	-- options) have behavioural specs of their own. A fake `game` to drive Rumble is what would replace them.
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+
+	local function before(source: string, first: string, second: string): boolean
+		local a, b = string.find(source, first, 1, true), string.find(source, second, 1, true)
+		return a ~= nil and b ~= nil and a < b
+	end
+
+	it(
+		"takes the two requests from the admin only until StationConfig.WHEEL_OPEN, with the campaign's own gates",
+		function()
+			local source = codeOf(SERVER)
+			local gate = functionAt(source, "local function wheelAside(")
+			expect(before(gate, "not (StationConfig.WHEEL_OPEN or isAdmin(player))", "saves.get(player)")).toBe(true)
+			for _, text in
+				{
+					'if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then\n\t\treturn false, "admin"',
+					'elseif partyOf[player] then\n\t\treturn false, "in_run"',
+					'if at ~= nil and at ~= "map" then',
+					'\t\treturn false, "tutorial"',
+					'elseif tower and not RumbleCampaign.towerOpen(copy) then\n\t\treturn false, "tower"',
+					'elseif not tower and RumbleCampaign.claimed(copy, day) then\n\t\treturn false, "claimed"',
+					'Rumble.wheelBusy(player)\n\t\tor (b and b.campaign and not RumbleRules.aside(b) and b.phase ~= "lost" and b.phase ~= "cleared")\n\tthen\n\t\treturn false, "in_battle"',
+					"if tower then RumbleCampaign.tower(copy) else RumbleCampaign.bounty(copy, day)",
+					"if not ok then\n\t\treturn false, why",
+				}
+			do
+				expect(has(gate, text)).toBe(true)
+			end
+			-- (a refused start leaves what is on as it was: nothing is backed out of before the last of the gates)
+			expect(before(gate, "RumbleCampaign.canStart(copy, aside.stage", "rumbleOut(player)")).toBe(true)
+			expect(has(source, "wheel_bounty = {\n\t\t\targs = {},")).toBe(true)
+			expect(has(source, "wheel_tower = {\n\t\t\targs = {},")).toBe(true)
+			expect(has(source, "return wheelAside(player, false)")).toBe(true)
+			expect(has(source, "return wheelAside(player, true)")).toBe(true)
+		end
+	)
+
+	it("pays a bounty with claim and a floor with climbed, only on a win, never the campaign's bank", function()
+		local step = functionAt(codeOf(SERVER), "local function wheelStep(")
+		local aside = string.sub(step, 1, string.find(step, "elseif not won then", 1, true) :: number)
+		for _, text in
+			{
+				'local won = info.out.kind == "next" or info.out.kind == "cleared"',
+				'if info.kind == "bounty" then\n\t\tif not won or info.bounty == nil then\n\t\t\treturn nil\n\t\tend',
+				"local stage, bounty, state, first = info.stage, info.bounty, rng, true",
+				"RumbleCampaign.claim(q, stage, bounty, state, friend)",
+				'elseif info.kind == "tower" then',
+				"local week = RumbleCampaign.week(StationRewards.day(os.time()))",
+				"local paid = info.paid or { coins = 0 }",
+				"\t\tif won then\n\t\t\tlocal floor, coins, first = RumbleData.number(info.stage, info.level), 0, true",
+				"RumbleCampaign.climbed(q, floor, week, friend)",
+				"paid.coins += coins",
+				"if StationConfig.WHEEL_OPEN and saves.isOnline(player) then",
+			}
+		do
+			expect(has(aside, text)).toBe(true)
+		end
+		for _, never in { "WheelPay", "StationProgress.clear", "RumbleCampaign.bank", "RumbleCampaign.settle" } do
+			expect(has(aside, never)).toBe(false)
+		end
+		expect(has(step, "elseif not won then\n\t\treturn nil\n\tend")).toBe(true)
+		expect(has(step, "WheelPay.step(q, info.stage, info.level, info.out, day, friend, state)")).toBe(true)
+	end)
+
+	it("reads and writes the kept campaign run for the campaign alone, and finishes each fight by its kind", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local remember = functionAt(rumble, "local function remember(")
+		expect(has(remember, 'if c.kind ~= "campaign" then\n\t\treturn\n\telseif run then\n\t\tkept[')).toBe(true)
+		-- (the slot is written by `remember` and by `Rumble.wheelCampaign`, which only a campaign reaches: its stale sweep, its fresh start and its keep)
+		local campaign = functionAt(rumble, "function Rumble.wheelCampaign(")
+		local campaignAt = string.find(rumble, "function Rumble.wheelCampaign(", 1, true) or 0
+		local rememberAt = string.find(rumble, "local function remember(", 1, true) or 0
+		local writes = 0
+		for at in string.gmatch(rumble, "()kept%[[^%]]*%]%s*=[^=]") do
+			writes += 1
+			local pos: number = at :: any
+			local inRemember = pos > rememberAt and pos < rememberAt + #remember
+			local inCampaign = pos > campaignAt and pos < campaignAt + #campaign
+			expect(inRemember or inCampaign).toBe(true)
+		end
+		expect(writes).toBe(5) -- (remember's two; the stale sweep, the fresh start and the keep)
+		expect(has(functionAt(rumble, "function Rumble.wheelOut("), "remember(player, c, nil, 0)")).toBe(true)
+		local nextLevel = functionAt(rumble, "function Rumble.wheelNext(")
+		expect(has(nextLevel, "WheelMode.nextRun(c.kind, c.stage, #W.owned, c.out, now)")).toBe(true)
+		expect(has(nextLevel, "remember(player, c, run, now)")).toBe(true)
+		local input = functionAt(rumble, "function Rumble.wheelInput(")
+		expect(has(input, "WheelMode.outcome(c.kind, c.run, verdict")).toBe(true)
+		expect(has(input, "remember(player, c, upNext, now)")).toBe(true)
+		expect(has(input, "kind = c.kind, bounty = c.bounty, paid = c.paid")).toBe(true)
+		local busy = functionAt(rumble, "function Rumble.wheelBusy(")
+		expect(has(busy, 'return c ~= nil and c.kind == "campaign" and c.out == nil')).toBe(true)
+		expect(
+			has(
+				functionAt(rumble, "local function runOf("),
+				'floor = if c.kind == "tower" then WheelMode.floor(run) else nil'
+			)
+		).toBe(true)
+		local mode = functionAt(rumble, "function Rumble.wheelMode(")
+		expect(has(mode, "run = WheelMode.towerRun(p, #team, os.time())")).toBe(true)
+		expect(has(mode, "lv, bounty, run = WheelMode.bountyLevel(p, day, team, titan)")).toBe(true)
+		expect(has(mode, "paid = { coins = 0 }")).toBe(true)
+	end)
+
+	it("makes the judge and the client's mirror from the same options, and sends the sheet with the redraws", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local _, sheets = string.gsub(rumble, "WheelRun%.sheet%(lv%)", "")
+		expect(sheets).toBe(3) -- (a campaign level, its next level, a bounty or a climb)
+		expect(
+			has(
+				codeOf("src/stations-client/WheelRound.luau"),
+				"W.new(show.fighters, seed, WheelShow.options(show.fight, show))"
+			)
+		).toBe(true)
+		expect(has(codeOf("src/shared/WheelJudge.luau"), "W.new(fighters, seed, WheelShow.options(fight, opts))")).toBe(
+			true
+		)
+	end)
+end)

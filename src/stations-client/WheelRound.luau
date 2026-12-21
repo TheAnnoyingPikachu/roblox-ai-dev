@@ -68,7 +68,7 @@ local side = { me = 1, foe = 2 } :: { [string]: number }
 function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	WheelRound.stop()
 	local play = hooks.play
-	local run, why = W.new(show.fighters, seed, { fights = { show.fight }, foeHp = show.foeHp, foeDmg = show.foeDmg })
+	local run, why = W.new(show.fighters, seed, WheelShow.options(show.fight, show))
 	if run == nil then
 		hooks.caption("Could not start a round", why)
 		hooks.finished("stopped")
