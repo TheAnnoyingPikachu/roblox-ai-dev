@@ -6,6 +6,7 @@
 --   lune run tests/WheelFit levels [seeds]           the good bot's win rates of each region for teams of other levels
 --   lune run tests/WheelFit campaign [seeds] [level] how often a whole region's walk is cleared, with health carried between levels
 --   lune run tests/WheelFit refit [from] [to] [seeds] scales each region's hit so the good bot clears a walk at TARGET.clear (prints DMG rows)
+--   lune run tests/WheelFit modes [seeds]            the bounty under each twist and the ten-floor tower, by the bots (P12; `WheelMode`)
 -- `fit` prints the tables as P9 fitted them, level by level from full health. The stored `HP` is `fit 1 10 150` (other seed
 -- counts give slightly different numbers); the stored `DMG` is that `fit` table then `refit 1 10 150` (P10a), which scales the
 -- STORED `DMG` in place (so a fresh `fit` is pasted in first) until a walk with health carried clears at `TARGET.clear`.
@@ -14,8 +15,11 @@
 
 local process = require("@lune/process")
 
+local RumbleData = require("../src/shared/RumbleData")
+local StationProgress = require("../src/shared/StationProgress")
 local W = require("../src/shared/WheelDuelRules")
 local WheelCampaign = require("../src/shared/WheelCampaign")
+local WheelMode = require("../src/shared/WheelMode")
 local WheelRun = require("../src/shared/WheelRun")
 local WheelShow = require("../src/shared/WheelShow")
 
@@ -167,6 +171,43 @@ local function walk(stage: number, policy: any, seed: number, need: number?): (b
 	end
 end
 
+-- One level (a bounty's with its twist, a tower floor) played to its end by `policy`: "won" or "lost", and the rules' run.
+local function fightOf(level: WheelRun.Level, policy: any, seed: number): (string, any)
+	local rules = W.new(level.fighters, seed, level.opts)
+	assert(rules, "a level makes a run")
+	local rnd = dice(seed)
+	local verdict = WheelRun.verdict(rules)
+	for _ = 1, 20000 do
+		if verdict ~= nil then
+			break
+		end
+		assert(W.apply(rules, WheelShow.bot(rules, policy, rnd)), "the bot's input was refused")
+		verdict = WheelRun.verdict(rules)
+	end
+	return verdict or "lost", rules
+end
+
+-- A tower climb of region `stage` by `policy` for the reference team at animal level `need`: whether all ten floors were
+-- won (a loss ends it) and how many were.
+local function climb(stage: number, need: number, policy: any, seed: number): (boolean, number)
+	local team, titan = WheelCampaign.reference(stage, need)
+	local run = WheelRun.new(stage, #team, 0) :: WheelRun.Run
+	local won = 0
+	while true do
+		local level = WheelRun.level(run, team, titan) :: WheelRun.Level
+		local verdict, rules = fightOf(level, policy, seed * 1000 + run.level)
+		local out = WheelMode.finish(run, verdict, rules.stats, WheelRun.shares(rules), 0) :: WheelRun.Outcome
+		if out.kind == "lost" then
+			return false, won
+		end
+		won += 1
+		if out.run == nil then
+			return true, won
+		end
+		run = out.run
+	end
+end
+
 local mode = process.args[1] or "table"
 
 if mode == "probe" then
@@ -271,6 +312,58 @@ elseif mode == "campaign" then
 		end
 		print(string.format("%2d  %s", stage, table.concat(cells, "   ")))
 	end
+elseif mode == "modes" then
+	-- P12: the bounty of each region (levels 4 to 8, the reference team of the region's own level, from full health) under
+	-- each twist, and the ten-floor tower (the reference team of the region's own level and of the next region's)
+	local seeds = tonumber(process.args[2]) or 30
+	print(
+		"bounty | region | the good bot's win % by twist: none / Iron Legion / Fury / Drought (levels 4 to 8 averaged)"
+	)
+	for stage = 1, WheelCampaign.REGIONS do
+		local p = StationProgress.defaults(0)
+		p.best = (stage - 1) * WheelRun.LEVELS
+		local team, titan = WheelCampaign.reference(stage)
+		local plain = 0
+		for level = 4, 8 do
+			plain += measure(stage, level, Policy.good, seeds).win / 5
+		end
+		local cells = { string.format("%3.0f", plain * 100) }
+		for twist = 0, 2 do
+			local rate = 0
+			for day = twist, 14, 3 do -- (five days of each twist, one for each level)
+				local level = WheelMode.bountyLevel(p, day, team, titan) :: WheelRun.Level
+				local won = 0
+				for seed = 1, seeds do
+					local verdict = fightOf(level, Policy.good, seed * 131 + level.level)
+					won += if verdict == "won" then 1 else 0
+				end
+				rate += won / seeds / 5
+			end
+			table.insert(cells, string.format("%3.0f", rate * 100))
+		end
+		print(string.format("%2d      %s", stage, table.concat(cells, "  ")))
+	end
+	print(
+		"tower | region | climbs of ten floors cleared % (mean floors won) by the perfect / good / mid bot, for a team of the region's level | of the next region's"
+	)
+	for stage = 1, WheelCampaign.REGIONS do
+		local need = RumbleData.NEEDS
+		local row = {}
+		for _, level in { need[stage], need[math.min(stage + 1, WheelCampaign.REGIONS)] } do
+			local cells = {}
+			for _, name in { "perfect", "good", "mid" } do
+				local cleared, floors = 0, 0
+				for seed = 1, seeds do
+					local ok, n = climb(stage, level, Policy[name], seed)
+					cleared += if ok then 1 else 0
+					floors += n
+				end
+				table.insert(cells, string.format("%3.0f%% (%4.1f)", cleared / seeds * 100, floors / seeds))
+			end
+			table.insert(row, table.concat(cells, "  "))
+		end
+		print(string.format("%2d      %s", stage, table.concat(row, "  |  ")))
+	end
 elseif mode == "refit" then
 	-- scales each region's whole row of `DMG` so that the good bot clears a walk of the region at `TARGET.clear`, with the
 	-- health carried between levels (the per-level tables above were fitted level by level, from full health)
@@ -323,14 +416,7 @@ elseif mode == "levels" then
 			local boss = measure(stage, 10, Policy.good, seeds, nil, team).win
 			table.insert(cells, string.format("%3.0f/%3.0f", reg * 100, boss * 100))
 		end
-		print(
-			string.format(
-				"%2d (needs %2d)  %s",
-				stage,
-				require("../src/shared/RumbleData").NEEDS[stage],
-				table.concat(cells, "  ")
-			)
-		)
+		print(string.format("%2d (needs %2d)  %s", stage, RumbleData.NEEDS[stage], table.concat(cells, "  ")))
 	end
 elseif mode == "table" then
 	local seeds = tonumber(process.args[2]) or 40
