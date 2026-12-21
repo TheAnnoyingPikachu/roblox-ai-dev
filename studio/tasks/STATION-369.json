@@ -1,0 +1,46 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-369",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "Turn the Egg (decision 0202): an egg minigame at the Hatchery. Pressing a hatching egg's prompt opens a window where the egg rolls to one side twelve times; the player taps the side shown. A good run takes a share of the egg's hatch time off (10, 7, 4 or 2%), each egg once in 30 minutes and 30% at most. The pure BroodGames module makes the course from a seed and judges and replays it; the server replays the inputs (brood_start, brood_end) and never takes a score; StationProgress holds the warmth on the egg and dueAt takes it off as a share, so the Brooder and a hatching boost count for the rest of the wait.",
+  "inputs": [
+    "docs/decisions/0180-animal-stations-minigames.md (the shape this copies: seed, replay, the early-end rule, the known limit)",
+    "src/shared/TrainGames.luau, src/shared/StationProgress.luau (HeldEgg, dueAt, sanitize, public)",
+    "src/stations/StationsServer.server.luau (playStart, playEnd), src/stations-client/HudGames.luau (the window), src/stations/CLAUDE.md"
+  ],
+  "dependencies": [],
+  "files": [
+    "docs/decisions/0202-animal-stations-turn-the-egg.md",
+    "src/shared/BroodGames.luau",
+    "src/shared/StationProgress.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations-client/HudBrood.luau",
+    "src/stations-client/HudGames.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/StationsServer.server.luau",
+    "stations.project.json",
+    "studio/tasks/STATION-369.json",
+    "tests/BroodGames.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "BroodGames.spec.luau",
+    "StationProgress.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "The same seed makes the same course; a player who taps every roll's side on the beat scores 1 (Perfect) and one who never taps scores 0; a tap on the wrong side loses that roll; stray taps cost score",
+    "The replay equals the screen's frame-by-frame play, and refuses a bad shape, out-of-order times, a side other than 1 or 2, more than MAX_INPUTS inputs and a tap past the course's end",
+    "StationProgress.brood refuses an egg that is not hatching, a starter egg, an egg already due, a second turn inside BROOD_EVERY and one past BROOD_CAP; a run earning nothing changes nothing",
+    "dueAt takes warm off as a share before the boost windows and is never more than BROOD_CAP; a starter egg ignores it; sanitize and public carry warm and tended and drop them from an egg not started",
+    "The server holds no score from a client: brood_end replays the inputs and refuses a run shorter than its own course, and the run's state is cleared when the player leaves"
+  ],
+  "verification": "lune run tests/run; stylua --check on the changed files; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; a Studio playthrough.",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "notes": "Decision 0202. Every number is a draft for SHANNON (see the decision's checkpoint). 12 files, over rule 11's ten: the pure module, its save fields, the server requests, the screen and the paperwork go together.",
+  "evidence": []
+}

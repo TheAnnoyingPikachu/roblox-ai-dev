@@ -13,6 +13,7 @@
         "FightFx": { "$path": "src/shared/FightFx.luau" },
         "FishingRules": { "$path": "src/shared/FishingRules.luau" },
         "TrainGames": { "$path": "src/shared/TrainGames.luau" },
+        "BroodGames": { "$path": "src/shared/BroodGames.luau" },
         "DigRules": { "$path": "src/shared/DigRules.luau" },
         "LevelRules": { "$path": "src/shared/LevelRules.luau" },
         "LiveTuning": { "$path": "src/shared/LiveTuning.luau" },
