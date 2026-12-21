@@ -173,6 +173,9 @@ local SPECS = {
 	["WheelJudge.spec.luau"] = function()
 		require("./WheelJudge.spec")
 	end,
+	["WheelStats.spec.luau"] = function()
+		require("./WheelStats.spec")
+	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")
 	end,

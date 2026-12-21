@@ -214,6 +214,24 @@ P6b wires P6a's judge in, on the stage preview and for a person's round only (ad
 - **The tap in flight.** The second reel's stop can be pressed while the first stop's answer is on its way. `WheelPlay` keeps one such stop (its time clamped again to what the rules now take) and gives it to the next ask of the reels, so a quick second tap is not lost and the reel does not respin under the person's finger. Any other press made while an answer is in flight (a second LOCK IN, a redraw) changes nothing and is dropped, as one pressed during a batch's play-out already was.
 - **Not done in P6b.** The judge for the bot (WATCH BOT is the client's own run), and the boards' SPECIAL and SPIN INSTEAD pair (a HUD piece: the three level cards stay).
 
+## P8: the stat hooks (STATION-365)
+
+Decision 17 says every stat does one visible thing. P8 makes that so in the rules and in `WheelShow.setup`, which now builds an animal's fighter from its real stats (`WheelStats.of`) in place of v5's fixed health. The foes stay at v5's own numbers (60, 90 and 260) until P9 sizes them by battle number, so the stage preview of a trained team is easy: that is P9's to fit, not a defect of this.
+
+| Stat | One thing | How |
+|---|---|---|
+| health | hit points | the wave fights' own formula (`BattleRules.HP_BASE + HP_PER_HEALTH x health`) over that of a reference animal (health 45), times the class's v5 health (100, 140, 90) |
+| strength | damage | the wave fights' formula (`DMG_BASE + DMG_PER_STRENGTH x strength`) over a reference animal's (strength 25): a `Fighter.power` multiplier on every hit, move and special |
+| defence | less damage taken, and a stronger parry | `guard = defence / (defence + 100)` (100 defence halves a hit, as in a wave fight), at most 0.8: a foe's hit is cut by it after the parry and the brace, and a parry's cut is `min(0.95, cut x (1 + guard))`, so a Miss still cuts nothing |
+| speed | wider QTE windows | `wide = 1 + 0.5 x speed / (speed + 100)` (the card combat's), at most 1.5 in practice and 3 in the rules: its own QTE windows and its parry's are that many times as wide, before the floor |
+| mana | faster power charge | `gain = 1 + mana / (mana + 100)` (the card combat's), up to x2: every power it gains (a hit, a bonus, a parry) is that many times, rounded |
+| stamina | a second team redraw | from stamina level 70 (a fully trained stat, `WheelStats.SPARE_LEVEL`): while the animal stands, the team has two redraws a round, not one |
+| War Camp | attack, health, War Drums | its attack and health percents multiply power and hp as in a wave fight; its charge percent over 100 starts the power bar partly charged (the card combat's `headStart`, times the bar's three levels) |
+
+A reference animal (an uncommon at level 0, or one with no stats, as a test sheet has) gets exactly v5's numbers: every new `Fighter` field is optional and defaults to them, a spec plays the default team with the fields explicit and absent and compares the events, and `WheelDuelRules` refuses a field out of its limits (`K.stat`) as it does the others. The formulas are first numbers, chosen to match the wave fights and the card combat so a stat means the same thing in all three, and are to be refitted with the bots (assumption 20). Nothing is saved or paid.
+
+Not done in P8: showing a stat's effect on a screen (a chip's second-redraw mark, the widened ring), which belongs to the HUD pieces.
+
 ## Not decided here
 
 Breach stays as it is. The weekly tower's pay, the bounty's twists and the conversion table of old cards are for P11 and

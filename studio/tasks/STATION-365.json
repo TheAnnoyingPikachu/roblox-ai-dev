@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-365",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P8 of the Wheel Duel v5 plan: the stat hooks (decision 17, every stat does one visible thing). WheelDuelRules takes four optional Fighter fields (guard, wide, gain, spare; power and charge were there) with limits in K.stat; the new pure WheelStats turns an owned animal's stats, War Camp and War Drums into those numbers; WheelShow.setup builds each animal's fighter from them in place of v5's fixed health. An animal of the reference stats, or with no stats, plays exactly as v5 does. Pure rules and data: nothing is paid or saved, no request or remote changes.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 17, the plan row P8)",
+    "src/shared/WheelDuelRules.luau, src/shared/WheelShow.luau",
+    "src/shared/BattleRules.luau, src/shared/RumbleData.luau, src/shared/StationRules.luau (the formulas P8 matches)",
+    "src/stations/CLAUDE.md"
+  ],
+  "dependencies": [
+    "STATION-364"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelShow.luau",
+    "src/shared/WheelStats.luau",
+    "src/stations/CLAUDE.md",
+    "src/stations/Rumble.luau",
+    "stations.project.json",
+    "studio/tasks/STATION-365.json",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelShow.spec.luau",
+    "tests/WheelStats.spec.luau",
+    "tests/run.luau"
+  ],
+  "tests": [
+    "WheelStats.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelShow.spec.luau",
+    "StationRelease.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Guard cuts a foe's hit after the parry and the brace, and a parry cuts min(0.95, cut x (1 + guard)): a Miss still cuts nothing, a Perfect is capped; only the animal that was struck counts",
+    "Wide widens a fighter's own QTE windows and its parry's by that multiple; gain scales every power it gains (a hit, a bonus, a parry) and rounds; spare gives the team a second redraw each round while a fighter that has it stands",
+    "A fighter with the fields explicit at their defaults plays the same run, event for event, as one without them; a field out of K.stat's limits is refused 'fighter' and the limits themselves are taken",
+    "WheelStats.of gives the reference numbers for an animal of the reference stats and for one with no stats, moves each number only with its own stat, keeps guard, wide and gain inside the rules' limits for any stat, starts the bar by the War Drums to at most the bar's top, and every species at level 0, 70 and 140 with a War Camp makes a fighter the rules take",
+    "WheelShow.setup passes every number through to the fighter; WheelStats is in stations.project.json and required by WheelShow"
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and check-place; mutation checks of the hooks, WheelStats and setup (24 mutants, each makes a spec fail).",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "P8 (decision 0199). The formulas are first numbers matched to the wave fights and the card combat, to be refitted with bots (P9); foes stay at v5's own health until P9, so a trained team finds the stage preview easy. 12 files, over rule 11's ten: the rules, their three specs and the docs go together.",
+  "evidence": []
+}

@@ -98,6 +98,35 @@ describe("WheelShow.setup", function()
 		expect(table.concat(hp, ",")).toBe("100,140,90,100")
 	end)
 
+	it("gives an animal its own numbers from its stats (WheelStats), and v5's from the reference ones", function()
+		local WheelStats = require("../src/shared/WheelStats")
+		local sp = StationConfig.SPECIES[1]
+		local levels = { speed = 40, strength = 60, stamina = 70, mana = 30, health = 50, defence = 20 }
+		local a: any = {
+			s = sp.id,
+			stats = table.clone(sp.stats),
+			trained = levels,
+			camp = { attack = 120, health = 130, charge = 140 },
+		}
+		local n = WheelStats.of(a)
+		local f = WheelShow.setup({ a }, nil, foes(1, false)).fighters[1]
+		expect(f.hp).toBe(math.round(100 * n.hp))
+		expect(f.power).toBe(n.power)
+		expect(f.charge).toBe(n.charge)
+		expect(f.guard).toBe(n.guard)
+		expect(f.wide).toBe(n.wide)
+		expect(f.gain).toBe(n.gain)
+		expect(f.spare).toBe(n.spare)
+		expect(n.spare and n.charge > 0 and n.guard > 0 and n.wide > 1 and n.gain > 1).toBeTruthy() -- (a case that tests them all)
+		local plain = WheelShow.setup(team({ "attack" }), nil, foes(1, false)).fighters[1]
+		expect(plain.power).toBe(1)
+		expect(plain.charge).toBe(0)
+		expect(plain.guard).toBe(0)
+		expect(plain.wide).toBe(1)
+		expect(plain.gain).toBe(1)
+		expect(plain.spare).toBe(false)
+	end)
+
 	it("lets two attackers differ, as v5's do", function()
 		local sheet = WheelShow.setup(team({ "attack", "attack", "attack" }), nil, foes(1, false))
 		expect(sheet.fighters[1].kit).toBe("tiger")

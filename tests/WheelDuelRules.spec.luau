@@ -197,6 +197,10 @@ local function lab(classes: { string }, foeReels: { top: { string }, bot: { stri
 			charge = (opt.power or {})[i],
 			power = (opt.strength or {})[i],
 			kit = (opt.kits or {})[i],
+			guard = (opt.guards or {})[i],
+			wide = (opt.wides or {})[i],
+			gain = (opt.gains or {})[i],
+			spare = (opt.spares or {})[i],
 		})
 	end
 	local reels = foeReels or { top = { "eclaw" }, bot = { "skull" } }
@@ -3435,6 +3439,134 @@ local function botStats(): { Stats }
 	cache = out
 	return out
 end
+
+describe("WheelDuelRules the stats' hooks (P8)", function()
+	it("changes nothing for a fighter that does not use them: the same run, event for event", function()
+		for seed = 1, 4 do
+			local function game(explicit: boolean): string
+				local team = {}
+				for _, f in W.DEFAULT_TEAM do
+					local c = table.clone(f)
+					if explicit then
+						c.guard, c.wide, c.gain, c.spare = 0, 1, 1, false
+					end
+					table.insert(team, c)
+				end
+				local run = W.new(team, seed)
+				assert(run, "the team must make a run")
+				return digest(drive(run, BOTS[2], seed, 12))
+			end
+			expect(game(true)).toBe(game(false))
+		end
+	end)
+
+	it("shrugs off a share of a foe's hit with guard, and cuts a parried hit by more", function()
+		local _, none = foeTurn("eclaw", "skull", 0, { index = 0 })
+		expect(lost(none, "me", 1)).toBe(14)
+		local _, half = foeTurn("eclaw", "skull", 0, { index = 0, guards = { 0.5 } })
+		expect(lost(half, "me", 1)).toBe(7)
+		-- a Miss's parry cuts nothing, guard or no (the grade is the parry, the guard only makes it count for more)
+		expect(find(half, "parryResult").red).toBe(0)
+		-- a Great parry, the fight's second index: 14 x 1.25 x (1 - 0.55 x 1.2) x (1 - 0.2) = 4.76
+		local _, g = foeTurn("eclaw", "under", 2, { index = 1, guards = { 0.2 } })
+		expect(near(find(g, "parryResult").red, 0.66)).toBeTruthy()
+		expect(lost(g, "me", 1)).toBe(5)
+		-- a Perfect parry is cut no further than the cap
+		local _, p = foeTurn("eclaw", "under", 3, { index = 0, guards = { 0.8 } })
+		expect(near(find(p, "parryResult").red, W.K.stat.PARRY_CAP)).toBeTruthy()
+		-- the guard of the animal that was struck counts, not that of the one beside it
+		local _, beside =
+			foeTurn("eclaw", "skull", 0, { index = 0, classes = { "attack", "defense" }, guards = { 0, 0.5 } })
+		expect(lost(beside, "me", 1)).toBe(14)
+	end)
+
+	it("widens the windows of a fighter's own QTE and of its parry by its wide", function()
+		local function windows(o: { [string]: any }): number
+			local run = lab({ "attack" }, nil, o)
+			run.bags.attack = { "strike" }
+			playRound(run, { pins = { { top = "swipe", bot = "skull" } } }, "qte")
+			return run.qte.wm
+		end
+		local function parryWindows(o: { [string]: any }): number
+			local run = lab({ "attack" }, { top = { "eclaw" }, bot = { "skull" } }, o)
+			playRound(run, { pins = { { top = "skull", bot = "skull" } } }, "parry")
+			return run.qte.wm
+		end
+		expect(near(windows({ wides = { 1.5 } }) / windows({}), 1.5)).toBeTruthy()
+		expect(near(parryWindows({ wides = { 1.25 } }) / parryWindows({}), 1.25)).toBeTruthy()
+		expect(near(parryWindows({}), 1)).toBeTruthy()
+	end)
+
+	it("scales the power a fighter gains by its gain, the animal that was struck's too", function()
+		local base = solo("swipe", "skull", "strike", "all", { parry = "none" })
+		expect(base.me[1].pw).toBe(31)
+		local twice, ev = solo("swipe", "skull", "strike", "all", { parry = "none", gains = { 2 } })
+		expect(twice.me[1].pw).toBe(62) -- 9 x 2 and 22 x 2
+		expect(findAll(ev, "power")[1].amount).toBe(18)
+		local half = solo("swipe", "skull", "strike", "all", { parry = "none", gains = { 0.5 } })
+		expect(half.me[1].pw).toBe(16) -- round(4.5) and 11
+		local parried = foeTurn("eclaw", "under", 3, { gains = { 2 } })
+		expect(parried.me[1].pw).toBe(44) -- (4 x 3 and 10) x 2, where it was 22
+	end)
+
+	it("gives the team a second redraw each round while a fighter with spare stands", function()
+		local none = lab({ "attack", "defense" }, nil, {})
+		expect(none.redraws).toBe(1)
+		local run = lab({ "attack", "defense" }, nil, { spares = { false, true } })
+		expect(run.redraws).toBe(2)
+		go(run, { t = "stop", at = 0.2 })
+		go(run, { t = "stop", at = 0.3 })
+		go(run, { t = "redraw", which = "move" })
+		expect(run.redraws).toBe(1)
+		go(run, { t = "stop", at = 0.2 })
+		expect(run.phase).toBe("landed") -- (a redraw is left, so the roll waits for a lock or another)
+		go(run, { t = "redraw", which = "effect" })
+		expect(run.redraws).toBe(0)
+		-- a fighter that is down no longer gives it: the next round has the one
+		local down = lab({ "attack", "defense" }, nil, { spares = { false, true } })
+		down.me[2].down = true
+		playRound(down, nil)
+		expect(down.round >= 2).toBeTruthy()
+		expect(down.redraws).toBe(1)
+	end)
+
+	it("refuses a fighter whose numbers are out of range, and takes the limits themselves", function()
+		local S = W.K.stat
+		local bads = {
+			{ guard = -0.01 },
+			{ guard = S.GUARD_MAX + 0.01 },
+			{ guard = 0 / 0 },
+			{ wide = 0.99 },
+			{ wide = S.WIDE_MAX + 0.01 },
+			{ wide = math.huge },
+			{ gain = S.GAIN_MIN - 0.01 },
+			{ gain = S.GAIN_MAX + 0.01 },
+			{ gain = 0 / 0 },
+			{ spare = "yes" },
+		}
+		for _, bad in bads do
+			local f: { [string]: any } = { id = "x", class = "attack", hp = 100 }
+			for k, v in bad do
+				f[k] = v
+			end
+			local run, why = W.new({ f :: any }, 1)
+			expect(run).toBeNil()
+			expect(why).toBe("fighter")
+		end
+		local at = {
+			id = "x",
+			class = "attack",
+			hp = 100,
+			guard = S.GUARD_MAX,
+			wide = S.WIDE_MAX,
+			gain = S.GAIN_MIN,
+			spare = true,
+		}
+		expect(W.new({ at }, 1) ~= nil).toBeTruthy()
+		at.wide, at.gain, at.guard, at.spare = 1, S.GAIN_MAX, 0, false
+		expect(W.new({ at }, 1) ~= nil).toBeTruthy()
+	end)
+end)
 
 describe("WheelDuelRules bots", function()
 	it("has a perfect bot that wins every one of 30 seeds", function()
