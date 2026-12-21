@@ -191,6 +191,9 @@ local SPECS = {
 	["ReelCards.spec.luau"] = function()
 		require("./ReelCards.spec")
 	end,
+	["WheelMode.spec.luau"] = function()
+		require("./WheelMode.spec")
+	end,
 	["WarCamp.spec.luau"] = function()
 		require("./WarCamp.spec")
 	end,
