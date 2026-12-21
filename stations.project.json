@@ -37,6 +37,7 @@
         "WaveRuns": { "$path": "src/shared/WaveRuns.luau" },
         "WheelCardLook": { "$path": "src/shared/WheelCardLook.luau" },
         "WheelDuelRules": { "$path": "src/shared/WheelDuelRules.luau" },
+        "WheelJudge": { "$path": "src/shared/WheelJudge.luau" },
         "WheelQte": { "$path": "src/shared/WheelQte.luau" },
         "WheelShow": { "$path": "src/shared/WheelShow.luau" }
       },

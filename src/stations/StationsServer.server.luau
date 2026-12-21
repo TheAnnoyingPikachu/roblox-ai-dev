@@ -241,6 +241,7 @@ local DigRules = require(Shared:WaitForChild("DigRules"))
 local WaveRuns = require(Shared:WaitForChild("WaveRuns"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
+local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -2517,16 +2518,34 @@ local router = Router.new({
 			end,
 		},
 		-- A round on the stage preview is under way (P5): the client reports it every minute or so, and the idle sweep
-		-- leaves the preview alone. Admins only, and only while a preview is up.
+		-- leaves the preview alone; `begun` (1) is the first report, as the round starts. Admins only, and only while a
+		-- preview is up.
 		wheel_beat = {
-			args = {},
-			handler = function(player)
+			args = { Payload.optional(Payload.int({ min = 0, max = 1 })) },
+			handler = function(player, begun: number?)
 				if not isAdmin(player) then
 					return false, "admin"
-				elseif not Rumble.beat(player) then
+				elseif not Rumble.beat(player, begun == 1) then
 					return false, "none"
 				end
 				return true, nil
+			end,
+		},
+		-- A person's input to the round on their stage preview (decision 0199, P6): its count `seq` and the wire of
+		-- `WheelJudge.encode` (a kind, a number, a text). The server judges it (rule 4): taken, the judge's answer
+		-- comes on the "wheel" message with the `seq`; refused, the reason comes back and the round is over. Admins only.
+		wheel_input = {
+			args = {
+				Payload.int({ min = 1, max = 1e6 }),
+				Payload.enum(WheelJudge.KINDS),
+				Payload.number({ min = 0, max = 1e6 }),
+				Payload.string({ max = WheelJudge.TEXT_MAX }),
+			},
+			handler = function(player, seq: number, kind: string, num: number, text: string)
+				if not isAdmin(player) then
+					return false, "admin"
+				end
+				return Rumble.wheelInput(player, seq, kind, num, text)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;

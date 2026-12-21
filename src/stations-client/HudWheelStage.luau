@@ -212,6 +212,9 @@ end
 fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if kind ~= "wheel" then
 		return
+	elseif payload.answer then -- (the judge's answer to a person's input: the round takes it)
+		WheelRound.answer(payload.answer.seq, payload.answer.applied)
+		return
 	end
 	if payload.closed then
 		close()
