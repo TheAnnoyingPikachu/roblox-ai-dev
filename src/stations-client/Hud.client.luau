@@ -1332,7 +1332,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		S.music(if payload.won then "win" else "lose")
 		showStars(payload.stars or 0)
 		S.party = payload.party or 1
-		local goals = "★ win   ★ nobody knocked out   ★ you fire every power attack"
+		local goals = if payload.dive
+			then "A dive saves no stars: the campaign does."
+			else "★ win   ★ nobody knocked out   ★ you fire every power attack"
 		if payload.won then
 			resultTitle.Text, resultTitle.TextColor3 =
 				if payload.last
@@ -1368,6 +1370,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 				Style.toast(screen, `Boss chest! {rewardWords(payload.chest)}`, 5, "good", (iconsOf(payload.chest)))
 			end
 			S.wave = math.min(payload.wave + 1, LevelRules.LAST)
+			if payload.last and payload.retry then -- (a dive saves no best: it starts no higher than the campaign has opened)
+				S.wave = math.min(S.wave, payload.retry)
+			end
 			again.Text = if payload.last then `Fight wave {S.wave} again` else `Fight wave {S.wave}`
 			if payload.offer then -- pick a boon: it starts the next wave
 				offerBoons(payload.offer, S.wave, payload.boons, payload.twice)
@@ -1424,7 +1429,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 				S.run ~= nil and S.run.best
 			)
 			S.run = nil
-			S.wave = payload.wave
+			S.wave = payload.retry or payload.wave
 			again.Text = `Try wave {S.wave} again`
 			buttons(true)
 			leave.Text = "Leave the arena"

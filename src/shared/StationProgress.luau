@@ -1629,14 +1629,25 @@ function StationProgress.payout(p: Profile, level: number, friend: boolean?): (n
 		LevelRules.samples(level, p.best)
 end
 
+-- `p` as if wave `level` were already cleared (its best at least `level`): what `payout` then gives is a replay's share.
+-- A copy; `p` is not changed.
+function StationProgress.replayed(p: Profile, level: number): Profile
+	local q = table.clone(p)
+	q.best = math.max(p.best, level)
+	return q
+end
+
 -- Pay for clearing wave `level` (the server has decided the fight was won) and record it as the
 -- best if it is. `carried` (a shared fight, decision 0108): another player opened the wave, so it may be
 -- further on than this save could open alone; it is still a wave that exists, won with a team.
+-- `dive` (Rift Dive once the Wheel is open, decision 0199 P12): pays a replay's share and leaves `best` where it is,
+-- so that only the campaign moves it.
 function StationProgress.clear(
 	p: Profile,
 	level: number,
 	carried: boolean?,
-	friend: boolean?
+	friend: boolean?,
+	dive: boolean?
 ): (Profile, boolean, string?)
 	local ok, code = StationProgress.canFight(p, if carried then math.min(level, p.best + 1) else level)
 	if carried and (level > LevelRules.LAST or level ~= math.floor(level)) then
@@ -1645,11 +1656,14 @@ function StationProgress.clear(
 	if not ok then
 		return p, false, code
 	end
-	local coins, xp, samples = StationProgress.payout(p, level, friend)
+	local coins, xp, samples =
+		StationProgress.payout(if dive then StationProgress.replayed(p, level) else p, level, friend)
 	p.coins = math.min(p.coins + coins, StationProgress.MAX_COINS)
 	p.xp = math.min(p.xp + xp, StationProgress.MAX_XP)
 	p.samples = math.min(p.samples + samples, StationProgress.MAX_SAMPLES)
-	p.best = math.max(p.best, level)
+	if not dive then
+		p.best = math.max(p.best, level)
+	end
 	return p, true, nil
 end
 
