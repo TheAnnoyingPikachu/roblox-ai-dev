@@ -152,11 +152,11 @@ end
 
 -- Poses `model` for `anim`, `t` seconds in (`time` is the clock its loops run on). False when its asset has no baked
 -- clips: the caller poses it. With them, the second result is its bones by name once they have all arrived.
-function Clips.pose(model: Model, anim: string?, t: number, time: number): (boolean, Named?)
+function Clips.pose(model: Model, anim: string?, t: number, time: number): (boolean, Named?, number?)
 	local asset = model:GetAttribute("Asset")
 	local data = if type(asset) == "string" then dataOf(asset) else nil
 	if data == nil then
-		return false, nil
+		return false, nil, nil
 	end
 	local b = bound[model]
 	if b == nil then
@@ -165,7 +165,7 @@ function Clips.pose(model: Model, anim: string?, t: number, time: number): (bool
 		local w = waiting[model] or { since = os.clock(), tried = 0, warned = false }
 		waiting[model] = w
 		if os.clock() - w.tried < 0.5 then
-			return true, nil
+			return true, nil, nil
 		end
 		w.tried = os.clock()
 		b = bind(model, data)
@@ -174,7 +174,7 @@ function Clips.pose(model: Model, anim: string?, t: number, time: number): (bool
 				w.warned = true
 				warn(`[Clips] {asset}: its mesh or one of its {#data.bones} bones is missing; it is not animated`)
 			end
-			return true, nil
+			return true, nil, nil
 		end
 		waiting[model] = nil
 		bound[model] = b
@@ -207,7 +207,7 @@ function Clips.pose(model: Model, anim: string?, t: number, time: number): (bool
 		end
 		bone.Transform = it.back[j] * goal * it.turn[j]
 	end
-	return true, it.named
+	return true, it.named, if name == 'walk' then at / clip.length else nil
 end
 
 return Clips

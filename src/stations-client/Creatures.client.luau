@@ -24,6 +24,9 @@ local AnimalMoves = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local AnimalRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AnimalRig"))
 local Spells = require(script.Parent:WaitForChild("Spells"))
 local Clips = require(script.Parent:WaitForChild("Clips"))
+local WildMotion = require(script.Parent:WaitForChild("WildMotion"))
+local BarnPose = require(script.Parent:WaitForChild("BarnPose"))
+local TitanSleep = require(script.Parent:WaitForChild("TitanSleep"))
 
 type Pose = { [string]: { number } }
 type Clip = { length: number, keys: { { any } } }
@@ -4529,7 +4532,24 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 		-- an animal with baked clips (decision 0133) is posed from them, bone by bone; what the effects and the spells
 		-- read of its bones is theirs too
-		local baked, named = Clips.pose(model, anim, t, time)
+		-- A sleeping Titan uses its own bones before baked clips can fall back to idle.
+		if anim == "sleep" and TitanSleep.pose(model, t) then
+			continue
+		elseif asleep[model] and anim ~= "sleep" then
+			TitanSleep.release(model)
+			asleep[model] = nil
+			local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if gui then
+				for _, tag in gui:GetChildren() do
+					if tag:IsA("BillboardGui") and tag.Name == "Zzz" and tag.Adornee == base then
+						tag:Destroy()
+					end
+				end
+			end
+		end
+		if anim == "idle" and model:GetAttribute("BarnRoamer") and BarnPose(model,t) then WildMotion.step(model,anim,t,time,true) continue end
+		local baked, named, walkPhase = Clips.pose(model, anim, t, time)
+		if baked and named then WildMotion.step(model,anim,t,time,false,walkPhase) end
 		if named then
 			rig.bones = named
 			if staged then

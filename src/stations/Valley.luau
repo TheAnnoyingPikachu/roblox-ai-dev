@@ -217,7 +217,7 @@ local function wild(x: number, z: number, h: number): boolean
 	end
 	for _, list in { ValleyMap.WAYS, ValleyMap.LINKS, { ValleyMap.FISHWAY } } do
 		for _, w in list do
-			if off(x, z, w) < 14 then
+			if off(x, z, w) < 14 or ((ValleyMap :: any).WindyBasin and w == ValleyMap.LINKS[1] and off(x, z, w) < 48) then
 				return false
 			end
 		end

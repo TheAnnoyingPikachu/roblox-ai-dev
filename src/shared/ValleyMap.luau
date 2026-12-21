@@ -13,6 +13,10 @@
 -- studs from the homestead's middle; heights are above the homestead's ground. Angles are degrees in that plan: 0 is
 -- along +x, 90 along +z (away from the teleporter).
 
+-- Switch before starting a Studio playtest. Original generator below remains intact.
+if game:GetService("RunService"):IsStudio() and script:GetAttribute("BasinPreview")==true then
+ return require(script:WaitForChild("WindyBasin"))
+end
 local ValleyMap = {}
 
 ValleyMap.OUT = 200 -- the homestead's middle to its teleporter's
