@@ -1,7 +1,7 @@
 if not game:GetService("RunService"):IsStudio() then return end
 -- Canyon study. Additional client scenery only. Nothing writes to the terrain or original map.
 local player=game.Players.LocalPlayer
-local map=require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ValleyMap"))
+local map=require(game.ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ValleyMap"):WaitForChild("SelectMap"))
 local V,C,A=Vector3.new,CFrame.new,CFrame.Angles
 local pi,cos,sin,rad=math.pi,math.cos,math.sin,math.rad
 local ground=RaycastParams.new()

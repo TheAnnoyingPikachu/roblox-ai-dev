@@ -18,7 +18,7 @@ local Props = require(script.Parent:WaitForChild("Props"))
 local Battlefield = require(script.Parent:WaitForChild("Battlefield"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Valley = require(script.Parent:WaitForChild("Valley"))
-local ValleyMap = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ValleyMap"))
+local ValleyMap = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("ValleyMap"):WaitForChild("SelectMap"))
 local StationRewards =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationRewards"))
 local StationConfig = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("StationConfig"))

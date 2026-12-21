@@ -35,6 +35,7 @@
         "ValleyMap": {
           "$path": "src/shared/ValleyMap.luau",
           "$attributes": { "BasinPreview": true },
+          "SelectMap": { "$path": "src/stations-preview/SelectMap.luau" },
           "WindyBasin": { "$path": "src/stations-preview/WindyBasin.luau" }
         },
         "WaveRuns": { "$path": "src/shared/WaveRuns.luau" }
