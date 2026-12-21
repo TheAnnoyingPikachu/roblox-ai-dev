@@ -47,5 +47,12 @@
   "risk_level": "medium",
   "status": "in_review",
   "notes": "P11b (decision 0199). A save change, approved by the owner (rule 7); nothing publishes here. The first publish after this raises the save VERSION: servers on 23 send those players to a newer server, and a rollback below 24 locks them out (roll forward only). The kept Wheel run (wrun) was offered and not approved, so it is not saved. Nothing pays reels yet (P11c).",
-  "evidence": []
+  "evidence": [
+    "lune run tests/run: 1555/1555 passed (1542 on main after #207; 12 new StationSaves specs, 1 new ReelCards spec, the content check and the version pin edited)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; check-scope: all 11 changed files in scope; luau-lsp: StationProgress has the same 5 errors as main and nothing new, the new spec only the @lune require noise",
+    "the content check's list now holds the 14 reel ids (count 124, sum 10395234, the figure two independent computations gave); SAVE_SET is still 2 (StationRelease pins it)",
+    "mutation: 28 mutants, 27 killed (reels not read, cap, fallback, unclamped, floored, non-table guard, seeded from the intro or the old cards, shared defaults table, no default, VERSION 23 and 25, REEL_IDS dropping, renaming and repeating an id, public hiding reels, the server's tooNew line, its key, its allowance and Saves' pass-through, the back-fill branch granting reels, the fixtures' version, reels and tour tampered, sanitize dropping a coat, the trained levels and the team ids). The one survivor edits a fixture's own coat, which the spec reads as its reference",
+    "adversarial review (three lenses with a skeptic): the back-fill branch had no spec that reached it, the goldens held a boolean tour the old code could not write, the task cited decision 14 for decisions 9 and 10, five lines still said P11b would save the Wheel run, and the tooNew pin did not hold the key, the allowance or the pass-through: all fixed. Refuted or left: a nit about 'every part of the HUD' (reworded anyway), the tooNew sharing refactor (scope creep), a wish for fuller golden saves (named in the record's not-checked part)",
+    "not checked: any of it in the engine or on Roblox (a v23 server meeting a v24 save is held by specs with the fake store and the server's predicate by its text); a save of a real player (the goldens are synthetic, made with the old commits' own code, a few fields set by hand); the golden saves hold uniform animals and default upgrades, samples and played times"
+  ]
 }
