@@ -98,6 +98,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	end
 	-- the foe now striking and who it strikes (foeRoll names them; the parry's events follow it)
 	local striker, primary = 0, 1
+	local graded: { [number]: string } = {} -- the grade each animal's press earned this round, for its attack's look
 
 	local function handle(e: W.Event)
 		local t = e.t
@@ -164,6 +165,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			status.chain = if e.grade == "miss" then 0 else e.chain + W.K.bonus.CHAIN
 			hooks.caption(`{name("me", e.unit)}: {word}`, `{e.hits} of {e.n}`)
 			WheelActors.say(1, e.unit, word, GRADE_TONE[e.grade])
+			graded[e.unit] = e.grade
 		elseif t == "qteSkip" then
 			if e.why == "skull" then
 				status.chain = 0 -- (the rules break the chain on a Skull; a move with no target does not)
@@ -172,7 +174,16 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			status.label = "AIM" -- (a lone animal gets no order phase; this is its first wait for the person)
 		elseif t == "act" then
 			status.active = e.unit
-			WheelActors.lunge(1, e.unit, if e.side then side[e.side] else nil, e.to, if e.special then "magic" else nil)
+			WheelActors.lunge(
+				1,
+				e.unit,
+				if e.side then side[e.side] else nil,
+				e.to,
+				if e.special then "magic" else nil,
+				e.id,
+				graded[e.unit]
+			)
+			graded[e.unit] = nil
 		elseif t == "dmg" then
 			WheelShow.apply(shown, e)
 			if e.side == "me" and e.ko and rollN == 0 then

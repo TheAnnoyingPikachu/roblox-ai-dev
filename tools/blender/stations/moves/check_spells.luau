@@ -212,6 +212,8 @@ for _, asset in
 		"creature_lion_forge",
 		"creature_lion_sun_forge",
 		"creature_lion_shadow_forge",
+		"creature_lion_dino_forge",
+		"creature_lion_ocean_forge",
 		"creature_giraffe_forge",
 		"creature_giraffe_acacia_forge",
 		"creature_giraffe_diamond_forge",
@@ -266,6 +268,27 @@ for _, asset in keys do
 		most = math.max(most, shown)
 	end
 	Spells.stop(model)
+	-- its regular attack's own effects, for each move that has them (a pressed grade sizes them: the biggest here)
+	for _, move in { "", "swipe", "open", "claw", "close", "bite" } do
+		model:SetAttribute("Strike", if move == "" then nil else move)
+		model:SetAttribute("StrikePower", 1.3)
+		for i = 0, 38 do
+			local okStep, err = pcall(Spells.step, model, bones, 2, i * 0.025, true)
+			if not okStep then
+				table.insert(problems, `attack {move} t={i * 0.025}: {err}`)
+				break
+			end
+			for _, part in workspace:GetDescendants() do
+				if part:IsA("BasePart") and part.Transparency < 1 then
+					local p, s = part.CFrame.Position, part.Size
+					if bad(p.X) or bad(p.Y) or bad(p.Z) or bad(s.X) or bad(s.Y) or bad(s.Z) then
+						table.insert(problems, `attack {move} t={i * 0.025}: a {part.ClassName} at {p} sized {s}`)
+					end
+				end
+			end
+		end
+		Spells.stop(model)
+	end
 	for _, w in warnings do
 		table.insert(problems, w)
 	end

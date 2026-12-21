@@ -1031,6 +1031,7 @@ export type Frame = {
 	t: number, -- seconds into the clip
 	kit: Kit,
 	model: Model,
+	power: number, -- how hard a regular attack lands (its press grade: `StrikePower`, 1 when nobody says)
 	A: { [string]: Vector3 }, -- the anchors (AnimalRig): nose, crown, horn, trunk, paw_l/r, wing_l/r, tail, back, chest
 	T: Vector3, -- the ground under the target
 	TC: Vector3, -- the target's middle
@@ -1055,7 +1056,12 @@ local function drawOf(model: Model, strike: (boolean | string)?): ((Frame) -> ()
 	if type(strike) == "string" then -- a staged power attack's own (Creatures.client's STAGED)
 		return ALL[asset .. "@" .. strike]
 	elseif strike then
+		-- its own (an Eternal's), else its family's for the move it plays (`Strike`, a Wheel Duel move), else the family's
+		local family = string.match(asset, "^creature_(%l+)") or asset
+		local move = model:GetAttribute("Strike")
 		return ALL[asset .. "@attack"]
+			or (if type(move) == "string" then ALL[family .. "@" .. move] else nil)
+			or ALL[family .. "@attack"]
 	end
 	return ALL[asset] or ALL[string.match(asset, "^creature_(%l+)") or ""]
 end
@@ -1100,6 +1106,7 @@ local function begin(model: Model, at: number, bones: { [string]: { bone: Bone, 
 		t = 0,
 		kit = newKit(model, right, fwd, Spells.HOT[(model:GetAttribute("Asset") :: string?) or ""] ~= nil),
 		model = model,
+		power = math.clamp((model:GetAttribute("StrikePower") :: number?) or 1, 0.5, 1.5),
 		A = {},
 		T = T,
 		TC = T + UP * math.clamp(height / 2, 1.5, 8),
