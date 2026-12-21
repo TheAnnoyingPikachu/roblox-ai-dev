@@ -72,11 +72,19 @@ return function(S: any)
 			claws(f, u, colour, 1)
 			sparks(f, u, colour, 2.5, 201)
 		end),
-		-- Swipe: three long claw lines swept across the foe from one side to the other
+		-- Swipe: three long claw lines swept across the foe from one side to the other, and through it (a level line
+		-- straight across would be end-on to a side shot)
 		["lion@swipe"] = strike(function(f, u, colour, s)
 			for j = -1, 1 do
 				local z = 0.7 * j * s
-				slash(f, f.TC + f.V(-2.6 * s, 0, z + 0.4 * s), f.TC + f.V(2.6 * s, 0, z - 0.4 * s), u, colour, 0.22 * s)
+				slash(
+					f,
+					f.TC + f.V(-2.4 * s, 1.4 * s, z + 0.4 * s),
+					f.TC + f.V(2.4 * s, -1.4 * s, z - 0.4 * s),
+					u,
+					colour,
+					0.22 * s
+				)
 			end
 			sparks(f, u, colour, 3, 203)
 		end),
