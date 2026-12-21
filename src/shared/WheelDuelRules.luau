@@ -42,6 +42,7 @@ export type Fighter = {
 	gain: number?, -- a multiplier on the power it gains, K.stat.GAIN_MIN to K.stat.GAIN_MAX (default 1): the mana stat's hook
 	spare: boolean?, -- while it stands, the team has a second redraw each round (default false): the stamina stat's hook at high levels
 	kit: string?, -- "tiger" | "wolf" | "owl" | "rhino": its starting reels and its three specials (default by class)
+	bot: { string }?, -- its effect reel instead of its kit's (default the kit's): the permanent reel cards' hook (P11a); only the pool's cards and the two duds, at most K.reel.EFFECT_MAX
 }
 export type Event = { t: string, [string]: any }
 export type Input = { t: string, [string]: any }
@@ -218,6 +219,12 @@ special("owl", 3, "ECLIPSE", false, {
 special("rhino", 1, "HORN CHARGE", true, { main = 1.8, taunt = 1, selfShield = 0.18 })
 special("rhino", 2, "TREMOR STOMP", true, { main = 1.9, all = 1.0, stun = "main", shield = 0.12 })
 special("rhino", 3, "FORTRESS QUAKE", false, { all = 2.0, stun = "all", shield = 0.22, taunt = 2 })
+
+-- What a person's effect reel may hold (`Fighter.bot`): the upgrade pool and the two duds. A power card is never on a reel.
+local ON_REEL: { [string]: boolean } = { fizzle = true, skull = true }
+for _, id in CARD_POOL do
+	ON_REEL[id] = true
+end
 
 -- Starting reels by kit (L377-387). Duplicates are the only weighting: swipe, mend, shove and amp3 come up twice.
 local REELS: { [string]: { top: { string }, bot: { string } } } = {
@@ -1871,6 +1878,27 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		then
 			return nil, "fighter"
 		end
+		local bot: { string } = table.clone(REELS[kit].bot)
+		if f.bot ~= nil then
+			local own: any = f.bot
+			local n = 0
+			if type(own) == "table" then
+				for _ in own do
+					n += 1
+				end
+			end
+			if type(own) ~= "table" or n < 1 or n > K.reel.EFFECT_MAX then
+				return nil, "fighter"
+			end
+			-- (slots 1 to n all there and all allowed, and n keys in all: a hole or a stray key leaves one of them empty. `#` of
+			-- a table with holes is only some border, so it is not asked.)
+			for i = 1, n do
+				if not ON_REEL[own[i]] then
+					return nil, "fighter"
+				end
+			end
+			bot = table.clone(own)
+		end
 		table.insert(me, {
 			id = f.id,
 			class = f.class,
@@ -1884,7 +1912,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 			gain = gain,
 			spare = f.spare == true,
 			top = table.clone(REELS[kit].top),
-			bot = table.clone(REELS[kit].bot),
+			bot = bot,
 			pw = start,
 			st = {},
 			down = false,

@@ -123,7 +123,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
-| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval) | chests |
+| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval), P11c the chest paying them | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars` | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
@@ -372,6 +372,32 @@ Decision 23 built. In the choose phase (an animal with 100 power or more) the de
 **The rules change (the one).** `onSpecial` now spends the whole bar: `pw` goes to 0 and the `special` event's `spent` and the `power` event's `amount` are the bar as it was (250, not 200). v5 spent `level` levels and kept the rest, and the rest bought nothing: a special's strength is the level the bar held. So this is the owner's "uses your entire bar" read as written, closing P10's open item (2). The `level` input stays (a bar of 300 asked for level 1 empties itself for the level 1 special; only the button's level is sensible, and a modified client can only hurt itself). Balance: the bots always send the highest level, so the fitted tables are what they were fitted on, except that about 5% fewer specials are cast in a walk (the part of a bar kept under a level was spent later, on average 30 power a special). Measured by emulation before the change (800 fresh seeds a region, the good bot, `WheelRun` walks) the clear rate moved by -1 to +3 points a region, inside the noise and the spec's band, so `DMG` is not refitted; the numbers on the real rules are in the task's evidence.
 
 **Draft choices.** The pair stands in the room the hidden strips leave (the board floats it above the deck, over the stage), at 340 x 76 and 200 x 52 deck units (the board's are 258 x 44 and 156 x 44: a phone's scale makes 44 units about 28 px). The strips stay hidden in the choose phase as before (they would show the previous roll). The look is the boards' (gradient #ffd23c to #f2b632, edge #6b4a0a, shadow), the star glyph and the type are placeholders. The phone layout is P14's.
+
+## P11a: the permanent reel cards' model, pure (STATION-372)
+
+What P11 found before any code (read-only scouting of the save, the card combat and these docs):
+
+- **A Wheel boss clear already stores cards, as old kinds.** `WheelPay.step` calls `RumbleCampaign.settle`, which rolls the chest and adds old kinds (a1 to drain) to `Profile.cards`. The Wheel cannot use them, and the stage panel shows only a count. P11c replaces it.
+- **`VERSION` is a content version, not a schema version,** and is 23 now. A save with a new field must raise it so a server on the old version never loads and strips it (it is kicked with "A new update is out" instead); the next is 24. `SAVE_SET` is a different thing (it names the DataStores; raising it wipes everyone) and is not touched by any of this. The golden saves the plan promised (v11, v21) do not exist in the repo yet: P11b builds them from the old commits.
+- **Items and picks need no save field.** Items are two per-battle slots of the card combat with no inventory; the Wheel's between-level heal stays a fixed 40%. A pick changes only the run's reels, in memory.
+
+What is built (all pure, nothing saved, paid, sent or shown):
+
+- `Fighter.bot` in `WheelDuelRules`: an effect reel instead of the kit's (only the pool's cards and the two duds, one to `K.reel.EFFECT_MAX` slots, else `fighter`). Absent, the run is event for event what it was; the judge and the client mirror need no change, since the sheet's fighters carry it.
+- `ReelCards`, a leaf: the model below, `fromCards` (what the old cards are worth) and `fit` (owned cards onto a team's fighters). 13 + 5 specs; the hook's and the leaf's mutants are killed.
+
+The model (every number a draft):
+
+- A **reel card** is one of the rules' 14 upgrade-pool effect cards, so its rules, its name and its look (`WheelCardLook`) already exist. A person **owns a count** of each, as they own the old cards (at most 99). Moves are not reel cards: they are class-specific, and the conversion gives effect cards only.
+- **Equipping is derived, not saved**, as `RumbleCampaign.deck` derives the card deck. In team order each animal takes the best card still in stock (`ORDER`: the amplifiers, then the bonuses, then the aids and the team cards), `BUDGET` = 1 times, appended to its kit's nine-slot effect reel; a card is on one animal. The cap of 11 slots leaves room for a stage pick. There is no collection screen (0167 built none).
+- **Picks stay the run's.** They tune the stage only and die with the run, as decided.
+- **The old cards convert through a draft table, at the flip:** a1 hunter, a2 opener, a3 amp3, d1 steady, d2 slow, d3 net, u1 cheer, u2 pass, u3 ppay, sweep half, double dbl, drain vulture. One to one by what a card was for (attack to growing bonuses, defence to the QTE aids, utility to team and pay cards, a move card to the nearest amplifier or bonus); clutch and under are chest-only. It is a non-destructive view over `cards` until the card combat goes (P16): the card combat is live and reads `cards`, so zeroing them early would empty every deck. The owner approves this table before the flip.
+
+Not measured: the fitted tables (`DMG`, the bands) were fitted on base reels. A card is one more slot on a reel the player stops with an aimed tap, so its pull on the clear rate is unmeasured; `WheelFit` has no collection argument yet. P11c either measures it or bounds it.
+
+**Open for the owner (the default taken in the draft is in brackets):** (1) are cards counts of copies, one animal each, or an unlock per id [copies]; (2) one slot an animal [1, appended]; (3) does a chest also give moves [no]; (4) the conversion table above; (5) what surplus does, since a team of four takes at most four cards while chests give about 30 over ten regions [nothing yet]; (6) should the kept Wheel run be saved in the same version bump (a `wrun` field) rather than live for an hour in server memory [yes, same bump: a second bump later kicks stale servers again]; (7) before the flip, do admin boss clears pay reel cards or keep paying the old kinds [old kinds until P11c].
+
+**What follows:** P11b (a `reels` count map in `StationProgress`, `VERSION` 24, the sanitize path and the golden saves; **needs the owner's approval, rule 7**) and P11c (the boss chest pays reel cards through `ReelCards`, `WheelShow.sheet` fits the player's, analytics parity), each with the next free task id, each from main.
 
 ## Not decided here
 
