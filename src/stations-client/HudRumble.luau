@@ -917,6 +917,9 @@ local function perform(
 			p.LocalTransparencyModifier = 1
 		end
 		local cf, on = shotAt(t)
+  -- Cosmetic push before contact and release. Never change the battle or clip clocks.
+  local accent=smooth(math.clamp((t-hitAt+.37)/.37,0,1))*smooth(math.clamp((hitAt+.47-t)/.47,0,1))
+  cf=cf*CFrame.new(.014*tall*accent,0,-.084*tall*accent)
 		for _, p in ghosts do
 			p.LocalTransparencyModifier = if on == "land" then FADE else 0
 		end

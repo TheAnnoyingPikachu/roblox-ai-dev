@@ -72,7 +72,7 @@ local function emit(r,pos,color,count,size,ground)
  p.Size=NumberSequence.new(size,if ground then size*1.8 else .01)
  p:Emit(count)
 end
-function Wild.step(m,anim,t,clock,barn,walkPhase)
+function Wild.step(m,anim,t,clock,barn,walkPhase,posed)
  local asset=m:GetAttribute("Asset")
  local s=active[asset]
  if not s or not m.PrimaryPart then return end
@@ -88,6 +88,7 @@ function Wild.step(m,anim,t,clock,barn,walkPhase)
  local step=math.floor(cycle*2)
  local k=smooth(t/.65)*smooth((4.5-t)/.65)
  local amplitude=style[2]
+ if not posed then
  if idle or walking then
   local sw=if walking then 1 else .53
   for j=1,4 do
@@ -137,6 +138,26 @@ function Wild.step(m,anim,t,clock,barn,walkPhase)
     end
    end
   end
+ elseif s=="elephant" and (anim=="tuskArc" or anim=="herdQuake") then
+  -- Pose over the breathing idle. Ramp each segment independently around the book's impact.
+  local sweep=anim=="tuskArc"
+  local land=if sweep then 19/24 else 82/24-.42
+  local load=smooth(t/(land-.26))*(1-smooth((t-land+.26)/.26))
+  local follow=smooth((t-land+.23)/.23)*(1-smooth((t-land)/(if sweep then .65 else 1.15)))
+  local pitch=if sweep then -5*load+6*follow else 17*load-5*follow
+  local yaw=if sweep then -26*load+23*follow else 0
+  apply(b.chest,pitch,yaw*.24,0,h*(if sweep then 0 else .12*load-.055*follow))
+  apply(b.head,pitch*.5,yaw, -yaw*.27)
+  for j=1,4 do
+   local lag=smooth((t-land+.29-.048*j)/.2)*(1-smooth((t-land-.05*j)/.74))
+   apply(b["trunk"..j],13*load-10*lag,if sweep then -8*load+10*lag else 0,0)
+  end
+  if not sweep then
+   for _,id in {"fl","fr"} do
+    apply(b["leg_"..id],21*load,0,0,h*.13*load)
+    apply(b["lower_"..id],-29*load,0,0)
+   end
+  end
  elseif anim=="attack" or anim=="magic" or anim=="hit" or anim=="win" then
   local hit=if anim=="attack" then .44 elseif anim=="magic" then .92 elseif anim=="hit" then .1 else .58
   local f=smooth((t-hit+.17)/.17)*smooth((hit+.25-t)/.25)
@@ -154,6 +175,7 @@ function Wild.step(m,anim,t,clock,barn,walkPhase)
     hip.Transform=hip.Transform*C(lift)
    end
   end
+ end
  end
  if (workspace.CurrentCamera.CFrame.Position-r.base.Position).Magnitude<145 then
   local key=m:GetAttribute("AnimAt") or 0

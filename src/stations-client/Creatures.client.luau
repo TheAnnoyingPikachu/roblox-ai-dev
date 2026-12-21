@@ -25,6 +25,7 @@ local AnimalRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local Spells = require(script.Parent:WaitForChild("Spells"))
 local Clips = require(script.Parent:WaitForChild("Clips"))
 local WildMotion = require(script.Parent:WaitForChild("WildMotion"))
+local CreatureMotion=require(script.Parent:WaitForChild("CreatureMotion"))
 local BarnPose = require(script.Parent:WaitForChild("BarnPose"))
 local TitanSleep = require(script.Parent:WaitForChild("TitanSleep"))
 
@@ -64,6 +65,7 @@ local MAGIC_IMPACT = 0.92 -- seconds into "magic" when the front feet land
 -- its time in `StageT` (set each frame, so it keeps the battle's speed), its spell `<asset>@<name>` drawn round it.
 -- (PowerFlipbooks.STAGES' own clips; a stage that replays "magic" sets StageT on it alone, slowed to the book's hit.)
 local STAGED = {
+ tuskArc=true, herdQuake=true,
 	caldera = true,
 	cinder = true,
 	pounce = true,
@@ -4547,9 +4549,14 @@ RunService.PreSimulation:Connect(function(dt: number)
 				end
 			end
 		end
-		if anim == "idle" and model:GetAttribute("BarnRoamer") and BarnPose(model,t) then WildMotion.step(model,anim,t,time,true) continue end
+		
 		local baked, named, walkPhase = Clips.pose(model, anim, t, time)
-		if baked and named then WildMotion.step(model,anim,t,time,false,walkPhase) end
+		if baked and named then
+   local barn=model:GetAttribute("BarnRoamer")==true and anim=="idle"
+   local posed,phase=CreatureMotion(model,named,anim,t,time,dt,staged,rig.heldFor==at and rig.held>.035)
+   if not posed and barn then BarnPose(model,t) end
+   WildMotion.step(model,anim,t,time,barn,phase or walkPhase,posed)
+  end
 		if named then
 			rig.bones = named
 			if staged then

@@ -285,6 +285,12 @@ local function staged(stars: number, title: string, stage: string): Book
 		sheets = {},
 	}
 end
+for asset,title in {
+ creature_elephant_forge="Titan Orb", creature_elephant_frost_forge="Glacial Surge",
+ creature_elephant_dino_forge="Fossil Spikes", creature_elephant_war_forge="War Cry",
+} do
+ BOOKS[asset]={staged(1,"Tusk Sweep","tuskArc"),staged(2,title,"trumpetCast"),staged(3,"Fault Line","herdQuake")}
+end
 BOOKS.creature_jackal_pharaoh_forge = { -- Pharaoh Jackal
 	staged(1, "Tomb Fang", "fang"),
 	staged(2, "Judgement of Anubis", "judgement"),
@@ -550,6 +556,9 @@ local function strike(go: number, arc: number, back: number?): { Key }
 	}
 end
 PowerFlipbooks.STAGES = {
+ tuskArc={clip="tuskArc",path=strike(.32,0),reach=.64,shots=WIDE,shakes={{HIT1,.32,.7}}},
+ trumpetCast={clip="magic",own=.92,shots=WIDE,shakes={{HIT2,.46,.86}}},
+ herdQuake={clip="herdQuake",shots=WIDE,shakes={{HIT3-.42,.48,.6},{HIT3,.8,1.5}}},
 	-- the Lava Rhino
 	cinder = { clip = "cinder", path = strike(0.3, 0), reach = 0.65, shots = WIDE, shakes = { { HIT1, 0.35, 0.8 } } },
 	magma = { clip = "magic", own = 0.92, shots = WIDE, shakes = { { HIT2, 0.5, 0.9 } } },
