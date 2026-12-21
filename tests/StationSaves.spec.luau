@@ -176,6 +176,7 @@ describe("Golden saves: what old builds wrote, loaded by today's (decision 0168,
 			local record = loadFile(g.file)
 			expect(record.version).toBe(g.version)
 			expect(record.reels).toBeNil()
+			expect(type(record.tour)).toBe("number") -- (the tutorial's step: what those builds wrote, not a flag)
 			expect(tooNew(record)).toBe(false)
 			expect(#record.animals).toBe(g.animals)
 		end)
