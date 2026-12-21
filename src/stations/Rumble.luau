@@ -844,8 +844,8 @@ function Rumble.wheel(
 	return true, nil
 end
 
--- The level `run` is at for `team`: the fight and its sizing, a judge on a new seed (a level resumed or played again
--- is never the same dice), and what the client is sent to play it. `why` when it cannot be made.
+-- A judge on a new seed for `lv` (a level resumed or played again is never the same dice), and the seed the client's
+-- mirror is made with. `why` when it cannot be made.
 local function judgeOf(lv: WheelRun.Level): (WheelJudge.Judge?, number, string?)
 	local roundSeed = seed()
 	local judge = WheelJudge.new(lv.fighters, lv.fight, roundSeed, clock(), lv.opts)
@@ -855,6 +855,8 @@ local function judgeOf(lv: WheelRun.Level): (WheelJudge.Judge?, number, string?)
 	return judge, roundSeed, nil
 end
 
+-- The level `run` is at for `team`: the fight and its sizing, and a judge on a new seed for it (`judgeOf`). `why` when
+-- it cannot be made.
 local function levelOf(
 	run: WheelRun.Run,
 	team: { Owned },
@@ -913,9 +915,10 @@ end
 -- `titan`) walk region `stage` a level at a time, on the stage preview's stage. The run is the one kept for them (an
 -- hour, in memory), else level 1; `fresh` starts again. Each level stands its own foes at the campaign's sizing and the
 -- animals on the health the run carries; the judge is the level's (a person's inputs are `wheelInput`'s). When a
--- fight is over `step(player, { stage, level, out })` pays what it earned (the host's, in the save) and what it
--- returns rides the answer as `done.note`; `wheelNext` stands the level after it. The "wheel" message adds
--- `campaign = { stage, level, levels, resumed, stars, retry }` to the preview's.
+-- fight is over `step(player, { stage, level, out, kind, bounty, paid })` pays what it earned (the host's, in the save)
+-- and what it returns rides the answer as `done.note`; `wheelNext` stands the level after it. The "wheel" message adds
+-- `campaign = { stage, level, levels, resumed, stars, retry, kind, twist, floor }` to the preview's (`kind` is "campaign"
+-- here; a bounty and a climb are `wheelMode`'s).
 function Rumble.wheelCampaign(
 	player: Player,
 	team: { Owned },
@@ -1044,12 +1047,11 @@ function Rumble.wheelNext(player: Player): (boolean, string?)
 		return false, "phase"
 	end
 	local now = os.time()
-	local run = c.out.run
-	if run == nil and c.kind == "campaign" then -- (a bounty is one fight, and a climb ends with a loss or its top floor: neither starts again)
-		run = WheelRun.new(c.stage, #W.owned, now) -- (pressing NEXT is not resuming: `resumed` is for wheelCampaign's pick-up)
-	end
+	-- (a bounty is one fight, and a climb ends with a loss or its top floor: neither starts again. Pressing NEXT is not
+	-- resuming: `resumed` is for wheelCampaign's pick-up)
+	local run, over = WheelMode.nextRun(c.kind, c.stage, #W.owned, c.out, now)
 	if run == nil then
-		return false, if c.kind == "campaign" then "run" else "over"
+		return false, over
 	end
 	local lv, judge, roundSeed, why = levelOf(run, W.owned, W.titan)
 	if lv == nil or judge == nil then

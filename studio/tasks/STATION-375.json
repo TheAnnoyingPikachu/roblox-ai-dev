@@ -40,7 +40,7 @@
   "acceptance_criteria": [
     "wheel_bounty and wheel_tower are refused \"admin\" for a non-admin while StationConfig.WHEEL_OPEN is false, and otherwise gate as campaignStart does (tutorial, claimed, tower open, a campaign level or card battle on, canStart) before anything is backed out of.",
     "A bounty or a climb never reads or writes the kept campaign run: remember ignores them, and the only other writes of the slot are the campaign's own start. A bounty is one fight with the day's twist and a win claims the prize through RumbleCampaign.claim; a climb goes up a floor on a win, ends on a loss at any floor (the tenth too), and each floor pays through RumbleCampaign.climbed; neither moves best, stars, won or the run.",
-    "wheel_next after a bounty or an ended climb answers over; after a won floor it stands the next floor.",
+    "wheel_next after a bounty or an ended climb answers over; after a won floor it stands the next floor (WheelMode.nextRun, tested).",
     "A judge and a client mirror made from a Drought level have no redraws (the stamina stat's second included), stay equal through a whole fight, and Iron Legion and Fury leave them as they were.",
     "No save field, VERSION, SAVE_SET, payout or flag value changes; a remote contract record is in decision 0199."
   ],
@@ -48,6 +48,6 @@
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
-  "notes": "P12c (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: the four defaults in the P12c section (an admin with no team gets no test team for these two, the tower board report waits for the flag, floors show stars nothing saves, leaving a climb ends it). Rumble.luau and the server script are not run by Lune: the pure parts have specs, the rest is held by source-text specs, the review and the Studio pass in the evidence.",
+  "notes": "P12c (decision 0199). Behind the flag, so published main is unchanged. Open for the owner: the four defaults in the P12c section (an admin with no team gets no test team for these two, the tower board report waits for the flag, floors show stars nothing saves, leaving a climb ends it). Rumble.luau and the server script are not run by Lune and were not run in the engine (no room for a Studio window): the pure parts have specs, the rest is held by source-text specs and the review, and needs a Studio look before P15.",
   "evidence": []
 }

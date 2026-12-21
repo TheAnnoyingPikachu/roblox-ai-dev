@@ -516,3 +516,69 @@ describe("WheelMode the redraws the judge and the mirror are made with (P12c)", 
 		end
 	)
 end)
+
+describe("WheelMode.nextRun (P12c)", function()
+	local function at(stage: number, level: number): WheelRun.Run
+		local run = WheelRun.new(stage, 3, 0) :: WheelRun.Run
+		run.level, run.stars = level, table.create(level - 1, 3)
+		return run
+	end
+	local SHARES = { 0.5, 0.8, 1 }
+	local function out(kind: string, level: number, result: string): WheelRun.Outcome
+		return WheelMode.outcome(kind, at(4, level), result, WON, SHARES, 50) :: WheelRun.Outcome
+	end
+
+	it("goes on with the run a won campaign level or the boss's retry leaves", function()
+		for _, case in { { 3, "won", 4 }, { 10, "lost", 10 } } do
+			local done = out("campaign", case[1], case[2])
+			local run, why = WheelMode.nextRun("campaign", 4, 3, done, 60)
+			expect(run).toBe(done.run)
+			expect(why).toBeNil()
+			expect((run :: WheelRun.Run).level).toBe(case[3])
+		end
+	end)
+
+	it(
+		"starts a cleared or lost campaign region again from level 1, and refuses a region or team that makes none",
+		function()
+			for _, case in { { 10, "won" }, { 5, "lost" } } do
+				local done = out("campaign", case[1], case[2])
+				expect(done.run).toBeNil()
+				local run = WheelMode.nextRun("campaign", 4, 3, done, 60) :: WheelRun.Run
+				expect(run.stage).toBe(4)
+				expect(run.level).toBe(1)
+				expect(#run.hp).toBe(3)
+				expect(run.at).toBe(60)
+			end
+			local lost = out("campaign", 5, "lost")
+			local none, why = WheelMode.nextRun("campaign", 4, 0, lost, 60)
+			expect(none).toBeNil()
+			expect(why).toBe("run")
+			expect((WheelMode.nextRun("campaign", 99, 3, lost, 60))).toBeNil()
+		end
+	)
+
+	it("takes a climb up a floor on a win and ends it on a loss or at the top, never starting it again", function()
+		local up = out("tower", 3, "won")
+		expect(WheelMode.nextRun("tower", 4, 3, up, 60)).toBe(up.run)
+		for _, done in { out("tower", 3, "lost"), out("tower", 10, "lost"), out("tower", 10, "won") } do
+			expect(done.run).toBeNil()
+			local run, why = WheelMode.nextRun("tower", 4, 3, done, 60)
+			expect(run).toBeNil()
+			expect(why).toBe("over")
+		end
+	end)
+
+	it("never goes on after a bounty, which is one fight, nor for a kind that is not one", function()
+		for _, result in { "won", "lost" } do
+			local run, why = WheelMode.nextRun("bounty", 4, 3, out("bounty", 5, result), 60)
+			expect(run).toBeNil()
+			expect(why).toBe("over")
+		end
+		-- (a bounty handed a run still does not go on, nor does a kind nobody made)
+		local up = out("tower", 3, "won")
+		expect((WheelMode.nextRun("bounty", 4, 3, up, 60))).toBeNil()
+		expect((WheelMode.nextRun("daily", 4, 3, up, 60))).toBeNil()
+		expect((WheelMode.nextRun("", 4, 3, up, 60))).toBeNil()
+	end)
+end)

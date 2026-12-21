@@ -126,4 +126,27 @@ function WheelMode.outcome(
 	return nil
 end
 
+-- The run the level after a fight of `kind` is fought on, `out` being what `outcome` made of the fight that just ended
+-- (region `stage`, a team of `size`, at `now`): the campaign goes on with the outcome's run, or starts its region again
+-- from level 1 when the region was cleared or lost; a climb goes on only with the outcome's run (a won floor), so a loss
+-- or the top floor ends it, and a bounty, which is one fight, never goes on. Nil and the reason otherwise: "run" (no run
+-- can be made for that region and team) or "over".
+function WheelMode.nextRun(
+	kind: string,
+	stage: number,
+	size: number,
+	out: WheelRun.Outcome,
+	now: number
+): (WheelRun.Run?, string?)
+	if kind ~= "campaign" and kind ~= "tower" then
+		return nil, "over"
+	elseif out.run ~= nil then
+		return out.run, nil
+	elseif kind == "tower" then
+		return nil, "over"
+	end
+	local run = WheelRun.new(stage, size, now)
+	return run, if run then nil else "run"
+end
+
 return WheelMode
