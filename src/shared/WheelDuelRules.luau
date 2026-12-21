@@ -34,8 +34,12 @@ export type Fighter = {
 	id: string,
 	class: string, -- "attack" | "defense" | "utility": decides its reels, its QTEs and when it rolls
 	hp: number,
-	power: number?, -- a multiplier on the damage it deals, moves and specials (default 1): where the strength stat will hook in
-	charge: number?, -- the power bar it starts every fight with, 0 to 300 (default 0; v5's START CHARGED is 300)
+	power: number?, -- a multiplier on the damage it deals, moves and specials (default 1): the strength stat's hook
+	charge: number?, -- the power bar it starts every fight with, 0 to 300 (default 0; v5's START CHARGED is 300): the War Drums' hook
+	guard: number?, -- the share of a foe's hit it shrugs off, 0 to K.stat.GUARD_MAX (default 0), and its parry cuts that much more: the defence stat's hook
+	wide: number?, -- a multiplier on the width of its QTE windows and its parry's, 1 to K.stat.WIDE_MAX (default 1): the speed stat's hook
+	gain: number?, -- a multiplier on the power it gains, K.stat.GAIN_MIN to K.stat.GAIN_MAX (default 1): the mana stat's hook
+	spare: boolean?, -- while it stands, the team has a second redraw each round (default false): the stamina stat's hook at high levels
 	kit: string?, -- "tiger" | "wolf" | "owl" | "rhino": its starting reels and its three specials (default by class)
 }
 export type Event = { t: string, [string]: any }
@@ -308,6 +312,14 @@ WheelDuelRules.K = {
 		PASS_WM = 1.25, -- Steady Pass widens the next ally's windows (L1631)
 		DEFENCE_PARRY_WM = 1.4, -- the parry window is wider when the animal parrying is a defender (L2024)
 	},
+	-- the limits of what a fighter's stats may do (P8): not v5's, which has none, so a stat can never break a number
+	stat = {
+		GUARD_MAX = 0.8, -- a fighter shrugs off this share of a foe's hit at most
+		PARRY_CAP = 0.95, -- a parry cuts this share at most, guard and all
+		WIDE_MAX = 3, -- its QTE windows are this many times as wide at most
+		GAIN_MIN = 0.5, -- the power it gains is this many times as much at least, and GAIN_MAX at most
+		GAIN_MAX = 4,
+	},
 	bonus = {
 		CHAIN = 0.1, -- each QTE above a Miss adds this for the fighters after it (L1666)
 		CAP = 1, -- the bonuses add up to +100% at most (L1694)
@@ -509,6 +521,7 @@ local function powerGain(ev: { Event }, i: number, u: any, amt: number, why: str
 	if u.down or amt <= 0 then
 		return
 	end
+	amt = round(amt * u.gain) -- (the mana stat: more or less of it; a whole number as ever)
 	local was = u.pw
 	u.pw = math.min(K.power.MAX, u.pw + amt)
 	if u.pw > was then
@@ -850,6 +863,12 @@ function startRound(run: any, ev: { Event })
 	if checkEnd(run, ev) then
 		return
 	end
+	for _, u in run.me do -- (after the bleed: an animal it just downed no longer gives its stamina's second redraw)
+		if u.spare and not u.down then
+			run.redraws += 1 -- (the stamina stat: a second one for the team, once however many have it)
+			break
+		end
+	end
 	local order = alive(run.me)
 	table.sort(order, function(x, y)
 		local px, py = PRIORITY[run.me[x].class], PRIORITY[run.me[y].class]
@@ -974,7 +993,7 @@ local function qteStart(run: any, ev: { Event }, plan: any)
 	run.cheerNext, run.passNext = false, false
 	local kind = nextKind(run, u.class)
 	local amp = ampOf(m, c)
-	local wm = (K.qte.WM[m.qw] or 1) * (c.wide or 1) * (if plan.pass then K.qte.PASS_WM else 1)
+	local wm = (K.qte.WM[m.qw] or 1) * (c.wide or 1) * u.wide * (if plan.pass then K.qte.PASS_WM else 1)
 	if amp ~= nil and not amp.clutch and amp.type == "scale" then
 		wm *= K.qte.SCALE_WM
 	end
@@ -1430,6 +1449,7 @@ function nextEnemy(run: any, ev: { Event })
 		if run.me[primary].class == "defense" then
 			wm *= K.qte.DEFENCE_PARRY_WM
 		end
+		wm *= run.me[primary].wide
 		run.eb = { foe = j, move = m, card = c, amp = amp, targets = targets, primary = primary }
 		run.qte = {
 			unit = primary,
@@ -1517,7 +1537,7 @@ local function onStop(run: any, ev: { Event }, input: Input): string?
 	return nil
 end
 
--- The team's one redraw a round: a reel runs on from where it stopped (no new start), the other keeps its card.
+-- The team's redraw (one a round, two while an animal with the stamina stat's `spare` stands): a reel runs on from where it stopped (no new start), the other keeps its card.
 local function onRedraw(run: any, ev: { Event }, input: Input): string?
 	local which = input.which
 	if which ~= "move" and which ~= "effect" then
@@ -1669,7 +1689,8 @@ local function onParry(run: any, ev: { Event }, input: Input): string?
 	local D, S = K.damage, K.status
 	-- v5 quirk: Safety Net is for a player's own QTE only, never the parry.
 	local grade = gradeOf(hits, n)
-	local red = K.pay.PARRY[grade]
+	-- (the defence stat: a parry of the animal that was hit cuts more of the blow, a Miss's none still none)
+	local red = math.min(K.stat.PARRY_CAP, K.pay.PARRY[grade] * (1 + run.me[b.primary].guard))
 	powerGain(ev, b.primary, run.me[b.primary], K.power.PARRY_HIT * hits, "parry")
 	powerGain(ev, b.primary, run.me[b.primary], K.power.PARRY_BONUS[grade], "parry")
 	table.insert(ev, { t = "parryResult", foe = b.foe, hits = hits, n = n, grade = grade, red = red })
@@ -1688,9 +1709,10 @@ local function onParry(run: any, ev: { Event }, input: Input): string?
 		if u.st.brace ~= nil then
 			d *= 1 - u.st.brace
 		end
+		d *= 1 - u.guard
 		hurt(run, ev, "me", i, d, d >= K.display.BIG_FOE_HIT or amp ~= nil)
-		-- v5 quirk: Gore's bleed ignores the parry, the brace, the sap and the fight's scale (a flat 3 for 2 rounds) and
-		-- replaces a bleed the animal already has.
+		-- v5 quirk: Gore's bleed ignores the parry, the brace, the sap, the fight's scale and the defence stat's guard (a
+		-- flat 3 for 2 rounds) and replaces a bleed the animal already has.
 		if m.id == "egore" and not u.down then
 			local tick = math.max(S.BLEED_MIN, round(D.FOE_BASE * m.pow * S.BLEED_SHARE))
 			setStatus(ev, "me", i, u, "bleed", { tick = tick, turns = S.TURNS })
@@ -1828,6 +1850,16 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		if not finite(start) or start < 0 or start > K.power.MAX or not finite(strength) or strength <= 0 then
 			return nil, "fighter"
 		end
+		local S = K.stat
+		local guard, wide, gain = f.guard or 0, f.wide or 1, f.gain or 1
+		if
+			not (finite(guard) and guard >= 0 and guard <= S.GUARD_MAX)
+			or not (finite(wide) and wide >= 1 and wide <= S.WIDE_MAX)
+			or not (finite(gain) and gain >= S.GAIN_MIN and gain <= S.GAIN_MAX)
+			or (f.spare ~= nil and type(f.spare) ~= "boolean")
+		then
+			return nil, "fighter"
+		end
 		table.insert(me, {
 			id = f.id,
 			class = f.class,
@@ -1836,6 +1868,10 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 			maxHp = f.hp,
 			start = start,
 			strength = strength,
+			guard = guard,
+			wide = wide,
+			gain = gain,
+			spare = f.spare == true,
 			top = table.clone(REELS[kit].top),
 			bot = table.clone(REELS[kit].bot),
 			pw = start,

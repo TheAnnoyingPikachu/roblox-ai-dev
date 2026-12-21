@@ -1,5 +1,5 @@
 --!strict
--- WheelShow (decision 0199, P5): the fighters a team makes at v5's numbers, the bot's whole runs, a beat for every
+-- WheelShow (decision 0199, P5): the fighters a team makes (at v5's numbers, or by its animals' real stats, P8), the bot's whole runs, a beat for every
 -- event, and the screen's display copy of health, down and power staying equal to the run it follows.
 local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
@@ -96,6 +96,41 @@ describe("WheelShow.setup", function()
 		end
 		expect(table.concat(classes, ",")).toBe("attack,defense,utility,attack")
 		expect(table.concat(hp, ",")).toBe("100,140,90,100")
+	end)
+
+	it("gives an animal its own numbers from its stats (WheelStats), and v5's from the reference ones", function()
+		local WheelStats = require("../src/shared/WheelStats")
+		local sp = StationConfig.SPECIES[1]
+		local levels = { speed = 40, strength = 60, stamina = 70, mana = 30, health = 50, defence = 20 }
+		local a: any = {
+			s = sp.id,
+			stats = table.clone(sp.stats),
+			trained = levels,
+			camp = { attack = 120, health = 130, charge = 140 },
+		}
+		local n = WheelStats.of(a)
+		local f = WheelShow.setup({ a }, nil, foes(1, false)).fighters[1]
+		expect(f.hp).toBe(math.round(100 * n.hp))
+		expect(f.power).toBe(n.power)
+		expect(f.charge).toBe(n.charge)
+		expect(f.guard).toBe(n.guard)
+		expect(f.wide).toBe(n.wide)
+		expect(f.gain).toBe(n.gain)
+		expect(f.spare).toBe(n.spare)
+		expect(n.spare and n.charge > 0 and n.guard > 0 and n.wide > 1 and n.gain > 1).toBeTruthy() -- (a case that tests them all)
+		-- health rounds to the nearest: a stat of 11 makes 100 x 0.4171 = 41.71, which is 42 (not 41, nor 41.71)
+		local small: any =
+			{ s = sp.id, stats = { speed = 0, strength = 25, stamina = 0, mana = 0, health = 11, defence = 0 } }
+		local exact = 100 * WheelStats.of(small).hp
+		expect(exact - math.floor(exact) > 0.5).toBeTruthy()
+		expect(WheelShow.setup({ small }, nil, foes(1, false)).fighters[1].hp).toBe(math.floor(exact) + 1)
+		local plain = WheelShow.setup(team({ "attack" }), nil, foes(1, false)).fighters[1]
+		expect(plain.power).toBe(1)
+		expect(plain.charge).toBe(0)
+		expect(plain.guard).toBe(0)
+		expect(plain.wide).toBe(1)
+		expect(plain.gain).toBe(1)
+		expect(plain.spare).toBe(false)
 	end)
 
 	it("lets two attackers differ, as v5's do", function()

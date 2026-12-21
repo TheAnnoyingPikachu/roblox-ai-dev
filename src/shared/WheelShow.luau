@@ -1,14 +1,15 @@
 --!strict
 -- A Wheel Duel round on the stage (decision 0199, P5): the pure half of showing one. `setup` turns a team and a
--- region's foes into the fighters and the fight `WheelDuelRules.new` takes, at v5's own numbers (the animals' real
--- stats come with P8, the campaign's with P9). `bot` plays a run the way a person might, so a round can be watched
--- and a spec can play whole runs. `gap` says how long each event holds the stage before the next, and `Shown` keeps
+-- region's foes into the fighters and the fight `WheelDuelRules.new` takes: the foes at v5's own numbers (the
+-- campaign's come with P9), the animals' by their real stats (`WheelStats`, P8). `bot` plays a run the way a person
+-- might, so a round can be watched and a spec can play whole runs. `gap` says how long each event holds the stage before the next, and `Shown` keeps
 -- the health, down and power the screen has reached while a batch of events plays (`apply` returns a batch at once:
 -- the run is already at the end of it). No Roblox API here, so it runs under lune.
 
 local W = require("./WheelDuelRules")
 local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
+local WheelStats = require("./WheelStats")
 
 local K = W.K
 
@@ -23,7 +24,8 @@ local WheelShow = {}
 -- The fighters and the fight
 ---------------------------------------------------------------------------------------------------------------------
 
--- v5's health by class (its default team: 100, 100, 90, 140) and by foe tier (grunt, guard, captain).
+-- v5's health by class (its default team: 100, 100, 90, 140), for an animal of the reference stats (WheelStats), and by
+-- foe tier (grunt, guard, captain).
 local FIGHTER_HP = { attack = 100, defense = 140, utility = 90 }
 local FOE_HP = { grunt = 60, guard = 90, captain = 260 }
 
@@ -40,7 +42,19 @@ function WheelShow.setup(team: { StationRules.Owned }, titan: number?, foes: { {
 			attackers += 1
 			kit = if attackers % 2 == 1 then "tiger" else "wolf" -- (v5's two attackers differ)
 		end
-		table.insert(fighters, { id = a.v or a.s, class = class, hp = FIGHTER_HP[class] or 100, kit = kit })
+		local n = WheelStats.of(a)
+		table.insert(fighters, {
+			id = a.v or a.s,
+			class = class,
+			hp = math.max(1, math.round((FIGHTER_HP[class] or 100) * n.hp)),
+			power = n.power,
+			charge = n.charge,
+			guard = n.guard,
+			wide = n.wide,
+			gain = n.gain,
+			spare = n.spare,
+			kit = kit,
+		})
 	end
 	local captain = false
 	for _, f in foes do

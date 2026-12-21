@@ -666,7 +666,7 @@ end
 
 -- The Wheel Duel stage preview (decision 0199, P4; admins only, StationsServer's `wheel_stage`): `team` (its Titan at
 -- `titan`) and `foes` (Legion ids, a boss marked) stand in arena `arena` as a battle stands them, from a sheet of
--- numbers and no battle, at v5's own health (`WheelShow.setup`). No turn clock runs, and nothing is saved or paid (no
+-- numbers and no battle, at the animals' real stats against v5's foes (`WheelShow.setup`). No turn clock runs, and nothing is saved or paid (no
 -- campaign, no `on`); it ends with `Rumble.stop` and the idle sweep (`Rumble.beat` holds that off during a round),
 -- like a battle. A person's round on it is judged (P6): the stage holds the round's `WheelJudge`, and
 -- `Rumble.wheelInput` takes each input of it. `send` takes the "wheel" message: `{ folder, centre, team, foes, show,
@@ -695,7 +695,7 @@ function Rumble.wheel(
 	land.FilterDescendantsInstances = { if s.Parent then s.Parent:FindFirstChild("Ground") or s else s }
 	local sheet =
 		{ level = 1, wave = 1, team = {}, foes = {} } :: { level: number, wave: number, team: { any }, foes: { any } }
-	local setup = WheelShow.setup(team, titan, foes) -- (v5's own health: the animals' real stats come with P8)
+	local setup = WheelShow.setup(team, titan, foes) -- (the animals by their real stats, P8; the foes at v5's own health until P9)
 	local roundSeed = seed()
 	local judge = WheelJudge.new(setup.fighters, setup.fight, roundSeed, clock())
 	if judge == nil then
