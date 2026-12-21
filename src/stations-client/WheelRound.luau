@@ -202,16 +202,20 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 	end
 
 	task.spawn(function() -- the keepalive: a round outlasts the idle sweep
-		local first = true -- (the first report says the round has begun: its reels' clock starts)
 		while token == mine and live do
 			if play == nil or os.clock() - lastInput < IDLE_BEAT then
-				pcall(request.InvokeServer, request, "wheel_beat", if first then 1 else nil)
+				pcall(request.InvokeServer, request, "wheel_beat")
 			end
-			first = false
 			task.wait(BEAT_SECONDS)
 		end
 	end)
 	task.spawn(function()
+		if play then -- the judge's reels clock starts when this is answered, so no stop of the round can come before it
+			pcall(request.InvokeServer, request, "wheel_beat", 1)
+			if token ~= mine then
+				return
+			end
+		end
 		hooks.shown(shown)
 		local batch = run.opening
 		while token == mine do

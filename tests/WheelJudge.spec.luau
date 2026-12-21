@@ -293,9 +293,36 @@ describe("WheelJudge: a round the judge and the person's mirror play together", 
 		local ok = J.input(s.j, s.j.seq + 1, { t = "qte", log = h.log }, s.now + 60)
 		expect(ok).toBeTruthy()
 		local late = J.host(WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(s.mirror), spec.wm, spec.sl))
-		late.k = J.MAX_TICK + 1 -- (a QTE that has run past a minute: the judge refuses a press that late, so none is taken)
+		late.k = J.MAX_TICK -- (a QTE that has run a minute: the last tick the judge takes a press on)
 		J.press(late, "tap")
-		expect(#late.log).toBe(0)
+		expect(#late.log).toBe(1)
+		late.k = J.MAX_TICK + 1 -- (one past it: the judge refuses a press that late, so none is taken)
+		J.press(late, "tap")
+		expect(#late.log).toBe(1)
+	end)
+
+	it("takes no press once the QTE is done (it would change nothing and use up the log)", function()
+		local s = reach("qte", 5)
+		local spec = s.mirror.qte
+		local h = J.host(WheelQte.start(spec.kind, spec.n, WheelShow.qteSeed(s.mirror), spec.wm, spec.sl))
+		while not h.q.done and h.k < J.MAX_TICK do
+			J.advance(h, J.TICK)
+		end
+		expect(h.q.done).toBe(true)
+		local n = #h.log
+		J.press(h, "tap")
+		J.press(h, "release")
+		expect(#h.log).toBe(n)
+	end)
+
+	it("keeps pace with real time at any frame length: the part of a frame left over carries to the next", function()
+		for _, hz in { 30, 60, 144, 240, 1000 } do
+			local h = J.host(WheelQte.start("strike", 3, 1, 1, nil))
+			for _ = 1, hz do -- (a second of frames)
+				J.advance(h, 1 / hz)
+			end
+			expect(math.abs(h.k - 120) <= 1).toBeTruthy()
+		end
 	end)
 
 	it("takes the hits from the presses and never from a number the client names", function()

@@ -124,11 +124,16 @@ function WheelPlay.new(gui: ScreenGui): Play
 	end
 	refit()
 
+	-- A reel stop pressed while the answer to the one before is on its way (the other reel, a round trip later): kept, and
+	-- given to the next `ask` of the reels, so it is not lost. Any other press made then changes nothing and is dropped.
+	local queued: any = nil
 	local function submit(input: any)
 		local th = pending
 		if th then
 			pending = nil
 			task.spawn(th, input)
+		elseif input and input.t == "stop" then
+			queued = input
 		end
 	end
 
@@ -223,9 +228,14 @@ function WheelPlay.new(gui: ScreenGui): Play
 		end
 		nameOf = names
 		local ph, now = run.phase, os.clock()
+		local waiting = queued
+		queued = nil
 		if ph == "choose" or ph == "spin" or ph == "landed" then
 			show("reels")
 			reels.open(run, ph, now)
+			if waiting and ph == "spin" then -- (the stop is the first's follower: its time kept inside what the rules take now)
+				return { t = "stop", at = WheelShow.tapAt(waiting.at, run) }
+			end
 		elseif ph == "order" then
 			show("plan")
 			plan.openOrder(run, now)
@@ -254,7 +264,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 		end,
 		start = function()
 			refit()
-			running = true
+			running, queued = true, nil
 			ContextActionService:BindActionAtPriority(
 				KEYS,
 				onKey,

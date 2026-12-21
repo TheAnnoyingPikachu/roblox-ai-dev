@@ -100,7 +100,7 @@ Rumble.GRACE = 1.5 -- a GO pressed as the clock shows 0:00 still has this long t
 Rumble.ITEM = 0.5 -- an item's beat before its animal's move (the client's TAKES.item is 0.15 + this)
 
 local lives: { [Player]: Live } = {}
-local wheels: { [Player]: Preview } = {} -- the stage previews: models only, no battle, so no turn or press reaches one
+local wheels: { [Player]: Preview } = {} -- the stage previews: models and a judge, no battle, so no turn or press reaches one
 local counter = 0
 local random = Random.new() -- (seeded by the engine: nothing a client can work out)
 
@@ -780,8 +780,9 @@ function Rumble.wheelInput(player: Player, seq: number, kind: string, number: nu
 end
 
 -- A stage preview's round is under way: the idle sweep must not end it (the client reports every minute or so).
--- `begun` is the report a round makes as it starts: its reels' clock starts then (not when the stage stood, which
--- may be minutes before the person pressed PLAY), if no input of it has been taken yet.
+-- `begun` is the report a person's round makes as it starts, which the client waits to have answered before anything
+-- of the round plays: the reels' clock starts then (not when the stage stood, which may be minutes before the person
+-- pressed PLAY), if no input of it has been taken yet. So a stop's time never counts from before the client heard it.
 function Rumble.beat(player: Player, begun: boolean?): boolean
 	local W = wheels[player]
 	if W == nil then

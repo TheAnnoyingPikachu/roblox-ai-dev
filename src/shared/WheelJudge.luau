@@ -148,8 +148,9 @@ function WheelJudge.host(q: WheelQte.Run): Host
 end
 
 -- `e` (a tap, a release or an arrow) pressed now. A press the judge would refuse is dropped, and not applied either:
--- one after the QTE is done, one past the log's or a tick's limit (a hand does not press four times in a tick; a slow
--- frame that brings four at once keeps the first three), or one that is not a press.
+-- one past the log's or a tick's limit (a hand does not press four times in a tick; a slow frame that brings four at
+-- once keeps the first three), one past a minute, or one that is not a press. One after the QTE is done changes nothing,
+-- and is dropped so that it does not use up the log.
 function WheelJudge.press(h: Host, e: string)
 	local q = h.q
 	if q.done or PRESS[e] ~= true or #h.log >= WheelJudge.MAX_LOG or h.k > WheelJudge.MAX_TICK then
