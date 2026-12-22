@@ -124,7 +124,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them | chests |
-| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client | modes |
+| P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client (377) | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
@@ -476,7 +476,7 @@ Not measured, and the caveats: the bots redraw only a roll that lands a dud, so 
 
 1. An admin with no team gets **no** test team for the bounty or the tower (the campaign's `wheel_campaign` gives one): a bounty a test team won would claim the real day. It is refused `no_team`.
 2. A win on the climb is reported to the tower board only once `WHEEL_OPEN` is true (the card tower's is, for everyone): an admin's tests on the published game stay off the players' board.
-3. The tower's floors show the stars `WheelRun.finish` works out, but nothing saves them (the card tower's floors showed none); the bounty's win has none (`stars = 0`). The result screen is P12d's to word.
+3. The tower's floors show the stars `WheelRun.finish` works out, but nothing saves them (the card tower's floors showed none); the bounty's win has none (`stars = 0`). The result screen is P12d's to word (**reversed in P12d: the result shows no stars**).
 4. Leaving a climb, or a late close, ends it: the card tower had no kept run either.
 
 **Not seen:** no screen yet shows either mode (P12d), so nothing here is on a player's screen. `Rumble.luau` and the server script were **not run in the engine**: Lune cannot, and a Studio pass was not possible on the machine this was built on (about 1 GB of its 15 GB was free with two other Studio windows open, and a third hangs). What holds the host is the pure parts' specs (`WheelMode.outcome`, `nextRun`, `sheet`, `options`, `claim` and `climbed` leaving the campaign alone), source-text specs on the lines that matter, and the review; it needs a Studio look before P15.
@@ -496,6 +496,26 @@ Not measured, and the caveats: the bots redraw only a roll that lands a dud, so 
 **Not done here, still the owner's:** the kept Wheel run is **not** saved (a `wrun` field was offered and not approved, so the run still lives an hour in server memory; adding it later is a second bump that kicks stale servers once more), nothing pays `reels` yet (P11c), and the draft numbers of P11a stand.
 
 **Not checked:** a save of a real player (the goldens are synthetic: the old code's own, with a few fields set by hand), and the first load of a v24 save by a v23 server in Studio or on Roblox (specs hold the `tooNew` rule with the fake store and the server's predicate by its text; the kick and its message are as for every earlier bump).
+
+## P12d: the screens for the bounty and the tower (STATION-377)
+
+The host (P12c) stands both modes and sends their `kind`; this is what a person sees. Client only: **no remote request, save field or payout changes**, and the card combat's bounty and tower are as they were while `StationConfig.WHEEL_OPEN` is false.
+
+**The stage's header** (`HudWheelStage`) says which mode it is: the bounty `DAILY BOUNTY · <twist>` with the twist in words under it, the tower `WEEKLY TOWER · FLOOR n` (the battle's number) with the region, its place out of ten in it and that a loss ends the climb. The campaign's header is as it was.
+
+**The result** has no stars and no banked share for either mode (neither counts: P12a). A won bounty says what it paid (coins, XP, the training hurry, a power card) and has no button: it is claimed for the day and LEAVE is the way out. A lost bounty says nothing is lost and offers TRY AGAIN (`wheel_bounty`). A floor won says its best this week and the coins of the climb so far and offers NEXT FLOOR (`wheel_next`); the top floor and a loss end the climb and offer CLIMB AGAIN (`wheel_tower`, a new climb at once, as the card tower's CLIMB AGAIN was). The button asks for whatever its result says (`againAsk`), and a new stage puts it back to `wheel_next`. A late close and a server that stopped answering are worded for a mode that keeps no run (only the campaign's is kept an hour): a bounty's stays open, a climb's floors still count.
+
+**The War Map's two cards** send `wheel_bounty` and `wheel_tower` once `WHEEL_OPEN` is true and `rumble_bounty` and `rumble_tower` until then; the bounty card's twist line and the tower card's line read as the Wheel's modes. `WheelMode.about(twist)` words a twist for the Wheel (Drought took stamina away from the cards and takes the redraws away here; Iron Legion and Fury are the card combat's words). Until the flip an admin reaches both from the admin menu's Spawn tab ("Wheel Bounty (today's)", "Wheel Tower (a climb)"), as the campaign's tests are reached.
+
+**Defaults taken, open to the owner:**
+
+1. **No stars on the tower's floors either.** P12c's default 3 said the floors would show the stars `WheelRun.finish` works out; a count that nothing keeps would mislead, so the result leaves it out.
+2. A lost bounty can be tried again at once (it claims nothing; today's bounty stays open until it is won).
+3. The won bounty's card is named only as "a power card" (its kind is an old card, which the flip converts), and the friend bonus is not named (the coins shown already include it).
+4. `CLIMB AGAIN` has no limit: the tower's pay is once a week from the week's best, so a climb that does not beat it pays nothing more.
+
+**Not seen:** none of it has run in the engine or been looked at: the HUD scripts need a Roblox place Lune does not have, so source-text specs (`StationRelease.spec`) hold, line by line, the request names, which header and which result each kind gets and the branch each result takes, that the button asks the request its result names, that no star or banked share is worded for a mode, and that the client reads the fields the server's note, the prize and the stage message carry (not that it reads no others); `WheelMode.about` has a behavioural spec. How the text fits the stage's 520 px labels (the won bounty's line, about 60 characters with every part, will probably overflow its label: the visual overhaul of these screens is the place to wrap or shorten it), where the cards sit, and both modes' whole flow through a Studio session are owed before the flip (P15).
+
 
 ## Not decided here
 

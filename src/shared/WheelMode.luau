@@ -149,4 +149,15 @@ function WheelMode.nextRun(
 	return run, if run then nil else "run"
 end
 
+-- What a twist does, in words, for the card on the War Map and the stage's header (P12d): the card combat's own words
+-- (`RumbleData.TWISTS`), except Drought, which took stamina away from the cards and takes the redraws away here. A
+-- twist that is not one has none.
+function WheelMode.about(twist: string): string
+	if twist == "drought" then
+		return "No redraws, not even from stamina"
+	end
+	local t = RumbleData.TWISTS[twist]
+	return if t then t.about else ""
+end
+
 return WheelMode

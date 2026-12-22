@@ -18,6 +18,7 @@ local StationIntro = require(Shared:WaitForChild("StationIntro"))
 local StationProgress = require(Shared:WaitForChild("StationProgress"))
 local StationRewards = require(Shared:WaitForChild("StationRewards"))
 local StationRules = require(Shared:WaitForChild("StationRules"))
+local WheelMode = require(Shared:WaitForChild("WheelMode"))
 local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Portrait = require(script.Parent:WaitForChild("Portrait"))
@@ -573,7 +574,7 @@ local function bountyCard(parent: Instance, at: UDim2, short: boolean): TextButt
 		player:GetAttribute("Friend") == true
 	)
 	local b = Style.button(parent, "", function()
-		if send("rumble_bounty") then
+		if send(if StationConfig.WHEEL_OPEN then "wheel_bounty" else "rumble_bounty") then -- (decision 0199, P12d)
 			show(nil)
 		end
 	end, if claimed then "off" else "primary", UDim2.fromOffset(220, if short then 54 else 104))
@@ -589,7 +590,8 @@ local function bountyCard(parent: Instance, at: UDim2, short: boolean): TextButt
 		line(Style.small(b, one, 12, C.text, UDim2.new(1, -20, 0, 16)), 30)
 		return b
 	end
-	line(Style.small(b, `{twist.name}: {twist.about}`, 12, C.text, UDim2.new(1, -20, 0, 32)), 30)
+	local about = if StationConfig.WHEEL_OPEN then WheelMode.about(bounty.twist) else twist.about
+	line(Style.small(b, `{twist.name}: {about}`, 12, C.text, UDim2.new(1, -20, 0, 32)), 30)
 	local prize = if claimed
 		then `Claimed, next in {Format.left(86400 - now % 86400)}`
 		else `Win {Format.commas(coins)} coins, {Format.commas(xp)} XP and a power card`
@@ -604,7 +606,7 @@ local function towerCard(parent: Instance, at: UDim2, short: boolean): TextButto
 	local t = S.profile.tower
 	local best = if t and t.week == week then t.best else 0
 	local b = Style.button(parent, "", function()
-		if send("rumble_tower") then
+		if send(if StationConfig.WHEEL_OPEN then "wheel_tower" else "rumble_tower") then -- (decision 0199, P12d)
 			show(nil)
 		end
 	end, if open then "primary" else "off", UDim2.fromOffset(220, if short then 54 else 104))
@@ -616,6 +618,7 @@ local function towerCard(parent: Instance, at: UDim2, short: boolean): TextButto
 	local mine = if not open
 		then "Beat region 1's boss to open it"
 		elseif best > 0 then `Your best: floor {best}`
+		elseif StationConfig.WHEEL_OPEN then "Ten floors of one region"
 		else "Every region in one run"
 	local rows = string.split(tostring(game:GetService("ReplicatedStorage"):GetAttribute("TowerTop") or ""), "\n")
 	if short then -- (a phone has room for the leader's floor, not the board)

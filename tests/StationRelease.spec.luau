@@ -400,3 +400,153 @@ describe("The Wheel's bounty and tower (decision 0199, P12c)", function()
 		)
 	end)
 end)
+
+describe("The Wheel's bounty and tower on the client (decision 0199, P12d)", function()
+	-- shortcut: the HUD scripts need a Roblox place Lune does not have, so these read their code as stylua lays it out;
+	-- the wording's one pure piece (WheelMode.about) has a behavioural spec of its own. A fake `game` to drive the HUD is
+	-- what would replace them.
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function count(source: string, text: string): number
+		local n, at = 0, 1
+		while true do
+			local from, to = string.find(source, text, at, true)
+			if from == nil then
+				return n
+			end
+			n, at = n + 1, (to :: number) + 1
+		end
+	end
+
+	it(
+		"points the War Map's two cards at the Wheel's requests when it is open, and at the card combat's until then",
+		function()
+			local menu = codeOf("src/stations-client/HudWaveMenu.luau")
+			for _, text in
+				{
+					'send(if StationConfig.WHEEL_OPEN then "wheel_bounty" else "rumble_bounty")',
+					'send(if StationConfig.WHEEL_OPEN then "wheel_tower" else "rumble_tower")',
+					"if StationConfig.WHEEL_OPEN then WheelMode.about(bounty.twist) else twist.about",
+					'elseif StationConfig.WHEEL_OPEN then "Ten floors of one region"',
+				}
+			do
+				expect(has(menu, text)).toBe(true)
+			end
+			expect(has(menu, 'send("rumble_bounty")') or has(menu, 'send("rumble_tower")')).toBe(false)
+		end
+	)
+
+	it("gives each kind its own header, result and button, and the button asks what its result names", function()
+		local stage = codeOf("src/stations-client/HudWheelStage.luau")
+		for _, text in
+			{
+				-- the stage message: which header
+				'if info and info.kind == "bounty" then',
+				"DAILY BOUNTY  ·  {if twist then twist.name else tostring(info.twist)}",
+				"small.Text = WheelMode.about(info.twist)",
+				'elseif info and info.kind == "tower" then',
+				"WEEKLY TOWER  ·  FLOOR {info.floor}",
+				"small.Text = `region {info.stage}  ·  {info.level} of {info.levels}  ·  a loss ends the climb`",
+				-- the round's end: which result, which button
+				'if kind == "campaign" then\n\t\t\t\t\tline.Text, small.Text, again.Text = verdict(done)',
+				"modeVerdict(done, kind, info.floor or 0)",
+				'again.Text, againAsk = text, ask or "wheel_next"',
+				"again.Visible = button ~= nil",
+				'elseif kind == "campaign" then',
+				"The server stopped answering: LEAVE ends it",
+				-- what the button asks, and what a stage resets
+				"request:InvokeServer(againAsk)",
+				-- the late close, per kind
+				'if mode == "campaign"',
+				'elseif mode == "bounty" then "Too slow: the stage closed. Today\'s bounty is still open."',
+				'else "Too slow: the stage closed and the climb ended. The floors you won still count."',
+			}
+		do
+			expect(has(stage, text)).toBe(true)
+		end
+		expect(has(stage, 'InvokeServer("wheel_next")')).toBe(false) -- (the button asks `againAsk`, which a stage resets)
+		expect(count(stage, 'againAsk = "wheel_next"')).toBe(3) -- the declaration, the verdict's default, a new stage
+	end)
+
+	it("counts no stars and banks no share in a bounty's or a climb's result, and keeps the campaign's own", function()
+		local stage = codeOf("src/stations-client/HudWheelStage.luau")
+		local modes = functionAt(stage, "local function modeVerdict(")
+		for _, text in { "STAR", "stars", "banked", "settled", "region pay", "friend" } do
+			expect(has(modes, text)).toBe(false)
+		end
+		expect(has(functionAt(stage, "local function verdict("), "STAR")).toBe(true)
+		for _, text in
+			{
+				'if kind == "bounty" then\n\t\tif d.kind ~= "cleared" then',
+				'return "BOUNTY LOST", "Nothing is lost: today\'s bounty is still there to try", "TRY AGAIN", "wheel_bounty"',
+				'if p == nil then\n\t\t\treturn "BOUNTY WON", "Today\'s bounty was claimed already", nil, nil', -- (claimed: nothing to press)
+				'return "BOUNTY WON", table.concat(parts, " · "), nil, nil', -- (won: claimed for the day, nothing to press)
+				'if d.kind == "next" then\n\t\treturn `FLOOR {floor} CLEARED`, pay, "NEXT FLOOR", "wheel_next"\n\telseif d.kind == "cleared" then\n\t\treturn "TOP OF THE TOWER!", pay, "CLIMB AGAIN", "wheel_tower"\n\tend\n\treturn `THE CLIMB ENDS ON FLOOR {floor}`, pay, "CLIMB AGAIN", "wheel_tower"',
+			}
+		do
+			expect(has(modes, text)).toBe(true)
+		end
+	end)
+
+	it("offers the admin's two tests, each its own request, and refuses them mid-battle", function()
+		local stage = codeOf("src/stations-client/HudWheelStage.luau")
+		expect(
+			has(
+				stage,
+				'for _, ask in { { "Wheel Bounty (today\'s)", "wheel_bounty" }, { "Wheel Tower (a climb)", "wheel_tower" } } do'
+			)
+		).toBe(true)
+		expect(has(stage, "startAside(ask[2])")).toBe(true)
+		local aside = functionAt(stage, "local function startAside(")
+		expect(has(aside, "if S.fighting then")).toBe(true)
+		expect(has(aside, "request:InvokeServer(ask)")).toBe(true)
+	end)
+
+	it("reads the fields the server sends: its note, the prize and the stage message", function()
+		local step = functionAt(codeOf(SERVER), "local function wheelStep(")
+		expect(has(step, "return { bounty = prize, friend = friend }")).toBe(true)
+		expect(
+			has(step, "return { tower = { best = if t and t.week == week then t.best else 0, coins = paid.coins } }")
+		).toBe(true)
+		expect(
+			has(
+				codeOf("src/shared/RumbleCampaign.luau"),
+				"{ coins = coins, xp = xp, samples = 0, train = hurry(p), card = cards[1] }"
+			)
+		).toBe(true)
+		local modes = functionAt(codeOf("src/stations-client/HudWheelStage.luau"), "local function modeVerdict(")
+		for _, text in
+			{
+				"note and note.bounty",
+				"p.coins",
+				"p.xp",
+				"if p.train and p.train > 0 then",
+				"if p.card then",
+				"note and note.tower",
+				"t.best",
+				"if t.coins > 0 then",
+			}
+		do
+			expect(has(modes, text)).toBe(true)
+		end
+		-- the stage message and the answer carry what the header and the result read (the host's, P12c)
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local campaign = functionAt(rumble, "local function runOf(")
+		for _, text in
+			{
+				"kind = c.kind,",
+				"twist = if c.bounty then c.bounty.twist else nil,",
+				"levels = WheelRun.LEVELS,",
+				'floor = if c.kind == "tower" then WheelMode.floor(run) else nil,',
+			}
+		do
+			expect(has(campaign, text)).toBe(true)
+		end
+		expect(has(functionAt(rumble, "function Rumble.wheelInput("), "note = note,")).toBe(true)
+		local server = codeOf(SERVER)
+		for _, ask in { "wheel_bounty", "wheel_tower", "wheel_next" } do
+			expect(has(server, `{ask} = \{`)).toBe(true)
+		end
+	end)
+end)

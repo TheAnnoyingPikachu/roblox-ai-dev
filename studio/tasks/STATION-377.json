@@ -1,0 +1,53 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-377",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P12d of the Wheel Duel v5 plan (decision 14): the screens for the daily bounty and the weekly tower on the Wheel. The stage's header words the mode (the bounty's twist, the tower's floor); the result has no stars and no banked share and a button that asks what its result says (NEXT FLOOR, CLIMB AGAIN, TRY AGAIN, none for a won bounty); the War Map's two cards send wheel_bounty and wheel_tower once StationConfig.WHEEL_OPEN is true; the admin menu gets two test buttons; WheelMode.about words a twist for the Wheel. Client only: no remote request, save field, payout or flag value changes, and with the flag false the card combat's requests are what the cards send.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 14, the plan row P12, the P12c section, the new P12d section)",
+    "src/stations-client/HudWheelStage.luau (the stage message, verdict, the AGAIN button)",
+    "src/stations-client/HudWaveMenu.luau (bountyCard, towerCard)",
+    "src/stations/StationsServer.server.luau (wheelStep: the note's shape)"
+  ],
+  "dependencies": [
+    "STATION-375"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelMode.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelMode.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-377.json"
+  ],
+  "tests": [
+    "WheelMode.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A bounty's stage is headed DAILY BOUNTY with its twist's name and WheelMode.about under it; a tower's is headed WEEKLY TOWER with its floor (the battle's number), its region, its place out of ten in it, and that a loss ends the climb; the campaign's header is as it was.",
+    "A bounty's or a tower's result names no stars, banked share or region pay; a won bounty names its coins, XP, training hurry and card and has no button; a lost bounty offers TRY AGAIN (wheel_bounty); a floor won offers NEXT FLOOR (wheel_next); the top floor and a loss offer CLIMB AGAIN (wheel_tower); the button asks the request its result names and a new stage resets it to wheel_next.",
+    "The bounty card and the tower card send wheel_bounty and wheel_tower when StationConfig.WHEEL_OPEN is true and rumble_bounty and rumble_tower when it is false; the bounty card words its twist with WheelMode.about and the tower card its line for the Wheel only when it is open.",
+    "The client reads exactly the fields wheelStep's note and RumbleCampaign.claim's prize carry; every request it sends exists on the server.",
+    "WheelMode.about words Drought for the Wheel, Iron Legion and Fury as RumbleData does, and a stranger with nothing.",
+    "No remote request, save field, VERSION, payout or flag value changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "notes": "P12d (decision 0199). Behind the flag: published main sends the card combat's requests and shows its header. Nothing here has run in the engine (the HUD scripts need a Roblox place; source-text specs hold them). A Studio look at both modes' screens, with text fit in the stage's labels, is owed before the flip (P15). Open for the owner: the four defaults in the P12d section (no stars on the tower, a lost bounty can be retried at once, the card is named only as a power card, the climb has no limit).",
+  "evidence": [
+    "lune run tests/run: 1561/1561 passed after main (with P11b, #208) was merged in (1555 on main; 1 new WheelMode spec, 5 new StationRelease specs for the client)",
+    "stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid; rojo build + check-place matches; check-scope: all 8 changed files in scope; luau-lsp: the same error counts as main in HudWheelStage (3, the old Stage Preview loop), HudWaveMenu (15), WheelMode.spec (7) and StationRelease.spec (3), none in WheelMode",
+    "mutation: 40 mutants, all killed (the War Map cards' requests and wording, the button's request and visibility, every header and result branch, the late close and the no-answer text per kind, the tower's subtitle, the two admin buttons and the battle guard, the prize and tower fields the client reads, the stage message's kind, twist and levels, the answer's note, WheelMode.about's Drought words and its stranger)",
+    "adversarial review (three lenses with a skeptic): the first pins held strings and not the branches around them (8 of 21 breakages passed), the admin-buttons pin was vacuous, the record said the specs held more than they did, the tower's second line used the word floor for a different number, and the late close was worded alike for a bounty and a climb: all fixed, and the host's stage-message and answer fields the client reads are now pinned. Refuted or left: a won bounty whose host step failed reads 'claimed already' (the card combat's own wording), the idle toast says 'stage preview' (unchanged text, no false claim), a refusal after the old stage closed shows no button (unreachable: nine arenas, nine players), thousands separators, and a gap in the WheelMode row (it now lists about and nextRun)",
+    "not checked: any screen in the engine or Studio (the HUD scripts need a Roblox place; source-text specs hold the lines), how the text fits the stage's 520 px labels (the won bounty's line will probably overflow: the visual overhaul is the place to wrap it), the War Map cards' look once the flag is open, and a Studio pass of both modes' whole flow before the flip (P15)"
+  ]
+}
