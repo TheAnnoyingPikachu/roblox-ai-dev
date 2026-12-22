@@ -652,3 +652,55 @@ describe("The Wheel's chest and what is logged (decision 0199, P11c)", function(
 		expect(has(verdict, "#settled.cards")).toBe(false)
 	end)
 end)
+
+describe("The Wheel's fighters wear the saved reel cards (decision 0199, P11d)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+
+	it("makes every level of a campaign, a bounty and a climb from the save's cards, read by the server", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local server = codeOf(SERVER)
+		-- (the level's one maker takes the cards on to the fit)
+		expect(has(functionAt(rumble, "local function levelOf("), "WheelRun.level(run, team, titan, reels)")).toBe(true)
+		-- (the campaign's first level, and the first of a bounty or a climb)
+		local campaign = functionAt(rumble, "function Rumble.wheelCampaign(")
+		expect(has(campaign, "away: (player: Player) -> (),\n\treels: { [string]: number }?\n): (boolean, string?)")).toBe(
+			true
+		)
+		expect(has(campaign, "levelOf(run, team, titan, reels)")).toBe(true)
+		local mode = functionAt(rumble, "function Rumble.wheelMode(")
+		expect(has(mode, "lv, bounty, run = WheelMode.bountyLevel(p, day, team, titan)")).toBe(true) -- (which reads p.reels)
+		expect(has(mode, "WheelRun.level(run, team, titan, p.reels)")).toBe(true)
+		expect(has(codeOf("src/shared/WheelMode.luau"), "WheelRun.level(run, team, titan, p.reels)")).toBe(true)
+		-- (every later level: the cards as the save has them now, so the ones a boss just paid are worn at once)
+		local nextLevel = functionAt(rumble, "function Rumble.wheelNext(")
+		expect(has(nextLevel, "function Rumble.wheelNext(player: Player, reels: { [string]: number }?)")).toBe(true)
+		expect(has(nextLevel, "levelOf(run, W.owned, W.titan, reels)")).toBe(true)
+		-- (the server reads the save's cards in the three places and takes no argument for them from the client)
+		expect(has(server, "end, wheelStep, fresh == 1, toPortal, copy.reels)")).toBe(true)
+		expect(has(server, "Rumble.wheelNext(player, StationProgress.sanitize(save, os.time()).reels)")).toBe(true)
+		local aside = functionAt(server, "local function wheelAside(")
+		expect(has(aside, 'Rumble.wheelMode(player, if tower then "tower" else "bounty", p, day, team, titan, arena')).toBe(
+			true
+		)
+		expect(has(aside, "local p = StationProgress.sanitize(saves.get(player) :: any, now)")).toBe(true)
+		expect(
+			has(
+				server,
+				"wheel_campaign = {\n\t\t\targs = {\n\t\t\t\tPayload.int({ min = 1, max = #RumbleData.STAGES }),\n\t\t\t\tPayload.optional(Payload.int({ min = 0, max = 1 })),\n\t\t\t},"
+			)
+		).toBe(true)
+		expect(has(server, "wheel_next = {\n\t\t\targs = {},")).toBe(true)
+		expect(has(server, "wheel_bounty = {\n\t\t\targs = {},")).toBe(true)
+		expect(has(server, "wheel_tower = {\n\t\t\targs = {},")).toBe(true)
+	end)
+
+	it("leaves the admin's previews on the plain fighters", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local preview = functionAt(rumble, "function Rumble.wheel(")
+		expect(has(preview, "WheelShow.setup(team, titan, foes)")).toBe(true)
+		expect(has(preview, "reels")).toBe(false)
+		expect(has(codeOf("src/shared/WheelShow.luau"), "ReelCards")).toBe(false)
+	end)
+end)

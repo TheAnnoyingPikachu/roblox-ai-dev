@@ -2837,7 +2837,7 @@ local router = Router.new({
 				makeWay(a, { player })
 				return Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
 					remotes.fx(player, "wheel", payload)
-				end, wheelStep, fresh == 1, toPortal)
+				end, wheelStep, fresh == 1, toPortal, copy.reels)
 			end,
 		},
 		-- The Wheel's daily bounty (decision 0199, P12c): today's level of the highest region the player may start, under
@@ -2868,7 +2868,12 @@ local router = Router.new({
 				if not (StationConfig.WHEEL_OPEN or isAdmin(player)) then
 					return false, "admin"
 				end
-				return Rumble.wheelNext(player)
+				local save = saves.get(player)
+				if save == nil then
+					return false, "loading"
+				end
+				-- (the reel cards worn are the save's as they are now, read here: nothing of them comes from the client)
+				return Rumble.wheelNext(player, StationProgress.sanitize(save, os.time()).reels)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;

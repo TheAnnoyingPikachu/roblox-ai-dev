@@ -17,6 +17,7 @@
 -- minus the seed, hand, points, sets and charge), so P11 can move it into the save by adding the seed.
 
 local W = require("./WheelDuelRules")
+local ReelCards = require("./ReelCards")
 local WheelCampaign = require("./WheelCampaign")
 local WheelShow = require("./WheelShow")
 local StationRules = require("./StationRules")
@@ -118,8 +119,10 @@ end
 
 -- The fight of `run`'s level for `team` (the Titan, if any, is `titan`): the fighters by their real stats (`WheelShow`),
 -- each starting on the health the run carries but at least a quarter of its most (`have`; `hp` stays its most), and the
--- campaign's own fight and sizing for the battle. Nil when the team is not the size the run was made for.
-function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?): Level?
+-- campaign's own fight and sizing for the battle. With `reels` (the person's saved reel cards, a count of each, P11d) each
+-- fighter wears what `ReelCards.fit` hands it, on the effect reel the judge and the client's mirror both play; without,
+-- the fighters are the campaign's own (an admin's preview, a test). Nil when the team is not the size the run was made for.
+function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?, reels: ReelCards.Owned?): Level?
 	if #team ~= #run.hp then
 		return nil
 	end
@@ -128,6 +131,9 @@ function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?):
 		return nil
 	end
 	local fighters = WheelShow.fighters(team, titan)
+	if reels ~= nil then
+		fighters = ReelCards.fit(fighters, reels)
+	end
 	for i, f in fighters do
 		local carried = math.round(f.hp * run.hp[i])
 		f.have = math.min(f.hp, math.max(math.ceil(f.hp * WheelRun.FLOOR), carried))

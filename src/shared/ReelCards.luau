@@ -3,8 +3,8 @@
 -- animals' effect reels. A reel card is one of the rules' own upgrade-pool cards (`WheelDuelRules.CARD_POOL`), so the cards,
 -- their rules and their look already exist; what is here is owning them (a count of each, the save's `reels`), what a
 -- boss's chest holds (P11c: `holds`, `chest`), how an old card converts, and how owned cards are fitted to a team. Pure
--- and a leaf (it needs only the rules and the dice). Nothing fits a card onto an animal yet (P11d) and the conversion is the
--- flip's; every number and table below is a DRAFT for the owner to settle (see the P11a and P11c sections of the decision).
+-- and a leaf (it needs only the rules and the dice). `WheelRun.level` wears them on a team's fighters (P11d) and the
+-- conversion is the flip's; every number and table below is a DRAFT for the owner to settle (see the P11a and P11c sections of the decision).
 
 local Rng = require("./Rng")
 local W = require("./WheelDuelRules")

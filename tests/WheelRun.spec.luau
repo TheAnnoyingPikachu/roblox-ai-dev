@@ -4,7 +4,9 @@
 -- played through it by bots with the real rules.
 local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
+local ReelCards = require("../src/shared/ReelCards")
 local WheelCampaign = require("../src/shared/WheelCampaign")
+local WheelJudge = require("../src/shared/WheelJudge")
 local WheelRun = require("../src/shared/WheelRun")
 local WheelShow = require("../src/shared/WheelShow")
 local RumbleRules = require("../src/shared/RumbleRules")
@@ -241,6 +243,67 @@ describe("WheelRun the level to fight", function()
 		expect(WheelRun.level(run, team, titan)).toBeNil()
 	end)
 
+	it("fits the saved reel cards onto the fighters and leaves the rest of the level as it was (P11d)", function()
+		local team, titan = WheelCampaign.reference(5)
+		local run = at(5, 4, { 1, 0.5, 0.1, 0 })
+		local plain = WheelRun.level(run, team, titan) :: WheelRun.Level
+		local reels = { amp3 = 1, dbl = 1, steady = 3 }
+		local worn = WheelRun.level(run, team, titan, reels) :: WheelRun.Level
+		expect(#worn.fighters).toBe(#plain.fighters)
+		for i, f in worn.fighters do
+			local base = plain.fighters[i]
+			expect(f.id).toBe(base.id)
+			expect(f.hp).toBe(base.hp)
+			expect(f.have).toBe(base.have) -- (the health carried is the run's, whatever the fighter wears)
+			expect(f.guard).toBe(base.guard)
+			expect(base.bot).toBeNil()
+		end
+		local function lastOf(i: number): string
+			local bot = worn.fighters[i].bot :: { string }
+			return bot[#bot]
+		end
+		expect(lastOf(1)).toBe("amp3")
+		expect(lastOf(2)).toBe("dbl")
+		expect(lastOf(3)).toBe("steady")
+		expect(lastOf(4)).toBe("steady")
+		expect(worn.fight.name).toBe(plain.fight.name)
+		expect(worn.opts.foeHp).toBe(plain.opts.foeHp)
+		expect(reels.amp3).toBe(1) -- (the person's own table is never taken from)
+		expect(reels.steady).toBe(3)
+	end)
+
+	it("makes the very plain level for a person with no cards, or with the cards left out", function()
+		local team, titan = WheelCampaign.reference(5)
+		local run = make(5, #team)
+		for _, reels in { {}, { amp3 = 0, dbl = -4, nonsense = 9 } } do
+			local lv = WheelRun.level(run, team, titan, reels) :: WheelRun.Level
+			for _, f in lv.fighters do
+				expect(f.bot).toBeNil()
+			end
+		end
+		for _, f in (WheelRun.level(run, team, titan) :: WheelRun.Level).fighters do
+			expect(f.bot).toBeNil()
+		end
+	end)
+
+	it("sends the cards in the sheet, so the judge and the client's mirror play the same reels (P11d)", function()
+		local team, titan = WheelCampaign.reference(7)
+		local lv = WheelRun.level(make(7, #team), team, titan, { amp3 = 2, clutch = 1, net = 4 }) :: WheelRun.Level
+		local sheet = WheelRun.sheet(lv)
+		local judge = WheelJudge.new(lv.fighters, lv.fight, 9, 0, lv.opts) :: WheelJudge.Judge
+		local mirror = W.new(sheet.fighters, 9, WheelShow.options(sheet.fight, sheet))
+		expect(mirror ~= nil).toBeTruthy()
+		local mine = (mirror :: any).me
+		local theirs = judge.run.me
+		expect(#mine).toBe(#theirs)
+		local want = { "amp3", "amp3", "clutch", "net" } -- (one card each, the best in stock first: two amp3 are two animals')
+		for i, u in theirs do
+			expect(table.concat(mine[i].bot, ",")).toBe(table.concat(u.bot, ","))
+			expect(#u.bot).toBe(10)
+			expect(u.bot[10]).toBe(want[i])
+		end
+	end)
+
 	it("makes a fresh fight each time: changing one never changes the next", function()
 		local team, titan = WheelCampaign.reference(3)
 		local run = make(3, #team)
@@ -471,13 +534,14 @@ local function walk(
 	stage: number,
 	policy: any,
 	seed: number,
-	need: number?
+	need: number?,
+	reels: ReelCards.Owned?
 ): (WheelRun.Outcome, number, { WheelRun.Run })
 	local team, titan = WheelCampaign.reference(stage, need)
 	local run = WheelRun.new(stage, #team, 0) :: WheelRun.Run
 	local fought, seen = 0, {}
 	while true do
-		local lv = WheelRun.level(run, team, titan) :: WheelRun.Level
+		local lv = WheelRun.level(run, team, titan, reels) :: WheelRun.Level
 		table.insert(seen, run)
 		fought += 1
 		assert(fought <= LEVELS + 1, "a walk is ten levels and at most the boss's retry")
@@ -508,6 +572,22 @@ describe("WheelRun regions walked by bots with the real rules", function()
 			end
 		end
 	end)
+
+	it(
+		"walks a region with cards worn: the rules take every input and a perfect player still clears it (P11d)",
+		function()
+			local stock: ReelCards.Owned = {}
+			for _, id in ReelCards.ORDER do
+				stock[id] = 99
+			end
+			for _, stage in { 1, 5, 10 } do
+				local out, fought, seen = walk(stage, { hit = 1, aim = 1 }, 3, nil, stock)
+				expect(out.kind).toBe("cleared")
+				expect(fought).toBe(LEVELS)
+				expect(#seen).toBe(LEVELS)
+			end
+		end
+	)
 
 	it("carries hurt animals from one level to the next, never under a quarter of them and never over whole", function()
 		local team, titan = WheelCampaign.reference(5)

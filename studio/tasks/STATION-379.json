@@ -1,0 +1,48 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-379",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P11d of the Wheel Duel v5 plan (decision 9: boss chests give permanent reel cards): every Wheel fight a person plays is made from the reel cards in their save: WheelRun.level fits them (ReelCards.fit) onto the fighters, and the server reads them from the save for the campaign's start, the bounty, the climb and every next level, never from the client. Behind StationConfig.WHEEL_OPEN, so only an admin plays it; the admin previews stay plain. No save field, VERSION, remote request or flag value changes; no HP or damage retune (the measurement is in the decision).",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 9, the plan row P11, the new P11d section with the clear-rate measurement)",
+    "src/shared/ReelCards.luau (fit), WheelRun.luau (level, sheet), WheelMode.luau (bountyLevel)",
+    "src/stations/Rumble.luau (levelOf, wheelCampaign, wheelMode, wheelNext), src/stations/StationsServer.server.luau (wheel_campaign, wheelAside, wheel_next)"
+  ],
+  "dependencies": [
+    "STATION-378",
+    "STATION-376"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelRun.luau",
+    "src/shared/WheelMode.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelRun.spec.luau",
+    "tests/WheelMode.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-379.json"
+  ],
+  "tests": [
+    "WheelRun.spec.luau",
+    "WheelMode.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelRun.level(run, team, titan, reels) with reels gives each fighter in team order the best card still in stock (ReelCards.fit), one card each, on the end of its kit's effect reel; the health carried, the fight and the sizing are exactly what they were; with no reels, an empty set, or cards that are not in the pool, the fighters are the plain ones.",
+    "The sheet the client is sent carries the fitted fighters, so the judge's rules and the client's mirror play the same reels (a spec compares every unit's reel); a walk of regions 1, 5 and 10 with every card in stock is taken by the rules and cleared by a perfect player.",
+    "The campaign's first level, a bounty and a climb's floors are made from the save's reels, and wheel_next reads the save again for each later level (so a boss's new cards are worn on the next start); no remote takes cards as an argument; the admin Stage and Boss Previews stay on the plain fighters.",
+    "No save field, VERSION, remote request, flag value, payout or HP/damage number changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "evidence": [],
+  "notes": "P11d (decision 0199). Behind the flag. The fit's pull on the clear rate was measured first (decision section): no detectable change with the harness bot, a bound of a few points from the QTE aids a person may use better, so no retune; one human playtest of steady and slow is owed before the flip."
+}
