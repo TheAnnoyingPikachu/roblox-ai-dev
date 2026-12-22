@@ -188,9 +188,6 @@ local function modeVerdict(d: any, kind: string, floor: number): (string, string
 		if p.card then
 			table.insert(parts, "a power card")
 		end
-		if note.friend then
-			table.insert(parts, "friend +10%")
-		end
 		return "BOUNTY WON", table.concat(parts, " · "), nil, nil
 	end
 	local t = note and note.tower
@@ -330,7 +327,8 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 				screen,
 				if mode == "campaign"
 					then "Too slow: the stage closed. Your run is kept as this level began, for an hour."
-					else "Too slow: the stage closed, and that one is over.",
+					elseif mode == "bounty" then "Too slow: the stage closed. Today's bounty is still open."
+					else "Too slow: the stage closed and the climb ended. The floors you won still count.",
 				nil,
 				"info"
 			)
@@ -349,7 +347,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		small.Text = WheelMode.about(info.twist)
 	elseif info and info.kind == "tower" then
 		line.Text = `WEEKLY TOWER  ·  FLOOR {info.floor}`
-		small.Text = `region {info.stage}, floor {info.level} of {info.levels}  ·  a loss ends the climb`
+		small.Text = `region {info.stage}  ·  {info.level} of {info.levels}  ·  a loss ends the climb`
 	elseif info then
 		line.Text = `REGION {info.stage}  ·  LEVEL {info.level} OF {info.levels}`
 		small.Text = if info.retry

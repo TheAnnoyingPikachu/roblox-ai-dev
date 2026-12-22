@@ -31,8 +31,8 @@
     "Compile.spec.luau"
   ],
   "acceptance_criteria": [
-    "A bounty's stage is headed DAILY BOUNTY with its twist's name and WheelMode.about under it; a tower's is headed WEEKLY TOWER with its floor, its region and floor out of ten, and that a loss ends the climb; the campaign's header is as it was.",
-    "A bounty's or a tower's result names no stars, banked share or region pay; a won bounty names its coins, XP, card, training hurry and friend bonus and has no button; a lost bounty offers TRY AGAIN (wheel_bounty); a floor won offers NEXT FLOOR (wheel_next); the top floor and a loss offer CLIMB AGAIN (wheel_tower); the button asks the request its result names and a new stage resets it to wheel_next.",
+    "A bounty's stage is headed DAILY BOUNTY with its twist's name and WheelMode.about under it; a tower's is headed WEEKLY TOWER with its floor (the battle's number), its region, its place out of ten in it, and that a loss ends the climb; the campaign's header is as it was.",
+    "A bounty's or a tower's result names no stars, banked share or region pay; a won bounty names its coins, XP, training hurry and card and has no button; a lost bounty offers TRY AGAIN (wheel_bounty); a floor won offers NEXT FLOOR (wheel_next); the top floor and a loss offer CLIMB AGAIN (wheel_tower); the button asks the request its result names and a new stage resets it to wheel_next.",
     "The bounty card and the tower card send wheel_bounty and wheel_tower when StationConfig.WHEEL_OPEN is true and rumble_bounty and rumble_tower when it is false; the bounty card words its twist with WheelMode.about and the tower card its line for the Wheel only when it is open.",
     "The client reads exactly the fields wheelStep's note and RumbleCampaign.claim's prize carry; every request it sends exists on the server.",
     "WheelMode.about words Drought for the Wheel, Iron Legion and Fury as RumbleData does, and a stranger with nothing.",
