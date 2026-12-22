@@ -1,0 +1,30 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "ANIMATION-001",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "asset",
+  "objective": "Preserve the four editable animal animation studies and the Studio authoring work for independent review.",
+  "inputs": [
+    "src/stations-client/AnimationHub.luau",
+    "src/shared/PowerFlipbooks.luau"
+  ],
+  "dependencies": [],
+  "files": [
+    "assets/animal-animation/**",
+    "tools/animal-animation/**",
+    "studio/tasks/ANIMATION-001.json"
+  ],
+  "tests": [
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Each of the four Studio packages has 50 readable takes and a matching editable Blender file.",
+    "Run python tools/animal-animation/verify.py from the repository root to verify inventory and file integrity.",
+    "The asset checkpoint introduces no live runtime changes."
+  ],
+  "verification": "Check package and file integrity locally, then review animation quality in the Studio admin viewer.",
+  "risk_level": "low",
+  "status": "in_progress",
+  "notes": "Preservation checkpoint only. The atlas folder contains in-progress tools for the remaining roster."
+}
