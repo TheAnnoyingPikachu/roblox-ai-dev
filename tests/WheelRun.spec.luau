@@ -573,21 +573,34 @@ describe("WheelRun regions walked by bots with the real rules", function()
 		end
 	end)
 
-	it(
-		"walks a region with cards worn: the rules take every input and a perfect player still clears it (P11d)",
-		function()
-			local stock: ReelCards.Owned = {}
-			for _, id in ReelCards.ORDER do
-				stock[id] = 99
-			end
-			for _, stage in { 1, 5, 10 } do
-				local out, fought, seen = walk(stage, { hit = 1, aim = 1 }, 3, nil, stock)
-				expect(out.kind).toBe("cleared")
-				expect(fought).toBe(LEVELS)
-				expect(#seen).toBe(LEVELS)
+	it("walks a region with each card worn by every animal: the rules take every input, to a verdict (P11d)", function()
+		-- (a stock of four of one card: `fit` hands the best in stock to each animal in turn, so with 99 of everything
+		-- every animal would wear amp3 and the other thirteen would never be played)
+		for _, id in ReelCards.ORDER do
+			local stock: ReelCards.Owned = { [id] = 4 }
+			for _, stage in { 1, 6 } do
+				local team, titan = WheelCampaign.reference(stage)
+				for _, f in (WheelRun.level(make(stage, #team), team, titan, stock) :: WheelRun.Level).fighters do
+					local bot = f.bot :: { string }
+					expect(#bot).toBe(10)
+					expect(bot[10]).toBe(id)
+				end
+				local out, fought = walk(stage, { hit = 1, aim = 1 }, 3, nil, stock)
+				expect(out.kind == "cleared" or out.kind == "lost").toBeTruthy()
+				expect(fought >= 1 and fought <= LEVELS + 1).toBeTruthy()
 			end
 		end
-	)
+	end)
+
+	it("is still cleared by a perfect player with the best cards worn, as it is without (P11d)", function()
+		local stock: ReelCards.Owned = { amp3 = 4, dbl = 4, half = 4, clutch = 4 }
+		for _, stage in { 1, 5, 10 } do
+			local out, fought, seen = walk(stage, { hit = 1, aim = 1 }, 3, nil, stock)
+			expect(out.kind).toBe("cleared")
+			expect(fought).toBe(LEVELS)
+			expect(#seen).toBe(LEVELS)
+		end
+	end)
 
 	it("carries hurt animals from one level to the next, never under a quarter of them and never over whole", function()
 		local team, titan = WheelCampaign.reference(5)

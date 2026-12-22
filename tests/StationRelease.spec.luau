@@ -691,7 +691,12 @@ describe("The Wheel's fighters wear the saved reel cards (decision 0199, P11d)",
 				"wheel_campaign = {\n\t\t\targs = {\n\t\t\t\tPayload.int({ min = 1, max = #RumbleData.STAGES }),\n\t\t\t\tPayload.optional(Payload.int({ min = 0, max = 1 })),\n\t\t\t},"
 			)
 		).toBe(true)
-		expect(has(server, "wheel_next = {\n\t\t\targs = {},")).toBe(true)
+		expect(
+			has(
+				server,
+				'wheel_next = {\n\t\t\targs = {},\n\t\t\thandler = function(player)\n\t\t\t\tif not (StationConfig.WHEEL_OPEN or isAdmin(player)) then\n\t\t\t\t\treturn false, "admin"\n\t\t\t\tend\n\t\t\t\tlocal save = saves.get(player)'
+			)
+		).toBe(true) -- (the gate first, then the save is read)
 		expect(has(server, "wheel_bounty = {\n\t\t\targs = {},")).toBe(true)
 		expect(has(server, "wheel_tower = {\n\t\t\targs = {},")).toBe(true)
 	end)

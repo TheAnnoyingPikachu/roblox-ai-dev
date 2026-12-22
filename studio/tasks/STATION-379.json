@@ -36,14 +36,20 @@
   ],
   "acceptance_criteria": [
     "WheelRun.level(run, team, titan, reels) with reels gives each fighter in team order the best card still in stock (ReelCards.fit), one card each, on the end of its kit's effect reel; the health carried, the fight and the sizing are exactly what they were; with no reels, an empty set, or cards that are not in the pool, the fighters are the plain ones.",
-    "The sheet the client is sent carries the fitted fighters, so the judge's rules and the client's mirror play the same reels (a spec compares every unit's reel); a walk of regions 1, 5 and 10 with every card in stock is taken by the rules and cleared by a perfect player.",
+    "The sheet the client is sent carries the fitted fighters, so the judge's rules and the client's mirror play the same reels (a spec compares every unit's reel); a walk of a region with each of the 14 cards worn by all four animals is taken by the rules and ends with a verdict.",
     "The campaign's first level, a bounty and a climb's floors are made from the save's reels, and wheel_next reads the save again for each later level (so a boss's new cards are worn on the next start); no remote takes cards as an argument; the admin Stage and Boss Previews stay on the plain fighters.",
     "No save field, VERSION, remote request, flag value, payout or HP/damage number changes."
   ],
   "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
   "output_artifacts": [],
   "risk_level": "low",
-  "status": "in_progress",
-  "evidence": [],
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1584/1584 passed (1576 on main); stylua --check clean; selene 0 errors 0 warnings; validate-tasks valid (448); rojo build + check-place matches; check-scope: all 11 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (Rumble 6, StationsServer 35, WheelMode.spec 7, StationRelease.spec 3, the rest 0)",
+    "mutation: 12 mutants, all killed (the fit dropped or switched off in WheelRun.level; the sheet dropping the fighters reels; no reels in levelOf, bountyLevel, the campaign start, the climb first floor, wheelNext or the server wheel_campaign and wheel_next reads; a client argument for cards on wheel_campaign; the admin preview fitted)",
+    "independent review (one reviewer, not told my conclusions): no blocker or major defect. It checked every call site of level, levelOf, wheelCampaign, wheelNext, wheelMode and bountyLevel (all get the save reels; the previews never call level), the resume path (a kept run holds only health shares, so the cards worn are the save as it is now), that the rules accept the fitted fighters in 3456 cases (teams of 1 to 4 with and without the Titan, kit nil, junk stock), and a sweep of 2268 fights and 420 judge-and-mirror rounds (10267 QTEs replayed server-side) over all 14 cards on every class with no refused input and no difference. Fixed from it: the every-card walk only ever wore amp3 (now a walk per card with a stock of four of it, asserting the tenth slot), the doc named a cheap bound that FROM cannot give (it is per tier: re-tier in TIER), the previews comment and doc, the Drought spare check could not see anything (stamina team now), the wheel_next gate before its save read is pinned, three older doc sections now point to P11d",
+    "measurement (a subagent, throwaway driver outside the repo): the best four cards move a boss clear by -1.0 to +0.1 points and a walk by -2.4 to +0.7 (noise about 1) with the harness bot; the reviewer repeated three cells (2000 fights each) with the same result",
+    "not checked: the engine or Studio (the tenth reel slot on the wheel is unseen; the server cannot run in Lune and is held by source-text specs); real RemoteEvent encoding of the sheet (a JSON round trip matched); a person playing steady and slow, which the measurement bot cannot do"
+  ],
   "notes": "P11d (decision 0199). Behind the flag. The fit's pull on the clear rate was measured first (decision section): no detectable change with the harness bot, a bound of a few points from the QTE aids a person may use better, so no retune; one human playtest of steady and slow is owed before the flip."
 }

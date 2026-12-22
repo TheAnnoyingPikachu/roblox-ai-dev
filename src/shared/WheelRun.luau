@@ -121,7 +121,7 @@ end
 -- each starting on the health the run carries but at least a quarter of its most (`have`; `hp` stays its most), and the
 -- campaign's own fight and sizing for the battle. With `reels` (the person's saved reel cards, a count of each, P11d) each
 -- fighter wears what `ReelCards.fit` hands it, on the effect reel the judge and the client's mirror both play; without,
--- the fighters are the campaign's own (an admin's preview, a test). Nil when the team is not the size the run was made for.
+-- the fighters are the campaign's own (a test, the tuning harness). Nil when the team is not the size the run was made for.
 function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?, reels: ReelCards.Owned?): Level?
 	if #team ~= #run.hp then
 		return nil

@@ -364,8 +364,8 @@ describe("WheelMode the save's reel cards on the bounty's fighters (P11d)", func
 		for _, day in { IRON, FURY, DROUGHT } do
 			local p, q = player(25), player(25)
 			StationProgress.addReels(q, { "amp3", "dbl", "steady" })
-			local plain = WheelMode.bountyLevel(p, day, teamOf(p), nil) :: WheelRun.Level
-			local level = WheelMode.bountyLevel(q, day, teamOf(q), nil) :: WheelRun.Level
+			local plain = WheelMode.bountyLevel(p, day, staminaTeam(p), nil) :: WheelRun.Level
+			local level = WheelMode.bountyLevel(q, day, staminaTeam(q), nil) :: WheelRun.Level
 			expect(level.opts.foeHp).toBe(plain.opts.foeHp)
 			expect(level.opts.foeDmg).toBe(plain.opts.foeDmg)
 			expect(level.opts.redraws).toBe(plain.opts.redraws)
@@ -373,6 +373,7 @@ describe("WheelMode the save's reel cards on the bounty's fighters (P11d)", func
 				expect(plain.fighters[i].bot).toBeNil()
 				expect(f.have).toBe(plain.fighters[i].have)
 				expect(f.spare).toBe(plain.fighters[i].spare)
+				expect(f.spare).toBe(day ~= DROUGHT and i == 2) -- (the stamina animal's second redraw, which Drought takes)
 				expect(#(f.bot :: { string })).toBe(10)
 			end
 			local judged, mirrored = pair(level, 3)
