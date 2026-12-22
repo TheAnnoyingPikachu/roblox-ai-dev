@@ -1,7 +1,9 @@
 --!strict
 -- WheelPay (decision 0199, P10b): what the end of a Wheel Duel campaign fight pays and saves. It is the card campaign's
--- own bank and settle, so these specs hold it to exactly what they pay, and to nothing at all for a loss.
+-- own bank and settle, so these specs hold it to exactly what they pay, and to nothing at all for a loss; the one
+-- difference is the boss's chest, which holds reel cards in Profile.reels (P11c) and leaves the card combat's cards alone.
 local T = require("./framework")
+local ReelCards = require("../src/shared/ReelCards")
 local Rng = require("../src/shared/Rng")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
 local RumbleData = require("../src/shared/RumbleData")
@@ -29,8 +31,26 @@ local function player(best: number?): Profile
 	return p
 end
 
--- Everything a fight's end could change in a save, as one line.
-local function fingerprint(p: Profile): string
+-- The reel cards a save holds, as a line (the ids in order).
+local function reelsOf(p: Profile): string
+	local out = {}
+	for _, id in ReelCards.ORDER do
+		table.insert(out, `{id}={p.reels[id]}`)
+	end
+	return table.concat(out, ",")
+end
+
+local function reelsTotal(p: Profile): number
+	local n = 0
+	for _, c in p.reels do
+		n += c
+	end
+	return n
+end
+
+-- Everything a fight's end could change in a save, as one line. `skipChest` leaves out the two things a boss's chest
+-- writes (the card combat's cards and the Wheel's reel cards): the Wheel's chest is not the card combat's.
+local function fingerprint(p: Profile, skipChest: boolean?): string
 	local names = {}
 	for k in p.cards do
 		table.insert(names, k)
@@ -40,19 +60,23 @@ local function fingerprint(p: Profile): string
 	for _, k in names do
 		table.insert(cards, `{k}={p.cards[k]}`)
 	end
-	return table.concat({
-		p.coins,
-		p.xp,
-		p.samples,
-		p.won,
-		p.best,
-		p.stars,
-		p.chests,
-		p.banked.day,
-		table.concat(p.banked.list, ","),
-		table.concat(cards, ","),
-		if p.run then "run" else "norun",
-	}, "|")
+	return table.concat(
+		{
+			p.coins,
+			p.xp,
+			p.samples,
+			p.won,
+			p.best,
+			p.stars,
+			p.chests,
+			p.banked.day,
+			table.concat(p.banked.list, ","),
+			if skipChest then "" else table.concat(cards, ","),
+			if skipChest then "" else reelsOf(p),
+			if p.run then "run" else "norun",
+		} :: { any },
+		"|"
+	)
 end
 
 local function run(stage: number, level: number, stars: { number }?): WheelRun.Run
@@ -167,26 +191,30 @@ describe("WheelPay a fight that is lost", function()
 end)
 
 describe("WheelPay the boss falling", function()
-	it("banks the boss and settles the region with the ten levels' stars, as the card campaign does", function()
-		local stars = { 3, 3, 2, 3, 3, 3, 2, 3, 3 }
-		local p, want = player(10), player(10)
-		local out = finish(run(2, LEVELS, stars), "won", FELL)
-		expect(out.kind).toBe("cleared")
-		expect(#out.list).toBe(LEVELS)
-		local r, note, after = WheelPay.step(p, 2, LEVELS, out, DAY, false, DICE)
-		expect(r).toBe(p)
-		RumbleCampaign.bank(want, 2, LEVELS, DAY)
-		local _, _, _, settled, next = RumbleCampaign.settle(want, 2, out.list, DICE, false)
-		expect(fingerprint(p)).toBe(fingerprint(want))
-		expect(after).toBe(next)
-		expect(after ~= DICE).toBeTruthy() -- (the chest was drawn)
-		expect(note ~= nil and note.settled ~= nil and settled ~= nil and note.settled.coins).toBe(settled.coins)
-		expect((note :: any).settled.first).toBe(true)
-		expect(p.best).toBe(RumbleData.number(2, LEVELS))
-		expect(StationProgress.starsOf(p, RumbleData.number(2, LEVELS))).toBe(2)
-		expect(StationProgress.starsOf(p, RumbleData.number(2, 3))).toBe(2)
-		expect(p.run).toBeNil() -- (settle clears the kept card run, as after a card region)
-	end)
+	it(
+		"banks the boss and settles the region with the ten levels' stars, as the card campaign does but for the chest",
+		function()
+			local stars = { 3, 3, 2, 3, 3, 3, 2, 3, 3 }
+			local p, want = player(10), player(10)
+			local out = finish(run(2, LEVELS, stars), "won", FELL)
+			expect(out.kind).toBe("cleared")
+			expect(#out.list).toBe(LEVELS)
+			local r, note, after = WheelPay.step(p, 2, LEVELS, out, DAY, false, DICE)
+			expect(r).toBe(p)
+			RumbleCampaign.bank(want, 2, LEVELS, DAY)
+			local _, _, _, settled = RumbleCampaign.settle(want, 2, out.list, DICE, false)
+			expect(fingerprint(p, true)).toBe(fingerprint(want, true))
+			local _, next = ReelCards.chest(2, RumbleCampaign.CHEST.first, DICE)
+			expect(after).toBe(next) -- (the dice moved by the reel chest's draw and nothing else)
+			expect(after ~= DICE).toBeTruthy() -- (the chest was drawn)
+			expect(note ~= nil and note.settled ~= nil and settled ~= nil and note.settled.coins).toBe(settled.coins)
+			expect((note :: any).settled.first).toBe(true)
+			expect(p.best).toBe(RumbleData.number(2, LEVELS))
+			expect(StationProgress.starsOf(p, RumbleData.number(2, LEVELS))).toBe(2)
+			expect(StationProgress.starsOf(p, RumbleData.number(2, 3))).toBe(2)
+			expect(p.run).toBeNil() -- (settle clears the kept card run, as after a card region)
+		end
+	)
 
 	it("settles with the friend bonus the card campaign's settle pays", function()
 		local out = finish(run(2, LEVELS, table.create(LEVELS - 1, 3)), "won")
@@ -195,7 +223,7 @@ describe("WheelPay the boss falling", function()
 		local _, note = WheelPay.step(friend, 2, LEVELS, out, DAY, true, DICE)
 		RumbleCampaign.bank(want, 2, LEVELS, DAY, true)
 		local _, _, _, settled = RumbleCampaign.settle(want, 2, out.list, DICE, true)
-		expect(fingerprint(friend)).toBe(fingerprint(want))
+		expect(fingerprint(friend, true)).toBe(fingerprint(want, true))
 		expect(note ~= nil and note.settled ~= nil and settled ~= nil and note.settled.coins).toBe(settled.coins)
 		expect(friend.coins > plain.coins).toBeTruthy()
 	end)
@@ -208,6 +236,40 @@ describe("WheelPay the boss falling", function()
 		expect(fingerprint(a)).toBe(fingerprint(b))
 		expect(sa).toBe(sb)
 		expect(table.concat((na :: any).settled.cards, ",")).toBe(table.concat((nb :: any).settled.cards, ","))
+	end)
+
+	it(
+		"pays the chest in reel cards, 3 the first time and 1 on a replay, and never in the card combat's cards",
+		function()
+			local out = finish(run(2, LEVELS, table.create(LEVELS - 1, 3)), "won")
+			local p = player(10)
+			local before = table.clone(p.cards)
+			local _, first = WheelPay.step(p, 2, LEVELS, out, DAY, false, DICE)
+			local want, after = ReelCards.chest(2, RumbleCampaign.CHEST.first, DICE)
+			expect(table.concat((first :: any).settled.cards, ",")).toBe(table.concat(want, ","))
+			expect(reelsTotal(p)).toBe(RumbleCampaign.CHEST.first)
+			for _, id in want do
+				expect(p.reels[id] >= 1).toBe(true)
+			end
+			for _, kind in RumbleData.CARD_KINDS do
+				expect(p.cards[kind]).toBe(before[kind])
+			end
+			local _, again = WheelPay.step(p, 2, LEVELS, out, DAY + 1, false, after)
+			expect(#(again :: any).settled.cards).toBe(RumbleCampaign.CHEST.replay)
+			expect(reelsTotal(p)).toBe(RumbleCampaign.CHEST.first + RumbleCampaign.CHEST.replay)
+		end
+	)
+
+	it("holds only tier 1 in region 1's chest, and no chest at all for a won level that is not the boss", function()
+		local p = player(0)
+		local boss = finish(run(1, LEVELS, table.create(LEVELS - 1, 3)), "won")
+		WheelPay.step(p, 1, 4, finish(run(1, 4), "won"), DAY, false, DICE)
+		expect(reelsTotal(p)).toBe(0)
+		WheelPay.step(p, 1, LEVELS, boss, DAY, false, DICE)
+		expect(reelsTotal(p)).toBe(RumbleCampaign.CHEST.first)
+		for id, count in p.reels do
+			expect(count == 0 or ReelCards.TIER[id] == 1).toBe(true)
+		end
 	end)
 
 	it("pays a replay of a cleared region less than its first clear", function()

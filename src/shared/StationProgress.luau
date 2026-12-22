@@ -270,6 +270,20 @@ function StationProgress.addCards(p: Profile, cards: { [string]: number }): Prof
 	return p
 end
 
+-- Reel cards won (decision 0199, P11c): one more of each id in `ids` (a chest's cards, the same id more than once is
+-- more than one), kept at MAX_CARDS; an id that is not one of REEL_IDS is dropped. As `addCards`, the table is cloned
+-- first, because a snapshot shares it.
+function StationProgress.addReels(p: Profile, ids: { string }): Profile
+	local reels = table.clone(p.reels)
+	for _, id in ids do
+		if NO_REELS[id] ~= nil then
+			reels[id] = math.min(StationProgress.MAX_CARDS, (reels[id] or 0) + 1)
+		end
+	end
+	p.reels = reels
+	return p
+end
+
 -- What ranch upgrade `id` gives `p` now: animals training at once ("house"), animals kept
 -- ("barn"), training speed in percent ("grounds"), eggs hatching at once ("hatchery"), eggs stored
 -- ("cellar"), hatching speed in percent ("brooder"), coins an hour ("windmill"), wave coins in

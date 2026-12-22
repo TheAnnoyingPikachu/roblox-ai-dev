@@ -19,6 +19,7 @@
         "LiveTuning": { "$path": "src/shared/LiveTuning.luau" },
         "LobbyRules": { "$path": "src/shared/LobbyRules.luau" },
         "PowerFlipbooks": { "$path": "src/shared/PowerFlipbooks.luau" },
+        "ReelCards": { "$path": "src/shared/ReelCards.luau" },
         "Rng": { "$path": "src/shared/Rng.luau" },
         "RumbleCampaign": { "$path": "src/shared/RumbleCampaign.luau" },
         "RumbleData": { "$path": "src/shared/RumbleData.luau" },
