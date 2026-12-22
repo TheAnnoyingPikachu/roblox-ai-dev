@@ -26,6 +26,12 @@ RumbleCampaign.STARS_WEIGHT, RumbleCampaign.MOVE_WEIGHT = { 6, 3, 1 }, 2
 -- (`already`: the level's share was banked earlier today, so this win banked nothing: decision 0168)
 export type Pay = { coins: number, xp: number, samples: number, already: boolean?, train: number? }
 export type Settled = { first: boolean, coins: number, xp: number, samples: number, cards: { string } }
+-- Where a region's chest cards come from and go, when they are not the card combat's own: `roll` draws `n` cards for
+-- region `stage` from the dice, `add` puts what was drawn in the save (the Wheel's reel cards: WheelPay).
+export type Chest = {
+	roll: (stage: number, n: number, rng: Rng.State) -> ({ string }, Rng.State),
+	add: (p: Profile, cards: { string }) -> (),
+}
 
 -- Whether `p` may start stage `stage` (a region, 1 to 10): the region before it is cleared and a team stands.
 -- The code says why not: "stage", "closed" or "no_team". (Who may play the campaign at all is the server's:
@@ -371,13 +377,15 @@ end
 -- cleared before (its replay share was banked as it was won), the best battle moves to the region's last, and the
 -- chest holds CHEST.first cards. A replay: CHEST.replay card. The chest is rolled with `rng` (the server's; the same
 -- state gives the same cards, so the change may run twice). The kept run is dropped. As in `bank`, the team the
--- save holds now does not matter.
+-- save holds now does not matter. `chest`, when given, rolls and keeps the cards instead (the card combat's own cards
+-- are not touched); the count of cards is the same.
 function RumbleCampaign.settle(
 	p: Profile,
 	stage: number,
 	stars: { number },
 	rng: Rng.State,
-	friend: boolean?
+	friend: boolean?,
+	chest: Chest?
 ): (Profile, boolean, string?, Settled?, Rng.State)
 	local ok, why = RumbleCampaign.canStart(p, stage)
 	if not ok and why ~= "no_team" then
@@ -397,13 +405,18 @@ function RumbleCampaign.settle(
 	end
 	give(p, out.coins, out.xp, out.samples)
 	p.best = math.max(p.best, last)
-	out.cards, rng =
-		RumbleCampaign.chest(stage, if out.first then RumbleCampaign.CHEST.first else RumbleCampaign.CHEST.replay, rng)
-	local won = {}
-	for _, kind in out.cards do
-		won[kind] = (won[kind] or 0) + 1
+	local n = if out.first then RumbleCampaign.CHEST.first else RumbleCampaign.CHEST.replay
+	if chest then
+		out.cards, rng = chest.roll(stage, n, rng)
+		chest.add(p, out.cards)
+	else
+		out.cards, rng = RumbleCampaign.chest(stage, n, rng)
+		local won = {}
+		for _, kind in out.cards do
+			won[kind] = (won[kind] or 0) + 1
+		end
+		StationProgress.addCards(p, won)
 	end
-	StationProgress.addCards(p, won)
 	p.run = nil
 	return p, true, nil, out, rng
 end

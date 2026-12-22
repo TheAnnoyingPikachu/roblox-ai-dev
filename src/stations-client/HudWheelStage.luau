@@ -22,6 +22,7 @@ local Kit = require(script.Parent:WaitForChild("WheelHudKit"))
 local WheelPlay = require(script.Parent:WaitForChild("WheelPlay"))
 local WheelRound = require(script.Parent:WaitForChild("WheelRound"))
 local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
+local ReelCards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ReelCards"))
 local RumbleData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleData"))
 local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
 local WheelMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelMode"))
@@ -156,7 +157,14 @@ local function verdict(d: any): (string, string, string)
 	end
 	local settled = note and note.settled
 	if settled then
-		table.insert(parts, `region pay +{settled.coins} coins, {#settled.cards} cards`)
+		local names = {}
+		for _, id in settled.cards do
+			table.insert(names, ReelCards.name(id))
+		end
+		table.insert(
+			parts,
+			`region pay +{settled.coins} coins` .. (if #names > 0 then `, cards: {table.concat(names, ", ")}` else "")
+		)
 	end
 	local pay = table.concat(parts, "  ·  ")
 	if d.kind == "next" then

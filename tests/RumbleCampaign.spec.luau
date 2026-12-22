@@ -3,6 +3,7 @@ local T = require("./framework")
 local LevelRules = require("../src/shared/LevelRules")
 local Rng = require("../src/shared/Rng")
 local RumbleCampaign = require("../src/shared/RumbleCampaign")
+local RumbleData = require("../src/shared/RumbleData")
 local RumbleRules = require("../src/shared/RumbleRules")
 local StationConfig = require("../src/shared/StationConfig")
 local StationIntro = require("../src/shared/StationIntro")
@@ -283,6 +284,35 @@ describe("RumbleCampaign: pay (decision 0167)", function()
 		expect(p.best).toBe(20)
 		expect(p.stars).toBe("00000000003233213333")
 		expect(#RumbleCampaign.deck(p)).toBe(deck + 1)
+	end)
+
+	it("lets a chest of its own roll and keep the cards, and leaves the card combat's cards alone (P11c)", function()
+		local p = player(10)
+		local before = table.clone(p.cards)
+		local asked: { string } = {}
+		local chest: RumbleCampaign.Chest = {
+			roll = function(stage, n, _rng)
+				table.insert(asked, `{stage} {n}`)
+				return { "x", "y", "z" }, Rng.seed(9)
+			end,
+			add = function(q, cards)
+				table.insert(asked, table.concat(cards, ""))
+				expect(q).toBe(p)
+			end,
+		}
+		local _, ok, _, got, rng = RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1, 2, 3), false, chest)
+		expect(ok).toBe(true)
+		expect(table.concat(asked, "|")).toBe("2 3|xyz") -- (the first clear's three, then kept)
+		expect(table.concat((got :: RumbleCampaign.Settled).cards, "")).toBe("xyz")
+		expect(rng).toBe(Rng.seed(9)) -- (the dice are the chest's)
+		for _, kind in RumbleData.CARD_KINDS do
+			expect(p.cards[kind]).toBe(before[kind])
+		end
+		expect(p.best).toBe(20) -- (the rest of the settling is the same)
+		local _, _, _, again = RumbleCampaign.settle(p, 2, TWOS, Rng.seed(1, 2, 3), false, chest)
+		expect(#asked).toBe(4)
+		expect(asked[3]).toBe("2 1") -- (a replay's one card)
+		expect((again :: RumbleCampaign.Settled).first).toBe(false)
 	end)
 
 	it("pays the first clear only of the battles a save had not cleared as waves", function()

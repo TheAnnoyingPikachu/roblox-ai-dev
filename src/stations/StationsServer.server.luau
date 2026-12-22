@@ -1266,6 +1266,7 @@ local function wheelStep(
 		local t = if p then p.tower else nil
 		return { tower = { best = if t and t.week == week then t.best else 0, coins = paid.coins } }
 	elseif not won then
+		Analytics.event(player, "RumbleLost", 1, `region {info.stage}`, `level {info.level}`) -- (as campaignStep's loss: P11c)
 		return nil
 	end
 	local day, state, first = StationRewards.day(os.time()), rng, true
@@ -1278,6 +1279,15 @@ local function wheelStep(
 		end
 		return r
 	end)
+	if info.out.kind == "next" and info.stage == 1 then -- (the funnel's battles before the first boss, as campaignStep's)
+		Analytics.step(player, Analytics.BATTLE + info.level)
+	elseif info.out.kind == "cleared" then
+		local sum = 0
+		for _, n in info.out.list do
+			sum += n
+		end
+		Analytics.event(player, "RegionCleared", 1, `region {info.stage}`, `{sum} stars`)
+	end
 	return note
 end
 

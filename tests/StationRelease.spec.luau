@@ -342,7 +342,16 @@ describe("The Wheel's bounty and tower (decision 0199, P12c)", function()
 		for _, never in { "WheelPay", "StationProgress.clear", "RumbleCampaign.bank", "RumbleCampaign.settle" } do
 			expect(has(aside, never)).toBe(false)
 		end
-		expect(has(step, "elseif not won then\n\t\treturn nil\n\tend")).toBe(true)
+		-- (a loss logs what the card campaign's loss does, P11c, and pays nothing)
+		expect(
+			has(
+				step,
+				'elseif not won then\n\t\tAnalytics.event(player, "RumbleLost", 1, `region {info.stage}`, `level {info.level}`)'
+			)
+		).toBe(true)
+		expect(
+			has(step, "\n\t\treturn nil\n\tend\n\tlocal day, state, first = StationRewards.day(os.time()), rng, true")
+		).toBe(true)
 		expect(has(step, "WheelPay.step(q, info.stage, info.level, info.out, day, friend, state)")).toBe(true)
 	end)
 
@@ -548,5 +557,99 @@ describe("The Wheel's bounty and tower on the client (decision 0199, P12d)", fun
 		for _, ask in { "wheel_bounty", "wheel_tower", "wheel_next" } do
 			expect(has(server, `{ask} = \{`)).toBe(true)
 		end
+	end)
+end)
+
+describe("The Wheel's chest and what is logged (decision 0199, P11c)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function count(source: string, text: string): number
+		local n, at = 0, 1
+		while true do
+			local from, to = string.find(source, text, at, true)
+			if from == nil then
+				return n
+			end
+			n += 1
+			at = (to :: number) + 1
+		end
+	end
+
+	it("logs the Wheel campaign's losses, funnel steps and cleared regions as the card campaign's step does", function()
+		local server = codeOf(SERVER)
+		local wheel = functionAt(server, "local function wheelStep(")
+		local card = functionAt(server, "local function campaignStep(")
+		expect(count(wheel, "Analytics.event(")).toBe(2)
+		expect(count(wheel, "Analytics.step(")).toBe(1)
+		-- the same names and arguments as the card campaign logs, so one dashboard reads both
+		for _, text in
+			{
+				'Analytics.event(player, "RumbleLost", 1, `region {',
+				'Analytics.event(player, "RegionCleared", 1, `region {',
+				"`{sum} stars`)",
+				"Analytics.step(player, Analytics.BATTLE + ",
+			}
+		do
+			expect(has(wheel, text)).toBe(true)
+			expect(has(card, text)).toBe(true)
+		end
+		for _, text in
+			{
+				'if info.out.kind == "next" and info.stage == 1 then',
+				"Analytics.step(player, Analytics.BATTLE + info.level)",
+				'elseif info.out.kind == "cleared" then',
+				"for _, n in info.out.list do",
+			}
+		do
+			expect(has(wheel, text)).toBe(true)
+		end
+		-- (a bounty and a climb log none of it: they are not the campaign)
+		local aside = string.sub(wheel, 1, string.find(wheel, "elseif not won then", 1, true) :: number)
+		expect(has(aside, "Analytics.event(") or has(aside, "Analytics.step(")).toBe(false)
+	end)
+
+	it("pays the Wheel's chest in reel cards and the card combat's in cards, each by its own call", function()
+		local pay = codeOf("src/shared/WheelPay.luau")
+		for _, text in
+			{
+				"local CHEST: RumbleCampaign.Chest = {",
+				"roll = ReelCards.chest,",
+				"StationProgress.addReels(p, cards)",
+				"RumbleCampaign.settle(q, stage, out.list, state, friend, CHEST)",
+			}
+		do
+			expect(has(pay, text)).toBe(true)
+		end
+		expect(has(pay, "StationProgress.addCards")).toBe(false)
+		-- the card combat's own step settles with no chest of its own: its cards stay the old kinds
+		local card = functionAt(codeOf(SERVER), "local function campaignStep(")
+		expect(has(card, "RumbleCampaign.settle(q, stage, stars, state, friend)")).toBe(true)
+		local settle = functionAt(codeOf("src/shared/RumbleCampaign.luau"), "function RumbleCampaign.settle(")
+		for _, text in
+			{
+				"\tchest: Chest?",
+				"if chest then\n\t\tout.cards, rng = chest.roll(stage, n, rng)\n\t\tchest.add(p, out.cards)\n\telse",
+				"StationProgress.addCards(p, won)",
+			}
+		do
+			expect(has(settle, text)).toBe(true)
+		end
+	end)
+
+	it("shows the reel cards a boss's chest held by name, not a count", function()
+		local stage = codeOf("src/stations-client/HudWheelStage.luau")
+		local verdict = functionAt(stage, "local function verdict(")
+		for _, text in
+			{
+				"for _, id in settled.cards do",
+				"table.insert(names, ReelCards.name(id))",
+				"region pay +{settled.coins} coins",
+				'(if #names > 0 then `, cards: {table.concat(names, ", ")}` else "")',
+			}
+		do
+			expect(has(verdict, text)).toBe(true)
+		end
+		expect(has(verdict, "#settled.cards")).toBe(false)
 	end)
 end)

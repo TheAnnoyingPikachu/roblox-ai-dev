@@ -6,6 +6,7 @@
 -- field, the chest and the version bump are P11b and P11c, which need the owner's approval; every number and table
 -- below is a DRAFT for him to settle (see the P11a section of the decision).
 
+local Rng = require("./Rng")
 local W = require("./WheelDuelRules")
 
 local ReelCards = {}
@@ -34,6 +35,71 @@ ReelCards.ORDER = {
 	"cheer",
 	"pass",
 }
+-- A boss's chest (P11c): each card has a tier, and a chest of region `r` holds the tiers whose FROM is at most `r`,
+-- each card by its tier's WEIGHT: the card combat's chest, tier for tier (its ★, ★★ and ★★★: from region 1, 2 and 5, by
+-- 6, 3 and 1). Tier 3 is the four cards the fit hands out first, so a team of four is full only after several clears of
+-- the later regions. How many cards a chest holds (3 the first time, 1 on a replay) is `RumbleCampaign.CHEST`'s.
+-- Draft, like every number here.
+ReelCards.TIER = {
+	amp3 = 3,
+	dbl = 3,
+	half = 3,
+	clutch = 3,
+	under = 2,
+	opener = 2,
+	ppay = 2,
+	hunter = 2,
+	vulture = 2,
+	steady = 1,
+	slow = 1,
+	net = 1,
+	cheer = 1,
+	pass = 1,
+} :: { [string]: number }
+ReelCards.FROM = { 1, 2, 5 } :: { number }
+ReelCards.WEIGHT = { 6, 3, 1 } :: { number }
+
+-- How likely a chest of region `stage` is to hold each card: its tier's weight, 0 for a card it does not hold.
+function ReelCards.holds(stage: number): { [string]: number }
+	local out: { [string]: number } = {}
+	for _, id in ReelCards.ORDER do
+		local tier = ReelCards.TIER[id]
+		out[id] = if stage >= ReelCards.FROM[tier] then ReelCards.WEIGHT[tier] else 0
+	end
+	return out
+end
+
+-- The `n` cards in a chest of region `stage`, rolled with `rng` (the server's: the same state gives the same cards, so
+-- a change that runs twice pays the same). A region with no card to hold (under 1, or not a number) gives none.
+function ReelCards.chest(stage: number, n: number, rng: Rng.State): ({ string }, Rng.State)
+	local weights, total = ReelCards.holds(if type(stage) == "number" then stage else 0), 0
+	for _, id in ReelCards.ORDER do
+		total += weights[id]
+	end
+	local out: { string } = {}
+	if total < 1 then
+		return out, rng
+	end
+	for _ = 1, n do
+		local r
+		r, rng = Rng.int(rng, 1, total)
+		for _, id in ReelCards.ORDER do
+			r -= weights[id]
+			if r <= 0 then
+				table.insert(out, id)
+				break
+			end
+		end
+	end
+	return out, rng
+end
+
+-- A card's name as the cards show it ("3x", "Steady"); the id itself for one the rules do not know.
+function ReelCards.name(id: string): string
+	local card = W.CARDS[id]
+	return if card then card.name else id
+end
+
 -- What each old card of the card combat becomes (the 12 kinds of `RumbleData.CARD_KINDS`). Draft, by what a card was
 -- for: attack cards (a1-a3) to bonuses that grow with its stars, defence cards (d1-d3) to the QTE aids, utility cards
 -- (u1-u3) to team and pay cards, the three move cards to the amplifier or bonus nearest them. Nothing converts yet: the

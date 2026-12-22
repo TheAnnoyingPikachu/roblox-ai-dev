@@ -3,6 +3,7 @@
 -- kept, what converts, what is fitted) and not the values the owner may still change.
 local T = require("./framework")
 local ReelCards = require("../src/shared/ReelCards")
+local Rng = require("../src/shared/Rng")
 local RumbleData = require("../src/shared/RumbleData")
 local StationProgress = require("../src/shared/StationProgress")
 local W = require("../src/shared/WheelDuelRules")
@@ -196,4 +197,92 @@ describe("ReelCards.fit", function()
 			end
 		end
 	)
+end)
+
+describe("ReelCards.chest (P11c)", function()
+	local function held(stage: number): number
+		local n = 0
+		for _, w in ReelCards.holds(stage) do
+			if w > 0 then
+				n += 1
+			end
+		end
+		return n
+	end
+
+	it("gives every card of the pool a tier, and a region holds the tiers it has reached", function()
+		for _, id in ReelCards.ORDER do
+			local tier = ReelCards.TIER[id]
+			expect(tier == 1 or tier == 2 or tier == 3).toBe(true)
+			expect(ReelCards.WEIGHT[tier] >= 1).toBe(true)
+		end
+		expect(held(0)).toBe(0)
+		expect(held(1) > 0).toBe(true)
+		local last = held(1)
+		for stage = 2, 10 do
+			expect(held(stage) >= last).toBe(true) -- (a later region holds no fewer cards)
+			last = held(stage)
+		end
+		expect(held(10)).toBe(#ReelCards.ORDER) -- (clutch and under have no old card to convert from: the chest is their only way in)
+		expect(ReelCards.holds(10).clutch > 0 and ReelCards.holds(10).under > 0).toBe(true)
+		-- region 1's chest holds the lowest tier alone
+		for id, w in ReelCards.holds(1) do
+			expect(w > 0).toBe(ReelCards.TIER[id] == 1)
+		end
+	end)
+
+	it("rolls the cards asked for, only ones the region holds, and the same from the same dice", function()
+		local seed = Rng.seed(7, 8, 9)
+		for stage = 1, 10 do
+			local holds = ReelCards.holds(stage)
+			local a, sa = ReelCards.chest(stage, 3, seed)
+			local b, sb = ReelCards.chest(stage, 3, seed)
+			expect(#a).toBe(3)
+			expect(table.concat(a, ",")).toBe(table.concat(b, ","))
+			expect(sa).toBe(sb)
+			expect(sa ~= seed).toBe(true)
+			for _, id in a do
+				expect(holds[id] ~= nil and holds[id] > 0).toBe(true)
+			end
+		end
+	end)
+
+	it("draws nothing, and leaves the dice, for no cards or for a region that holds none", function()
+		local seed = Rng.seed(1)
+		local none, s1 = ReelCards.chest(3, 0, seed)
+		expect(#none).toBe(0)
+		expect(s1).toBe(seed)
+		for _, stage in { 0, -2, 0 / 0, "5" :: any, nil :: any } do
+			local got, s2 = ReelCards.chest(stage, 3, seed)
+			expect(#got).toBe(0)
+			expect(s2).toBe(seed)
+		end
+	end)
+
+	it("weights a card by its tier, and brings every card of the pool by region 10", function()
+		local counts: { [string]: number } = {}
+		local state = Rng.seed(3, 1, 4)
+		for _ = 1, 3000 do
+			local got
+			got, state = ReelCards.chest(10, 1, state)
+			counts[got[1]] = (counts[got[1]] or 0) + 1
+		end
+		for _, id in ReelCards.ORDER do
+			expect((counts[id] or 0) > 0).toBe(true)
+		end
+		expect(counts.steady > counts.under).toBe(true) -- (tier 1 by 6, tier 2 by 3, tier 3 by 1)
+		expect(counts.under > counts.amp3).toBe(true)
+		state = Rng.seed(2, 7, 1)
+		for _ = 1, 500 do
+			local got
+			got, state = ReelCards.chest(1, 1, state)
+			expect(ReelCards.TIER[got[1]]).toBe(1)
+		end
+	end)
+
+	it("names a card as the cards show it, and an unknown id as itself", function()
+		expect(ReelCards.name("amp3")).toBe("3x")
+		expect(ReelCards.name("steady")).toBe(W.CARDS.steady.name)
+		expect(ReelCards.name("nothing")).toBe("nothing")
+	end)
 end)

@@ -5,8 +5,11 @@
 -- with what `WheelRun.finish` says the fight came to. The host (StationsServer) calls `step` inside `saves.apply`,
 -- from the server's own judge (rule 4): no client number reaches it. Nothing is written to the save's kept run
 -- (`Profile.run` is the card campaign's slot): the Wheel run is kept in server memory (P11b saved `reels` only; saving the run is a later, separately approved bump).
--- `settle` clears `Profile.run` as it does after a card region, so a region cleared here ends a kept card run. Pure.
+-- `settle` clears `Profile.run` as it does after a card region, so a region cleared here ends a kept card run. The boss's
+-- chest is the one difference from the card campaign: it holds reel cards (`ReelCards.chest`, into `Profile.reels`) and the
+-- card combat's `Profile.cards` are not touched (P11c). Pure.
 
+local ReelCards = require("./ReelCards")
 local Rng = require("./Rng")
 local RumbleCampaign = require("./RumbleCampaign")
 local StationProgress = require("./StationProgress")
@@ -19,6 +22,14 @@ type Profile = StationProgress.Profile
 export type Note = { banked: RumbleCampaign.Pay?, settled: RumbleCampaign.Settled?, friend: boolean }
 
 local WheelPay = {}
+
+-- The boss's chest of the Wheel: reel cards into `Profile.reels` (decision 0199, P11c), not the card combat's cards.
+local CHEST: RumbleCampaign.Chest = {
+	roll = ReelCards.chest,
+	add = function(p, cards)
+		StationProgress.addReels(p, cards)
+	end,
+}
 
 -- `out` (`WheelRun.finish`'s outcome of the fight at `level` of region `stage`) as it moves `p`, on UTC `day`, with the
 -- chest drawn from the dice `state`: `(p, note, state)`. A lost fight and the boss's first loss pay nothing and leave `p`
@@ -39,7 +50,7 @@ function WheelPay.step(
 	local q, _, _, banked = RumbleCampaign.bank(p, stage, level, day, friend)
 	local note: Note = { banked = banked, friend = friend }
 	if out.kind == "cleared" then
-		local r, _, _, settled, after = RumbleCampaign.settle(q, stage, out.list, state, friend)
+		local r, _, _, settled, after = RumbleCampaign.settle(q, stage, out.list, state, friend, CHEST)
 		note.settled = settled
 		return r, note, after
 	end

@@ -123,7 +123,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P9 | the hundred fights, foes' reels, sizing, pay, stars and the third star, in tables beside the live ones | bot table |
 | P10a (STATION-367) | the campaign's pure half: the rules carry health into a fight (`Fighter.have`), the judge takes the campaign's sizing, `WheelRun` (the run's levels, health carried, healed and floored, stars, the boss's retry, clocks), the hit table refitted for carried health | bot table |
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
-| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them | chests |
+| P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them (STATION-378), P11d the fit onto the team's fighters | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client (377) | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
@@ -516,6 +516,25 @@ The host (P12c) stands both modes and sends their `kind`; this is what a person 
 
 **Not seen:** none of it has run in the engine or been looked at: the HUD scripts need a Roblox place Lune does not have, so source-text specs (`StationRelease.spec`) hold, line by line, the request names, which header and which result each kind gets and the branch each result takes, that the button asks the request its result names, that no star or banked share is worded for a mode, and that the client reads the fields the server's note, the prize and the stage message carry (not that it reads no others); `WheelMode.about` has a behavioural spec. How the text fits the stage's 520 px labels (the won bounty's line, about 60 characters with every part, will probably overflow its label: the visual overhaul of these screens is the place to wrap or shorten it), where the cards sit, and both modes' whole flow through a Studio session are owed before the flip (P15).
 
+
+## P11c: the boss's chest pays reel cards (STATION-378)
+
+P11c was one step in the plan (the chest, the fit and the analytics); it is split in two so each stays reviewable: this PR is the chest and what is logged, and P11d is the fit onto the team's fighters, with the measurement that bounds its pull on the clear rate. This one changes **no fight**: a reel card is stored and nothing yet puts it on an animal.
+
+What is built (every number a draft):
+
+- **The Wheel's boss chest holds reel cards.** `WheelPay.step` settles the region as before (the rest of the first-clear pay, the stars, `best`) but passes `RumbleCampaign.settle` a chest of its own, so the cards go into `Profile.reels` (`StationProgress.addReels`: one for each id rolled, kept at 99, cloned before writing as `addCards` does) and the card combat's `Profile.cards` are not touched. The count is the card combat's (`RumbleCampaign.CHEST`: 3 the first time a region falls, 1 on a replay). `settle`'s new last argument is optional and the card combat passes none, so its pay is byte for byte what it was (a spec holds it).
+- **What a chest holds** (`ReelCards.TIER`, `FROM`, `WEIGHT`, `holds`, `chest`): the card combat's chest tier for tier. Tier 1 (the QTE aids and the team cards: steady, slow, net, cheer, pass) from region 1 by weight 6; tier 2 (under, opener, ppay, hunter, vulture) from region 2 by 3; tier 3 (the top four of the fit's order: amp3, dbl, half, clutch) from region 5 by 1. Every card of the pool is reachable by region 5, and clutch and under, which no old card converts to, are reachable only here. The dice are the server's: the same state gives the same cards, so `saves.apply` running the change twice pays the same.
+- **The result names the cards.** The stage's result line says `region pay +N coins, cards: Steady, Net, 3x` (`ReelCards.name`), not a count.
+- **Analytics parity.** `wheelStep` logs what `campaignStep` does, under the same names, so one dashboard reads both: `RumbleLost` on a lost fight (region and level), the funnel step `BATTLE + level` on a win of a region 1 level that is not the boss, and `RegionCleared` with the stars when the boss falls. A bounty and a climb log none of it (they are not the campaign). An admin's test fights log as they do in the card combat, since the module has no admin skip.
+
+Defaults taken for the owner's open questions of P11a (the others stay open there): **(5) surplus** does nothing (a count past what a team can wear just sits, up to 99); **(7) before the flip, an admin's Wheel boss clear pays reel cards**, no longer the old kinds, so an admin who tests the Wheel campaign now moves `reels` in their real save instead of `cards` (a card region they play still pays old cards).
+
+How scarce the draft makes the top cards: a first clear is three cards. Region 1 gives three tier-1 cards; regions 2 to 4 give about two in three of tier 1 and one in three of tier 2; regions 5 to 10 add one card in twelve of tier 3. So the ten first clears give about 30 cards, of which about one and a half are in tier 3, and a replay is one card with the same odds: a team of four wearing four top-tier cards would take a few dozen boss clears. That is a number for the owner to move (`WEIGHT`, `FROM`, the count), not a rule.
+
+**Not done:** the fit (P11d); the conversion of old cards, which is the flip's (P15) and needs the owner's approval of the table; the bounty's prize card, which stays an old kind (the flip converts it); a collection screen (0167 built none); the admin Stage Preview and Boss Preview, which pay nothing. No save field, `VERSION`, remote request or flag value changes: the field is P11b's.
+
+**Not seen:** none of it has run in the engine. The result line's width in the stage's 520 px labels is unseen (three card names after the coins is the longest it gets), and the funnel and loss events are pinned by source-text specs (`StationRelease.spec`), as the server cannot run in Lune; the chest, the pay and the save have behavioural specs.
 
 ## Not decided here
 

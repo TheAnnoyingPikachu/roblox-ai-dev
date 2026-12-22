@@ -1,0 +1,58 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-378",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P11c of the Wheel Duel v5 plan (decision 9: boss chests give permanent reel cards): a Wheel campaign boss's chest pays reel cards into Profile.reels (P11b's field) instead of the card combat's cards, and wheelStep logs what campaignStep logs. The card combat's pay is unchanged (settle's new chest argument is optional and it passes none). No fight changes: a card is stored and nothing yet wears it (P11d, the fit). Behind StationConfig.WHEEL_OPEN, so only an admin's tests are paid; no save field, VERSION, remote request or flag value changes.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 9, the plan row P11, the P11a section's open questions 5 and 7, the new P11c section)",
+    "src/shared/ReelCards.luau, WheelPay.luau, RumbleCampaign.luau (settle, chest), StationProgress.luau (addCards, reels)",
+    "src/stations/StationsServer.server.luau (wheelStep, campaignStep)",
+    "src/stations-client/HudWheelStage.luau (verdict)"
+  ],
+  "dependencies": [
+    "STATION-376",
+    "STATION-368"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/ReelCards.luau",
+    "src/shared/RumbleCampaign.luau",
+    "src/shared/StationProgress.luau",
+    "src/shared/WheelPay.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations/CLAUDE.md",
+    "stations.project.json",
+    "tests/ReelCards.spec.luau",
+    "tests/RumbleCampaign.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "tests/StationSaves.spec.luau",
+    "tests/WheelPay.spec.luau",
+    "studio/tasks/STATION-378.json"
+  ],
+  "tests": [
+    "ReelCards.spec.luau",
+    "WheelPay.spec.luau",
+    "RumbleCampaign.spec.luau",
+    "StationSaves.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A Wheel boss's chest holds 3 reel cards the first time a region falls and 1 on a replay (RumbleCampaign.CHEST), rolled from the server's dice by ReelCards.chest and added to Profile.reels by StationProgress.addReels (one per id, kept at 99, a new table written); the same dice give the same cards, so a write that runs twice pays the same.",
+    "A chest of region r holds only the cards whose tier has opened by r (tier 1 from region 1, tier 2 from 2, tier 3 from 5, by weights 6, 3 and 1); every card of the pool is reachable by region 10, clutch and under included; a region under 1 or not a number holds none.",
+    "The Wheel's boss clear never changes Profile.cards, and the card combat's settle (no chest argument) pays exactly the cards it did.",
+    "The result line names the chest's cards (ReelCards.name), not a count.",
+    "wheelStep logs RumbleLost on a lost campaign fight, the funnel step BATTLE + level on a won region 1 level that is not the boss and RegionCleared with the stars when the boss falls, with campaignStep's names and arguments; a bounty and a climb log none of it.",
+    "No save field, VERSION, remote request, flag value or fight changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_progress",
+  "evidence": [],
+  "notes": "P11c (decision 0199). Behind the flag: only an admin Wheel boss clear pays reel cards, and nothing yet puts a reel card on an animal (P11d, the fit). The card combat pays exactly what it did. Open for the owner: the tier, from-region and weight tables (a draft: a team of four top cards takes a few dozen boss clears), and the two defaults taken for the P11a questions 5 (surplus does nothing) and 7 (an admin boss clear pays reel cards)."
+}

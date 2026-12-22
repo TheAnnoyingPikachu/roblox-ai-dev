@@ -241,3 +241,44 @@ describe("Golden saves: what old builds wrote, loaded by today's (decision 0168,
 		)
 	end)
 end)
+
+describe("StationProgress.addReels (decision 0199, P11c)", function()
+	local function total(p: StationProgress.Profile): number
+		local n = 0
+		for _, c in p.reels do
+			n += c
+		end
+		return n
+	end
+
+	it("adds one of a card for each time its id comes, keeps the cap, and drops an id it does not know", function()
+		local p = StationProgress.defaults(0)
+		local back = StationProgress.addReels(p, { "amp3", "steady", "amp3", "nothing", "dbl" })
+		expect(back).toBe(p)
+		expect(`{p.reels.amp3} {p.reels.steady} {p.reels.dbl} {total(p)}`).toBe("2 1 1 4")
+		expect(p.reels.nothing).toBeNil()
+		p.reels.net = StationProgress.MAX_CARDS - 1
+		StationProgress.addReels(p, { "net", "net", "net" })
+		expect(p.reels.net).toBe(StationProgress.MAX_CARDS)
+		StationProgress.addReels(p, {})
+		expect(total(p)).toBe(4 + StationProgress.MAX_CARDS)
+	end)
+
+	it("writes a table of its own, because a snapshot shares the profile's: the old one is left as it was", function()
+		local p = StationProgress.defaults(0)
+		local shared = p.reels
+		local snap = table.clone(p) -- (what `snapshot` and `public` hand out: the reels table is shared)
+		StationProgress.addReels(p, { "pass" })
+		expect(shared.pass).toBe(0)
+		expect(snap.reels.pass).toBe(0)
+		expect(p.reels.pass).toBe(1)
+		expect(p.reels ~= shared).toBe(true)
+	end)
+
+	it("keeps what was added through a save and a load", function()
+		local p = StationProgress.defaults(NOW)
+		StationProgress.addReels(p, { "clutch", "clutch", "under" })
+		local q = StationProgress.sanitize(p :: any, NOW + 5)
+		expect(`{q.reels.clutch} {q.reels.under} {q.reels.amp3}`).toBe("2 1 0")
+	end)
+end)
