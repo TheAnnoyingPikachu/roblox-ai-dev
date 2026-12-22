@@ -18,6 +18,7 @@
     "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
     "src/shared/WheelRun.luau",
     "src/shared/WheelMode.luau",
+    "src/shared/ReelCards.luau",
     "src/stations/Rumble.luau",
     "src/stations/StationsServer.server.luau",
     "src/stations/CLAUDE.md",
