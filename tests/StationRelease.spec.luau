@@ -342,15 +342,14 @@ describe("The Wheel's bounty and tower (decision 0199, P12c)", function()
 		for _, never in { "WheelPay", "StationProgress.clear", "RumbleCampaign.bank", "RumbleCampaign.settle" } do
 			expect(has(aside, never)).toBe(false)
 		end
-		-- (a loss logs what the card campaign's loss does, P11c, and pays nothing)
+		-- (a loss logs what the card campaign's loss does, P11c, and pays nothing: the whole branch is pinned, so nothing
+		-- can be added between the event and the return; a comment taken out leaves a space at a line's end)
+		local flat = (string.gsub(step, "[ \t]+\n", "\n"))
 		expect(
 			has(
-				step,
-				'elseif not won then\n\t\tAnalytics.event(player, "RumbleLost", 1, `region {info.stage}`, `level {info.level}`)'
+				flat,
+				'elseif not won then\n\t\tAnalytics.event(player, "RumbleLost", 1, `region {info.stage}`, `level {info.level}`)\n\t\treturn nil\n\tend\n\tlocal day, state, first = StationRewards.day(os.time()), rng, true'
 			)
-		).toBe(true)
-		expect(
-			has(step, "\n\t\treturn nil\n\tend\n\tlocal day, state, first = StationRewards.day(os.time()), rng, true")
 		).toBe(true)
 		expect(has(step, "WheelPay.step(q, info.stage, info.level, info.out, day, friend, state)")).toBe(true)
 	end)
@@ -596,9 +595,9 @@ describe("The Wheel's chest and what is logged (decision 0199, P11c)", function(
 		end
 		for _, text in
 			{
-				'if info.out.kind == "next" and info.stage == 1 then',
+				'if info.out.kind == "next" and info.stage == 1 and note and note.banked then',
 				"Analytics.step(player, Analytics.BATTLE + info.level)",
-				'elseif info.out.kind == "cleared" then',
+				'elseif info.out.kind == "cleared" and note and note.settled then',
 				"for _, n in info.out.list do\n\t\t\tsum += n",
 			}
 		do

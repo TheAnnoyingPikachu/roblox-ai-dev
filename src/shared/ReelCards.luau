@@ -1,10 +1,10 @@
 --!strict
--- Permanent reel cards (decision 0199, P11a): what a person keeps from the campaign's chests and puts on their animals'
--- effect reels. A reel card is one of the rules' own upgrade-pool cards (`WheelDuelRules.CARD_POOL`), so the cards,
--- their rules and their look already exist; what is new is owning them, how an old card converts, and how owned cards
--- are fitted to a team. Pure and a leaf (it needs only the rules): nothing here is saved, paid or sent yet. The save
--- field, the chest and the version bump are P11b and P11c, which need the owner's approval; every number and table
--- below is a DRAFT for him to settle (see the P11a section of the decision).
+-- Permanent reel cards (decision 0199, P11a and P11c): what a person keeps from the campaign's chests and puts on their
+-- animals' effect reels. A reel card is one of the rules' own upgrade-pool cards (`WheelDuelRules.CARD_POOL`), so the cards,
+-- their rules and their look already exist; what is here is owning them (a count of each, the save's `reels`), what a
+-- boss's chest holds (P11c: `holds`, `chest`), how an old card converts, and how owned cards are fitted to a team. Pure
+-- and a leaf (it needs only the rules and the dice). Nothing fits a card onto an animal yet (P11d) and the conversion is the
+-- flip's; every number and table below is a DRAFT for the owner to settle (see the P11a and P11c sections of the decision).
 
 local Rng = require("./Rng")
 local W = require("./WheelDuelRules")
@@ -36,9 +36,10 @@ ReelCards.ORDER = {
 	"pass",
 }
 -- A boss's chest (P11c): each card has a tier, and a chest of region `r` holds the tiers whose FROM is at most `r`,
--- each card by its tier's WEIGHT: the card combat's chest, tier for tier (its ★, ★★ and ★★★: from region 1, 2 and 5, by
--- 6, 3 and 1). Tier 3 is the four cards the fit hands out first, so a team of four is full only after several clears of
--- the later regions. How many cards a chest holds (3 the first time, 1 on a replay) is `RumbleCampaign.CHEST`'s.
+-- each card by its tier's WEIGHT. The numbers start from the card combat's chest (its ★, ★★ and ★★★ open at region 1, 2 and 5
+-- by 6, 3 and 1), but the shares differ: its chest has three cards a tier and moves from region 3, this one has five, five
+-- and four cards. Tier 3 is the four cards the fit hands out first, so a team of four is full only after many clears of the
+-- later regions. How many cards a chest holds (3 the first time, 1 on a replay) is `RumbleCampaign.CHEST`'s.
 -- Draft, like every number here.
 ReelCards.TIER = {
 	amp3 = 3,
@@ -61,10 +62,11 @@ ReelCards.WEIGHT = { 6, 3, 1 } :: { number }
 
 -- How likely a chest of region `stage` is to hold each card: its tier's weight, 0 for a card it does not hold.
 function ReelCards.holds(stage: number): { [string]: number }
+	local at = if type(stage) == "number" then stage else 0 -- (a stranger's stage holds nothing)
 	local out: { [string]: number } = {}
 	for _, id in ReelCards.ORDER do
 		local tier = ReelCards.TIER[id]
-		out[id] = if stage >= ReelCards.FROM[tier] then ReelCards.WEIGHT[tier] else 0
+		out[id] = if at >= ReelCards.FROM[tier] then ReelCards.WEIGHT[tier] else 0
 	end
 	return out
 end
@@ -72,7 +74,7 @@ end
 -- The `n` cards in a chest of region `stage`, rolled with `rng` (the server's: the same state gives the same cards, so
 -- a change that runs twice pays the same). A region with no card to hold (under 1, or not a number) gives none.
 function ReelCards.chest(stage: number, n: number, rng: Rng.State): ({ string }, Rng.State)
-	local weights, total = ReelCards.holds(if type(stage) == "number" then stage else 0), 0
+	local weights, total = ReelCards.holds(stage), 0
 	for _, id in ReelCards.ORDER do
 		total += weights[id]
 	end
@@ -94,10 +96,18 @@ function ReelCards.chest(stage: number, n: number, rng: Rng.State): ({ string },
 	return out, rng
 end
 
--- A card's name as the cards show it ("3x", "Steady"); the id itself for one the rules do not know.
+-- A card's name as the cards show it ("3x", "Steady Hand"); the id itself for one the rules do not know. (The rules' names
+-- are capitals: the cards write each word with its first letter up and leave "3x" as it is.)
 function ReelCards.name(id: string): string
 	local card = W.CARDS[id]
-	return if card then card.name else id
+	if card == nil then
+		return id
+	end
+	return (
+		string.gsub(card.name, "%f[%w]%a%w*", function(word: string): string
+			return string.upper(string.sub(word, 1, 1)) .. string.lower(string.sub(word, 2))
+		end)
+	)
 end
 
 -- What each old card of the card combat becomes (the 12 kinds of `RumbleData.CARD_KINDS`). Draft, by what a card was

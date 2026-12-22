@@ -1,6 +1,7 @@
 --!strict
 -- WheelPay (decision 0199, P10b): what the end of a Wheel Duel campaign fight pays and saves. It is the card campaign's
--- own bank and settle, so these specs hold it to exactly what they pay, and to nothing at all for a loss.
+-- own bank and settle, so these specs hold it to exactly what they pay, and to nothing at all for a loss; the one
+-- difference is the boss's chest, which holds reel cards in Profile.reels (P11c) and leaves the card combat's cards alone.
 local T = require("./framework")
 local ReelCards = require("../src/shared/ReelCards")
 local Rng = require("../src/shared/Rng")
@@ -259,20 +260,17 @@ describe("WheelPay the boss falling", function()
 		end
 	)
 
-	it(
-		"pays nothing but the aids in region 1's chest, and no chest at all for a won level that is not the boss",
-		function()
-			local p = player(0)
-			local boss = finish(run(1, LEVELS, table.create(LEVELS - 1, 3)), "won")
-			WheelPay.step(p, 1, 4, finish(run(1, 4), "won"), DAY, false, DICE)
-			expect(reelsTotal(p)).toBe(0)
-			WheelPay.step(p, 1, LEVELS, boss, DAY, false, DICE)
-			expect(reelsTotal(p)).toBe(RumbleCampaign.CHEST.first)
-			for id, count in p.reels do
-				expect(count == 0 or ReelCards.TIER[id] == 1).toBe(true)
-			end
+	it("holds only tier 1 in region 1's chest, and no chest at all for a won level that is not the boss", function()
+		local p = player(0)
+		local boss = finish(run(1, LEVELS, table.create(LEVELS - 1, 3)), "won")
+		WheelPay.step(p, 1, 4, finish(run(1, 4), "won"), DAY, false, DICE)
+		expect(reelsTotal(p)).toBe(0)
+		WheelPay.step(p, 1, LEVELS, boss, DAY, false, DICE)
+		expect(reelsTotal(p)).toBe(RumbleCampaign.CHEST.first)
+		for id, count in p.reels do
+			expect(count == 0 or ReelCards.TIER[id] == 1).toBe(true)
 		end
-	)
+	end)
 
 	it("pays a replay of a cleared region less than its first clear", function()
 		local out = finish(run(1, LEVELS, table.create(LEVELS - 1, 3)), "won")

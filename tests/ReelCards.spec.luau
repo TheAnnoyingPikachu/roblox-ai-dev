@@ -247,6 +247,25 @@ describe("ReelCards.chest (P11c)", function()
 		end
 	end)
 
+	it("threads the dice through the draws: a chest is not one card n times, and splits where it was rolled", function()
+		local seed = Rng.seed(11, 12, 13)
+		local many = ReelCards.chest(10, 300, seed)
+		local distinct: { [string]: boolean } = {}
+		for _, id in many do
+			distinct[id] = true
+		end
+		local kinds = 0
+		for _ in distinct do
+			kinds += 1
+		end
+		expect(kinds > 5).toBe(true)
+		local whole, after = ReelCards.chest(7, 3, seed)
+		local one, mid = ReelCards.chest(7, 1, seed)
+		local two, last = ReelCards.chest(7, 2, mid)
+		expect(table.concat(whole, ",")).toBe(one[1] .. "," .. table.concat(two, ","))
+		expect(after).toBe(last)
+	end)
+
 	it("draws nothing, and leaves the dice, for no cards or for a region that holds none", function()
 		local seed = Rng.seed(1)
 		local none, s1 = ReelCards.chest(3, 0, seed)
@@ -282,7 +301,9 @@ describe("ReelCards.chest (P11c)", function()
 
 	it("names a card as the cards show it, and an unknown id as itself", function()
 		expect(ReelCards.name("amp3")).toBe("3x")
-		expect(ReelCards.name("steady")).toBe(W.CARDS.steady.name)
+		expect(ReelCards.name("steady")).toBe("Steady Hand")
+		expect(ReelCards.name("net")).toBe("Safety Net")
+		expect(ReelCards.name("ppay")).toBe("Perfect Pay")
 		expect(ReelCards.name("nothing")).toBe("nothing")
 	end)
 end)

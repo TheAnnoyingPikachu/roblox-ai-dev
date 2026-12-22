@@ -1279,9 +1279,10 @@ local function wheelStep(
 		end
 		return r
 	end)
-	if info.out.kind == "next" and info.stage == 1 then -- (the funnel's battles before the first boss, as campaignStep's)
+	-- (only a fight that paid is logged: an admin may play a region the save has not opened, and that pays nothing)
+	if info.out.kind == "next" and info.stage == 1 and note and note.banked then -- (the funnel's battles before the first boss, as campaignStep's)
 		Analytics.step(player, Analytics.BATTLE + info.level)
-	elseif info.out.kind == "cleared" then
+	elseif info.out.kind == "cleared" and note and note.settled then
 		local sum = 0
 		for _, n in info.out.list do
 			sum += n

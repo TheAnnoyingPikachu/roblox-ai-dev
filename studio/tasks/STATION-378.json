@@ -46,7 +46,7 @@
     "A chest of region r holds only the cards whose tier has opened by r (tier 1 from region 1, tier 2 from 2, tier 3 from 5, by weights 6, 3 and 1); every card of the pool is reachable by region 10, clutch and under included; a region under 1 or not a number holds none.",
     "The Wheel's boss clear never changes Profile.cards, and the card combat's settle (no chest argument) pays exactly the cards it did.",
     "The result line names the chest's cards (ReelCards.name), not a count.",
-    "wheelStep logs RumbleLost on a lost campaign fight, the funnel step BATTLE + level on a won region 1 level that is not the boss and RegionCleared with the stars when the boss falls, with campaignStep's names and arguments; a bounty and a climb log none of it.",
+    "wheelStep logs RumbleLost on a lost campaign fight, the funnel step BATTLE + level on a won region 1 level that is not the boss and RegionCleared with the stars when the boss falls, with campaignStep names and arguments, the last two only when the pay landed (a fight that paid nothing, such as an admin on a region the save has not opened, logs only its loss); a bounty and a climb log none of it.",
     "No save field, VERSION, remote request, flag value or fight changes."
   ],
   "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
