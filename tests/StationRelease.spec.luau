@@ -599,7 +599,7 @@ describe("The Wheel's chest and what is logged (decision 0199, P11c)", function(
 				'if info.out.kind == "next" and info.stage == 1 then',
 				"Analytics.step(player, Analytics.BATTLE + info.level)",
 				'elseif info.out.kind == "cleared" then',
-				"for _, n in info.out.list do",
+				"for _, n in info.out.list do\n\t\t\tsum += n",
 			}
 		do
 			expect(has(wheel, text)).toBe(true)
