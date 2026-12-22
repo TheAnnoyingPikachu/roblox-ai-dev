@@ -1,0 +1,4 @@
+/outputs/
+**/__pycache__/
+work/atlas/*/preview.json
+work/atlas/*/surface.bin

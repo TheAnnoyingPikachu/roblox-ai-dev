@@ -352,6 +352,12 @@ def build(k,test=False):
   labels.append('%s   %-24s  %5.2f s'%(tag,label,dur))
   peak=max(peak,inspect(sc,rig,ac,arr,names))
   counts+=len(arr)
+ blink_info=''
+ if not test and any(('blink_'+n) in cache for n in actions):
+  sys.dont_write_bytecode=True
+  if str(BASE) not in sys.path:sys.path.insert(0,str(BASE))
+  import lids
+  blink_info=lids.attach(k,mesh,rig,P,cache,actions)
  idle=actions.get('idle',next(iter(actions.values())))
  attach(rig,idle)
  sc.frame_start=1;sc.frame_end=round(idle.frame_end);sc.frame_set(1)
@@ -389,7 +395,7 @@ slider to blend between IK and FK. Targets match the authored motion at rest.
 Enable the Motion bone collection to inspect the underlying KEY and GOAL tracks.
 Only the SOL bones have weights. The hierarchy includes animation helpers.
 
-"""+'\n'.join(labels))
+"""+blink_info+'\n'.join(labels))
  rig['Validation']='Three samples per action, worst joint error %.7g'%peak
  if not test:
   DEST.mkdir(parents=True,exist_ok=True)

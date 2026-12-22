@@ -1,28 +1,39 @@
-# Animal animation checkpoint
+# Animal animation studies
 
-This branch preserves the animal studies separately from the published game. Nothing in these folders is mapped into the production Rojo project.
+These previews are separate from the published game. None of the review folders are mapped into the production Rojo project. No combat logic has changed.
 
-## Review
+## Open the new roster
 
-Open an editable file under [blender](../../assets/animal-animation/blender) in Blender 5.2. Select the control armature, open the Action Editor and choose a numbered take. The original model, native actions and textures are packed. The [reference folder](../../assets/animal-animation/reference) has the production plan, the Solar Crown design and two motion reels.
+1. Use a private Studio copy of Jungle Rumble that has the admin Animation Hub and access to the portrait assets. If ServerScriptService already contains AtlasRigReview, use the existing host. Otherwise, insert [Animal_Studies.rbxmx](../../assets/animal-animation/studio/Animal_Studies.rbxmx) under ServerScriptService.
+2. Start Studio Play as an admin, open Animation Hub, choose Rhino and select **Compare rigs**. Select the animal name at the top to switch between all 39 studies. The change keeps the selected action.
+3. Use the movement, living and combat tabs. Select a take to play, drag the timeline to stop at a frame, or use Sequence. The mode button cycles through the new rig, original and paired views. Six older seven-bone portraits use a still reference in the original view.
+4. Remove only the AtlasRigReview host to uninstall this review. Both the host and client are restricted to Studio and the admin role. Each rig loads on demand.
 
-| Study | Files | Focus |
-| --- | --- | --- |
-| Sun Lion | SunLion_Step5 | Solar Crown, mane continuity and claw contact |
-| Hurricane Cheetah | Hurricane_Cheetah_StormEye | Storm Eye, spine extension and foot placement |
-| Jackal | Jackal | Independent ears, digging and changes of weight |
-| Elephant | Elephant | Trunk chain, folding legs, bathing and three power attacks |
+The current egg tables contain 37 animals. Four have earlier individual studies. The combined viewer adds 33 egg animals and six other portraits. A further 12 source models have no matching portrait in this place. Their editable animation data and pose boards are included for Blender.
 
-## Studio playback
+## Restore the Blender files
 
-Use a private copy of Jungle Rumble with the corresponding Animation Hub scripts. Insert one model from [studio](../../assets/animal-animation/studio) into ServerScriptService in Edit. Check for an existing host with the same name first. Use Studio Play as an admin, select the matching animal in Animation Hub and choose **Compare Rigify**. Remove the preview host to undo the import. The viewers use the game's portrait meshes, shared modules and asset permissions.
+Each [action bank](work/atlas) contains all 50 actions, eyelid curves, skin weights, bind geometry, joint hierarchy and a diagnostic report. Species have tailored movement, daily behaviour and combat curves, with additional adjustments per variant. They share control code and some timing. The 51 new armatures use custom controls. The four earlier studies use the separate files below.
 
-The editable Luau in `viewers` matches each package. The Elephant package includes a correction to the Titan Orb release point measured from the trunk tip. It needs a new playback check. Two small right elbow faces showed local folding during deep poses. Neither test result establishes mobile performance.
+From the repository root, run `python tools/animal-animation/verify.py` for package and data integrity. To recreate native Blender files from the saved samples, check out the matching FBX and PNG source pairs under `assets/stations`. In PowerShell, from the repository root, run
 
-## What this protects
+```powershell
+Set-Location tools/animal-animation
+& 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe' -b --factory-startup --disable-autoexec --python-exit-code 12 -P work/atlas/restore.py -- rhino flamingo_phoenix jackal_ocean
+```
 
-- `studio-snapshot` contains selected scripts from the animation place that differ from integration commit `77b4392`. Compare these against the corresponding source modules before merging. Some files also contain older game code. This is a reference copy, not a full place export.
-- `work` preserves motion curves, bind data, weighting and selected Blender authoring and QA scripts. The editable Blender files and Studio packages are the restoration points. The historical scripts can reference intermediate files that are omitted here.
-- `work/atlas` contains unfinished roster tools. The presence of a curve or an asset name does not imply that its rig or motion has been approved. The roster includes inactive source models.
+Remove the final `--` and the animal IDs to rebuild all 51. This writes files to `tools/animal-animation/outputs/Atlas`. Open a .blend and choose an action on its control armature. [View pose boards](../../assets/animal-animation/reference/atlas) for three poses from each file and the proposed visual effect. To regenerate the searchable offline gallery after rebuilding all models, run `python work/atlas/gallery.py` from the same directory.
 
-From the repository root, run `python tools/animal-animation/verify.py` to check the binary manifest, parse the Python sources, and validate all four model packages and their embedded Luau.
+The action samples are stored once as compressed NumPy arrays to avoid committing another 670 MB of generated .blend files. Rebuilding uses the saved poses directly. Rerunning the solver via `go.py` will overwrite those samples. Use a separate checkout for experiments. Rebuilding the Studio package from source also requires NumPy and Zstandard. Run surface.py in Blender before pack.py to include the full original Rhino and Dino Elephant meshes. Then run backup.py to assemble the package from the 39 packed banks.
+
+## What was checked
+
+All 51 new Blender files were reopened and sampled at three frames per action. Automated checks covered 274,834 source frames, including foot contact, segment lengths, joint gaps, loops and triangle orientation. Studio tests selected and scrubbed all 1,950 combined viewer clips. These tests do not establish mobile performance or replace watching each action end to end.
+
+[Review notes](REVIEW.md) list the remaining local skin folds to check by eye. Eyelids are Blender shape keys. Twenty-four source models have insufficient jaw separation for independent deformation. The Studio comparison uses joint motion and effects without the Blender eyelid shapes. The slope control rotates the demonstration platform and the terrain strip checks foot speed. Live terrain adaptation and battle integration remain separate work.
+
+## Earlier individual files
+
+Use the editable [Blender studies](../../assets/animal-animation/blender) and [individual Studio packages](../../assets/animal-animation/studio) for Sun Lion, Hurricane Cheetah, Jackal and Elephant. Import at most one version of each into ServerScriptService and choose **Compare Rigify** on the matching animal. Use Elephant_Refined for the latest foreleg weighting and Titan Orb release. Its original version is retained.
+
+The [reference folder](../../assets/animal-animation/reference) also contains the production plan, Solar Crown design and two motion reels. The original studio-snapshot folder preserves selected scripts from the animation place at the first checkpoint. Review them against the integration branch before merging. It is a partial reference copy.

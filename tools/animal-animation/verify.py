@@ -32,3 +32,43 @@ for name,d in {'SunLion_Step5':'step5','Hurricane_Cheetah_StormEye':'tempest','J
         assert len(blob)>32,(k,len(blob))
     assert not items
     print(f'{name}: {len(bank)} animations + skin, source matches package')
+
+# Full roster. Read each bank with the standard library so verification does
+# not depend on an installed copy of Blender, Roblox Studio or NumPy.
+import zipfile
+atlas=T/'work/atlas'
+q=json.loads((atlas/'queue.json').read_text())
+keys=q['active']+q['inactive']
+assert len(keys)==len(set(keys))==51
+skinned=ET.parse(D/'studio/Animal_Studies.rbxmx')
+for obj in skinned.iter('Item'):
+    source=obj.find('Properties/ProtectedString')
+    if source is not None:
+        label='Host' if obj.get('class')=='Script' else obj.find('Properties/string[@name="Name"]').text
+        assert source.text.strip()==(atlas/(label+'.luau')).read_text(encoding='utf-8-sig').strip(),label
+        if label=='Host':assert 'IsStudio' in source.text and 'Admin' in source.text
+groups=skinned.findall('./Item/Item[@class="Folder"]/Item')
+assert len(groups)==len(q['active'])==39
+frames=0
+for i,k in enumerate(keys):
+    folder=atlas/k
+    data=json.loads((folder/'rig.json').read_text())
+    checks=json.loads((folder/'checks.json').read_text())
+    assert checks['animal']==k and checks['actions']==50 and checks['largest_gap'][0]<.0001
+    frames+=checks['frames']
+    clips=set(data['clips'])
+    assert len(clips)==50
+    for name in ['poses','orig']:
+        with zipfile.ZipFile(folder/(name+'.npz')) as z:
+            assert z.testzip() is None
+            if name=='poses':
+                assert {n+'.npy' for n in clips|{'blink_'+c for c in clips}|{'weights'}}==set(z.namelist())
+    if i>=len(groups):continue
+    group=groups[i]
+    assert group.find('Properties/string[@name="Name"]').text==k
+    chunks={int(node.find('Properties/string[@name="Name"]').text):node.find('Properties/string[@name="Value"]').text for node in group.findall('Item')}
+    bank=json.loads(''.join(chunks[j+1] for j in range(len(chunks))))
+    config=json.loads(bank.pop('config'))
+    assert config['k']==k and set(config['clips'])==clips and (set(bank)-{'surface'})==(clips|{'skin'})
+    for enc in bank.values():assert base64.b64decode(enc,validate=True).startswith(bytes.fromhex('28b52ffd'))
+print(f'{len(keys)} new editable action banks, {len(groups)} Studio previews and {frames:,} checked frames')

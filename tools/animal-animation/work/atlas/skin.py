@@ -232,6 +232,7 @@ def fit(k):
  dy=(y[:,None]-((1-f)*B[:,1]+f*L[:,1]))/h
  dist=(dx**2+dy**2)**.5
  nearest=dist.argmin(axis=1)
+ if birdlike:nearest=np.where(z<.68*h,(v[:,0]<xc).astype(int),nearest)
  width={'rhino':.47,'cheetah':.30,'giraffe':.168,'elephant':.34,'tortoise':.81,'lion':.33,'jackal':.29,'flamingo':.19,'meerkat':.40}[sp]
  if k=='rhino_sahara':width=.71
  if k=='jackal_odin':width=.37
@@ -256,6 +257,13 @@ def fit(k):
    fullwidth=abs(L[j,0]-xc)
    top*=np.maximum(ease(u,.84,.47),ease(radius,.10*fullwidth,.8*fullwidth))
   strength=owned*radial*top
+  if k=='elephant_war':
+   # Metal apron and flank guards are chest or spine driven, not leg armour.
+   strength*=~np.isin(c,[1,4,10,23,35,41,49,50,63,74,89,100,110,121])
+   strength*=1-ease(y,.35,1.88)*ease(y,4.48,3.12)*ease(z,.83,2.10)
+  if k=='elephant_frost':
+   strength*=~np.isin(c,[1,5,7,9,26,29,42])
+
   # Longitudinal deformation profiles. Pad stays rigid through contact,
   # while a short metatarsal section carries the foot's angular change.
   ankleH=(P[('Wrist_' if front else 'Hock_')+d][2]/L[j,2])
@@ -275,9 +283,22 @@ def fit(k):
   W*=1.-strength[:,None]
   for g,weight in [('Blade_',blade),('leg_',thigh-blade),('lower_',shin),('Wrist_' if front else 'Hock_',cuff),('foot_',pad-toe),('Toe_',toe)]:
    W[:,keys[g+d]]+=strength*weight
+ if k=='elephant_war':
+  for gs,bone in [([4,49,121,10,23,35,41,50,74,89,110],'chest'),([63,100],'spine')]:
+   pick=np.isin(c,gs)
+   W[pick]=0.
+   W[pick,keys[bone]]=1.
  # Rigid eye islands and tiny ornaments ride their supporting surface.
  eye=(oldhead>.48)&(extent.max(1)<size*.76)&(z>head[2]-.14*size)&(z<head[2]+.81*size)&(y<head[1]+.12*size)
  W[eye]=0;W[eye,keys['head']]=1.
+ # Dino and Sahara elephant FBXs split identical surface points at seams.
+ # Give both sides one deformation even if the importer merges the seam.
+ if k in ('elephant_dino','elephant_sahara'):
+  _,inverse,counts=np.unique(v,axis=0,return_inverse=True,return_counts=True)
+  inverse=inverse.reshape(-1)
+  shared=np.zeros((len(counts),len(P)))
+  np.add.at(shared,inverse,W)
+  W=(shared/counts[:,None])[inverse]
  # Max four influences and an integer sum of 255 at each vertex.
  idx=np.argpartition(-W,3,axis=1)[:,:4]
  R=np.maximum(np.take_along_axis(W,idx,axis=1),0.)

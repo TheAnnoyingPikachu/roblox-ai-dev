@@ -1,7 +1,7 @@
 Independent handcrafted curve modules for animal previews. Each called:
 def build(k, animal, book):  # k = e.g. "rhino", "giraffe_diamond", animal=k.split('_')[0], book=list of three dicts title,hit,duration in seconds
  return {key:(durationSeconds, {channelName: [(timeSeconds,value), ...]}, labelString)}
-Use regular python (no bpy). Use strictly increasing times, PCHIP smooth, missing channels default 0. Shared neutral endpoints except loops or connected poses.
+Use regular python (no bpy). Use strictly increasing times, PCHIP smooth, missing channels default 0. Shared neutral endpoints except loops or connected poses. Add variation by variant, be deliberate. Own only specified files. Do not generate finished animals. I'll apply these tracks sequentially through Blender + Studio.
 All channels in degrees except translations, which are fractions of leg height (hip to floor). Positive U up, F forward, L to animal's left. Local yaw positive left, pitch positive NOSE UP. Body moves under fixed world foot targets.
 body moves whole torso: U F L plus pitch roll yaw. hip and chest: hipU hipF hipL chestU chestF chestL relative to torso. arch (degrees) breath (0..1). Root world: turn (degrees) travel (forward), strafe (left), lift (up). Clips in place unless intentional.
 Head/neck: look (yaw), nod (pitch), tilt (roll), neck (neck pitch, drives whole neck), bend (neck yaw), retract (0..1 for tortoise). earL earR (degrees backward), blink (0..1), jaw (degrees open), tail (degrees sideways), wag (degrees vertical), crest (degrees mane/feathers). flapL flapR positive spread up for flamingo, reachL reachR positive forward degrees for meerkat arms, trunk (positive curl up, negative reach down/straight, degrees), sway (trunk sideways degrees).
@@ -9,4 +9,4 @@ leg channels for each d=fl/fr/bl/br: d+'F',d+'U',d+'L' move foot target; d+'r' t
 Gait 15 keys idle walk Trot Run Sprint Accel Brake Stop Reverse Left Right Sharp Turn Jump Land.
 Life 21 keys Alert Drowsy Watch Sniff Yawn Shake Stretch Habit Rest Lie Sleep Wake LieCurl SleepCurl Rise Groom Scratch Drink Sip Eat Chew.
 Combat 14 keys Battle Guard attack Claw Heavy pounce flare sunfall magic hit RecoilR Knockout die win; pounce flare sunfall order=book.
-Source models in work/atlas/k/orig.npz (x=positions in Blender, a=faces, n=group names, w=weights), orig.json Blender original pivot positions (x left, -y forward, z up).
+Test all with own synthetic book, not actual final files. No game changes. Source models in work/atlas/k/orig.npz (x=positions in Blender, a=faces, n=group names, w=weights), orig.json Blender original pivot positions (x left, -y forward, z up).

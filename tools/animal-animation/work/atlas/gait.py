@@ -97,7 +97,7 @@ def specs(k):
  return {key:(N,M,D*reach,H*h,phase) for key,(N,M,D,H,*phase) in zip(KEYS,PATTERNS[species])}
 def speeds(k):return {n:24*D/M for n,(N,M,D,H,phase) in specs(k).items()}
 
-def build(k,animal,book):
+def build(k,animal,book,pivots=None):
  a=animal
  biped=a in ('meerkat','flamingo')
  feet=FEET[2:] if biped else FEET
@@ -110,8 +110,8 @@ def build(k,animal,book):
  profiles=specs(k)
  # Fit the turning radius to the actual foot ring of this mesh.
  bind=Path(__file__).with_name(k)/'orig.json'
- if bind.exists():
-  P=json.loads(bind.read_text(encoding='utf-8-sig'))
+ if pivots is not None or bind.exists():
+  P=pivots if pivots is not None else json.loads(bind.read_text(encoding='utf-8-sig'))
   height=(P['leg_bl'][2]+P['leg_br'][2])*.5
   pads={d:(P.get('foot_'+d,P['leg_'+d])[0]/height,-P.get('foot_'+d,P['leg_'+d])[1]/height) for d in feet}
  else:

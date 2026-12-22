@@ -4,7 +4,7 @@
   "owner": "A01",
   "verifier": "CI",
   "task_type": "asset",
-  "objective": "Preserve the four editable animal animation studies and the Studio authoring work for independent review.",
+  "objective": "Preserve animation studies for the full roster in a reversible review package.",
   "inputs": [
     "src/stations-client/AnimationHub.luau",
     "src/shared/PowerFlipbooks.luau"
@@ -21,10 +21,11 @@
   "acceptance_criteria": [
     "Each of the four Studio packages has 50 readable takes and a matching editable Blender file.",
     "Run python tools/animal-animation/verify.py from the repository root to verify inventory and file integrity.",
-    "The asset checkpoint introduces no live runtime changes."
+    "The asset checkpoint introduces no live runtime changes.",
+    "Each of the 51 additional banks contains 50 actions and a mesh report. The combined Studio viewer holds 39 banks."
   ],
   "verification": "Check package and file integrity locally, then review animation quality in the Studio admin viewer.",
   "risk_level": "low",
   "status": "in_progress",
-  "notes": "Preservation checkpoint only. The atlas folder contains in-progress tools for the remaining roster."
+  "notes": "Private review data. Check tools/animal-animation/REVIEW.md for remaining skin folds. No runtime replacement."
 }

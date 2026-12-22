@@ -1,0 +1,1 @@
+{"root": null, "body": "root", "spine": "body", "chest": "spine", "neck1": "chest", "head": "neck1", "leg_fl": "chest", "leg_fr": "chest", "tail": "body", "tail2": "tail", "tail3": "tail2", "tail4": "tail3", "leg_bl": "body", "lower_bl": "leg_bl", "foot_bl": "lower_bl", "leg_br": "body", "lower_br": "leg_br", "foot_br": "lower_br"}
