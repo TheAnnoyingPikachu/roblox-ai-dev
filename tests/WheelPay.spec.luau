@@ -59,20 +59,23 @@ local function fingerprint(p: Profile, skipChest: boolean?): string
 	for _, k in names do
 		table.insert(cards, `{k}={p.cards[k]}`)
 	end
-	return table.concat({
-		p.coins,
-		p.xp,
-		p.samples,
-		p.won,
-		p.best,
-		p.stars,
-		p.chests,
-		p.banked.day,
-		table.concat(p.banked.list, ","),
-		if skipChest then "" else table.concat(cards, ","),
-		if skipChest then "" else reelsOf(p),
-		if p.run then "run" else "norun",
-	}, "|")
+	return table.concat(
+		{
+			p.coins,
+			p.xp,
+			p.samples,
+			p.won,
+			p.best,
+			p.stars,
+			p.chests,
+			p.banked.day,
+			table.concat(p.banked.list, ","),
+			if skipChest then "" else table.concat(cards, ","),
+			if skipChest then "" else reelsOf(p),
+			if p.run then "run" else "norun",
+		} :: { any },
+		"|"
+	)
 end
 
 local function run(stage: number, level: number, stars: { number }?): WheelRun.Run
