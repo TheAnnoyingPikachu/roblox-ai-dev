@@ -164,6 +164,9 @@ local SPECS = {
 	["StationRelease.spec.luau"] = function()
 		require("./StationRelease.spec")
 	end,
+	["StationSaves.spec.luau"] = function()
+		require("./StationSaves.spec")
+	end,
 	["WheelQte.spec.luau"] = function()
 		require("./WheelQte.spec")
 	end,

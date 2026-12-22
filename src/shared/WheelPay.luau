@@ -4,7 +4,7 @@
 -- and `settle` (the rest of the first-clear pay, the stars, the best battle and the chest, when the boss falls), fed
 -- with what `WheelRun.finish` says the fight came to. The host (StationsServer) calls `step` inside `saves.apply`,
 -- from the server's own judge (rule 4): no client number reaches it. Nothing is written to the save's kept run
--- (`Profile.run` is the card campaign's slot): the Wheel run is kept in server memory until P11 puts it in the save.
+-- (`Profile.run` is the card campaign's slot): the Wheel run is kept in server memory (P11b saved `reels` only; saving the run is a later, separately approved bump).
 -- `settle` clears `Profile.run` as it does after a card region, so a region cleared here ends a kept card run. Pure.
 
 local Rng = require("./Rng")

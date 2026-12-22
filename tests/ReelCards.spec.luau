@@ -30,6 +30,14 @@ describe("ReelCards data", function()
 		expect(#ReelCards.ORDER).toBe(#W.CARD_POOL)
 	end)
 
+	it("is the save's own list of card ids, so a card the pool gains or loses is a save change (VERSION)", function()
+		expect(#StationProgress.REEL_IDS).toBe(#W.CARD_POOL)
+		for _, id in StationProgress.REEL_IDS do
+			expect(table.find(W.CARD_POOL, id) ~= nil).toBe(true)
+			expect(table.find(ReelCards.ORDER, id) ~= nil).toBe(true)
+		end
+	end)
+
 	it("converts every old card kind, each to a different card of the pool", function()
 		local targets: { [string]: string } = {}
 		for _, kind in RumbleData.CARD_KINDS do
