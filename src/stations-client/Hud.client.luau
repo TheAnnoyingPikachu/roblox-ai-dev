@@ -448,23 +448,31 @@ do
 	local steps = StationProgress.SOUND_STEPS
 	local panel = Style.panel(nav, UDim2.fromOffset(232, 268))
 	panel.AnchorPoint, panel.Position, panel.Visible = travel.AnchorPoint, travel.Position, false
-	local list = Instance.new("Frame")
-	list.BackgroundTransparency = 1
+	-- (a list that scrolls: on a phone the panel keeps its height, and the Wheel's two switches are past the fold)
+	local list = Instance.new("ScrollingFrame")
+	list.BackgroundTransparency, list.BorderSizePixel = 1, 0
+	list.ScrollBarThickness, list.ScrollBarImageColor3 = 6, C.muted
+	list.AutomaticCanvasSize, list.CanvasSize = Enum.AutomaticSize.Y, UDim2.new()
 	list.Position, list.Size = UDim2.fromOffset(12, 10), UDim2.new(1, -24, 1, -20)
 	Style.list(list, 10)
 	list.Parent = panel
-	Style.text(list, "Sound", 20, C.text, UDim2.new(1, 0, 0, 26))
+	Style.text(list, "Sound", 20, C.text, UDim2.new(1, -10, 0, 26))
 	local function current(): StationProgress.Sound
 		local p = S.profile
 		return if p and p.sound then p.sound else { music = steps, effects = steps, mute = false }
 	end
 	local labels: { [string]: TextLabel } = {}
 	local muteButton: TextButton
+	local assistButton: TextButton
+	local calmButton: TextButton
 	local function drawSound()
 		local now = current()
 		labels.music.Text = `Music  {now.music * 10}%`
 		labels.effects.Text = `Effects  {now.effects * 10}%`
 		muteButton.Text = if now.mute then "Sound off: turn on" else "Mute all"
+		local p = S.profile
+		assistButton.Text = if p and p.assist then "Wide QTE timing: ON" else "Wide QTE timing: off"
+		calmButton.Text = if p and p.calm then "Calm Wheel: ON" else "Calm Wheel: off"
 	end
 	local function setSound(music: number, effects: number, mute: boolean)
 		local p = S.profile
@@ -478,7 +486,7 @@ do
 	for k, which in { "music", "effects" } do
 		local row = Instance.new("Frame")
 		row.BackgroundTransparency, row.LayoutOrder = 1, k
-		row.Size = UDim2.new(1, 0, 0, 40)
+		row.Size = UDim2.new(1, 0, 0, 40) -- (as it was: the label keeps its width; a phone's scroll bar crosses the + button's edge)
 		row.Parent = list
 		labels[which] = Style.text(row, "", 17, C.text, UDim2.new(1, -96, 1, 0))
 		for n, step in { -1, 1 } do
@@ -498,7 +506,7 @@ do
 	muteButton = Style.button(list, "", function()
 		local now = current()
 		setSound(now.music, now.effects, not now.mute)
-	end, "primary", UDim2.new(1, 0, 0, 44))
+	end, "primary", UDim2.new(1, -10, 0, 44))
 	muteButton.LayoutOrder = 3
 	-- every player's way back into the intro (QA sweep, RUM-7; HudIntro, which loads later, has Hud.replayIntro)
 	local replay = Style.button(list, "Replay the intro", function()
@@ -506,8 +514,28 @@ do
 		if Hud.replayIntro then
 			Hud.replayIntro()
 		end
-	end, "ghost", UDim2.new(1, 0, 0, 44))
+	end, "ghost", UDim2.new(1, -10, 0, 44))
 	replay.LayoutOrder = 4
+	-- the Wheel's access settings (decision 0199, P14b): saved with the profile, like the volumes; the judge reads the assist
+	-- from the save, and the Wheel's stage reads `calm`
+	local function setAccess(assist: boolean, calm: boolean)
+		local p = S.profile
+		if p then -- straight away, before the save answers
+			p.assist, p.calm = assist, calm
+			drawSound()
+		end
+		request:InvokeServer("access", assist, calm)
+	end
+	assistButton = Style.button(list, "", function()
+		local p = S.profile
+		setAccess(not (p and p.assist == true), p ~= nil and p.calm == true)
+	end, "ghost", UDim2.new(1, -10, 0, 44))
+	assistButton.LayoutOrder = 5
+	calmButton = Style.button(list, "", function()
+		local p = S.profile
+		setAccess(p ~= nil and p.assist == true, not (p and p.calm == true))
+	end, "ghost", UDim2.new(1, -10, 0, 44))
+	calmButton.LayoutOrder = 6
 	local open = Style.button(travel, "Sound", function()
 		travel.Visible = false
 		drawSound()
@@ -523,12 +551,14 @@ do
 		end
 	end)
 	table.insert(layouts, function(small) -- where Go to… stands (its own layout runs after this one)
+		panel.Size = UDim2.fromOffset(232, if small then 268 else 376) -- (a phone's keeps its height: the list scrolls)
 		panel.AnchorPoint = if small then Vector2.new(1, 1) else Vector2.new(0, 1)
 		panel.Position = if small then UDim2.new(1, -182, 1, -112) else UDim2.fromOffset(114, 488)
 	end)
 	S.applySound = function()
 		local now = current()
 		Style.volumes(now.music, now.effects, now.mute, steps)
+		drawSound() -- (a profile from the server draws the switches too: one that was refused shows as it is saved)
 	end
 end
 

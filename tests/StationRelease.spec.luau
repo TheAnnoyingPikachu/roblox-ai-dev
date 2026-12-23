@@ -1060,3 +1060,50 @@ describe("The Wheel on a gamepad (decision 0199, P14a)", function()
 		end
 	)
 end)
+
+describe("The Wheel's access settings, the request and the switches (decision 0199, P14b)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+	local HUD = "src/stations-client/Hud.client.luau"
+
+	it("has one request for them, two true-or-false values, that sets both in the save and nothing else", function()
+		local server = flat(codeOf(SERVER))
+		expect(
+			has(
+				server,
+				"access = { args = { Payload.boolean(), Payload.boolean() }, handler = function(player, assist: boolean, calm: boolean) return apply(player, function(p) return StationProgress.setAccess(p, assist, calm) end) end, },"
+			)
+		).toBe(true)
+		-- (the sound request is as it was)
+		expect(
+			has(
+				server,
+				"args = { Payload.int({ min = 0, max = 10 }), Payload.int({ min = 0, max = 10 }), Payload.boolean() },"
+			)
+		).toBe(true)
+	end)
+
+	it("puts the two switches on the Sound panel, which scrolls, and asks the server with both values", function()
+		local hud = flat(codeOf(HUD))
+		local from = string.find(hud, "local panel = Style.panel(nav, UDim2.fromOffset(232, 268))", 1, true) :: number
+		local head = string.sub(hud, from, string.find(hud, 'Style.text(list, "Sound"', from, true) :: number)
+		expect(has(head, 'local list = Instance.new("ScrollingFrame")')).toBe(true) -- (the Sound panel's own list, not the Visit panel's)
+		expect(has(head, "list.AutomaticCanvasSize, list.CanvasSize = Enum.AutomaticSize.Y, UDim2.new()")).toBe(true)
+		expect(has(hud, 'p.assist, p.calm = assist, calm drawSound() end request:InvokeServer("access", assist, calm)')).toBe(
+			true
+		) -- (at once, then the server)
+		expect(has(hud, "setAccess(not (p and p.assist == true), p ~= nil and p.calm == true)")).toBe(true)
+		expect(has(hud, "setAccess(p ~= nil and p.assist == true, not (p and p.calm == true))")).toBe(true)
+		expect(has(hud, 'assistButton.Text = if p and p.assist then "Wide QTE timing: ON" else "Wide QTE timing: off"')).toBe(
+			true
+		)
+		expect(has(hud, 'calmButton.Text = if p and p.calm then "Calm Wheel: ON" else "Calm Wheel: off"')).toBe(true)
+		expect(has(hud, "Style.volumes(now.music, now.effects, now.mute, steps) drawSound() end")).toBe(true) -- (a profile from the server redraws the switches)
+		-- (a phone's panel keeps the height it had; a desk's has room for the two)
+		expect(has(hud, "panel.Size = UDim2.fromOffset(232, if small then 268 else 376)")).toBe(true)
+	end)
+end)

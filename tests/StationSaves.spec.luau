@@ -162,6 +162,78 @@ describe("The Wheel's lesson flag in the save (decision 0199, P13b)", function()
 	end)
 end)
 
+describe("The Wheel's access settings in the save (decision 0199, P14b)", function()
+	it("starts a save with both off, and keeps a true as a true", function()
+		local p = StationProgress.defaults(0)
+		expect(p.assist).toBe(false)
+		expect(p.calm).toBe(false)
+		local on = StationProgress.defaults(0) :: any
+		on.assist, on.calm = true, true
+		local read = StationProgress.sanitize(on, 0)
+		expect(read.assist).toBe(true)
+		expect(read.calm).toBe(true)
+		on.calm = false -- (each is its own: one on does not turn the other on)
+		local one = StationProgress.sanitize(on, 0)
+		expect(one.assist).toBe(true)
+		expect(one.calm).toBe(false)
+	end)
+
+	it("reads only a true: a text, a number or a table is off", function()
+		for _, junk in { "yes", 1, 0, {}, "true" } :: { any } do
+			local p = StationProgress.defaults(0) :: any
+			p.assist, p.calm = junk, junk
+			local read = StationProgress.sanitize(p, 0)
+			expect(read.assist).toBe(false)
+			expect(read.calm).toBe(false)
+		end
+	end)
+
+	it("gives a save from before them both off, and reads again the same", function()
+		local old = StationProgress.defaults(0) :: any
+		old.assist, old.calm = nil, nil
+		local read = StationProgress.sanitize(old, 0)
+		expect(read.assist).toBe(false)
+		expect(read.calm).toBe(false)
+		expect(same(StationProgress.sanitize(read, 0), read)).toBe(true)
+	end)
+
+	it("is set by setAccess as a pair, and anything but a true is off", function()
+		local p = StationProgress.defaults(0)
+		local back, ok = StationProgress.setAccess(p, true, false)
+		expect(ok).toBe(true)
+		expect(back.assist).toBe(true)
+		expect(back.calm).toBe(false)
+		StationProgress.setAccess(p, false, true)
+		expect(p.assist).toBe(false)
+		expect(p.calm).toBe(true)
+		StationProgress.setAccess(p, "yes" :: any, 1 :: any)
+		expect(p.assist).toBe(false)
+		expect(p.calm).toBe(false)
+	end)
+
+	it("changes nothing of the sound or the rest of the save", function()
+		local p = StationProgress.defaults(0)
+		StationProgress.setSound(p, 4, 6, true)
+		local coins, best = p.coins, p.best
+		StationProgress.setAccess(p, true, true)
+		expect(p.sound.music).toBe(4)
+		expect(p.sound.effects).toBe(6)
+		expect(p.sound.mute).toBe(true)
+		expect(p.coins).toBe(coins)
+		expect(p.best).toBe(best)
+	end)
+
+	it("survives a read, a snapshot and the trip to the client", function()
+		local p = StationProgress.defaults(0)
+		StationProgress.setAccess(p, true, true)
+		expect(StationProgress.sanitize(p, 0).assist).toBe(true)
+		expect(StationProgress.snapshot(p, 5).calm).toBe(true)
+		local public = StationProgress.public(p)
+		expect(public.assist).toBe(true)
+		expect(public.calm).toBe(true)
+	end)
+end)
+
 -- The clock the golden saves are read at: after every time they hold (`sanitize` clamps a time to it).
 local NOW = 1798000000
 
@@ -243,6 +315,8 @@ describe("Golden saves: what old builds wrote, loaded by today's (decision 0168,
 			end
 			expect(reelsTotal(p)).toBe(0)
 			expect(p.lesson).toBe(false) -- (the lesson is owed to it, once)
+			expect(p.assist).toBe(false) -- (the access settings: off)
+			expect(p.calm).toBe(false)
 			expect(StationIntro.lessonOwed(p)).toBe(true)
 			expect(same(StationProgress.sanitize(p, NOW), p)).toBe(true)
 		end)

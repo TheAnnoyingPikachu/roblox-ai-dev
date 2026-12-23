@@ -2361,6 +2361,16 @@ local router = Router.new({
 				end)
 			end,
 		},
+		-- the Wheel's access settings (decision 0199, P14b): the QTE assist and reduce flashing, each on or off. The judge
+		-- reads the assist from the save, never from anything the client sends with a round.
+		access = {
+			args = { Payload.boolean(), Payload.boolean() },
+			handler = function(player, assist: boolean, calm: boolean)
+				return apply(player, function(p)
+					return StationProgress.setAccess(p, assist, calm)
+				end)
+			end,
+		},
 		-- a notice is read (decision 0150): the letter in the corner stops calling for it
 		notice = {
 			args = { Payload.enum(StationNotices.ids()) },

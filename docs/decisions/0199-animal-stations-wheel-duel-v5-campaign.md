@@ -655,3 +655,14 @@ The part of the assist that needs no save: the rules' own option, carried to the
 ## Not decided here
 
 Breach stays as it is. The conversion table of old cards is for P11. The weekly tower's pay and the bounty's twists are P12a's defaults above, open to the owner. Any change to the monetisation (none is planned) needs its own record.
+
+## P14b-2: the access settings in the save (STATION-386)
+
+**Approved by the owner on 23 December** (repo rule 7): two booleans in the save beside `sound`, `StationProgress.VERSION` 26, and the assist paying and counting exactly as without it. This is the save half of the QTE assist and the reduce-flashing setting; what each does is P14b-3 and P14c.
+
+- **The save.** `Profile.assist` and `Profile.calm`, both booleans, off in a new save, read by `sanitize` as on only for a true (a text, a number or a table is off, a save from before them has neither: nothing is granted for the want of them). `StationProgress.VERSION` goes 25 to 26 so that an older server never loads and strips a newer save; the content list is unchanged (its length and checksum are as they were). `SAVE_SET` is not touched. Both golden saves (VERSION 11 and 21) load with both off and are written back as 26.
+- **One new request, `access`** (rule 8: remote contract): two booleans, `assist` then `calm`, set together by `StationProgress.setAccess` through the save's `apply` like `sound` is. Anything the payload check lets through that is not a true is off. It touches nothing else of the save: not the sound, not the coins.
+- **The two switches** are on the Sound panel (the Go to… panel's Sound button; a phone's More opens it): "Wide QTE timing" and "Calm Wheel", each a button that says ON or off and saves at once, as the volumes do (the profile on the client is changed straight away, before the save answers). The panel's list scrolls now, as the Visit panel's does: a desk's panel is taller (376) and a phone's keeps its 268, with the two switches below the fold of the volumes.
+- **Nothing reads them yet.** The judge's half (the host sets `assist` on every level it stands from the save, never from the client; WheelDuelRules' `assist` option is STATION-385's) is P14b-3, which has to wait for that PR to merge (no stacked PRs): it reads the save's `assist` once, when a level is stood, so a switch flipped mid-level does not change the windows of that level (the request has no battle guard, as `sound` has none); the stage's use of `calm` is P14c.
+
+**Not done and not seen:** the switches are not for a gamepad (the Sound panel is not on the pad's way); nothing here has run in the engine, so the panel's fit on a phone (a scrolling list of six rows in 268 pixels) is unseen; the words ("Wide QTE timing", "Calm Wheel") are the first draft.
