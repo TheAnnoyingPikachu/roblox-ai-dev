@@ -1,0 +1,51 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-386",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14b-2 of the Wheel Duel v5 plan (decision 18: a QTE assist setting and a reduce-flashing setting before the switch is flipped), approved by the owner on 23 December (repo rule 7): Profile.assist and Profile.calm (booleans, off in a new save, on only for a true), StationProgress.setAccess, the access request (two booleans), StationProgress.VERSION 25 to 26, and two switches on the Sound panel (the list now scrolls). Nothing reads them yet: the judge's half (the host, from the save) is P14b-3, after STATION-385 merges, and the stage's use of calm is P14c. SAVE_SET is not touched and nothing is granted for the want of them.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, the P14a section's proposal, the new P14b-2 section)",
+    "src/shared/StationProgress.luau (Profile, defaults, sanitize, setSound, VERSION)",
+    "src/stations-client/Hud.client.luau (the Sound panel)"
+  ],
+  "dependencies": [
+    "STATION-384"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationProgress.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationSaves.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-386.json"
+  ],
+  "tests": [
+    "StationProgress.spec.luau",
+    "StationSaves.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new save has assist and calm false; sanitize keeps a true as true and reads any other value (a text, a number, a table, nil) as false, each on its own; a save from before the fields reads both off and is granted nothing; reading twice gives the same save; snapshot and public carry them.",
+    "StationProgress.VERSION is 26 (the content list is unchanged), SAVE_SET is not touched, both golden saves (VERSION 11 and 21) still load with both off and are written back as 26.",
+    "StationProgress.setAccess sets both from two values, treats anything but a true as off and changes nothing else of the save.",
+    "The server has one new request, access, with two booleans and no other argument, that sets both through the save's apply; the sound request is as it was.",
+    "The Sound panel has a switch for each that says ON or off, asks the server with both values and changes the client's profile at once; its list scrolls, a desk's panel is 376 high and a phone's 268."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1641/1641 passed (1633 on main; +8: 6 StationSaves specs for the two fields (off by default, a true kept and each on its own, only a true read, a save from before them, setAccess, nothing else changed, survives snapshot and public) and 2 StationRelease pins (the request, the switches); the golden saves (VERSION 11 and 21) also assert both off and are written back as 26); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (454); rojo build + check-place matches stations.project.json; check-scope: 8 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (StationProgress 4, StationsServer 35, Hud.client 26, StationProgress.spec 62, StationSaves.spec 2, StationRelease.spec 3); privacy scan of added lines clean",
+    "mutation: 22 mutants, all killed (defaults on, sanitize reading anything but a true, a field dropped, calm read from assist, setAccess ignoring calm, swapped and not coerced, VERSION back to 25, the server's arguments swapped and one an int, the client's request name, the instant update dropped, each button flipping or dropping the other, the label of calm reading assist, the panel's size, the list not scrolling, the profile redraw dropped); two survived at first (the scrolling pin matched the Visit panel's list; the instant update was unpinned) and were tightened",
+    "review: one independent read-only review, told nothing of my conclusions, found nothing serious (no save loss or corruption, no trust or older-save defect; every place a Profile field and VERSION touch is updated; Payload.boolean accepts only a boolean; sanitize idempotent). Its two low findings are applied: the Music and Effects rows are back to full width (the label had lost 10 pixels, a wrap risk on the default text) and a profile from the server now redraws the switches (a refused request shows as saved). Left as it is, as setSound is: no rollback of the instant update, and a stale profile pushed within one round trip of a click can be undone by a second click inside that window",
+    "not checked: the engine (the panel's fit on a phone, 6 rows scrolling in 268 pixels, and the labels' width are unseen); a gamepad (the Sound panel is not on the pad's way); nothing reads assist or calm yet (P14b-3 and P14c)"
+  ],
+  "notes": "P14b-2 (decision 0199). A save change (rule 7), approved by the owner on 23 December. 8 files. Nothing reads the settings yet."
+}

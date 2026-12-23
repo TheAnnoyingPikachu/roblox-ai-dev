@@ -138,7 +138,7 @@ end)
 -- Everything a save names that an older server's sanitize would drop. When this list changes,
 -- StationProgress.VERSION must go up, so an older server never loads and strips a newer save (decision 0111).
 -- Raise VERSION, then set CONTENT to the printed list's length and checksum.
-local CONTENT = { version = 25, count = 124, sum = 10395234 } -- 25: the Wheel's lesson flag (decision 0199, P13b); 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196)
+local CONTENT = { version = 26, count = 124, sum = 10395234 } -- 26: the Wheel's access settings (decision 0199, P14b); 25: the Wheel's lesson flag (decision 0199, P13b); 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196)
 local function contentIds(): { string }
 	local ids = {}
 	for _, sp in StationConfig.SPECIES do
@@ -1593,7 +1593,7 @@ describe("StationProgress Rumble Turns' cards and kept run (decision 0167)", fun
 		local old = fresh() :: any
 		old.banked = nil -- a save from before the record
 		expect(#StationProgress.sanitize(old, 0).banked.list).toBe(0)
-		expect(StationProgress.VERSION).toBe(25) -- (9 added nothing; 10 is decision 0178's families and codes; 11 the Dino Egg; 12 the Ankylo Rhino; 13 the Dino Lion; 14 the Raptor Jackal; 15 the Stego Tortoise; 16 the Frill Meerkat; 17 the Carno Cheetah; 18 the Ptero Flamingo; 19 the Diplo Giraffe; 20 the Ocean Egg and the Orca Elephant; 21 the Lionfish Lion; 22 the Anglerfish Rhino; 23 the Shark Jackal; 24 the permanent reel cards; 25 the Wheel's lesson flag)
+		expect(StationProgress.VERSION).toBe(26) -- (9 added nothing; 10 is decision 0178's families and codes; 11 the Dino Egg; 12 the Ankylo Rhino; 13 the Dino Lion; 14 the Raptor Jackal; 15 the Stego Tortoise; 16 the Frill Meerkat; 17 the Carno Cheetah; 18 the Ptero Flamingo; 19 the Diplo Giraffe; 20 the Ocean Egg and the Orca Elephant; 21 the Lionfish Lion; 22 the Anglerfish Rhino; 23 the Shark Jackal; 24 the permanent reel cards; 25 the Wheel's lesson flag; 26 the Wheel's access settings)
 		p.banked = { day = 20797, list = { 11, 12, 11, 0, 101, 2.5, "7" :: any, -3, 100 } }
 		local back = StationProgress.sanitize(p, 0)
 		expect(`{back.banked.day} {table.concat(back.banked.list, " ")}`).toBe("20797 11 12 100")

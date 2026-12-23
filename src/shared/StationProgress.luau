@@ -101,6 +101,8 @@ export type Profile = {
 	loan: { boss: boolean, day: number }, -- the Ranger's loan (decision 0119, StationIntro): the wave 10 boss's is
 	-- used, and the UTC day of the last one
 	sound: Sound, -- the player's volumes (decision 0122)
+	assist: boolean, -- the Wheel's QTE assist (decision 0199, P14b): the person's QTE windows are wider, read by the judge from the save
+	calm: boolean, -- the Wheel's reduce flashing (decision 0199, P14c): no camera shake, screen flashes or pulsing on its stage
 	herd: number, -- when the ranch animals' coins were last collected (os.time, decision 0124)
 	cards: { [string]: number }, -- Rumble Turns' cards owned (decision 0167 F): how many of each of RumbleData.CARD_KINDS
 	reels: { [string]: number }, -- the Wheel's permanent reel cards owned (decision 0199, P11b): how many of each of REEL_IDS
@@ -147,7 +149,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 25 -- 25: the Wheel's lesson flag (decision 0199, P13b); 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 26 -- 26: the Wheel's access settings, assist and calm (decision 0199, P14b); 25: the Wheel's lesson flag (decision 0199, P13b); 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -249,6 +251,8 @@ function StationProgress.defaults(now: number): Profile
 		met = {},
 		loan = { boss = false, day = 0 },
 		sound = { music = StationProgress.SOUND_STEPS, effects = StationProgress.SOUND_STEPS, mute = false },
+		assist = false,
+		calm = false,
 		herd = now or 0,
 		cards = table.clone(NO_CARDS),
 		reels = table.clone(NO_REELS),
@@ -673,6 +677,9 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 		effects = int(sound.effects, 0, steps, steps),
 		mute = sound.mute == true,
 	}
+	-- the Wheel's access settings (decision 0199, P14b): only a true is on, and a save from before them has neither
+	p.assist = record.assist == true
+	p.calm = record.calm == true
 	local stored = if type(record.trades) == "table" then record.trades else {}
 	p.trades.day = int(stored.day, 0, 1e7, 0)
 	p.trades.count = int(stored.count, 0, 1000, 0)
@@ -1099,6 +1106,13 @@ function StationProgress.setSound(
 ): (Profile, boolean, string?)
 	local steps = StationProgress.SOUND_STEPS
 	p.sound = { music = int(music, 0, steps, steps), effects = int(effects, 0, steps, steps), mute = mute == true }
+	return p, true, nil
+end
+
+-- Set the Wheel's access settings (decision 0199, P14b): the QTE assist and reduce flashing. Both only change how the person
+-- plays and sees it, and what is paid is the same either way.
+function StationProgress.setAccess(p: Profile, assist: boolean, calm: boolean): (Profile, boolean, string?)
+	p.assist, p.calm = assist == true, calm == true
 	return p, true, nil
 end
 
