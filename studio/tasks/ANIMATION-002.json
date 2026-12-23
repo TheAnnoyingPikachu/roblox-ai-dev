@@ -45,7 +45,9 @@
     "docs/decisions/0203-animal-stations-animation-test-build.md",
     "tests/PowerFlipbooks.spec.luau",
     "tests/StationRelease.spec.luau",
-    "studio/tasks/ANIMATION-002.json"
+    "studio/tasks/ANIMATION-002.json",
+    "src/stations-preview/Preview.luau",
+    "src/stations/Rumble.luau"
   ],
   "tests": [
     "Compile.spec.luau",
@@ -61,5 +63,5 @@
   "verification": "Run StyLua, Selene, Lune, task scope and Rojo place checks. Review animation playback separately in Studio.",
   "risk_level": "medium",
   "status": "in_progress",
-  "notes": "Test build only (decision 0203). Art files of PR 210 are left out."
+  "notes": "Behind src/stations-preview/Preview.luau (decision 0203). Art files of PR 210 are left out."
 }

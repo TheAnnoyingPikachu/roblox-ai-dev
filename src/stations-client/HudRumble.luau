@@ -42,6 +42,10 @@ local LevelRules = require(Shared:WaitForChild("LevelRules"))
 local RumbleCampaign = require(Shared:WaitForChild("RumbleCampaign"))
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
+local PREVIEW = require(game:GetService("ReplicatedStorage"):WaitForChild("Preview"))
+if not PREVIEW then
+	PowerFlipbooks.dropPreview()
+end
 local StationRules = require(Shared:WaitForChild("StationRules"))
 local Format = require(ReplicatedStorage:WaitForChild("Kit"):WaitForChild("Format"))
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -923,7 +927,7 @@ local function perform(
 		-- Cosmetic push before contact and release. Never change the battle or clip clocks.
 		local accent = smooth(math.clamp((t - hitAt + 0.37) / 0.37, 0, 1))
 			* smooth(math.clamp((hitAt + 0.47 - t) / 0.47, 0, 1))
-		if StationConfig.PREVIEW then
+		if PREVIEW then
 			cf = cf * CFrame.new(0.014 * tall * accent, 0, -0.084 * tall * accent)
 		end
 		for _, p in ghosts do

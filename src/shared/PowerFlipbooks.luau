@@ -9,7 +9,6 @@
 -- side-on books' (STATION-270) by cutscenes/patch_books.py, from powers.py's meta.json.
 -- Pure: no Roblox API calls.
 
-local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
 local PowerFlipbooks = {}
@@ -286,21 +285,19 @@ local function staged(stars: number, title: string, stage: string): Book
 		sheets = {},
 	}
 end
-if StationConfig.PREVIEW then
-	for asset, title in
-		{
-			creature_elephant_forge = "Titan Orb",
-			creature_elephant_frost_forge = "Glacial Surge",
-			creature_elephant_dino_forge = "Fossil Spikes",
-			creature_elephant_war_forge = "War Cry",
-		}
-	do
-		BOOKS[asset] = {
-			staged(1, "Tusk Sweep", "tuskArc"),
-			staged(2, title, "trumpetCast"),
-			staged(3, "Fault Line", "herdQuake"),
-		}
-	end
+for asset, title in
+	{
+		creature_elephant_forge = "Titan Orb",
+		creature_elephant_frost_forge = "Glacial Surge",
+		creature_elephant_dino_forge = "Fossil Spikes",
+		creature_elephant_war_forge = "War Cry",
+	}
+do
+	BOOKS[asset] = {
+		staged(1, "Tusk Sweep", "tuskArc"),
+		staged(2, title, "trumpetCast"),
+		staged(3, "Fault Line", "herdQuake"),
+	}
 end
 BOOKS.creature_jackal_pharaoh_forge = { -- Pharaoh Jackal
 	staged(1, "Tomb Fang", "fang"),
@@ -494,6 +491,15 @@ BOOKS.creature_tortoise_mesa_forge = { -- Mesa Tortoise
 	staged(3, "Landslide", "landslide"),
 }
 PowerFlipbooks.BOOKS = BOOKS
+
+-- The elephants' books are not in the public game yet (decision 0203): its server and client drop them.
+function PowerFlipbooks.dropPreview()
+	for asset in BOOKS do
+		if string.match(asset, "^creature_elephant_") then
+			BOOKS[asset] = nil
+		end
+	end
+end
 
 -- The book for the `stars` power attack of species `s` (version `v`), or nil when it has none.
 function PowerFlipbooks.of(s: string, v: string?, stars: number): Book?

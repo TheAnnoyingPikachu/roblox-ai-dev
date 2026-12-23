@@ -3670,6 +3670,7 @@ end)
 
 -- The public game: the team walks the pen (decisions 0037, 0080). With PREVIEW, the rest of the herd roams the
 -- barn instead (decision 0203).
+local PREVIEW = require(game:GetService("ReplicatedStorage"):WaitForChild("Preview"))
 local BarnLife = require(script.Parent:WaitForChild("BarnLife"))
 local herds: { [number]: { [number]: Model | boolean } } = {} -- false while its model loads
 local dice = Random.new()
@@ -3834,11 +3835,11 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local placed = places[i] or {}
 	places[i] = placed
 	local den = if titan then Ranch.den(i) else nil
-	local wanted: { [number]: StationProgress.Animal } = if StationConfig.PREVIEW
+	local wanted: { [number]: StationProgress.Animal } = if PREVIEW
 		then BarnLife.select(i, animals, team, titan, unseen[i])
 		else {}
 	for _, a in animals do -- one that trains is in its training area, not here
-		local penned = not StationConfig.PREVIEW and table.find(team, a.id) ~= nil
+		local penned = not PREVIEW and table.find(team, a.id) ~= nil
 		if a.at == nil and ((den and a.id == titan) or penned) and not (unseen[i] and unseen[i][a.id]) then
 			wanted[a.id] = a
 		end
@@ -3863,11 +3864,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 			placed[id] = home ~= nil
 			task.spawn(function()
 				local at = home
-					or CFrame.new(
-						if StationConfig.PREVIEW
-							then BarnLife.spawn(World.ranchFrame(i), Ranch, i, dice)
-							else somewhere(i)
-					)
+					or CFrame.new(if PREVIEW then BarnLife.spawn(World.ranchFrame(i), Ranch, i, dice) else somewhere(i))
 				local model = Creatures.spawn(Creatures.asset(a.s, a.v), at, plot, nil, a.coat or a.rainbow)
 				if model and herd[id] == false then
 					herd[id] = model
@@ -3875,7 +3872,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 					if home then
 						Creatures.play(model, "sleep") -- the Titan sleeps in its den (Creatures.client's TRAIN)
 					else
-						if StationConfig.PREVIEW then
+						if PREVIEW then
 							BarnLife.live(model, i, World.ranchFrame(i), Creatures, Ranch)
 						else
 							wander(model, i)
@@ -3890,7 +3887,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 end
 
 task.spawn(function()
-	while StationConfig.PREVIEW and task.wait(120) do
+	while PREVIEW and task.wait(120) do
 		for i in owners do
 			BarnLife.rotate(i)
 			resyncHerd(i)

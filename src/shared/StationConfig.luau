@@ -1262,8 +1262,6 @@ StationConfig.SAVE_SET = 2
 -- The public game's universe (decision 0181): there the stores carry no suffix (`Saves.suffix`), so public players
 -- start fresh and test progress stays behind in the `_staging` stores. Never change it: a change is a wipe.
 StationConfig.PRODUCTION_UNIVERSE = 10778849796
--- Unfinished work (decision 0203): on in Studio files and test games, off in the public game.
-StationConfig.PREVIEW = not (game :: any) or (game :: any).GameId ~= StationConfig.PRODUCTION_UNIVERSE
 
 function StationConfig.store(name: string): string
 	return if StationConfig.SAVE_SET <= 1 then name else name .. StationConfig.SAVE_SET

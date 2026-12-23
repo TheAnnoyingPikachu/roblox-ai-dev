@@ -11,8 +11,9 @@ Status: proposed. SHANNON has not approved these for the public game. Task: ANIM
 3. New elephant attacks, and a preview map and scenery (`src/stations-preview`).
 
 ## Where it runs
-This lives on the branch `game7/animation-test`. The preview map and scenery are off in the public
-universe. Items 1 and 2 are not switched off by universe: merging the branch would put them live.
+`src/stations-preview/Preview.luau` is true in Studio files and test games and false in the public universe.
+All of the above is behind it, so merging to `main` changes nothing a public player sees. Studio opened on
+the public place also shows the public behaviour. Going live means SHANNON approves and the switch is removed.
 
 ## Left out
 The Blender and Studio art files of PR 210 (about 3.7 GB) are not in this branch.

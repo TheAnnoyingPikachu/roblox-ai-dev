@@ -3,6 +3,7 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
+      "Preview": { "$path": "src/stations-preview/Preview.luau" },
       "Shared": {
         "$className": "Folder",
         "AnimalMoves": { "$path": "src/shared/AnimalMoves.luau" },
