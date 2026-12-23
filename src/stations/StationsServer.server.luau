@@ -2896,9 +2896,17 @@ local router = Router.new({
 					return false, "busy"
 				end
 				makeWay(a, { player })
-				return Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
+				local started, no = Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
 					remotes.fx(player, "wheel", payload)
 				end, wheelStep, fresh == 1, toPortal, copy.reels, copy.assist)
+				if started then -- (as the card campaign's start does: the tutorial's map step is done, and the funnel's battle)
+					if at == "map" then
+						Analytics.because(player, "intro")
+						apply(player, StationIntro.advance)
+					end
+					Analytics.step(player, Analytics.BATTLE)
+				end
+				return started, no
 			end,
 		},
 		-- The Wheel's lesson (decision 0199, P13c): the Professor's scripted fight, which cannot be lost, on the Wheel stage.

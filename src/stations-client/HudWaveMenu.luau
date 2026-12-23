@@ -965,7 +965,15 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 	Style.pad(inner, 14)
 	inner.Parent = card
 	Style.text(inner, `Region {n}: {LANDS[n][1]}`, 24, C.text, UDim2.new(1, 0, 0, 30)).LayoutOrder = 1
-	Style.small(inner, "Rumble Turns · turn by turn, your own team", 13, C.muted, UDim2.new(1, 0, 0, 18)).LayoutOrder =
+	Style.small(
+		inner,
+		if StationConfig.WHEEL_OPEN
+			then "Wheel Duel · spin the reels, time the hits, your own team"
+			else "Rumble Turns · turn by turn, your own team",
+		13,
+		C.muted,
+		UDim2.new(1, 0, 0, 18)
+	).LayoutOrder =
 		2
 	local row = Instance.new("Frame")
 	row.BackgroundTransparency = 1
@@ -1023,7 +1031,7 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		UDim2.new(1, -8, 0, 18)
 	).LayoutOrder =
 		1
-	if RumbleCampaign.unlocks(S.profile.best).items then
+	if RumbleCampaign.unlocks(S.profile.best).items and not StationConfig.WHEEL_OPEN then -- (the Wheel has no items, decision 0199, P15a)
 		Style.small(right, "Two items for the run", 13, C.muted, UDim2.new(1, -8, 0, 18)).LayoutOrder = 2
 		for k, id in { "pods", "feather", "gourd", "horn" } do
 			local b = Style.button(right, RumbleData.ITEMS[id].name, function()
@@ -1046,7 +1054,10 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 		end
 	end
 	local ok, why = RumbleCampaign.canStart(S.profile, n)
-	local run = if ok then RumbleCampaign.kept(S.profile, n, #team, math.floor(Workspace:GetServerTimeNow())) else nil
+	-- (the Wheel's kept run is in the server's memory, so the panel cannot know it: it says Start and the server resumes it)
+	local run = if ok and not StationConfig.WHEEL_OPEN
+		then RumbleCampaign.kept(S.profile, n, #team, math.floor(Workspace:GetServerTimeNow()))
+		else nil
 	local go = Style.button(
 		right,
 		if run
@@ -1059,7 +1070,11 @@ local function stagePanel(left: Instance, right: Instance, team: { any }, n: num
 			for id in slots do
 				table.insert(ids, id)
 			end
-			if send("rumble_campaign", n, table.concat(ids, ",")) then -- (refused: `send` says why)
+			-- (decision 0199, P15a: the Wheel's region, with no items, once it is open)
+			local started = if StationConfig.WHEEL_OPEN
+				then send("wheel_campaign", n)
+				else send("rumble_campaign", n, table.concat(ids, ","))
+			if started then -- (refused: `send` says why)
 				show(nil)
 			end
 		end,
