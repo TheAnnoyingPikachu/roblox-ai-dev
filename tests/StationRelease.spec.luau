@@ -907,11 +907,52 @@ describe("The Wheel's lesson on the screen (decision 0199, P13d)", function()
 		expect(
 			has(
 				intro,
-				"if StationConfig.WHEEL_OPEN and step == nil and not offered and not S.intro and not S.fighting then if StationIntro.lessonOwed(S.profile) then offerLesson() end end"
+				"if StationConfig.WHEEL_OPEN and step == nil and not offered and not S.intro and not S.fighting then local calm = S.openName == nil and not S.fishing and os.clock() >= (S.hatchFree or 0) and not covered() if calm and StationIntro.lessonOwed(S.profile) then"
 			)
 		).toBe(true)
 		expect(has(intro, "offered, owed, replaying, S.intro = true, true, true, true")).toBe(true) -- (a replay: Leave replay backs out)
 		expect(has(intro, "says.Text = if owed then LESSON_BUBBLE else BUBBLES[n]")).toBe(true)
 		expect(has(intro, "replaying, owed, S.intro, offer.Visible = false, false, false, false")).toBe(true) -- (leaving clears it)
+	end)
+
+	it("does not strand a player when the stage closes at the win, or before the request returns", function()
+		-- (found by review) a LEAVE while the win's last moves still play: the judged win counts, as if the round had finished
+		local stage = flat(codeOf(STAGE))
+		expect(
+			has(stage, 'if info and info.kind == "lesson" and done then Hud.lessonWon() elseif Hud.lessonClosed then')
+		).toBe(true)
+		local intro = codeOf(INTRO)
+		-- (the stage's message and its close come while the request is answered: S.lesson is already on, and given back on a refusal)
+		local begin = flat(functionAt(intro, "local function begin("))
+		local on = string.find(begin, "S.lesson = StationConfig.WHEEL_OPEN", 1, true) :: number
+		expect(on < (string.find(begin, 'request:InvokeServer("intro", "fight", 0)', 1, true) :: number)).toBe(true)
+		expect(has(begin, "if not ok then S.lesson = false unteach()")).toBe(true)
+		expect(has(begin, "elseif not S.lesson then return end")).toBe(true)
+		-- (a win saved with the stage closed before it was told: the save message takes the player on to the tutorial)
+		local closed = flat(functionAt(intro, "function Hud.lessonClosed("))
+		expect(has(closed, "open() bubble(#BUBBLES) Hud.intro()")).toBe(true)
+		local won = flat(functionAt(intro, "function Hud.lessonWon("))
+		expect(has(won, 'if not request:InvokeServer("home") then request:InvokeServer("rumble_leave") end')).toBe(true)
+	end)
+
+	it("keeps the prompts to the deck's own words, and the hook to a person's round", function()
+		local stage = flat(codeOf(STAGE))
+		-- (the `lock` step is the screen's REDRAW MOVE, REDRAW CARD and LOCK IN)
+		local views = codeOf("src/stations-client/WheelReelsView.luau")
+		for _, word in { '"REDRAW MOVE"', '"REDRAW CARD"', '"LOCK IN"' } do
+			expect(has(views, word)).toBe(true)
+		end
+		expect(
+			has(stage, 'lock = "Not happy with the roll? Redraw the move or the card (once a round), or lock it in."')
+		).toBe(true)
+		-- (the hook is the person's deck's: the bot's `watchHooks` has none, and the call is inside `if play then`)
+		expect(has(stage, "local playHooks: WheelRound.Hooks = { asking = asking,")).toBe(true)
+		local round = flat(codeOf(ROUND))
+		expect(
+			has(
+				round,
+				"if play then if hooks.asking then hooks.asking(run.phase) end local input = play.ask(run, name)"
+			)
+		).toBe(true)
 	end)
 end)

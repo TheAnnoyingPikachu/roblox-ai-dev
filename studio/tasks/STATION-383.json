@@ -33,7 +33,8 @@
     "A lesson win shows LESSON WON, hides the next button and calls Hud.lessonWon; the stage starts a lesson round by itself; closing the stage before the win calls Hud.lessonClosed.",
     "Hud.lessonWon clears S.lesson before it asks the server for home, and does nothing for a lesson the intro did not start; HudIntro.begin sets no card-battle teaching once WHEEL_OPEN is true.",
     "A player owed the lesson is offered it once a session, only once WHEEL_OPEN is true, the tutorial is done and no battle or intro is on; leaving the offer clears it.",
-    "With WHEEL_OPEN false no screen differs from before: only the admin menu gains one button."
+    "With WHEEL_OPEN false no screen differs from before: only the admin menu gains one button.",
+    "A stage that closes after a lesson win was judged (done set) counts as won; one that closes before the win asks the Professor again and re-reads the save; S.lesson is set before the intro request when WHEEL_OPEN and given back on a refusal."
   ],
   "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
   "output_artifacts": [],

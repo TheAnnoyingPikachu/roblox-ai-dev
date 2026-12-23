@@ -57,7 +57,7 @@ local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- wha
 -- and stays up while that phase goes on; the next phase puts its own up, or none.
 local LESSON_WORDS: { [string]: string } = {
 	reels = "Tap to stop the move reel, then the effect reel. Where they land is what your animal does.",
-	lock = "Every animal has rolled. Look at the plays, then lock them in.",
+	lock = "Not happy with the roll? Redraw the move or the card (once a round), or lock it in.",
 	order = "Drag the plays into the order you want them to happen.",
 	aim = "Choose who each play hits.",
 	qte = "Press the buttons as they show, on the beat: the better the timing, the harder the hit.",
@@ -242,7 +242,9 @@ local function close()
 	WheelStage.leave()
 	S.fighting = false
 	Hud.navShown()
-	if Hud.lessonClosed then -- (the intro's lesson, closed before it was won: the Professor asks again)
+	if info and info.kind == "lesson" and done then
+		Hud.lessonWon() -- (the win was judged while its last moves were still playing: it counts)
+	elseif Hud.lessonClosed then -- (the intro's lesson, closed before it was won: the Professor asks again)
 		Hud.lessonClosed()
 	end
 end
@@ -274,7 +276,7 @@ local watchHooks: WheelRound.Hooks = {
 					line.Text, small.Text, again.Visible = "LESSON WON", "Well done! You know the Wheel", false
 					Hud.lessonWon()
 				else
-					small.Text = "The server stopped answering: LEAVE ends it"
+					small.Text = "The lesson stopped: LEAVE, and the Professor starts it again"
 				end
 				return
 			end

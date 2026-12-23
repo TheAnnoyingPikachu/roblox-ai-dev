@@ -712,8 +712,10 @@ local function begin()
 		S.teach = teach
 	end
 	note.ZIndex, skip.ZIndex = 27, 28 -- over the battle's layer (25) and the veil (26)
+	S.lesson = StationConfig.WHEEL_OPEN -- (the Wheel's stage comes, and may close, while the request is still answered)
 	local ok, code = request:InvokeServer("intro", "fight", 0)
 	if not ok then
+		S.lesson = false
 		unteach()
 		if code == "passed" then -- no arena for too long: the battle is counted as won
 			Hud.tour()
@@ -724,7 +726,11 @@ local function begin()
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
-	S.lesson = true
+	if not StationConfig.WHEEL_OPEN then
+		S.lesson = true
+	elseif not S.lesson then -- (the stage closed before the request returned: lessonClosed has asked again)
+		return
+	end
 	S.music("boss")
 	layout()
 end
@@ -825,7 +831,8 @@ function Hud.intro()
 		end
 	end
 	if StationConfig.WHEEL_OPEN and step == nil and not offered and not S.intro and not S.fighting then
-		if StationIntro.lessonOwed(S.profile) then
+		local calm = S.openName == nil and not S.fishing and os.clock() >= (S.hatchFree or 0) and not covered()
+		if calm and StationIntro.lessonOwed(S.profile) then -- (a later save message asks again if something was on)
 			offerLesson()
 		end
 	end
@@ -883,7 +890,9 @@ function Hud.lessonWon()
 	task.spawn(function()
 		task.wait(2.5)
 		S.music(nil)
-		request:InvokeServer("home") -- closes the stage and brings the player back to the ranch
+		if not request:InvokeServer("home") then -- closes the stage and brings the player back to the ranch
+			request:InvokeServer("rumble_leave") -- (no ranch to go to yet: the stage closes all the same)
+		end
 		if replaying then
 			local was = owed
 			replaying, owed, S.intro = false, false, false
@@ -905,7 +914,7 @@ function Hud.lessonClosed()
 	S.lesson = false
 	open()
 	bubble(#BUBBLES)
-	layout()
+	Hud.intro() -- (a win the server saved all the same, with the stage closed before it was told: on to the tutorial)
 end
 
 RunService.Heartbeat:Connect(function()
