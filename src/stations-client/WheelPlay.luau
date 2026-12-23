@@ -45,6 +45,10 @@ local KEY_ACTION = {
 	[Enum.KeyCode.ButtonB] = "s",
 	[Enum.KeyCode.Left] = "left",
 	[Enum.KeyCode.Right] = "right",
+	[Enum.KeyCode.DPadLeft] = "left", -- (the pad's way round the order board and the targets, P14a)
+	[Enum.KeyCode.DPadRight] = "right",
+	[Enum.KeyCode.ButtonL1] = "prev",
+	[Enum.KeyCode.ButtonR1] = "next",
 } :: { [Enum.KeyCode]: string }
 local QTE_DIR = {
 	[Enum.KeyCode.Up] = "U",

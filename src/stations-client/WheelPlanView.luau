@@ -31,6 +31,12 @@ local RANK = { utility = 1, defense = 2, attack = 3 } :: { [string]: number }
 type Col = { unit: number, btn: TextButton, head: TextLabel, x: number }
 type Drag = { unit: number, grab: number, from: number, moved: boolean }
 
+-- A pad or a keyboard picks without a pointer: `prev` and `next` (the pad's bumpers) walk the order board's cards or the aim's
+-- targets, `left` and `right` move the chosen card (or walk the targets), `go` takes it (P14a).
+local function onPad(): boolean
+	return UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
 export type View = {
 	order: Frame,
 	aim: Frame,
@@ -75,7 +81,7 @@ function WheelPlanView.new(
 	local aimF = Instance.new("Frame")
 	aimF.Name, aimF.Size, aimF.BackgroundTransparency, aimF.Visible = "Aim", UDim2.fromOffset(1000, 220), 1, false
 	aimF.Parent = deck
-	text(aimF, "TAP A TARGET", 28, N.gold, Vector2.new(250, 40), Vector2.new(500, 34))
+	local a1 = text(aimF, "TAP A TARGET", 28, N.gold, Vector2.new(250, 40), Vector2.new(500, 34))
 	local a2 = text(aimF, "", 18, N.text, Vector2.new(200, 76), Vector2.new(600, 24))
 
 	local readyAt = 0
@@ -212,7 +218,10 @@ function WheelPlanView.new(
 			table.insert(cols, col)
 		end
 		paintCols()
-		o1.Text = if #cols > 1 then "DRAG THE CARDS TO SET THE ORDER" else "ONE CARD TO PLAY"
+		o1.Text = if #cols <= 1
+			then "ONE CARD TO PLAY"
+			elseif onPad() then "L1 / R1 PICK  ·  D-PAD MOVES  ·  A CONFIRMS"
+			else "DRAG THE CARDS TO SET THE ORDER"
 		aimF.Visible, orderF.Visible = false, true
 	end
 
@@ -266,7 +275,7 @@ function WheelPlanView.new(
 	end)
 
 	-- the aim
-	local rings: { { btn: TextButton, hit: BasePart, arrow: TextLabel, num: TextLabel } } = {}
+	local rings: { { btn: TextButton, hit: BasePart, arrow: TextLabel, num: TextLabel, t: number } } = {}
 	local function clearRings()
 		for _, r in rings do
 			r.btn:Destroy()
@@ -275,6 +284,30 @@ function WheelPlanView.new(
 	end
 	local aimList: { number } = {}
 	local aimed = false
+	local focus = 1 -- the ring a pad or the arrows have chosen (an index of `rings`, the targets that can be seen); `go` takes it
+	local function paintRings()
+		for i, r in rings do
+			local on = i == focus
+			local stroke = r.btn:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Color, stroke.Thickness = if on then Color3.new(1, 1, 1) else N.gold, if on then 9 else 5
+			end
+			r.btn.BackgroundTransparency = if on then 0.55 else 0.82
+		end
+	end
+	-- one step of the walk over the rings that are on the screen (a ring off to the side has no one to point at)
+	local function walk(dir: number)
+		local at = focus
+		for _ = 1, #rings do
+			at = WheelShow.cycle(at, dir, #rings)
+			if rings[at].btn.Visible then
+				focus = at
+				Style.sound("tab")
+				paintRings()
+				return
+			end
+		end
+	end
 	local function pick(target: number)
 		if aimed or now0 < readyAt or table.find(aimList, target) == nil then
 			return
@@ -308,9 +341,12 @@ function WheelPlanView.new(
 				b.Activated:Connect(function()
 					pick(t)
 				end)
-				table.insert(rings, { btn = b, hit = hit, arrow = arrow, num = num })
+				table.insert(rings, { btn = b, hit = hit, arrow = arrow, num = num, t = t })
 			end
 		end
+		focus = 1
+		paintRings()
+		a1.Text = if onPad() then "D-PAD CHOOSES  ·  A PICKS" else "TAP A TARGET"
 		orderF.Visible, aimF.Visible = false, true
 	end
 
@@ -369,6 +405,16 @@ function WheelPlanView.new(
 					confirm()
 				elseif k == "r" then
 					reset()
+				elseif
+					#order > 0 and (k == "prev" or k == "next" or ((k == "left" or k == "right") and selected == nil))
+				then
+					selected = order[WheelShow.cycle(
+						if selected then indexOf(selected) else nil,
+						if k == "prev" or k == "left" then -1 else 1,
+						#order
+					)]
+					Style.sound("tab")
+					paintCols()
 				elseif (k == "left" or k == "right") and selected then
 					local i = indexOf(selected)
 					local j = i + (if k == "left" then -1 else 1)
@@ -381,8 +427,10 @@ function WheelPlanView.new(
 				local n = tonumber(k)
 				if n and aimList[n] then
 					pick(aimList[n])
+				elseif k == "left" or k == "prev" or k == "right" or k == "next" then
+					walk(if k == "left" or k == "prev" then -1 else 1)
 				elseif k == "go" then
-					pick(aimList[1])
+					pick(if rings[focus] then rings[focus].t else aimList[1])
 				end
 			end
 		end,

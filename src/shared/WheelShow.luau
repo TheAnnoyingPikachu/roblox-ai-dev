@@ -369,6 +369,17 @@ function WheelShow.moveTo(list: { number }, from: number, to: number): { number 
 	return out
 end
 
+-- The index a pad lands on when it walks a list of `n` entries one step (`dir` 1 or -1) from `at` (nil when nothing is chosen
+-- yet: the first going on, the last going back), wrapping round the ends. 0 for an empty list. The order board's cards and
+-- the aim's targets are walked with it (P14a).
+function WheelShow.cycle(at: number?, dir: number, n: number): number
+	if n < 1 then
+		return 0
+	end
+	local from = if at then math.clamp(at, 1, n) else (if dir > 0 then 0 else n + 1)
+	return (from - 1 + (if dir > 0 then 1 else -1)) % n + 1
+end
+
 -- A seed for the QTE the run waits for now: it differs for every input of the run (the log grows), so no two QTEs of
 -- a run play the same pattern, and the same run asks the same seed again. P6's judge uses it too (it comes from the
 -- run, so the client and the server make the same one).
