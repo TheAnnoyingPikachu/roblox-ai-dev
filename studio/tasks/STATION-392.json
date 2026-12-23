@@ -1,0 +1,40 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-392",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P15c of the Wheel Duel v5 plan, the flip: StationConfig.WHEEL_OPEN is true, pinned in StationRelease.spec. A draft that must not be merged before main has been published with the flag off (decision 0199, decision 19 and the plan's gate row), and which needs the owner's phone test, the Studio pass, the content-questionnaire check and his go to publish. One constant, its pin, the folder guide's note, and the decision record's section. No save change, no new request.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 12, 18, 19, the plan table's gate and P15 rows, the P15c section)",
+    "src/shared/StationConfig.luau"
+  ],
+  "dependencies": [
+    "STATION-390",
+    "STATION-391"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationConfig.luau",
+    "src/stations/CLAUDE.md",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-392.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "StationConfig.WHEEL_OPEN is true and StationRelease.spec pins it.",
+    "The stage preview, the lesson test and the old combat's test battle are still the admin's.",
+    "The PR is a draft and says it must not be merged before main has been published with the flag off.",
+    "No save, VERSION, remote or payout change."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs",
+  "output_artifacts": [],
+  "risk_level": "high",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P15c (decision 0199). The flip. Draft until main has been published with the flag off. 5 files. Nothing of the Wheel has run in the engine."
+}

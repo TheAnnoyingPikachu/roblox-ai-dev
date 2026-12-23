@@ -5,7 +5,7 @@ stats at your ranch, and send a team of three plus a Titan into battle. Each pla
 is the shared plaza. Two battle games are in the build: everyone plays Rumble Turns, the turn-based campaign of ten
 regions of ten battles (decision 0167; `StationConfig.RUMBLE_OPEN` has been true since 13 December 2026, STATION-296), and
 the older real-time wave fights are still reachable from the War Map as Rift Dive. Decision 0199 (proposed) replaces
-Rumble Turns' card combat with Wheel Duel v5 behind a switch; until its flip PR this file describes the card combat.
+Rumble Turns' card combat with Wheel Duel v5 behind a switch (`StationConfig.WHEEL_OPEN`, flipped in P15c); the card combat's code stays until P16 deletes it, so this file still describes it.
 Numbers are drafts.
 
 - Project `stations.project.json` (CI builds and place-checks it). It lists this game's `src/shared` modules one by
