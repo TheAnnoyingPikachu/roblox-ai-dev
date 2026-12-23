@@ -865,7 +865,7 @@ describe("The Wheel's lesson on the screen (decision 0199, P13d)", function()
 		expect(
 			has(stage, 'local function asking(phase: string) if info == nil or info.kind ~= "lesson" then return end')
 		).toBe(true)
-		expect(has(stage, "local id = WheelLesson.step(phase, taught)")).toBe(true)
+		expect(has(stage, "local id = WheelLesson.step(phase, taught) if id then taught[id] = true")).toBe(true) -- (a step is shown once)
 		expect(has(stage, "asking = asking,")).toBe(true)
 		expect(has(stage, "taught, notePhase, noteBox.Visible = {}, nil, false")).toBe(true) -- (every stage teaches afresh)
 	end)
