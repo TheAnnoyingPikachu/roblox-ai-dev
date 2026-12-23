@@ -1,0 +1,51 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-387",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14b-3 of the Wheel Duel v5 plan (decision 18, the QTE assist), the judge's half: the host stands every level it makes (a campaign level and each next one, a bounty, a climb, the intro's lesson) with the save's assist on, read from the sanitized save by the server and never from the client, once when the level is stood. WheelRun.assisted(level, assist) sets level.opts.assist for a true only, which the judge and the client's sheet both carry (STATION-385); Rumble.wheelCampaign, wheelNext and wheelLesson take a trailing assist, levelOf and wheelMode set it, and StationsServer passes the sanitized save's. No save change (STATION-386 made the field) and no new request. The assist pays and counts as without it. WHEEL_OPEN stays false.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, the P14a proposal, the P14b-1, P14b-2 and new P14b-3 sections)",
+    "src/stations/Rumble.luau (levelOf, wheelCampaign, wheelMode, wheelLesson, wheelNext)",
+    "src/stations/StationsServer.server.luau (wheel_campaign, wheel_next, introWheel)"
+  ],
+  "dependencies": [
+    "STATION-385",
+    "STATION-386"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelRun.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelRun.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-387.json"
+  ],
+  "tests": [
+    "WheelRun.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelRun.assisted(level, true) sets level.opts.assist and nothing else of the sizing and returns the level; false, nil and any other value leave the level without it.",
+    "Two levels made one after the other never share their sizing: assisting one leaves the other (and the next one made, the lesson's too) plain.",
+    "A level with the assist on makes a judge whose run is assisted and a sheet that says so, and the client's twin made from the sheet is assisted too; a plain one makes neither.",
+    "The host sets the assist from the save on a campaign level (the first and each next one), a bounty, a climb and the lesson; the server passes the sanitized save's value in the campaign's start, wheel_next and introWheel, and no Wheel request takes an argument for it.",
+    "The admin's stage preview is unchanged."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1656/1656 passed (1649 on main; +7: 4 WheelRun specs for WheelRun.assisted (a true sets it and nothing else and hands the level back; anything but a true leaves it; two levels never share their sizing, the lesson's too; it reaches the judge's run, the client's sheet and the client's twin on the lesson and on a campaign level), 3 StationRelease pins (the host sets it on every level from the save, the server reads the sanitized save and no Wheel request takes it, the admin's preview stays plain); three existing pins that named the exact old signatures were updated); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (456); rojo build + check-place matches stations.project.json; check-scope: 8 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (WheelRun 0, Rumble 6, StationsServer 35, WheelRun.spec 0, StationRelease.spec 3; one new error in the first draft of the spec, a mixed list, was typed); privacy scan of added lines clean",
+    "mutation: 19 mutants, all killed (assisted setting for any non-nil value, never, always, replacing the opts, returning nothing; levelOf, wheelMode and wheelLesson not setting it; wheelCampaign and wheelNext dropping it; the server not passing it in the campaign, wheel_next or the lesson; the lesson and wheel_next always assisted; the preview assisted; wheel_campaign, wheel_next and wheel_bounty taking an assist argument from the client)",
+    "review: one independent read-only review, told nothing of my conclusions, found nothing serious: no path stands a level or judge without going through the save's value or with a value from the client (every judge is made by judgeOf or the plain preview; each caller gets the value from a sanitized save; a kept run stores no setting and is rebuilt from the save), the in-place set cannot reach another person's level (each level's sizing is a table made for it), and the judge and the client's mirror agree. Its two weak pins are fixed (the argument-list pin could not fail; one pin passed for the wrong reason). Its design note is in the decision record: the third star is the share of QTE beats landed, so wider windows make a third star easier; nothing reads the assist for pay or stars, and capping it is the owner's call",
+    "not checked: the engine; the feel of 1.5; a real client's QTE with the assist on against the judge (the specs play whole fights through the real WheelJudge with the mirror equal to it, P14b-1, but not through Rumble or a stage, which cannot run under Lune)"
+  ],
+  "notes": "P14b-3 (decision 0199). Server code that decides what the judge allows, so reviewed. 8 files. Nothing here has run in the engine."
+}

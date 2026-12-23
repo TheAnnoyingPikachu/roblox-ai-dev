@@ -147,6 +147,17 @@ function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?, 
 	}
 end
 
+-- `level` with the person's QTE assist on when `assist` is a true (decision 0199, P14b): their windows are wider, in the judge
+-- and in the client's mirror alike (the sizing is theirs). Anything but a true leaves the level as it is. The host calls it with
+-- the save's setting on every level it stands, never with a value from the client; every level's `opts` is its own table
+-- (nothing is shared between two people's levels), so it is set in place. Returns `level`.
+function WheelRun.assisted(level: Level, assist: boolean?): Level
+	if assist == true then
+		level.opts.assist = true
+	end
+	return level
+end
+
 -- What the client is sent to play `level`: the fighters and the fight and the sizing the judge was made from (a Drought
 -- bounty's `redraws` and the intro's `lesson` with them), so its mirror is the judge's twin (`WheelShow.options`).
 function WheelRun.sheet(level: Level): WheelShow.Sheet
