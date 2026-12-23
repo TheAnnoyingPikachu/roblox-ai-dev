@@ -9,6 +9,7 @@
 -- side-on books' (STATION-270) by cutscenes/patch_books.py, from powers.py's meta.json.
 -- Pure: no Roblox API calls.
 
+local StationConfig = require("./StationConfig")
 local StationRules = require("./StationRules")
 
 local PowerFlipbooks = {}
@@ -285,16 +286,21 @@ local function staged(stars: number, title: string, stage: string): Book
 		sheets = {},
 	}
 end
-for asset, title in
-	{
-		creature_elephant_forge = "Titan Orb",
-		creature_elephant_frost_forge = "Glacial Surge",
-		creature_elephant_dino_forge = "Fossil Spikes",
-		creature_elephant_war_forge = "War Cry",
-	}
-do
-	BOOKS[asset] =
-		{ staged(1, "Tusk Sweep", "tuskArc"), staged(2, title, "trumpetCast"), staged(3, "Fault Line", "herdQuake") }
+if StationConfig.PREVIEW then
+	for asset, title in
+		{
+			creature_elephant_forge = "Titan Orb",
+			creature_elephant_frost_forge = "Glacial Surge",
+			creature_elephant_dino_forge = "Fossil Spikes",
+			creature_elephant_war_forge = "War Cry",
+		}
+	do
+		BOOKS[asset] = {
+			staged(1, "Tusk Sweep", "tuskArc"),
+			staged(2, title, "trumpetCast"),
+			staged(3, "Fault Line", "herdQuake"),
+		}
+	end
 end
 BOOKS.creature_jackal_pharaoh_forge = { -- Pharaoh Jackal
 	staged(1, "Tomb Fang", "fang"),

@@ -3668,12 +3668,41 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
--- The barn herd rotates independently of equipped animals.
+-- The public game: the team walks the pen (decisions 0037, 0080). With PREVIEW, the rest of the herd roams the
+-- barn instead (decision 0203).
 local BarnLife = require(script.Parent:WaitForChild("BarnLife"))
 local herds: { [number]: { [number]: Model | boolean } } = {} -- false while its model loads
 local dice = Random.new()
 
 local places: { [number]: { [number]: boolean } } = {} -- true for one that stands in the Titan's Den
+
+local function somewhere(i: number): Vector3 -- a spot in the meadow (Ranch.luau's layout)
+	return Ranch.somewhere(i, dice)
+end
+
+local function wander(model: Model, i: number)
+	local root = model.PrimaryPart :: BasePart
+	while model.Parent do
+		local from, to = root.Position, somewhere(i)
+		local facing = CFrame.lookAt(from, Vector3.new(to.X, from.Y, to.Z))
+		Creatures.play(model, "walk")
+		local turn = TweenService:Create(root, TweenInfo.new(0.6), { CFrame = facing })
+		turn:Play()
+		turn.Completed:Wait()
+		local seconds = (to - from).Magnitude / Creatures.speed(model)
+		local walk = TweenService:Create(
+			root,
+			TweenInfo.new(seconds, Enum.EasingStyle.Linear),
+			{ CFrame = facing.Rotation + to }
+		)
+		walk:Play()
+		walk.Completed:Wait()
+		local roll = dice:NextNumber()
+		local anim = if roll < 0.2 then "magic" elseif roll < 0.45 then "attack" else "idle"
+		Creatures.play(model, anim)
+		task.wait((Creatures.LENGTH[anim] or 0) + dice:NextNumber(2, 6))
+	end
+end
 
 -- Training (decision 0066): the animal that trains at a station is seen in that station's area, at
 -- its work: `Areas.act` says where and how. One that goes a round (the track's lap, the pool's
@@ -3805,9 +3834,12 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local placed = places[i] or {}
 	places[i] = placed
 	local den = if titan then Ranch.den(i) else nil
-	local wanted: { [number]: StationProgress.Animal } = BarnLife.select(i, animals, team, titan, unseen[i])
+	local wanted: { [number]: StationProgress.Animal } = if StationConfig.PREVIEW
+		then BarnLife.select(i, animals, team, titan, unseen[i])
+		else {}
 	for _, a in animals do -- one that trains is in its training area, not here
-		if a.at == nil and den and a.id == titan and not (unseen[i] and unseen[i][a.id]) then
+		local penned = not StationConfig.PREVIEW and table.find(team, a.id) ~= nil
+		if a.at == nil and ((den and a.id == titan) or penned) and not (unseen[i] and unseen[i][a.id]) then
 			wanted[a.id] = a
 		end
 	end
@@ -3830,7 +3862,12 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 			local home = if id == titan then den else nil
 			placed[id] = home ~= nil
 			task.spawn(function()
-				local at = home or CFrame.new(BarnLife.spawn(World.ranchFrame(i), Ranch, i, dice))
+				local at = home
+					or CFrame.new(
+						if StationConfig.PREVIEW
+							then BarnLife.spawn(World.ranchFrame(i), Ranch, i, dice)
+							else somewhere(i)
+					)
 				local model = Creatures.spawn(Creatures.asset(a.s, a.v), at, plot, nil, a.coat or a.rainbow)
 				if model and herd[id] == false then
 					herd[id] = model
@@ -3838,7 +3875,11 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 					if home then
 						Creatures.play(model, "sleep") -- the Titan sleeps in its den (Creatures.client's TRAIN)
 					else
-						BarnLife.live(model, i, World.ranchFrame(i), Creatures, Ranch)
+						if StationConfig.PREVIEW then
+							BarnLife.live(model, i, World.ranchFrame(i), Creatures, Ranch)
+						else
+							wander(model, i)
+						end
 					end
 				elseif model then
 					model:Destroy() -- sold or gone while it loaded
@@ -3849,7 +3890,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 end
 
 task.spawn(function()
-	while task.wait(120) do
+	while StationConfig.PREVIEW and task.wait(120) do
 		for i in owners do
 			BarnLife.rotate(i)
 			resyncHerd(i)

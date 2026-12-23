@@ -4536,9 +4536,9 @@ RunService.PreSimulation:Connect(function(dt: number)
 		-- an animal with baked clips (decision 0133) is posed from them, bone by bone; what the effects and the spells
 		-- read of its bones is theirs too
 		-- A sleeping Titan uses its own bones before baked clips can fall back to idle.
-		if anim == "sleep" and TitanSleep.pose(model, t) then
+		if StationConfig.PREVIEW and anim == "sleep" and TitanSleep.pose(model, t) then
 			continue
-		elseif asleep[model] and anim ~= "sleep" then
+		elseif StationConfig.PREVIEW and asleep[model] and anim ~= "sleep" then
 			TitanSleep.release(model)
 			asleep[model] = nil
 			local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -4552,7 +4552,7 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 
 		local baked, named, walkPhase = Clips.pose(model, anim, t, time)
-		if baked and named then
+		if StationConfig.PREVIEW and baked and named then
 			local barn = model:GetAttribute("BarnRoamer") == true and anim == "idle"
 			local posed, phase =
 				CreatureMotion(model, named, anim, t, time, dt, staged, rig.heldFor == at and rig.held > 0.035)
