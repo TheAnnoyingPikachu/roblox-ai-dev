@@ -56,8 +56,14 @@ local WORDS = {
 	sure = "SURE?",
 	title = "The Professor's lesson",
 	replayed = "That was the replay: the eggs, the coins and the cards were given the first time",
+	lessoned = "Well done! The Professor has nothing more to teach you about the Wheel",
 }
+-- What he says to a player who finished the intro on the card combat and is owed the Wheel's lesson (decision 0199, P13d)
+local LESSON_BUBBLE =
+	"The Shadow Legion fights differently now: on the Wheel! Borrow my team once more, and I'll show you how it spins."
 local replaying = false -- the intro seen again (Hud.replayIntro): nothing is given a second time
+local owed = false -- the replay is the Wheel's lesson a finished player is owed once (offerLesson), not a replay
+local offered = false -- that lesson is offered once a session
 local teach: any = nil -- S.teach, while the battle is on
 
 -- Whether the loading cover is still up (its own Begin must not answer the bubble under it)
@@ -686,7 +692,7 @@ local page = 1
 local shownAt = math.huge -- when the words came up: one press answers one card
 local function bubble(n: number)
 	page, shownAt = n, os.clock()
-	says.Text = BUBBLES[n]
+	says.Text = if owed then LESSON_BUBBLE else BUBBLES[n]
 	local stands = if n <= TOUR and S.profile then StationIntro.ranchNow(S.profile)[n] else nil
 	now.Visible, now.Text = stands ~= nil, `   {stands or ""}   `
 	nextBtn.Text = if n < #BUBBLES then WORDS.next else WORDS.battle
@@ -701,11 +707,15 @@ end
 local function begin()
 	offer.Visible = false
 	lookBack()
-	teach = teachOf() -- before the battle's first message: its first draw asks S.teach
-	S.teach = teach
+	if not StationConfig.WHEEL_OPEN then -- (the Wheel's lesson teaches on its own stage: HudWheelStage)
+		teach = teachOf() -- before the battle's first message: its first draw asks S.teach
+		S.teach = teach
+	end
 	note.ZIndex, skip.ZIndex = 27, 28 -- over the battle's layer (25) and the veil (26)
+	S.lesson = StationConfig.WHEEL_OPEN -- (the Wheel's stage comes, and may close, while the request is still answered)
 	local ok, code = request:InvokeServer("intro", "fight", 0)
 	if not ok then
+		S.lesson = false
 		unteach()
 		if code == "passed" then -- no arena for too long: the battle is counted as won
 			Hud.tour()
@@ -716,7 +726,11 @@ local function begin()
 		Style.toast(screen, REFUSED[code] or `Can't do that ({code})`, nil, "bad")
 		return
 	end
-	S.lesson = true
+	if not StationConfig.WHEEL_OPEN then
+		S.lesson = true
+	elseif not S.lesson then -- (the stage closed before the request returned: lessonClosed has asked again)
+		return
+	end
 	S.music("boss")
 	layout()
 end
@@ -762,7 +776,7 @@ local function leaveReplay()
 	unteach()
 	lookBack()
 	lit(nil, 0)
-	replaying, S.intro, offer.Visible = false, false, false
+	replaying, owed, S.intro, offer.Visible = false, false, false, false
 	if fighting then
 		S.music(nil)
 		request:InvokeServer("home")
@@ -782,6 +796,16 @@ UserInputService.InputBegan:Connect(function(input)
 		leaveReplay()
 	end
 end)
+
+-- A player who finished the intro on the card combat is owed the Wheel's lesson once (the save's `lesson`): the Professor
+-- offers it as the replay's last bubble, which "Leave replay" backs out of (the player is asked again next session).
+local function offerLesson()
+	offered, owed, replaying, S.intro = true, true, true, true
+	show(nil)
+	open()
+	bubble(#BUBBLES)
+	layout()
+end
 
 -- The save arrived or changed: a new player meets the Professor, or carries on at their step (HudTour).
 function Hud.intro()
@@ -804,6 +828,12 @@ function Hud.intro()
 			Hud.tour()
 		else
 			S.intro = false
+		end
+	end
+	if StationConfig.WHEEL_OPEN and step == nil and not offered and not S.intro and not S.fighting then
+		local calm = S.openName == nil and not S.fishing and os.clock() >= (S.hatchFree or 0) and not covered()
+		if calm and StationIntro.lessonOwed(S.profile) then -- (a later save message asks again if something was on)
+			offerLesson()
 		end
 	end
 	layout()
@@ -846,6 +876,45 @@ function Hud.introWon()
 			Hud.tour()
 		end
 	end)
+end
+
+-- The Wheel's lesson is won (decision 0199, P13d; HudWheelStage says so first): the player goes home to carry on, as after
+-- the card battle. The server saved the win (or gave nothing to a replay) when it judged the last input.
+function Hud.lessonWon()
+	if not S.lesson then -- an admin's test of the lesson, or a replay left during the fight
+		return
+	end
+	S.lesson = false
+	S.music("win")
+	Style.sound("claim")
+	task.spawn(function()
+		task.wait(2.5)
+		S.music(nil)
+		if not request:InvokeServer("home") then -- closes the stage and brings the player back to the ranch
+			request:InvokeServer("rumble_leave") -- (no ranch to go to yet: the stage closes all the same)
+		end
+		if replaying then
+			local was = owed
+			replaying, owed, S.intro = false, false, false
+			layout()
+			Style.toast(screen, if was then WORDS.lessoned else WORDS.replayed, nil, "info")
+		else
+			Hud.tour()
+		end
+	end)
+end
+
+-- The stage closed (LEAVE, or an idle clock) before the lesson was won: the Professor asks again from his last bubble,
+-- as after a battle that would not start. A replay's "Leave replay" is there too.
+function Hud.lessonClosed()
+	if not S.lesson then -- (won, so it is going home, or not the intro's)
+		return
+	end
+	S.music(nil)
+	S.lesson = false
+	open()
+	bubble(#BUBBLES)
+	Hud.intro() -- (a win the server saved all the same, with the stage closed before it was told: on to the tutorial)
 end
 
 RunService.Heartbeat:Connect(function()
