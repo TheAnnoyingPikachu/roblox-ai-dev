@@ -1,0 +1,50 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-381",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P13b of the Wheel Duel v5 plan (decision 16: the one-time lesson is flagged in the save), approved by the owner on 23 December (repo rule 7): Profile.lesson, a boolean read by sanitize only for a save that has the intro, false for any save from before; StationProgress.VERSION 24 to 25; StationIntro.lessonOwed (the intro and its tour done, the lesson not won) and StationIntro.finishLesson (a new player's lesson is the intro: the coins, the cards and the tour as finish gives them, then the flag; a player who has the intro gets the flag and nothing else; with the flag set it is refused and a replay pays nothing). Nothing reads it yet: the host (P13c) and the screens (P13d) are next. SAVE_SET is not touched and nothing is granted for the want of the flag.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 16, the plan row P13, the new P13b section)",
+    "src/shared/StationProgress.luau (Profile, defaults, sanitize, VERSION), StationIntro.luau (finish, step)"
+  ],
+  "dependencies": [
+    "STATION-380",
+    "STATION-376"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/StationProgress.luau",
+    "src/shared/StationIntro.luau",
+    "tests/StationProgress.spec.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationSaves.spec.luau",
+    "studio/tasks/STATION-381.json"
+  ],
+  "tests": [
+    "StationProgress.spec.luau",
+    "StationIntro.spec.luau",
+    "StationSaves.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "A new save has lesson false; sanitize keeps true only for a save with intro true and reads any other value (a text, a number, a table, nil) as false; a save from before the field reads as false and is granted nothing; reading twice gives the same save; snapshot and public carry it.",
+    "StationProgress.VERSION is 25 (the content list is unchanged), SAVE_SET is not touched, both golden saves (VERSION 11 and 21) still load, are owed the lesson and are written back as 25.",
+    "StationIntro.lessonOwed is true only for a save with intro true, tour 0 and lesson false; the card intro's finish leaves it owed.",
+    "StationIntro.finishLesson gives a new player what finish gives and the flag, gives a player who has the intro the flag and nothing else, and refuses a save with the flag (lesson_done) with nothing changed."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1610/1610 passed (1601 on main; 9 new: 5 in StationIntro.spec, 4 in StationSaves.spec; the two version pins moved to 25); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (450); rojo build + check-place matches stations.project.json; check-scope: all 7 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (StationProgress 4, StationIntro 2, StationProgress.spec 62, StationIntro.spec 2, StationSaves.spec 2)",
+    "mutation: 16 mutants, all killed (sanitize without the intro condition, reading any non-nil, always true, never read; defaults true; VERSION left at 24; public dropping the flag; lessonOwed ignoring the tour, the flag or the intro; finishLesson allowing a replay, not finishing a new player's intro, always saying first, not setting the flag, paying an old player; the card intro's finish setting the flag)",
+    "golden saves (VERSION 11 and 21, made by those commits' own code): both still load through sanitize and the save store, are read as owed the lesson, and are written back as 25",
+    "not checked: the engine or Studio; no server code reads or writes the field yet (P13c); a real DataStore write of a version 25 save (the fake store and the save store's own spec stand in)"
+  ],
+  "notes": "P13b (decision 0199). A save schema change, approved by the owner (23 December): a boolean and the version bump. The lesson pays nothing to a player who is owed it; a gift is a payout and the owner's to say."
+}

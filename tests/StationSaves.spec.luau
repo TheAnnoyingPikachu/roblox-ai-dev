@@ -8,6 +8,7 @@ local T = require("./framework")
 local FakeDataStore = require("./fakes/DataStore")
 local SaveStore = require("../src/kit/SaveStore")
 local RumbleData = require("../src/shared/RumbleData")
+local StationIntro = require("../src/shared/StationIntro")
 local StationProgress = require("../src/shared/StationProgress")
 
 local describe, it, expect = T.describe, T.it, T.expect
@@ -123,6 +124,44 @@ describe("The permanent reel cards in the save (decision 0199, P11b)", function(
 	end)
 end)
 
+describe("The Wheel's lesson flag in the save (decision 0199, P13b)", function()
+	it("starts a save without it, and keeps it only for a save that has the intro", function()
+		expect(StationProgress.defaults(0).lesson).toBe(false)
+		local won = StationProgress.defaults(0) :: any
+		won.intro, won.lesson = true, true
+		expect(StationProgress.sanitize(won, 0).lesson).toBe(true)
+		won.intro = false -- (the lesson cannot be won before the intro: a record that says so is repaired)
+		won.animals, won.eggs, won.best = {}, {}, 0
+		expect(StationProgress.sanitize(won, 0).lesson).toBe(false)
+	end)
+
+	it("reads only a true: a text, a number or a table is not a win", function()
+		for _, junk in { "yes", 1, 0, {}, "true" } :: { any } do
+			local p = StationProgress.defaults(0) :: any
+			p.intro, p.lesson = true, junk
+			expect(StationProgress.sanitize(p, 0).lesson).toBe(false)
+		end
+	end)
+
+	it("gives a save from before it no lesson and nothing for the want of one, and reads again the same", function()
+		local old = StationProgress.defaults(0) :: any
+		old.intro, old.lesson = true, nil
+		local read = StationProgress.sanitize(old, 0)
+		expect(read.lesson).toBe(false)
+		expect(StationIntro.lessonOwed(read)).toBe(true)
+		expect(read.coins).toBe(StationProgress.defaults(0).coins)
+		expect(same(StationProgress.sanitize(read, 0), read)).toBe(true)
+	end)
+
+	it("survives a read, a snapshot and the trip to the client", function()
+		local p = StationProgress.defaults(0)
+		p.intro, p.lesson = true, true
+		expect(StationProgress.sanitize(p, 0).lesson).toBe(true)
+		expect(StationProgress.snapshot(p, 5).lesson).toBe(true)
+		expect(StationProgress.public(p).lesson).toBe(true)
+	end)
+end)
+
 -- The clock the golden saves are read at: after every time they hold (`sanitize` clamps a time to it).
 local NOW = 1798000000
 
@@ -203,6 +242,8 @@ describe("Golden saves: what old builds wrote, loaded by today's (decision 0168,
 				expect(StationProgress.starsOf(p, wave)).toBe(stars)
 			end
 			expect(reelsTotal(p)).toBe(0)
+			expect(p.lesson).toBe(false) -- (the lesson is owed to it, once)
+			expect(StationIntro.lessonOwed(p)).toBe(true)
 			expect(same(StationProgress.sanitize(p, NOW), p)).toBe(true)
 		end)
 

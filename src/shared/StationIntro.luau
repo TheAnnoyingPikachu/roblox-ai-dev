@@ -250,6 +250,28 @@ function StationIntro.finish(p: Profile): (Profile, boolean, string?)
 	return p, true, nil
 end
 
+-- The Wheel's lesson (decision 0199, P13): the scripted fight that cannot be lost (`WheelLesson`). Once the Wheel is open a new
+-- player's intro battle is it; a player who finished the intro and its tour on the card combat is owed it once, which the
+-- save's `lesson` records. (The card intro's `finish` does not set it: a save that played the card intro is owed.)
+function StationIntro.lessonOwed(p: Profile): boolean
+	return p.intro and p.tour == 0 and not p.lesson
+end
+
+-- The lesson is won: a new player's intro is done as `finish` does it (the coins, the cards, the tour begins) and the flag is
+-- set; a player who has the intro gets the flag and nothing else (it pays nothing). Once: a save with the flag is refused
+-- "lesson_done" and nothing changes, so a replay pays nothing. The boolean says the intro was done by it.
+function StationIntro.finishLesson(p: Profile): (Profile, boolean, string?)
+	if p.lesson then
+		return p, false, "lesson_done"
+	end
+	local first = not p.intro
+	if first then
+		StationIntro.finish(p)
+	end
+	p.lesson = true
+	return p, first, nil
+end
+
 -- Where `p` is: "battle", one of STEPS, or nil when the intro is finished.
 function StationIntro.step(p: Profile): string?
 	if not p.intro then

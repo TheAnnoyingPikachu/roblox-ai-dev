@@ -384,3 +384,71 @@ describe("StationIntro the Professor's loan (decision 0119)", function()
 		expect(StationProgress.sanitize(p, 0).loan.boss).toBe(false)
 	end)
 end)
+
+describe("StationIntro the Wheel's lesson (decision 0199, P13b)", function()
+	local function owed(): StationProgress.Profile -- a save that finished the card intro and its tour
+		local p = StationProgress.defaults(0)
+		p.intro, p.tour = true, 0
+		return p
+	end
+
+	it("is owed once to a save that has the intro and its tour done and has not won the lesson", function()
+		expect(StationIntro.lessonOwed(owed())).toBe(true)
+		expect(StationIntro.lessonOwed(StationProgress.defaults(0))).toBe(false) -- (a new player: the intro is the lesson)
+		local midTour = owed()
+		midTour.tour = 3
+		expect(StationIntro.lessonOwed(midTour)).toBe(false) -- (the tutorial first)
+		local done = owed()
+		done.lesson = true
+		expect(StationIntro.lessonOwed(done)).toBe(false)
+	end)
+
+	it("does not make the card intro's win count: finish leaves the lesson owed", function()
+		local p = StationProgress.defaults(0)
+		StationIntro.finish(p)
+		expect(p.lesson).toBe(false)
+		p.tour = 0 -- (the tutorial walked)
+		expect(StationIntro.lessonOwed(p)).toBe(true)
+	end)
+
+	it("is the intro for a new player: the coins, the nine cards and the tour, and the flag", function()
+		local p = StationProgress.defaults(0)
+		local coins, a1 = p.coins, p.cards.a1
+		local _, first, why = StationIntro.finishLesson(p)
+		expect(first).toBe(true)
+		expect(why).toBeNil()
+		expect(p.intro).toBe(true)
+		expect(p.lesson).toBe(true)
+		expect(p.tour).toBe(1)
+		expect(p.coins).toBe(coins + StationIntro.COINS)
+		expect(p.cards.a1).toBe(a1 + StationProgress.STARTER_CARDS.a1)
+		expect(StationIntro.lessonOwed(p)).toBe(false)
+	end)
+
+	it("only sets the flag for a save that has the intro, and pays nothing", function()
+		local p = owed()
+		local coins, tour, a1 = p.coins, p.tour, p.cards.a1
+		local _, first, why = StationIntro.finishLesson(p)
+		expect(first).toBe(false)
+		expect(why).toBeNil()
+		expect(p.lesson).toBe(true)
+		expect(`{p.coins} {p.tour} {p.cards.a1}`).toBe(`{coins} {tour} {a1}`)
+		expect(StationIntro.lessonOwed(p)).toBe(false)
+	end)
+
+	it("is once: a save with the flag set is refused and nothing changes (a replay pays nothing)", function()
+		local first = StationProgress.defaults(0)
+		StationIntro.finishLesson(first)
+		local second = owed()
+		StationIntro.finishLesson(second)
+		for _, p in { first, second } do
+			local coins, tour = p.coins, p.tour
+			local _, again, why = StationIntro.finishLesson(p)
+			expect(again).toBe(false)
+			expect(why).toBe("lesson_done")
+			expect(p.coins).toBe(coins)
+			expect(p.tour).toBe(tour)
+			expect(p.lesson).toBe(true)
+		end
+	end)
+end)
