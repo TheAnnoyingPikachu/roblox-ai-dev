@@ -1,0 +1,1117 @@
+<roblox version="4">
+  <Item class="LocalScript" referent="0">
+    <Properties>
+      <string name="Name">WheelVI</string>
+      <string name="Source"><![CDATA[-- Wheel VI | standalone Studio sandbox. No remotes, saves or live rewards.
+local Run = game:GetService("RunService")
+if not Run:IsStudio() then
+	return
+end
+local RS = game:GetService("ReplicatedStorage")
+local player = game.Players.LocalPlayer
+local pg = player:WaitForChild("PlayerGui")
+local Tween = game:GetService("TweenService")
+local S = UDim2.fromScale
+local C = Color3.fromHex
+local ink, panel, muted, white, gold, mint, red, blue, purple =
+	"100F23", "282442", "BDB9DB", "FFF8EC", "FFD268", "68F3BC", "FF7185", "72CAFF", "C799FF"
+local function make(kind, p, props)
+	local o = Instance.new(kind)
+	for k, v in props do
+		o[k] = v
+	end
+	o.Parent = p
+	return o
+end
+local function box(p, x, y, w, h, c, r, kind)
+	local f = make(
+		kind or "Frame",
+		p,
+		{
+			Position = S(x, y),
+			Size = S(w, h),
+			BackgroundColor3 = C(c or ink),
+			BackgroundTransparency = c and 0 or 1,
+			BorderSizePixel = 0,
+		}
+	)
+	if r then
+		make("UICorner", f, { CornerRadius = UDim.new(r, 0) })
+	end
+	return f
+end
+local function edge(f, c, t)
+	return make("UIStroke", f, { Color = C(c), Thickness = t or 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
+end
+local function grad(f, a, b, angle)
+	f.BackgroundColor3 = C("FFFFFF")
+	return make("UIGradient", f, { Color = ColorSequence.new(C(a), C(b)), Rotation = angle or 90 })
+end
+local function label(p, s, x, y, w, h, c, max)
+	local l = box(p, x, y, w, h, nil, nil, "TextLabel")
+	l.Font = Enum.Font.GothamBold
+	l.Text = s
+	l.TextScaled = true
+	l.TextColor3 = C(c or white)
+	make("UITextSizeConstraint", l, { MinTextSize = 5, MaxTextSize = max or 24 })
+	return l
+end
+local function btn(p, s, x, y, w, h, c, fn)
+	local b = box(p, x, y, w, h, c, 0.18, "TextButton")
+	b.Text = ""
+	b.AutoButtonColor = true
+	local l = label(b, s, 0.04, 0.12, 0.92, 0.76, c == gold and ink or white, 20)
+	if fn then
+		b.Activated:Connect(fn)
+	end
+	return b, l
+end
+local function anim(f, t, props)
+	Tween:Create(f, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), props):Play()
+end
+local gui = make(
+	"ScreenGui",
+	pg,
+	{
+		Name = "WheelVI_Studio",
+		ResetOnSpawn = false,
+		DisplayOrder = 10000,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	}
+)
+local launch = btn(gui, "WHEEL VI", 0.86, 0.38, 0.135, 0.055, gold)
+launch.Name = "OpenWheelVI"
+local root = box(gui, 0, 0, 1, 1, ink)
+root.Visible = false
+root.Active = true
+root:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+	launch.Size = root.AbsoluteSize.X < root.AbsoluteSize.Y and S(0.24, 0.055) or S(0.135, 0.055)
+	launch.Position = S(0.99 - launch.Size.X.Scale, 0.38)
+end)
+local sky = box(root, 0, 0, 1, 0.55, ink)
+sky.ClipsDescendants = true
+grad(sky, "161436", "B66BB6")
+local function square(p, x, y, h, c, r)
+	local a = box(p, x, y, 1, h, c, r)
+	a.AnchorPoint = Vector2.new(0.5, 0.5)
+	make(
+		"UIAspectRatioConstraint",
+		a,
+		{ AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height, AspectType = Enum.AspectType.ScaleWithParentSize }
+	)
+	return a
+end
+local rng = Random.new(21)
+for i = 1, 55 do
+	square(sky, rng:NextNumber(), rng:NextNumber(0.05, 0.62), rng:NextNumber(0.002, 0.009), "FFE7CD", 0.5)
+end
+for i = 3, 1, -1 do
+	square(sky, 0.5, 0.43, 0.26 + i * 0.12, "FFE7C4", 0.5).BackgroundTransparency = i == 1 and 0.08 or 0.90
+end
+for i = 0, 18 do
+	local h = rng:NextNumber(0.15, 0.39)
+	local a = box(sky, i / 18 - 0.03, 0.73 - h, 0.065, h, "42356A")
+	box(a, -0.05, 0, 1.1, 0.065, "67518F")
+	for j = 0, 3 do
+		box(a, j * 0.27, -0.08, 0.18, 0.09, "42356A")
+	end
+	for j = 1, 3 do
+		box(a, 0.24, j * 0.2, 0.1, 0.09, "C691FF", 0.45)
+	end
+end
+for _, x in { 0.31, 0.69 } do
+	local a = box(sky, x - 0.04, 0.24, 0.08, 0.53, "2E254D")
+	grad(a, "483861", "271F46", 0)
+	for j = 0, 3 do
+		box(a, j * 0.27, -0.09, 0.18, 0.12, "423359")
+	end
+	box(a, -0.07, 0.02, 1.14, 0.06, "9070B6")
+	local flag = box(a, 0.27, 0.11, 0.46, 0.46, "723AC2")
+	label(flag, "◆", 0, 0.15, 1, 0.52, gold)
+end
+local gate = box(sky, 0.416, 0.345, 0.168, 0.49, "382B58", 0.5)
+local light = box(gate, 0.09, 0.09, 0.82, 0.88, "CE69FF", 0.5)
+grad(light, "8943DF", "FF9BE6")
+for i = 1, 5 do
+	box(light, i / 6 - 0.012, 0.16, 0.024, 0.72, "6F399D")
+end
+local floor = box(sky, 0, 0.705, 1, 0.295, ink)
+grad(floor, "70517F", "17152E")
+for i = 1, 4 do
+	box(floor, 0.5 - i * 0.11, i * 0.16, i * 0.22, 0.012, "AC91D0").BackgroundTransparency = 0.65
+end
+local stage = box(sky, 0, 0.27, 1, 0.72)
+local names =
+	{ "Sun Lion", "Lava Rhino", "Phoenix Flamingo", "Frost Mammoth", "Shadow Knight", "Shadow Archer", "Heavy Knight" }
+local assets = {
+	"creature_lion_sun",
+	"creature_rhino_lava",
+	"creature_flamingo_phoenix",
+	"creature_elephant_frost",
+	"foe_knight",
+	"foe_archer",
+	"foe_knight_heavy",
+}
+local tones = { gold, "FF8C5A", "FF88AC", blue, red, red, red }
+local models, plates, hud = {}, {}, {}
+local portraitFolder
+local function view(p, i, x, y, w, h, close)
+	local f = box(p, x, y, w, h, nil, nil, "ViewportFrame")
+	f.Name = names[i]
+	f.Ambient = C("CAC4DD")
+	f.LightColor = C("FFF1D3")
+	f.LightDirection = Vector3.new(-0.4, -1, -0.7)
+	local cam = make("Camera", f, { FieldOfView = 30 })
+	f.CurrentCamera = cam
+	local m = portraitFolder[assets[i] .. "_forge"]:Clone()
+	m.Parent = f
+	local cf = m.PrimaryPart.CFrame
+	local dir = cf:VectorToWorldSpace(Vector3.new(i <= 4 and 0.86 or -0.86, 0.22, -0.6).Unit)
+	local axis = CFrame.lookAt(cf.Position + dir, cf.Position)
+	local lo, hi = Vector3.one * 1e5, -Vector3.one * 1e5
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			for j = 0, 7 do
+				local pt = axis:PointToObjectSpace(
+					d.CFrame * (d.Size * Vector3.new(j % 2 - 0.5, math.floor(j / 2) % 2 - 0.5, math.floor(j / 4) - 0.5))
+				)
+				lo = lo:Min(pt)
+				hi = hi:Max(pt)
+			end
+		end
+	end
+	local size = hi - lo
+	local function fit()
+		local ar = f.AbsoluteSize.X / math.max(f.AbsoluteSize.Y, 1)
+		local dist = math.max(size.Y, size.X / math.max(0.1, ar)) * (close and 1.35 or 1.85) + size.Z * 0.28
+		local mid = axis * ((lo + hi) * 0.5)
+		cam.CFrame = CFrame.lookAt(mid + dir * dist, mid)
+	end
+	fit()
+	f:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	return f
+end
+local header = box(root, 0.018, 0.092, 0.964, 0.06, "18152F", 0.32)
+edge(header, "655584")
+local status = label(header, "", 0.01, 0.12, 0.53, 0.76, gold, 17)
+local lab = btn(header, "QTE LAB", 0.565, 0.09, 0.175, 0.82, "6645A3")
+local reset = btn(header, "RESET", 0.75, 0.09, 0.135, 0.82, panel)
+local close = btn(header, "EXIT", 0.895, 0.09, 0.095, 0.82, panel)
+local dash = box(root, 0, 0.55, 1, 0.45, ink)
+grad(dash, "211D39", "0F0E20")
+local title = label(dash, "", 0.02, 0.012, 0.96, 0.09, white, 23)
+local area = box(dash, 0.018, 0.124, 0.964, 0.458)
+local main, caption = btn(dash, "", 0.285, 0.609, 0.43, 0.14, gold)
+grad(main, "FFEA9C", "FFB338")
+edge(main, "FFF1BB", 1.5)
+local note = label(dash, "SPACE", 0.73, 0.63, 0.25, 0.09, muted, 14)
+local left = label(dash, "", 0.02, 0.63, 0.25, 0.09, mint, 15)
+local party = box(dash, 0.015, 0.788, 0.97, 0.19)
+local toast = label(root, "", 0.09, 0.14, 0.82, 0.08, gold, 38)
+toast.TextStrokeTransparency = 0.35
+local function flash(s, c)
+	toast.Text = s
+	toast.TextColor3 = C(c or gold)
+	toast.TextTransparency = 0
+	toast.TextStrokeTransparency = 0.35
+	toast.Position = S(0.09, 0.19)
+	anim(toast, 0.92, { Position = S(0.09, 0.125), TextTransparency = 1, TextStrokeTransparency = 1 })
+end
+local function screen(s, action)
+	area:ClearAllChildren()
+	title.Text = s
+	caption.Text = action or ""
+	main.Visible = action ~= nil
+	note.Text = action and "SPACE  /  TAP" or ""
+	left.Text = ""
+end
+
+local qnames = {
+	"Ring Strike",
+	"Charge & Release",
+	"Flurry",
+	"Block",
+	"Prompt Chain",
+	"Single Check",
+	"Triple Zone",
+	"Reversing Check",
+	"Echo Check",
+	"Combo Chain",
+	"Break Free",
+	"Counter Pattern",
+}
+local moves = {
+	{ "Opening Slash", 1, 32, "damage", red },
+	{ "Wild Charge", 2, 37, "horn", red },
+	{ "Claw Rush", 3, 34, "mash", red },
+	{ "Brace", 4, 19, "stop", blue },
+	{ "Guard Rush", 5, 24, "combo", blue },
+	{ "Hunter Mark", 6, 20, "one", mint },
+	{ "Solar Burst", 7, 40, "star", gold },
+	{ "Backlash", 8, 35, "change", purple },
+	{ "Echo Fang", 9, 33, "combostars", mint },
+	{ "Frenzy", 10, 43, "moves", red },
+	{ "Shatter", 11, 36, "rumble", blue },
+	{ "Mind Twist", 12, 42, "cards", purple },
+}
+local effects = {
+	{ "Double", 2, "star", gold },
+	{ "Steady", 1.2, "one", blue },
+	{ "Triple", 3, "combostars", gold },
+	{ "Siphon", 1.35, "heal", mint },
+	{ "Surge", 1.75, "stamina", purple },
+}
+local icons = {
+	damage = 103163182941331,
+	horn = 87689436500972,
+	mash = 135363603173243,
+	stop = 87986825646335,
+	combo = 131985457519860,
+	one = 71614252005046,
+	star = 106093731909487,
+	change = 103538344477085,
+	combostars = 90064111923949,
+	moves = 111526573847331,
+	rumble = 74494226015388,
+	cards = 98726420702813,
+	heal = 92149374326442,
+	stamina = 87343775693710,
+}
+local phase, turn, target, round, chain, rolls, order, hp, power, mark, shield
+local maxhp = { 100, 100, 100, 100, 155, 130, 205 }
+local tickUI, press, release, go, labMenu, begin, roll, aim, advance, resolve, open, refresh
+local seq = 0
+local function clear()
+	seq += 1
+	tickUI = nil
+	press = nil
+	release = nil
+	go = nil
+end
+local function later(t, fn)
+	local id = seq
+	task.delay(t, function()
+		if seq == id and root.Visible then
+			fn()
+		end
+	end)
+end
+local function mount()
+	for i = 1, 7 do
+		local x = ({ 0.075, 0.199, 0.317, 0.444, 0.607, 0.748, 0.904 })[i]
+		local y = ({ 0.60, 0.66, 0.56, 0.66, 0.62, 0.57, 0.64 })[i]
+		local w = ({ 0.167, 0.183, 0.153, 0.203, 0.155, 0.15, 0.18 })[i]
+		local shadow = box(stage, x - w * 0.39, y + 0.207, w * 0.78, 0.043, "160F2E", 0.5)
+		shadow.BackgroundTransparency = 0.35
+		local v = view(stage, i, x - w * 0.5, y - 0.32, w, 0.59, false)
+		local tag = box(stage, x - 0.066, y - 0.374, 0.132, 0.095, ink, 0.35)
+		local l = label(tag, names[i], 0.02, 0.04, 0.96, 0.7, white, 14)
+		local health = box(tag, 0.08, 0.8, 0.84, 0.105, i > 4 and red or mint, 0.5)
+		local ring = edge(tag, tones[i], 1)
+		local tap = btn(stage, "", x - 0.065, y - 0.385, 0.13, 0.625, nil, function()
+			if phase == "aim" and i > 4 and hp[i] > 0 then
+				aim(i)
+			end
+		end)
+		tap.BackgroundTransparency = 1
+		tap.Visible = false
+		models[i] = { v = v, base = v.Position, shadow = shadow }
+		local function layout()
+			local small = root.AbsoluteSize.X < root.AbsoluteSize.Y
+			local px = small and (i <= 4 and (i - 0.5) / 4 or (i - 4.5) / 3) or x
+			local py = small and (i <= 4 and 0.785 or 0.345) or y
+			local pw = small and (i <= 4 and 0.264 or 0.29) or w
+			local ph = small and 0.37 or 0.59
+			local tw = small and 0.218 or 0.132
+			v.Position = S(px - pw / 2, py - ph * 0.5)
+			v.Size = S(pw, ph)
+			models[i].base = v.Position
+			shadow.Position = S(px - pw * 0.39, py + ph * 0.36)
+			shadow.Size = S(pw * 0.78, 0.037)
+			tag.Position = S(px - tw / 2, py - ph * 0.5 - 0.062)
+			tag.Size = S(tw, small and 0.075 or 0.095)
+			tap.Position = tag.Position
+			tap.Size = S(tw, ph + 0.06)
+		end
+		layout()
+		root:GetPropertyChangedSignal("AbsoluteSize"):Connect(layout)
+		plates[i] = { tag = tag, l = l, health = health, ring = ring, tap = tap }
+		if i <= 4 then
+			local p = box(party, (i - 1) * 0.252, 0, 0.244, 1, panel, 0.14)
+			local e = edge(p, "484360", 1.5)
+			view(p, i, 0, 0.02, 0.3, 0.96, true)
+			label(p, names[i], 0.292, 0.045, 0.69, 0.26, white, 15)
+			local h = box(p, 0.32, 0.36, 0.63, 0.1, ink, 0.5)
+			local fill = box(h, 0, 0, 1, 1, mint, 0.5)
+			local bars = {}
+			for j = 1, 3 do
+				bars[j] = box(p, 0.32 + (j - 1) * 0.215, 0.54, 0.197, 0.065, ink, 0.5)
+			end
+			local desc = label(p, "READY", 0.26, 0.67, 0.725, 0.25, muted, 13)
+			hud[i] = { edge = e, bars = bars, fill = fill, desc = desc }
+		end
+	end
+end
+refresh = function()
+	status.Text = ("OUTER RING     /     ROUND %02d     /     CHAIN +%d%%"):format(round, chain)
+	for i, a in models do
+		local p = plates[i]
+		local alive = hp[i] > 0
+		a.v.Visible = alive
+		a.shadow.Visible = alive
+		p.tag.Visible = alive
+		p.tap.Visible = alive and phase == "aim" and i > 4
+		p.l.Text = (mark == i and "◎ " or "") .. names[i]
+		p.health.Size = S(0.84 * hp[i] / maxhp[i], 0.105)
+		local lit = turn == i or target == i or p.tap.Visible
+		p.ring.Thickness = lit and 2.5 or 1
+		p.ring.Color = C(target == i and gold or tones[i])
+		a.shadow.BackgroundColor3 = C(lit and tones[i] or "160F2E")
+		if i <= 4 then
+			local u = hud[i]
+			local r = rolls[i]
+			u.edge.Color = C(turn == i and gold or "494465")
+			u.fill.Size = S(hp[i] / 100, 1)
+			for j, b in u.bars do
+				b.BackgroundColor3 = C(j <= power[i] and gold or ink)
+			end
+			u.desc.Text = not alive and "FALLEN"
+				or r and (moves[r[1]][1] .. " ×" .. effects[r[2]][2])
+				or power[i] == 3 and "POWER READY"
+				or turn == i and "ROLLING"
+				or "READY"
+			u.desc.TextColor3 = C(r and gold or muted)
+		end
+	end
+end
+local function card(p, x, w, data, selected, isEffect)
+	local c = data[#data]
+	local a = box(p, x, selected and 0.18 or 0.275, w, selected and 0.75 or 0.56, panel, 0.12)
+	grad(a, C(c):Lerp(C(ink), selected and 0.22 or 0.56):ToHex(), ink)
+	edge(a, selected and gold or c, selected and 2.6 or 1)
+	if isEffect then
+		label(a, "×" .. data[2], 0.03, 0.08, 0.94, 0.53, white, 35)
+	else
+		make(
+			"ImageLabel",
+			a,
+			{
+				Size = S(0.76, 0.57),
+				Position = S(0.12, 0.035),
+				BackgroundTransparency = 1,
+				Image = "rbxassetid://" .. icons[data[4]],
+				ScaleType = Enum.ScaleType.Fit,
+			}
+		)
+	end
+	label(a, data[1], 0.025, 0.62, 0.95, 0.30, selected and white or muted, 16)
+	return a
+end
+local function reel(x, heading, deck, index, mode, isEffect)
+	local p = box(area, x, 0, 0.493, 1, "151329", 0.09)
+	edge(p, mode == "STOP" and gold or "50486C", 1.6)
+	label(p, heading, 0.03, 0.02, 0.33, 0.135, muted, 15)
+	label(p, mode, 0.655, 0.02, 0.32, 0.135, mode == "STOP" and gold or mint, 14)
+	for n = -2, 2 do
+		local w = n == 0 and 0.244 or 0.164
+		local a = card(
+			p,
+			0.5 + n * 0.191 - w / 2 + (n == 0 and 0 or math.sign(n) * 0.03),
+			w,
+			deck[(index + n - 1) % #deck + 1],
+			n == 0,
+			isEffect
+		)
+		if n == 0 then
+			a.ZIndex = 2
+		end
+	end
+	if mode == "NEXT" then
+		box(p, 0, 0, 1, 1, ink, 0.09).BackgroundTransparency = 0.45
+	end
+	return p
+end
+
+-- Each trial uses one clock for the display and judgement.
+local arrows = { "←", "↑", "↓", "→" }
+local function trial(id, done, assist)
+	clear()
+	phase = "trial"
+	refresh()
+	local start = os.clock()
+	local count, points, ended = 0, 0, false
+	local tolerance = assist and 1.45 or 1
+	local function finish(v)
+		if ended then
+			return
+		end
+		ended = true
+		clear()
+		local grade = v >= 0.94 and "PERFECT" or v >= 0.62 and "GOOD" or v > 0 and "GLANCING" or "MISS"
+		flash(grade, v >= 0.94 and gold or v >= 0.62 and mint or red)
+		done(v, grade)
+	end
+	local function judge(d)
+		return d <= 0.046 * tolerance and 1 or d <= 0.113 * tolerance and 0.7 or 0.15
+	end
+	local function track(mid)
+		local t = box(area, 0.10, 0.35, 0.80, 0.25, "373350", 0.35)
+		edge(t, "665B89", 2)
+		if mid then
+			box(t, mid - 0.113 * tolerance, 0, 0.226 * tolerance, 1, "209C86", 0.2)
+			box(t, mid - 0.046 * tolerance, 0, 0.092 * tolerance, 1, gold, 0.2)
+		end
+		return t
+	end
+	local function cursor(t)
+		return box(t, 0, -0.21, 0.009, 1.42, white, 0.45)
+	end
+	local function move(n, x)
+		n.Position = S(x - 0.0045, -0.21)
+	end
+	local function hint(s)
+		return label(area, s, 0.035, 0.735, 0.93, 0.205, muted, 18)
+	end
+	local function run(limit, draw, timeout)
+		local timer = box(area, 0, 0.98, 1, 0.019, gold, 0.5)
+		tickUI = function()
+			local t = os.clock() - start
+			timer.Size = S(math.max(0, 1 - t / limit), 0.019)
+			if t >= limit then
+				timeout()
+			else
+				draw(t)
+			end
+		end
+	end
+	screen(qnames[id], "STRIKE")
+	if id == 1 then
+		local ring = square(area, 0.5, 0.49, 0.45, nil, 0.5)
+		edge(ring, gold, 5)
+		local sweep = square(area, 0.5, 0.49, 0.95, nil, 0.5)
+		edge(sweep, white, 3)
+		label(ring, "HIT", 0.1, 0.28, 0.8, 0.44, gold)
+		local function radius(t)
+			return math.max(0.04, 0.95 - t * 0.33)
+		end
+		run(2.65, function(t)
+			sweep.Size = S(1, radius(t))
+		end, function()
+			finish(0)
+		end)
+		press = function()
+			finish(judge(math.abs(radius(os.clock() - start) - 0.45)))
+		end
+		title.Text = "Ring Strike   /   Match the two circles"
+	elseif id == 2 then
+		caption.Text = "HOLD TO CHARGE"
+		local t = track(0.76)
+		local n = cursor(t)
+		local hold
+		hint("Hold, then release in gold before the bar overloads.")
+		press = function()
+			if not hold then
+				hold = os.clock()
+				caption.Text = "RELEASE"
+			end
+		end
+		release = function()
+			if hold then
+				finish(judge(math.abs((os.clock() - hold) / 1.9 - 0.76)))
+			end
+		end
+		run(7, function()
+			if hold then
+				local x = (os.clock() - hold) / 1.9
+				move(n, math.min(x, 1))
+				if x >= 1 then
+					finish(0)
+				end
+			end
+		end, function()
+			finish(0)
+		end)
+	elseif id == 3 then
+		caption.Text = "TAP RAPIDLY"
+		local t = track()
+		local fill = box(t, 0, 0, 0, 1, "F88648", 0.3)
+		local desc = hint("Land 9 taps in 3 seconds")
+		press = function()
+			count += 1
+			fill.Size = S(count / 9, 1)
+			desc.Text = count .. " / 9"
+			if count >= 9 then
+				finish(1)
+			end
+		end
+		run(3, function() end, function()
+			finish(count / 9)
+		end)
+	elseif id == 4 or id == 5 or id == 10 or id == 11 or id == 12 then
+		main.Visible = false
+		note.Text = "ARROWS  /  TAP"
+		local n = ({ [4] = 1, [5] = 4, [10] = 5, [11] = 8, [12] = 4 })[id]
+		local pattern, tiles = {}, {}
+		local preview = id == 12 and 2.5 or 0
+		local line = label(
+			area,
+			({
+				[4] = "Block in the shown direction",
+				[5] = "Follow the arrows in order",
+				[10] = "Hit each arrow on the beat",
+				[11] = "Alternate left and right to escape",
+				[12] = "Memorise the pattern",
+			})[id],
+			0.02,
+			0.015,
+			0.96,
+			0.20,
+			white,
+			18
+		)
+		for j = 1, n do
+			pattern[j] = id == 11 and (j % 2 == 1 and 1 or 4) or rng:NextInteger(1, 4)
+			local w = math.min(0.16, 0.85 / n)
+			local p = box(area, 0.5 + (j - 1 - n / 2) * w, 0.25, w * 0.88, 0.47, panel, 0.2)
+			local l = label(p, arrows[pattern[j]], 0, 0.02, 1, 0.92, white, 45)
+			l.Font = Enum.Font.SourceSansBold
+			tiles[j] = { p, l }
+		end
+		local marker = box(area, 0.075, 0.81, 0, 0.065, gold, 0.3)
+		local function paint()
+			for j, a in tiles do
+				if j > count then
+					a[1].BackgroundColor3 = C(j == count + 1 and "8851BB" or panel)
+				end
+			end
+		end
+		paint()
+		local function direction(k)
+			local t = os.clock() - start
+			if ended or phase ~= "trial" or t < preview then
+				return
+			end
+			local j = count + 1
+			local value = k == pattern[j] and 1 or 0
+			if id == 10 then
+				local delta = t - j * 0.8
+				if delta < -0.39 then
+					return
+				end
+				value *= judge(math.abs(delta) * 0.5)
+			end
+			if id == 11 and value == 0 then
+				return
+			end
+			points += value
+			count = j
+			tiles[j][1].BackgroundColor3 = C(value >= 0.62 and "168A70" or "B53C59")
+			tiles[j][2].Text = arrows[pattern[j]]
+			if count == n then
+				finish(points / n)
+			else
+				paint()
+			end
+		end
+		for k, a in arrows do
+			local b, l = btn(area, a, 0.08 + (k - 1) * 0.215, 1.055, 0.195, 0.327, "4B426E", function()
+				direction(k)
+			end)
+			l.Font = Enum.Font.SourceSansBold
+			l:FindFirstChildOfClass("UITextSizeConstraint").MaxTextSize = 36
+		end
+		press = function(k)
+			if k then
+				direction(k)
+			end
+		end
+		run(preview + (id == 4 and 2 or id == 10 and 4.4 or 5), function(t)
+			if id == 12 and t >= preview then
+				line.Text = "Repeat from memory"
+				for j = count + 1, n do
+					tiles[j][2].Text = "?"
+				end
+			elseif id == 10 then
+				marker.Size = S(0.85 * (t / 0.8 % 1), 0.065)
+				if t > (count + 1) * 0.8 + 0.38 then
+					direction(-1)
+				end
+			else
+				marker.Size = S(0.85 * count / n, 0.065)
+			end
+		end, function()
+			finish(points / n)
+		end)
+	else
+		tolerance = math.min(tolerance, 1.23)
+		local zones = id == 7 and { 0.21, 0.5, 0.79 }
+			or id == 8 and { 0.71, 0.28 }
+			or id == 9 and { 0.64, 0.64 }
+			or { 0.58 }
+		local t = track()
+		local n = cursor(t)
+		n.ZIndex = 3
+		local bands = {}
+		for j, x in zones do
+			local w = math.min(0.14, 0.113 * tolerance)
+			local b = box(t, x - w, 0, w * 2, 1, "209C86", 0.2)
+			box(b, 0.5 - 0.023 * tolerance / w, 0, 0.046 * tolerance / w, 1, gold, 0.2)
+			bands[j] = b
+		end
+		local desc = hint(
+			({
+				[6] = "Tap when the marker reaches gold",
+				[7] = "Hit all three zones in one pass",
+				[8] = "Strike on the way out and on the return",
+				[9] = "Repeat the timing after the zone disappears",
+			})[id]
+		)
+		local function pos(elapsed)
+			local x = elapsed / (id == 7 and 3.4 or 2)
+			if id == 8 and x > 1 then
+				return 2 - x
+			end
+			if id == 9 then
+				return x % 1
+			end
+			return x
+		end
+		local function step(t, miss)
+			local j = count + 1
+			local x = zones[j]
+			if not x then
+				return
+			end
+			if (id == 8 or id == 9) and j == 2 and t < 2 then
+				return
+			end
+			local v = miss and 0 or judge(math.abs(pos(t) - x))
+			points += v
+			count = j
+			bands[j].Visible = false
+			if j == #zones then
+				finish(points / #zones)
+				return
+			end
+			if id == 9 then
+				bands[2].Visible = false
+				desc.Text = "Echo • hit the same spot again"
+			end
+			if id == 8 then
+				desc.Text = "Wait for the return pass"
+			end
+			left.Text = j .. " / " .. #zones
+		end
+		if id == 9 then
+			bands[2].Visible = false
+		end
+		press = function()
+			step(os.clock() - start, false)
+		end
+		run(id == 7 and 3.4 or id == 6 and 2 or 4, function(t0)
+			local x = pos(t0)
+			move(n, x)
+			if id == 7 and x > zones[count + 1] + 0.14 or (id == 8 or id == 9) and count == 0 and t0 >= 2 then
+				step(t0, true)
+			end
+		end, function()
+			finish(points / #zones)
+		end)
+	end
+end
+
+local function practice(i)
+	trial(i, function(v, g)
+		phase = "summary"
+		screen(qnames[i] .. "   /   " .. g, "RETRY")
+		label(area, math.round(v * 100) .. "%", 0.2, 0.06, 0.6, 0.48, gold, 50)
+		btn(area, "ALL 12", 0.21, 0.61, 0.27, 0.33, panel, labMenu)
+		btn(area, "NEXT", 0.52, 0.61, 0.27, 0.33, "6645A3", function()
+			practice(i % 12 + 1)
+		end)
+		go = function()
+			practice(i)
+		end
+	end)
+end
+labMenu = function()
+	clear()
+	phase = "lab"
+	turn = 0
+	target = 0
+	refresh()
+	screen("QTE LAB    /    Choose a challenge", "NEW BATTLE")
+	for i, s in qnames do
+		local b = btn(
+			area,
+			("%02d   %s"):format(i, s),
+			((i - 1) % 3) * 0.335,
+			math.floor((i - 1) / 3) * 0.25,
+			0.327,
+			0.222,
+			panel,
+			function()
+				practice(i)
+			end
+		)
+		edge(b, ({ red, blue, mint, purple })[math.ceil(i / 3)])
+	end
+	go = begin
+end
+local function victory(won)
+	clear()
+	turn = 0
+	target = 0
+	phase = "result"
+	refresh()
+	screen("THE OUTER RING", "PLAY AGAIN")
+	label(area, won and "VICTORY" or "DEFEAT", 0.06, 0.05, 0.88, 0.55, won and gold or red, 54)
+	label(area, round .. " rounds   /   " .. chain .. "% final chain", 0.05, 0.63, 0.90, 0.25, white)
+	go = begin
+end
+local function hit(i)
+	local a = models[i]
+	a.v.ImageColor3 = C("FF766B")
+	a.v.Position = a.base + S(i > 4 and 0.022 or -0.022, -0.017)
+	anim(a.v, 0.28, { Position = a.base, ImageColor3 = C("FFFFFF") })
+end
+advance = function()
+	clear()
+	target = 0
+	turn = 0
+	if hp[5] + hp[6] + hp[7] == 0 then
+		victory(true)
+		return
+	end
+	if #order == 0 then
+		phase = "defend"
+		refresh()
+		screen("THE LEGION STRIKES", "PARRY")
+		local id = ({ 4, 5, 11, 12 })[(round - 1) % 4 + 1]
+		label(area, qnames[id], 0.1, 0.12, 0.8, 0.36, red, 35)
+		label(area, "Protect all allies   /   " .. shield .. " shield", 0.05, 0.55, 0.9, 0.25, muted)
+		go = function()
+			trial(id, function(v, g)
+				local live = 0
+				for i = 5, 7 do
+					if hp[i] > 0 then
+						live += 1
+					end
+				end
+				local dmg = math.max(0, math.round((10 + live * 9 + round * 2) * (1 - v)) - shield)
+				for i = 1, 4 do
+					if hp[i] > 0 then
+						hp[i] = math.max(0, hp[i] - dmg)
+						if dmg > 0 then
+							hit(i)
+						end
+					end
+				end
+				refresh()
+				screen(g .. "   /   " .. dmg .. " damage per ally")
+				later(1, function()
+					if hp[1] + hp[2] + hp[3] + hp[4] == 0 then
+						victory(false)
+						return
+					end
+					round += 1
+					rolls = {}
+					mark = 0
+					shield = 0
+					for i = 1, 4 do
+						if hp[i] > 0 then
+							roll(i)
+							break
+						end
+					end
+				end)
+			end)
+		end
+		return
+	end
+	turn = table.remove(order, 1)
+	phase = "aim"
+	local m = moves[rolls[turn][1]]
+	for i = 5, 7 do
+		if hp[i] > 0 and (target == 0 or hp[i] < hp[target]) then
+			target = i
+		end
+	end
+	refresh()
+	screen(names[turn] .. "   /   " .. m[1], "HIT " .. names[target]:upper())
+	label(area, "Choose a target", 0.1, 0.04, 0.8, 0.24, muted, 17)
+	for i = 5, 7 do
+		if hp[i] > 0 then
+			btn(area, names[i] .. "   " .. hp[i] .. " HP", 0.015 + (i - 5) * 0.33, 0.34, 0.31, 0.38, panel, function()
+				aim(i)
+			end)
+		end
+	end
+	label(
+		area,
+		qnames[m[2]]
+			.. "   •   "
+			.. (
+				({ [1] = "+50% vs full HP", [4] = "Team shield", [5] = "Team shield", [6] = "Mark for +50% damage" })[m[2]]
+				or "Time your attack"
+			),
+		0.03,
+		0.78,
+		0.94,
+		0.2,
+		gold,
+		16
+	)
+	go = function()
+		aim(target)
+	end
+end
+aim = function(i)
+	if phase ~= "aim" or hp[i] <= 0 then
+		return
+	end
+	target = i
+	local r = rolls[turn]
+	local m = moves[r[1]]
+	local e = effects[r[2]]
+	trial(m[2], function(v, g)
+		phase = "impact"
+		local dmg = math.round(
+			m[3]
+				* e[2]
+				* (0.35 + 0.85 * v)
+				* (1 + chain / 100)
+				* (mark == i and 1.5 or 1)
+				* (m[2] == 1 and hp[i] == maxhp[i] and 1.5 or 1)
+		)
+		chain = v >= 0.62 and math.min(100, chain + (v >= 0.94 and 10 or 5)) or 0
+		if v >= 0.62 then
+			if m[2] == 4 or m[2] == 5 then
+				shield += 12
+			end
+			if m[2] == 6 then
+				mark = i
+			end
+			if r[2] == 4 then
+				hp[turn] = math.min(100, hp[turn] + 18)
+			end
+		end
+		power[turn] = math.min(3, power[turn] + 1)
+		screen(g .. "   /   " .. m[1])
+		label(area, "−" .. dmg .. " HP", 0.1, 0.12, 0.8, 0.56, gold, 50)
+		label(area, names[i], 0.1, 0.68, 0.8, 0.22, muted)
+		local a = models[turn]
+		a.v.ZIndex = 6
+		anim(a.v, 0.19, { Position = models[i].base - S(0.115, 0) })
+		later(0.19, function()
+			hp[i] = math.max(0, hp[i] - dmg)
+			hit(i)
+			anim(a.v, 0.32, { Position = a.base })
+			refresh()
+			local burst = square(
+				stage,
+				models[i].base.X.Scale + models[i].v.Size.X.Scale * 0.5,
+				models[i].base.Y.Scale + models[i].v.Size.Y.Scale * 0.5,
+				0.08,
+				nil,
+				0.5
+			)
+			local line = edge(burst, tones[turn], 5)
+			anim(burst, 0.36, { Size = S(1, 0.42) })
+			anim(line, 0.36, { Transparency = 1 })
+			game:GetService("Debris"):AddItem(burst, 0.45)
+		end)
+		later(0.83, function()
+			a.v.ZIndex = 1
+			advance()
+		end)
+	end, r[2] == 2)
+end
+local function plan(selected)
+	clear()
+	phase = "order"
+	turn = 0
+	refresh()
+	screen("Set attack order   /   Tap two allies to swap", "CONFIRM ORDER")
+	for j, i in order do
+		local r = rolls[i]
+		local m = moves[r[1]]
+		local b = btn(area, "", (j - 1) / #order + 0.008, 0.04, 1 / #order - 0.016, 0.91, panel, function()
+			if selected then
+				order[selected], order[j] = order[j], order[selected]
+				plan()
+			else
+				plan(j)
+			end
+		end)
+		edge(b, j == selected and gold or m[5], j == selected and 3 or 1)
+		label(b, j .. "  /  " .. names[i], 0.04, 0.06, 0.92, 0.23, tones[i], 17)
+		label(b, m[1], 0.02, 0.36, 0.96, 0.25, white, 20)
+		label(b, effects[r[2]][1] .. "  ×" .. effects[r[2]][2], 0.04, 0.68, 0.92, 0.21, muted, 16)
+	end
+	go = advance
+end
+roll = function(i)
+	clear()
+	phase = "move"
+	turn = i
+	refresh()
+	local a, b = (round - 1) * 4 + i, (round + i - 2) % 5 + 1
+	a = (a - 1) % 12 + 1
+	local function lock()
+		clear()
+		phase = "landed"
+		rolls[i] = { a, b }
+		table.insert(order, i)
+		refresh()
+		screen(moves[a][1] .. "   ×" .. effects[b][2] .. "   /   " .. qnames[a], "CONTINUE")
+		reel(0, "MOVE", moves, a, "LOCKED", false)
+		reel(0.507, "EFFECT", effects, b, "LOCKED", true)
+		if effects[b][2] >= 2 then
+			flash(effects[b][1]:upper() .. "!")
+		end
+		go = function()
+			for j = i + 1, 4 do
+				if hp[j] > 0 then
+					roll(j)
+					return
+				end
+			end
+			plan()
+		end
+	end
+	local function spin()
+		screen(
+			names[i] .. "   /   " .. (phase == "move" and "Choose a move" or moves[a][1]),
+			phase == "move" and "STOP MOVE" or "STOP EFFECT"
+		)
+		local p = reel(0, "MOVE", moves, a, phase == "move" and "STOP" or "LOCKED", false)
+		local q = reel(0.507, "EFFECT", effects, b, phase == "move" and "NEXT" or "STOP", true)
+		local last = os.clock()
+		tickUI = function()
+			if os.clock() - last < 0.53 then
+				return
+			end
+			last = os.clock()
+			if phase == "move" then
+				a = a % 12 + 1
+				p:Destroy()
+				p = reel(0, "MOVE", moves, a, "STOP", false)
+			else
+				b = b % 5 + 1
+				q:Destroy()
+				q = reel(0.507, "EFFECT", effects, b, "STOP", true)
+			end
+		end
+		if power[i] == 3 and phase == "move" then
+			btn(area, "SPECIAL  ×3", 0.01, 1.06, 0.255, 0.32, "8C4CC1", function()
+				power[i] = 0
+				a = ({ 7, 2, 10, 11 })[i]
+				b = 3
+				lock()
+			end)
+		end
+	end
+	spin()
+	go = function()
+		if phase == "move" then
+			phase = "effect"
+			spin()
+		else
+			lock()
+		end
+	end
+end
+begin = function()
+	clear()
+	hp = table.clone(maxhp)
+	power = { 3, 1, 2, 0 }
+	round = 1
+	chain = 0
+	rolls = {}
+	order = {}
+	target = 0
+	mark = 0
+	shield = 0
+	for _, a in models do
+		a.v.Position = a.base
+		a.v.ZIndex = 1
+	end
+	roll(1)
+end
+
+local ctx = make("InputContext", gui, { Priority = 3000, Sink = true, Enabled = false })
+local function binding(key, k)
+	local action = make("InputAction", ctx, { Name = key.Name, Type = Enum.InputActionType.Bool })
+	make("InputBinding", action, { KeyCode = key })
+	if not k then
+		make("InputBinding", action, { Name = "Touch", UIButton = main })
+	end
+	action.Pressed:Connect(function()
+		if not root.Visible then
+			return
+		end
+		if press then
+			press(k)
+		elseif not k and go then
+			go()
+		end
+	end)
+	action.Released:Connect(function()
+		if not k and release then
+			release()
+		end
+	end)
+end
+binding(Enum.KeyCode.Space)
+for j, key in { Enum.KeyCode.Left, Enum.KeyCode.Up, Enum.KeyCode.Down, Enum.KeyCode.Right } do
+	binding(key, j)
+end
+local connection
+open = function()
+	if root.Visible then
+		return
+	end
+	portraitFolder = RS:FindFirstChild("Portraits")
+	for _, key in assets do
+		if not portraitFolder or not portraitFolder:FindFirstChild(key .. "_forge") then
+			launch.TextLabel.Text = "LOADING…"
+			task.delay(1, function()
+				if launch.Parent then
+					launch.TextLabel.Text = "WHEEL VI"
+				end
+			end)
+			return
+		end
+	end
+	root.Visible = true
+	launch.Visible = false
+	if not models[1] then
+		mount()
+	end
+	ctx.Enabled = true
+	begin()
+	connection = Run.PreRender:Connect(function()
+		if tickUI then
+			tickUI()
+		end
+	end)
+end
+launch.Activated:Connect(open)
+lab.Activated:Connect(labMenu)
+reset.Activated:Connect(begin)
+close.Activated:Connect(function()
+	clear()
+	ctx.Enabled = false
+	root.Visible = false
+	launch.Visible = true
+	if connection then
+		connection:Disconnect()
+		connection = nil
+	end
+end)
+]]></string>
+    </Properties>
+  </Item>
+</roblox>
