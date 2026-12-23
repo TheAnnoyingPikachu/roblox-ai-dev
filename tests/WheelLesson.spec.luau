@@ -105,6 +105,12 @@ describe("WheelLesson the fight and its rules option", function()
 		expect(W.new(lv.fighters, 1, { fights = lv.opts.fights, lesson = false }) ~= nil).toBe(true)
 	end)
 
+	it("makes the animal at the Titan's place an attacker, as the campaign's levels do", function()
+		local team = { TEAM[1], TEAM[2] } -- (a jackal and a tortoise: no Titan among them)
+		expect(WheelLesson.level(team, 2).fighters[2].class).toBe("attack")
+		expect(WheelLesson.level(team, nil).fighters[2].class).toBe("defense")
+	end)
+
 	it("is plain, whole and the same for everyone: no reel cards, every animal on its full health", function()
 		local lv = level()
 		for _, f in lv.fighters do
@@ -206,6 +212,16 @@ describe("WheelLesson what it teaches", function()
 		expect(WheelLesson.step("pick", {})).toBeNil()
 		expect(WheelLesson.step("", {})).toBeNil()
 		expect(#order).toBe(#WheelLesson.STEPS)
+	end)
+
+	it("teaches these seven, in this order (the screens read them)", function()
+		local ids, phases = {}, {}
+		for _, s in WheelLesson.STEPS do
+			table.insert(ids, s.id)
+			table.insert(phases, s.phase)
+		end
+		expect(table.concat(ids, ",")).toBe("reels,lock,order,aim,qte,parry,special")
+		expect(table.concat(phases, ",")).toBe("spin,landed,order,aim,qte,parry,choose")
 	end)
 
 	it("has a step for a phase of the rules only, each once", function()
