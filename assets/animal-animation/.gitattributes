@@ -4,3 +4,5 @@
 *.mp4 binary
 *.jpg binary
 SHA256SUMS text eol=lf
+
+*.rbxlx binary

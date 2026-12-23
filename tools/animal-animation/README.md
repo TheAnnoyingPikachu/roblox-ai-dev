@@ -37,3 +37,10 @@ All 51 new Blender files were reopened and sampled at three frames per action. A
 Use the editable [Blender studies](../../assets/animal-animation/blender) and [individual Studio packages](../../assets/animal-animation/studio) for Sun Lion, Hurricane Cheetah, Jackal and Elephant. Import at most one version of each into ServerScriptService and choose **Compare Rigify** on the matching animal. Use Elephant_Refined for the latest foreleg weighting and Titan Orb release. Its original version is retained.
 
 The [reference folder](../../assets/animal-animation/reference) also contains the production plan, Solar Crown design and two motion reels. The original studio-snapshot folder preserves selected scripts from the animation place at the first checkpoint. Review them against the integration branch before merging. It is a partial reference copy.
+## 23 December review snapshot
+
+The latest standalone Earth Rhino is in assets/animal-animation/blender/Earth_Rhino_Rigify.blend and assets/animal-animation/studio/Earth_Rhino_Rigify.rbxlx. Open the latter separately. The Atelier and Stage5 folders retain the two editable passes, including alternate versions. Rigify_Review.rbxmx is the additional review package. Work scripts are archived for reference and may require the original generation workspace.
+
+The dec23 folder records Studio edits since the earlier snapshot. BarnLife belongs to ServerScriptService.Stations. The other nine files belong to StarterPlayer.StarterPlayerScripts.StationsClient. Creatures is a LocalScript and Clips is the parent of the baked modules. Keep these out of the production mappings until the source differences, admin access, habitat capacity, and pose transitions have been reviewed.
+
+The collections folder under assets/animal-animation preserves the separate model collections, art and prototype files. Atlas contains the earlier editable animation set. Additional Atlas files under outputs cover Dino and Sea. Matching names in distinct folders may represent different rig or mesh revisions. Prototypes, including Wheel VI, are review material only. Do not import these over an active game or use them to change combat rules.
