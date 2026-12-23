@@ -44,6 +44,11 @@
   "output_artifacts": [],
   "risk_level": "low",
   "status": "in_review",
-  "evidence": [],
+  "evidence": [
+    "lune run tests/run: 1601/1601 passed (1584 on main; 17 new in WheelLesson.spec); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (449); rojo build + check-place matches stations.project.json; check-scope: all 10 changed files in scope; luau-lsp: 0 TypeErrors on WheelDuelRules, WheelShow, WheelRun, WheelJudge, WheelLesson and WheelLesson.spec (the same as main for the four that exist there)",
+    "mutation: 19 mutants, all killed (the hurt clamp removed or applied to the foes too; the option never stored or not type-checked; WheelShow.options or WheelRun.sheet dropping it; the lesson's options with the flag off; the foes' health 450 or 2000; the verdict capped like the campaign's or never won; a Skull on either Legion reel; step ignoring what was seen; the parry step removed; a step on the wrong phase; the Titan place ignored; two knights; the reel tables shared). Three survived the first run (a malformed Skull mutant, the parry step removed, the Titan's place) and were closed by specs",
+    "fit with bots (the Professor's four at level 1, 200 seeds a row, in a scratch script not kept): perfect play 2 rounds always; 70% beats 2 rounds (79%) or 3 (20%); 30% beats 3 to 9 rounds (mostly 5); no beats 7 to 13 and more; nobody fell in 800 fights; the special's step was not met in 34% of the 70% player's fights and 22% of the 30% player's (the bar had not filled)",
+    "not checked: the engine or Studio; a person playing it (its length and whether the health is right are the bots' numbers); no host, request, save field or screen exists yet, so nothing of it can be seen in the game; no independent reviewer this time (a small pure slice held by the mutation run and the judge-and-mirror spec)"
+  ],
   "notes": "P13a (decision 0199). Pure and behind everything: nothing calls WheelLesson yet. The lesson's health is a draft fitted with bots. The one-time lesson for a player already in the campaign needs a save field (decision 16) and so the owner's approval before P13b."
 }

@@ -96,7 +96,7 @@ describe("WheelLesson the fight and its rules option", function()
 
 	it("takes the lesson option as a boolean only", function()
 		local lv = level()
-		for _, bad in { "yes", 1, {} } do
+		for _, bad in { "yes", 1, {} } :: { any } do
 			local opts: any = { fights = lv.opts.fights, lesson = bad }
 			local run, why = W.new(lv.fighters, 1, opts)
 			expect(run).toBeNil()
