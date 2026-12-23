@@ -128,7 +128,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art; split: P13a the lesson fight, pure (STATION-380), P13b the save's lesson flag (STATION-381, approved), P13c the host and the request (STATION-382), P13d the screens (STATION-383; no register row was needed) | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing; split: P14a gamepad (STATION-384), P14b the assist (P14b-1 the rules option, STATION-385; P14b-2 the save and the switches, STATION-386; P14b-3 the host, STATION-387) and P14c reduce flashing (what `calm` does on the stage), P14d the phone's swipe zone | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
-| P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec` | |
+| P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec`; split: P15a the War Map's region launch (STATION-390), P15b the old cards worn and the card start refused (STATION-391), P15c the flip itself (STATION-392) | |
 | P16 | deletions after a stable publish: the card combat on the server and the client, the combat half of `RumbleRules`, its tests, its docs | |
 | P17 | the three later QTEs, Fast mode, phone polish | |
 
@@ -725,3 +725,22 @@ Found by a read-only trace of the campaign's flows from the player's click (two 
 **Not done:** the flip (P15c: `WHEEL_OPEN` true, pinned); P16's deletions; the Studio pass.
 
 **Not seen:** none of it has run in the engine. A new player's three converted starter cards on the first fights are a design consequence of the approved table, not a measured one.
+
+## P15c: the flip (STATION-392)
+
+`StationConfig.WHEEL_OPEN` is `true`, pinned in `StationRelease.spec`. That is the whole change; every part of the Wheel a player reaches was built behind the flag first (the host, P10 to P13; the modes and Rift Dive's read-only pay, P12; the intro's lesson, P13; the settings, P14; the War Map's launch and cards, P12d and P15a; the old cards worn and the card start refused, P15b).
+
+**This PR must not be merged before main has been published with the flag off (decision 19, and the plan's gate row).** It is a draft for that reason: it is marked ready once the publish of main (the Wheel's code, off) has been looked at, and its merge is followed by a publish of its own. The first publish of main is itself the owner's go (rule 7), the owner's phone test and the content-questionnaire check come before it (decision 12 and the gate row), and the Studio pass the plan owes is still open (below). Reverting the flip is this one line, then a publish.
+
+**What a player gets from the flip.** The intro's battle is the Wheel's lesson (a new player, one who is owed it, and the replay); the War Map's region launch, bounty and tower cards start the Wheel's campaign, bounty and tower, and the card campaign's three starts refuse; a won level pays the card campaign's own bank and settle (`WheelPay`); Rift Dive pays a replay's share and no longer raises `best` or `stars`; a boss's chest holds reel cards, and the old cards are worn through the approved table; the assist and calm settings are on the Sound panel. **What stays the admin's:** the stage and boss preview (`wheel_stage`), the lesson test (`wheel_lesson`), and the old combat's test battle (`rumble_start`).
+
+**Open before the publish that carries it (none of these is built here):**
+- The owner's phone test of P14d's swipe zone and of the whole stage (decision 12).
+- The Studio pass: the list under P13d, plus the five low timing races two read-only traces found (23 December): a LEAVE pressed while NEXT is loading a level's foes can leave a stage open with no server behind it; a second start during a first model load can send two stage messages; the portal teleport can overwrite a later move; the client ignores a refused `rumble_leave`; and a server-side stop of an old stage can reopen the lesson's bubble.
+- The owner's call on the third star: the assist's wider windows make it easier (nothing reads the assist for pay or stars).
+- The content-questionnaire check (the reels are re-skinned without a slot frame, coins or JACKPOT words, and nothing is sold for Robux, decision 8).
+- Whether the camera's sweep to a new shot becomes a cut (`WheelStage.home`).
+
+**After the flip:** P16 (deletions after a stable publish), P17 (the three later QTEs, Fast mode, phone polish), and the visual overhaul of the QTE and wheel screens (a browser style board the owner picks from first; every effect reads `WheelStage.calm()`).
+
+**Not seen:** nothing of the Wheel has run in the engine, in Studio, with a real pad, or on a phone. The specs hold the pure rules, the judge and the source text of the host and the screens.

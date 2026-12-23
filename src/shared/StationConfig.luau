@@ -1293,9 +1293,11 @@ StationConfig.BETA_GIFT = { s = "lion", v = "sahara_lion" } :: { s: string, v: s
 StationConfig.RUMBLE_OPEN = true
 
 -- The Wheel Duel campaign (decision 0199), `wheel_campaign`, the bounty and the tower (`wheel_bounty`, `wheel_tower`) and the
--- requests of its rounds (`wheel_next`, `wheel_input`, `wheel_beat`): false keeps them to the admin. P15 flips it with the HUD's way in; no screen of a player
--- reaches the Wheel Duel before then.
-StationConfig.WHEEL_OPEN = false
+-- requests of its rounds (`wheel_next`, `wheel_input`, `wheel_beat`): false keeps them to the admin. True since P15c, the flip
+-- (the War Map's launch and cards, the intro's lesson, the old cards worn: P12d, P13, P15a, P15b). The card combat's
+-- campaign, bounty and tower start no more while it is true (`campaignStart`); the admin's stage preview and lesson test stay
+-- the admin's. false gives everyone the card combat again, until P16 deletes it.
+StationConfig.WHEEL_OPEN = true
 
 -- The product sold as Roblox developer product `productId`, or nil.
 function StationConfig.product(productId: number): Product?

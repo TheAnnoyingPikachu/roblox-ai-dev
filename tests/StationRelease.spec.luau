@@ -65,8 +65,8 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(StationConfig.RUMBLE_OPEN).toBe(true)
 	end)
 
-	it("keeps the Wheel Duel campaign for the admin until P15 flips it (decision 0199)", function()
-		expect(StationConfig.WHEEL_OPEN).toBe(false)
+	it("has the Wheel Duel campaign open to everyone: the flip, P15c (decision 0199)", function()
+		expect(StationConfig.WHEEL_OPEN).toBe(true)
 	end)
 
 	it("keeps the Fossil Dig under construction (decision 0180)", function()
@@ -1440,10 +1440,6 @@ describe(
 					'wheel = "The campaign has moved to the Wheel: open the War Map again",'
 				)
 			).toBe(true)
-		end)
-
-		it("keeps the flag where it was: the flip is its own change", function()
-			expect(StationConfig.WHEEL_OPEN).toBe(false)
 		end)
 	end
 )
