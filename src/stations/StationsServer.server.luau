@@ -1574,9 +1574,11 @@ local function introWheel(player: Player): (boolean, string?)
 	end
 	makeWay(arena, { player })
 	local team = StationIntro.team()
+	local save = saves.get(player) -- (the QTE assist is the save's, read here)
+	local assist = save ~= nil and StationProgress.sanitize(save, os.time()).assist
 	return Rumble.wheelLesson(player, team, #team, arena, function(payload)
 		remotes.fx(player, "wheel", payload)
-	end, wheelStep, toPortal)
+	end, wheelStep, toPortal, assist)
 end
 
 local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
@@ -2896,7 +2898,7 @@ local router = Router.new({
 				makeWay(a, { player })
 				return Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
 					remotes.fx(player, "wheel", payload)
-				end, wheelStep, fresh == 1, toPortal, copy.reels)
+				end, wheelStep, fresh == 1, toPortal, copy.reels, copy.assist)
 			end,
 		},
 		-- The Wheel's lesson (decision 0199, P13c): the Professor's scripted fight, which cannot be lost, on the Wheel stage.
@@ -2944,8 +2946,10 @@ local router = Router.new({
 				if save == nil then
 					return false, "loading"
 				end
-				-- (the reel cards worn are the save's as they are now, read here: nothing of them comes from the client)
-				return Rumble.wheelNext(player, StationProgress.sanitize(save, os.time()).reels)
+				-- (the reel cards worn and the QTE assist are the save's as they are now, read here: nothing of them comes from
+				-- the client)
+				local copy = StationProgress.sanitize(save, os.time())
+				return Rumble.wheelNext(player, copy.reels, copy.assist)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
