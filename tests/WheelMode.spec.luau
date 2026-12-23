@@ -353,6 +353,40 @@ describe("WheelMode the judge and the client's mirror (P12c)", function()
 	end)
 end)
 
+describe("WheelMode the save's reel cards on the bounty's fighters (P11d)", function()
+	local function pair(level: WheelRun.Level, seed: number): (any, any)
+		local judge = WheelJudge.new(level.fighters, level.fight, seed, 0, level.opts) :: WheelJudge.Judge
+		local sheet = WheelRun.sheet(level)
+		return judge.run, W.new(sheet.fighters, seed, WheelShow.options(sheet.fight, sheet))
+	end
+
+	it("fits them as the campaign's level does, under the twist, and plays them in the judge and the mirror", function()
+		for _, day in { IRON, FURY, DROUGHT } do
+			local p, q = player(25), player(25)
+			StationProgress.addReels(q, { "amp3", "dbl", "steady" })
+			local plain = WheelMode.bountyLevel(p, day, staminaTeam(p), nil) :: WheelRun.Level
+			local level = WheelMode.bountyLevel(q, day, staminaTeam(q), nil) :: WheelRun.Level
+			expect(level.opts.foeHp).toBe(plain.opts.foeHp)
+			expect(level.opts.foeDmg).toBe(plain.opts.foeDmg)
+			expect(level.opts.redraws).toBe(plain.opts.redraws)
+			for i, f in level.fighters do
+				expect(plain.fighters[i].bot).toBeNil()
+				expect(f.have).toBe(plain.fighters[i].have)
+				expect(f.spare).toBe(plain.fighters[i].spare)
+				expect(f.spare).toBe(day ~= DROUGHT and i == 2) -- (the stamina animal's second redraw, which Drought takes)
+				expect(#(f.bot :: { string })).toBe(10)
+			end
+			local judged, mirrored = pair(level, 3)
+			for i, u in judged.me do
+				expect(table.concat(mirrored.me[i].bot, ",")).toBe(table.concat(u.bot, ","))
+			end
+			expect(judged.me[1].bot[10]).toBe("amp3")
+			expect(judged.me[2].bot[10]).toBe("dbl")
+			expect(judged.me[3].bot[10]).toBe("steady")
+		end
+	end)
+end)
+
 describe("WheelMode.outcome (P12c)", function()
 	local function at(stage: number, level: number): WheelRun.Run
 		local run = WheelRun.new(stage, 3, 0) :: WheelRun.Run

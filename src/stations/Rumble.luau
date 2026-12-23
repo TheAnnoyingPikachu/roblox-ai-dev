@@ -856,13 +856,14 @@ local function judgeOf(lv: WheelRun.Level): (WheelJudge.Judge?, number, string?)
 end
 
 -- The level `run` is at for `team`: the fight and its sizing, and a judge on a new seed for it (`judgeOf`). `why` when
--- it cannot be made.
+-- it cannot be made. `reels` are the person's saved reel cards, which the host reads from the save (P11d).
 local function levelOf(
 	run: WheelRun.Run,
 	team: { Owned },
-	titan: number?
+	titan: number?,
+	reels: { [string]: number }?
 ): (WheelRun.Level?, WheelJudge.Judge?, number, string?)
-	local lv = WheelRun.level(run, team, titan)
+	local lv = WheelRun.level(run, team, titan, reels)
 	if lv == nil then
 		return nil, nil, 0, "level"
 	end
@@ -918,7 +919,8 @@ end
 -- fight is over `step(player, { stage, level, out, kind, bounty, paid })` pays what it earned (the host's, in the save)
 -- and what it returns rides the answer as `done.note`; `wheelNext` stands the level after it. The "wheel" message adds
 -- `campaign = { stage, level, levels, resumed, stars, retry, kind, twist, floor }` to the preview's (`kind` is "campaign"
--- here; a bounty and a climb are `wheelMode`'s).
+-- here; a bounty and a climb are `wheelMode`'s). `reels` is the person's saved reel cards, which each level's fighters
+-- wear (P11d): the host reads them from the save, never from the client. Without, the fighters are plain.
 function Rumble.wheelCampaign(
 	player: Player,
 	team: { Owned },
@@ -928,7 +930,8 @@ function Rumble.wheelCampaign(
 	send: (any) -> (),
 	step: Step,
 	fresh: boolean?,
-	away: (player: Player) -> ()
+	away: (player: Player) -> (),
+	reels: { [string]: number }?
 ): (boolean, string?)
 	local now = os.time()
 	for id, old in kept do -- (the stale ones go)
@@ -943,7 +946,7 @@ function Rumble.wheelCampaign(
 	if run == nil then
 		return false, "run"
 	end
-	local lv, judge, roundSeed, why = levelOf(run, team, titan)
+	local lv, judge, roundSeed, why = levelOf(run, team, titan, reels)
 	if lv == nil or judge == nil then
 		return false, why
 	end
@@ -993,7 +996,7 @@ function Rumble.wheelMode(
 		lv, bounty, run = WheelMode.bountyLevel(p, day, team, titan)
 	elseif kind == "tower" then
 		run = WheelMode.towerRun(p, #team, os.time())
-		lv = if run then WheelRun.level(run, team, titan) else nil
+		lv = if run then WheelRun.level(run, team, titan, p.reels) else nil
 	else
 		return false, "kind"
 	end
@@ -1036,9 +1039,10 @@ function Rumble.wheelBusy(player: Player): boolean
 end
 
 -- The level after the one just fought, on the same stage: the run goes on (a won level's next, the boss's retry), or
--- a lost or cleared region starts again at level 1. A climb goes on to its next floor and is refused ("over") once it has
+-- a lost or cleared region starts again at level 1 (`reels`: the save's reel cards as they are now, so the cards a boss
+-- just paid are worn at once). A climb goes on to its next floor and is refused ("over") once it has
 -- ended, and so is a bounty, which is one fight (P12c). Refused while a level is on.
-function Rumble.wheelNext(player: Player): (boolean, string?)
+function Rumble.wheelNext(player: Player, reels: { [string]: number }?): (boolean, string?)
 	local W = wheels[player]
 	local c = if W then W.campaign else nil
 	if W == nil or c == nil then
@@ -1053,7 +1057,7 @@ function Rumble.wheelNext(player: Player): (boolean, string?)
 	if run == nil then
 		return false, over
 	end
-	local lv, judge, roundSeed, why = levelOf(run, W.owned, W.titan)
+	local lv, judge, roundSeed, why = levelOf(run, W.owned, W.titan, reels)
 	if lv == nil or judge == nil then
 		return false, why
 	end

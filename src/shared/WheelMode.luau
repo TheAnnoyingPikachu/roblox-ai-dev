@@ -37,7 +37,7 @@ function WheelMode.bounty(p: Profile, day: number): (number, RumbleData.Bounty)
 end
 
 -- The bounty's fight on day `day` for `team` (the Titan, if any, is `titan`): what `WheelJudge.new` and the client's
--- mirror are made from, as `WheelRun.level` makes a campaign level, with the twist applied. Also the bounty, for the
+-- mirror are made from, as `WheelRun.level` makes a campaign level (with `p`'s reel cards fitted, P11d), with the twist applied. Also the bounty, for the
 -- host to pay, and the run the level was made from (at the bounty's level, every animal at full health: the host's
 -- campaign table wants one). Nil when `day` is not a whole day or the team is not a team of one to four.
 function WheelMode.bountyLevel(
@@ -56,7 +56,7 @@ function WheelMode.bountyLevel(
 		return nil, nil, nil
 	end
 	run.level, run.stars = bounty.level, table.create(bounty.level - 1, 1)
-	local level = WheelRun.level(run, team, titan)
+	local level = WheelRun.level(run, team, titan, p.reels)
 	if level == nil then
 		return nil, nil, nil
 	end
