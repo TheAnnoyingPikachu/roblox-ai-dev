@@ -1138,6 +1138,54 @@ describe("The Wheel's stage is calm when asked (decision 0199, P14c)", function(
 	end)
 end)
 
+describe("The Wheel's QTE takes a swipe anywhere on a touch screen (decision 0199, P14d)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+	local DIR = "src/stations-client/"
+
+	it("shares one way of taking presses between the QTE's box and the screen's zone", function()
+		local view = flat(codeOf(DIR .. "WheelQteView.luau"))
+		expect(has(view, "function WheelQteView.bind(area: GuiButton, input: Input)")).toBe(true)
+		expect(
+			has(
+				view,
+				"local d = WheelShow.swipe(i.Position.X - from.X, i.Position.Y - from.Y, SWIPE) if d then input.dir(d) end"
+			)
+		).toBe(true)
+		expect(has(view, "area.Parent = root WheelQteView.bind(area, input)")).toBe(true) -- (the box's own)
+		expect(has(view, "input.tap()")).toBe(true)
+		expect(has(view, "input.release()")).toBe(true)
+		expect(has(view, "math.abs(dx)")).toBe(false) -- (no second copy of the direction rule)
+	end)
+
+	it(
+		"puts a zone over the whole screen, behind everything, only while a QTE is up and only on a touch screen",
+		function()
+			local play = flat(codeOf(DIR .. "WheelPlay.luau"))
+			expect(
+				has(
+					play,
+					'zone.Name, zone.Size, zone.BackgroundTransparency, zone.Text = "SwipeZone", UDim2.fromScale(1, 1), 1, ""'
+				)
+			).toBe(true)
+			expect(
+				has(
+					play,
+					"zone.AutoButtonColor, zone.ZIndex, zone.Visible, zone.Selectable = false, -5, false, false zone.Parent = gui"
+				)
+			).toBe(true)
+			expect(has(play, 'zone.Visible = which == "qte" and Style.touch()')).toBe(true)
+			expect(has(play, "local view = WheelQteView.new(holder, presses) WheelQteView.bind(zone, presses)")).toBe(
+				true
+			)
+		end
+	)
+end)
+
 describe("The Wheel's access settings, the request and the switches (decision 0199, P14b)", function()
 	local function has(source: string, text: string): boolean
 		return string.find(source, text, 1, true) ~= nil

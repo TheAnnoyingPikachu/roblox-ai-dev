@@ -689,3 +689,14 @@ The judge's half of the QTE assist, which makes the setting count. No save chang
 - **The admin's stage preview stays plain** (`Rumble.wheel`: no level and no save), as it is not a person's fight; a test of the assist is a campaign level or the lesson.
 
 **Not seen:** nothing here has run in the engine; the width itself (half again) is unplayed.
+
+## P14d: a swipe anywhere on a touch screen (STATION-389)
+
+The phone's swipe zone (the plan's P14d, and P5b's "a full-screen swipe zone for block and chain on a phone"). The QTE's box has always taken a tap and a swipe, but only inside its box (up to nine tenths of the width and half the height of the screen); a thumb had to find it. No save change, no new request, no rules change: the same presses reach the same judge.
+
+- **`WheelShow.swipe(dx, dy, min)`** (pure) is the direction rule the box had inline, now one function under spec: the bigger axis wins, a tie goes to the vertical, a move of `min` pixels or fewer on both axes is a tap (nil).
+- **`WheelQteView.bind(area, input)`** is what the box did with a touch or a click (a tap on the way down, a release on the way up, a swipe as a direction), now shared: the box uses it and so does the zone.
+- **The zone** (`WheelPlay`): a transparent button over the whole screen at `ZIndex` -5, so every button and the box lie over it and take their own touches first, shown only while a QTE or a parry is up and only on a touch screen (`Style.touch()`). It is not `Selectable` (a pad does not walk to it). **A tap anywhere on the screen outside the box and the buttons is now a QTE tap** (the tap patterns, the holds and the releases), not only a tap in the box: that is the point of it, and a stray touch off the box counts as a press in the QTE as one inside it does.
+- **Not here:** a desk's mouse and a pad are unchanged (the zone is touch only); the box's size and place are unchanged.
+
+**Not seen:** this was written for a phone and not played on one, which is the owner's test (the plan's gate): whether a swipe anywhere is read the way a swipe in the box was, whether a thumb that rests on the screen between QTEs presses by mistake (the zone is shown only while a QTE is up), and whether the 26-pixel distance suits a thumb. Nothing here has run in the engine.
