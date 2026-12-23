@@ -499,13 +499,10 @@ describe("The Wheel's bounty and tower on the client (decision 0199, P12d)", fun
 
 	it("offers the admin's two tests, each its own request, and refuses them mid-battle", function()
 		local stage = codeOf("src/stations-client/HudWheelStage.luau")
-		expect(
-			has(
-				stage,
-				'for _, ask in { { "Wheel Bounty (today\'s)", "wheel_bounty" }, { "Wheel Tower (a climb)", "wheel_tower" } } do'
-			)
-		).toBe(true)
-		expect(has(stage, "startAside(ask[2])")).toBe(true)
+		local flatStage = string.gsub(stage, "%s+", " ")
+		expect(has(flatStage, '{ "Wheel Bounty (today\'s)", "wheel_bounty" },')).toBe(true) -- (P13d added the lesson's to the list)
+		expect(has(flatStage, '{ "Wheel Tower (a climb)", "wheel_tower" },')).toBe(true)
+		expect(has(flatStage, "startAside(ask[2])")).toBe(true)
 		local aside = functionAt(stage, "local function startAside(")
 		expect(has(aside, "if S.fighting then")).toBe(true)
 		expect(has(aside, "request:InvokeServer(ask)")).toBe(true)
@@ -833,5 +830,88 @@ describe("The Wheel's lesson is the intro's battle (decision 0199, P13c)", funct
 	it("is in the place the game is built from", function()
 		local project = fs.readFile("stations.project.json")
 		expect(has(project, '"WheelLesson": { "$path": "src/shared/WheelLesson.luau" }')).toBe(true)
+	end)
+end)
+
+describe("The Wheel's lesson on the screen (decision 0199, P13d)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+	local STAGE = "src/stations-client/HudWheelStage.luau"
+	local INTRO = "src/stations-client/HudIntro.luau"
+	local ROUND = "src/stations-client/WheelRound.luau"
+
+	it("has words for every step of the lesson, and for nothing else", function()
+		local WheelLesson = require("../src/shared/WheelLesson")
+		local stage = codeOf(STAGE)
+		local from = string.find(stage, "local LESSON_WORDS", 1, true) :: number
+		local block = string.sub(stage, from, string.find(stage, "\n}\n", from, true) :: number)
+		for _, s in WheelLesson.STEPS do
+			expect(has(block, `\n\t{s.id} = "`)).toBe(true)
+		end
+		local _, entries = string.gsub(block, '\n\t%w+ = "', "")
+		expect(entries).toBe(#WheelLesson.STEPS)
+	end)
+
+	it("asks the stage before each of the person's inputs, and shows a step only on the lesson", function()
+		local round = flat(codeOf(ROUND))
+		local ask = string.find(round, "hooks.asking(run.phase)", 1, true) :: number
+		local input = string.find(round, "play.ask(run, name)", 1, true) :: number
+		expect(ask < input).toBe(true)
+		local stage = flat(codeOf(STAGE))
+		expect(
+			has(stage, 'local function asking(phase: string) if info == nil or info.kind ~= "lesson" then return end')
+		).toBe(true)
+		expect(has(stage, "local id = WheelLesson.step(phase, taught)")).toBe(true)
+		expect(has(stage, "asking = asking,")).toBe(true)
+		expect(has(stage, "taught, notePhase, noteBox.Visible = {}, nil, false")).toBe(true) -- (every stage teaches afresh)
+	end)
+
+	it("says the lesson won, hands the player to the Professor, and starts itself", function()
+		local stage = flat(codeOf(STAGE))
+		expect(has(stage, 'if kind == "lesson" then if done then')).toBe(true)
+		expect(
+			has(
+				stage,
+				'line.Text, small.Text, again.Visible = "LESSON WON", "Well done! You know the Wheel", false Hud.lessonWon()'
+			)
+		).toBe(true)
+		expect(has(stage, 'if info and info.kind == "lesson" then begin(playHooks) end')).toBe(true)
+		expect(has(stage, "WheelStage.enter(payload) if info and info.kind")).toBe(true)
+		expect(has(stage, '{ "Wheel Lesson (the intro\'s)", "wheel_lesson" },')).toBe(true) -- (the admin's way in)
+		expect(has(stage, "if Hud.lessonClosed then")).toBe(true) -- (a closed stage tells the Professor)
+	end)
+
+	it("keeps the card battle's teaching off the Wheel's lesson, and hands over only the intro's own", function()
+		local intro = codeOf(INTRO)
+		local begin = flat(functionAt(intro, "local function begin("))
+		expect(has(begin, "if not StationConfig.WHEEL_OPEN then")).toBe(true)
+		local guard = string.find(begin, "if not StationConfig.WHEEL_OPEN then", 1, true) :: number
+		expect(guard < (string.find(begin, "teach = teachOf()", 1, true) :: number)).toBe(true)
+		expect(guard < (string.find(begin, 'request:InvokeServer("intro", "fight", 0)', 1, true) :: number)).toBe(true)
+		local won = flat(functionAt(intro, "function Hud.lessonWon("))
+		expect(has(won, "if not S.lesson then")).toBe(true) -- (an admin's test or a left replay goes nowhere)
+		local off = string.find(won, "S.lesson = false", 1, true) :: number
+		expect(off < (string.find(won, 'request:InvokeServer("home")', 1, true) :: number)).toBe(true) -- (the closing stage must not ask again)
+		expect(has(won, "Hud.tour()")).toBe(true)
+		local closed = flat(functionAt(intro, "function Hud.lessonClosed("))
+		expect(has(closed, "if not S.lesson then return end")).toBe(true)
+		expect(has(closed, "S.lesson = false open() bubble(#BUBBLES)")).toBe(true)
+	end)
+
+	it("offers the owed lesson once a session, only once the Wheel is open and the tutorial is done", function()
+		local intro = flat(codeOf(INTRO))
+		expect(
+			has(
+				intro,
+				"if StationConfig.WHEEL_OPEN and step == nil and not offered and not S.intro and not S.fighting then if StationIntro.lessonOwed(S.profile) then offerLesson() end end"
+			)
+		).toBe(true)
+		expect(has(intro, "offered, owed, replaying, S.intro = true, true, true, true")).toBe(true) -- (a replay: Leave replay backs out)
+		expect(has(intro, "says.Text = if owed then LESSON_BUBBLE else BUBBLES[n]")).toBe(true)
+		expect(has(intro, "replaying, owed, S.intro, offer.Visible = false, false, false, false")).toBe(true) -- (leaving clears it)
 	end)
 end)

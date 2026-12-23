@@ -38,6 +38,7 @@ export type Hooks = {
 	status: ((s: Status) -> ())?,
 	finished: (result: string) -> (),
 	play: WheelPlay.Play?, -- a person's screens; none means the bot
+	asking: ((phase: string) -> ())?, -- the person is about to be asked for an input in this phase (the lesson's prompts, P13d)
 }
 
 local WheelRound = {}
@@ -296,6 +297,9 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 			end
 			local taken, ev, refusal = false, {} :: { W.Event }, ""
 			if play then
+				if hooks.asking then
+					hooks.asking(run.phase)
+				end
 				local input = play.ask(run, name)
 				if token ~= mine then
 					return

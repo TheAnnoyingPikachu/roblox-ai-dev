@@ -25,6 +25,7 @@ local WheelStage = require(script.Parent:WaitForChild("WheelStage"))
 local ReelCards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ReelCards"))
 local RumbleData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleData"))
 local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
+local WheelLesson = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelLesson"))
 local WheelMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelMode"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
@@ -50,6 +51,26 @@ local function label(size: number, y: number, h: number, colour: Color3): TextLa
 	return t
 end
 local line, small = label(28, 50, 36, N.gold), label(18, 86, 24, N.muted) -- what the round is doing now
+
+-- The intro's lesson (decision 0199, P13d): what to do at the step the round has reached. Every word of it is here, one
+-- for each of `WheelLesson.STEPS` (a spec holds the two together). A step shows the first time its phase asks the person
+-- and stays up while that phase goes on; the next phase puts its own up, or none.
+local LESSON_WORDS: { [string]: string } = {
+	reels = "Tap to stop the move reel, then the effect reel. Where they land is what your animal does.",
+	lock = "Every animal has rolled. Look at the plays, then lock them in.",
+	order = "Drag the plays into the order you want them to happen.",
+	aim = "Choose who each play hits.",
+	qte = "Press the buttons as they show, on the beat: the better the timing, the harder the hit.",
+	parry = "The Legion strikes! Press in time to parry and take less of the blow.",
+	special = "An animal's power is full: unleash its special, or spin as usual.",
+}
+local noteBox = Style.glass(gui, UDim2.fromOffset(520, 64))
+noteBox.AnchorPoint, noteBox.Visible = Vector2.new(0.5, 0), false
+Style.pad(noteBox, 8)
+local noteText = Style.text(noteBox, "", 18, N.text, UDim2.fromScale(1, 1))
+noteText.TextXAlignment = Enum.TextXAlignment.Center
+local taught: { [string]: boolean } = {} -- the steps shown on this stage
+local notePhase: string? = nil -- the phase the prompt on show belongs to
 
 local play: TextButton
 local watch: TextButton
@@ -101,6 +122,7 @@ local function tighten()
 	local lift = (Kit.CHIP_H + 6) * s + 18 -- (the buttons sit over the chips, not on them)
 	play.Position, watch.Position = UDim2.new(0.5, 6, 1, -lift), UDim2.new(0.5, -6, 1, -lift)
 	again.Position = UDim2.new(0.5, 0, 1, -lift)
+	noteBox.Position = UDim2.new(0.5, 0, 0, top + (if tight then 52 else 70))
 end
 
 local function build(fighters: { any })
@@ -215,10 +237,14 @@ local function close()
 		return
 	end
 	WheelRound.stop()
+	noteBox.Visible = false
 	gui.Enabled = false
 	WheelStage.leave()
 	S.fighting = false
 	Hud.navShown()
+	if Hud.lessonClosed then -- (the intro's lesson, closed before it was won: the Professor asks again)
+		Hud.lessonClosed()
+	end
 end
 
 local leave = Style.button(gui, "LEAVE", function()
@@ -240,8 +266,18 @@ local watchHooks: WheelRound.Hooks = {
 		refresh()
 	end,
 	finished = function(result) -- (a round that could not play keeps its own caption)
+		noteBox.Visible, notePhase = false, nil
 		if info then -- (a campaign level: the server's word on it, which came with the answer that ended it)
 			local kind = info.kind or "campaign"
+			if kind == "lesson" then -- (it cannot be lost: the win, then HudIntro takes the player home to carry on)
+				if done then
+					line.Text, small.Text, again.Visible = "LESSON WON", "Well done! You know the Wheel", false
+					Hud.lessonWon()
+				else
+					small.Text = "The server stopped answering: LEAVE ends it"
+				end
+				return
+			end
 			if done then
 				local button: string?
 				againAsk = "wheel_next"
@@ -270,7 +306,21 @@ local watchHooks: WheelRound.Hooks = {
 		again.Visible = true
 	end,
 }
+-- The person is about to be asked in `phase`: the lesson's prompt for it, once.
+local function asking(phase: string)
+	if info == nil or info.kind ~= "lesson" then
+		return
+	end
+	local id = WheelLesson.step(phase, taught)
+	if id then
+		taught[id] = true
+		notePhase, noteText.Text, noteBox.Visible = phase, LESSON_WORDS[id] or "", true
+	elseif notePhase ~= phase then
+		notePhase, noteBox.Visible = nil, false
+	end
+end
 local playHooks: WheelRound.Hooks = {
+	asking = asking,
 	caption = watchHooks.caption,
 	shown = watchHooks.shown,
 	finished = watchHooks.finished,
@@ -336,6 +386,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 				if mode == "campaign"
 					then "Too slow: the stage closed. Your run is kept as this level began, for an hour."
 					elseif mode == "bounty" then "Too slow: the stage closed. Today's bounty is still open."
+					elseif
+						mode == "lesson"
+					then "Too slow: the stage closed. The lesson starts again from the Professor."
 					else "Too slow: the stage closed and the climb ended. The floors you won still count.",
 				nil,
 				"info"
@@ -348,11 +401,15 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	line.Text, small.Text = "", ""
 	show, seed = payload.show, payload.seed
 	info, done = payload.campaign, nil
+	taught, notePhase, noteBox.Visible = {}, nil, false
 	againAsk = "wheel_next"
 	if info and info.kind == "bounty" then
 		local twist = RumbleData.TWISTS[info.twist]
 		line.Text = `DAILY BOUNTY  ·  {if twist then twist.name else tostring(info.twist)}`
 		small.Text = WheelMode.about(info.twist)
+	elseif info and info.kind == "lesson" then
+		line.Text = "THE PROFESSOR'S LESSON"
+		small.Text = "Your borrowed team can't be beaten: learn the Wheel"
 	elseif info and info.kind == "tower" then
 		line.Text = `WEEKLY TOWER  ·  FLOOR {info.floor}`
 		small.Text = `region {info.stage}  ·  {info.level} of {info.levels}  ·  a loss ends the climb`
@@ -377,6 +434,9 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 		payload.rect = WheelPlay.rect(cam.ViewportSize) -- (the stage keeps clear of the deck the round draws)
 	end
 	WheelStage.enter(payload)
+	if info and info.kind == "lesson" then -- (the lesson is the person's and starts itself: no button between the Professor and it)
+		begin(playHooks)
+	end
 end)
 
 local function start(boss: number)
@@ -418,7 +478,13 @@ end
 
 -- the admin test's way in: the admin menu's Spawn tab
 if App.adminTests then
-	for _, ask in { { "Wheel Bounty (today's)", "wheel_bounty" }, { "Wheel Tower (a climb)", "wheel_tower" } } do
+	for _, ask in
+		{
+			{ "Wheel Bounty (today's)", "wheel_bounty" },
+			{ "Wheel Tower (a climb)", "wheel_tower" },
+			{ "Wheel Lesson (the intro's)", "wheel_lesson" },
+		}
+	do
 		Style.button(App.adminTests, ask[1], function()
 			startAside(ask[2])
 		end, "primary", UDim2.new(1, 0, 0, 44)).LayoutOrder =

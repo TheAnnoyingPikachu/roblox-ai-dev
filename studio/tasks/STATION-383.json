@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-383",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P13d of the Wheel Duel v5 plan (the intro's scripted lesson, decision 0199): the screens. The Wheel stage shows a campaign of kind lesson with its own header, starts it by itself, puts up a prompt for each of the seven steps of WheelLesson.STEPS the first time the person is asked in that step's phase (a new optional WheelRound hook, asking), says LESSON WON and hands over to the Professor, who takes the player home to the tutorial (a new player) or thanks them (a replay or the owed lesson); a stage closed before the win asks again from the Professor's last bubble. A player who finished the intro on the card combat and is owed the lesson (StationIntro.lessonOwed) is offered it once a session once WHEEL_OPEN is true. One admin test button for wheel_lesson. WHEEL_OPEN stays false: nothing a player sees changes before the flip. No new outside asset, so no register row.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 16, the plan row P13, the P13a to P13d sections)",
+    "src/stations-client/HudWheelStage.luau, WheelRound.luau, HudIntro.luau, src/shared/WheelLesson.luau, StationIntro.luau"
+  ],
+  "dependencies": [
+    "STATION-382"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations/CLAUDE.md",
+    "src/stations-client/HudIntro.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/WheelRound.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-383.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau",
+    "WheelLesson.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "HudWheelStage has words for every id in WheelLesson.STEPS and for no other, and shows a step only for a campaign of kind lesson, the first time its phase asks the person.",
+    "WheelRound calls hooks.asking(run.phase) before it asks the person for an input; a bot's round passes no such hook.",
+    "A lesson win shows LESSON WON, hides the next button and calls Hud.lessonWon; the stage starts a lesson round by itself; closing the stage before the win calls Hud.lessonClosed.",
+    "Hud.lessonWon clears S.lesson before it asks the server for home, and does nothing for a lesson the intro did not start; HudIntro.begin sets no card-battle teaching once WHEEL_OPEN is true.",
+    "A player owed the lesson is offered it once a session, only once WHEEL_OPEN is true, the tutorial is done and no battle or intro is on; leaving the offer clears it.",
+    "With WHEEL_OPEN false no screen differs from before: only the admin menu gains one button."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P13d (decision 0199). Behind the flag: WHEEL_OPEN is still false. Client code cannot run in Lune, so it is held by source-text pins; the Studio pass owed before the flip is to see the prompt box fit, the hand-over and the owed offer. 7 files."
+}
