@@ -1298,3 +1298,63 @@ describe("The Wheel's QTE assist is the save's, read by the host (decision 0199,
 		expect(has(preview, "assist")).toBe(false)
 	end)
 end)
+
+describe("The War Map starts the Wheel's region once the Wheel is open (decision 0199, P15a)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+
+	it("sends the Wheel's request from the region's launch button, with no items, and the card's before", function()
+		local menu = flat(codeOf("src/stations-client/HudWaveMenu.luau"))
+		expect(
+			has(
+				menu,
+				'local started = if StationConfig.WHEEL_OPEN then send("wheel_campaign", n) else send("rumble_campaign", n, table.concat(ids, ","))'
+			)
+		).toBe(true)
+		expect(has(menu, "if started then show(nil) end")).toBe(true)
+		expect(has(menu, "RumbleCampaign.unlocks(S.profile.best).items and not StationConfig.WHEEL_OPEN then")).toBe(
+			true
+		) -- (no items on the Wheel)
+		expect(has(menu, "local run = if ok and not StationConfig.WHEEL_OPEN then RumbleCampaign.kept(")).toBe(true) -- (its kept run is not the save's)
+		expect(
+			has(
+				menu,
+				'if StationConfig.WHEEL_OPEN then "Wheel Duel · spin the reels, time the hits, your own team" else "Rumble Turns · turn by turn, your own team"'
+			)
+		).toBe(true)
+		-- (the bounty and tower cards were switched the same way in P12d, and the pin on them is the one that was)
+		expect(has(menu, 'send(if StationConfig.WHEEL_OPEN then "wheel_bounty" else "rumble_bounty")')).toBe(true)
+		expect(has(menu, 'send(if StationConfig.WHEEL_OPEN then "wheel_tower" else "rumble_tower")')).toBe(true)
+	end)
+
+	it(
+		"ends the tutorial's map step and logs the battle when a Wheel region starts, as the card campaign's start does",
+		function()
+			local server = flat(codeOf(SERVER))
+			expect(
+				has(
+					server,
+					'if started then if at == "map" then Analytics.because(player, "intro") apply(player, StationIntro.advance) end Analytics.step(player, Analytics.BATTLE) end return started, no'
+				)
+			).toBe(true)
+			-- (the card campaign's own start, which the Wheel's matches)
+			expect(
+				has(
+					server,
+					'if started then campaignKeep(player) if at == "map" then Analytics.because(player, "intro") apply(player, StationIntro.advance) end Analytics.step(player, Analytics.BATTLE) end return started, no'
+				)
+			).toBe(true)
+			-- (the Wheel's start still lets the map step through, and refuses the others while the tutorial is on)
+			expect(
+				has(
+					server,
+					'if at ~= nil and at ~= "map" then return false, "tutorial" end local ok, why = RumbleCampaign.canStart(copy, stage)'
+				)
+			).toBe(true)
+		end
+	)
+end)

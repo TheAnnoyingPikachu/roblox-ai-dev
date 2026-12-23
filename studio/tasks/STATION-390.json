@@ -1,0 +1,41 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-390",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P15a of the Wheel Duel v5 plan, found by a read-only trace of the campaign's flows: the War Map's region launch panel always sent rumble_campaign (the card combat), so no non-admin could start the Wheel's campaign once WHEEL_OPEN is true. Behind the flag, it now sends wheel_campaign (the region only, no items), hides the item picker, says Wheel Duel, and says Start (the Wheel's kept run is in server memory); and wheel_campaign ends the tutorial's map step and logs the funnel's battle step after a start, as campaignStart does. No save change, no new request. With WHEEL_OPEN false nothing a player sees changes. The flip itself (P15b) waits for the owner's approval of the card conversion table.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 9, 18, 19, the P12d note on the War Map's cards, the new P15a section)",
+    "src/stations-client/HudWaveMenu.luau (stagePanel)",
+    "src/stations/StationsServer.server.luau (wheel_campaign, campaignStart)"
+  ],
+  "dependencies": [
+    "STATION-382",
+    "STATION-383"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations-client/HudWaveMenu.luau",
+    "src/stations/StationsServer.server.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-390.json"
+  ],
+  "tests": [
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "With WHEEL_OPEN the region launch button sends wheel_campaign with the region and nothing else; with it false it sends rumble_campaign with the region and the items as before.",
+    "With WHEEL_OPEN the item picker and the card run's Resume label are not shown, and the panel names Wheel Duel.",
+    "A wheel_campaign that starts a stage for a player at the tutorial's map step ends that step (StationIntro.advance, with the analytics reason) and logs the funnel's battle step; a start that is refused does neither.",
+    "With WHEEL_OPEN false nothing a player sees changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P15a (decision 0199). Client panel and one server handler, behind the flag. 5 files. Nothing here has run in the engine."
+}

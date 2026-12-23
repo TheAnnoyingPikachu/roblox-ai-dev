@@ -700,3 +700,15 @@ The phone's swipe zone (the plan's P14d, and P5b's "a full-screen swipe zone for
 - **Not here:** a desk's mouse and a pad are unchanged (the zone is touch only); the box's size and place are unchanged.
 
 **Not seen:** this was written for a phone and not played on one, which is the owner's test (the plan's gate): whether a swipe anywhere is read the way a swipe in the box was, whether a thumb that rests on the screen between QTEs presses by mistake (the zone is shown only while a QTE is up), and whether the 26-pixel distance suits a thumb. Nothing here has run in the engine.
+
+## P15a: the War Map starts the Wheel's region once the Wheel is open (STATION-390)
+
+Found by a read-only trace of the campaign's flows from the player's click (two reviewers, 23 December): **nothing a non-admin can press started the Wheel's campaign.** The War Map's region panel ("Start Region n" and "Resume level k") always sent `rumble_campaign`, the card combat; only the bounty and tower cards had been switched (P12d), and `wheel_campaign` was reachable only from the admin's Spawn tab. Flipping `WHEEL_OPEN` as it stood would have sent every player to the card combat after the Wheel's lesson. This is the part of the flip that can be built and checked before it, behind the flag: with `WHEEL_OPEN` false nothing a player sees changes.
+
+- **The launch button** sends `wheel_campaign` (the region only) when `WHEEL_OPEN`, `rumble_campaign` (the region and the items) as before. The Wheel has no items (decision 9 and the P11 note), so the two-item picker is not shown. The panel's words say Wheel Duel instead of Rumble Turns.
+- **"Resume" is "Start" on the Wheel.** The Wheel's kept run lives in the server's memory (an hour, `Rumble.kept`), not in the save, so the panel cannot know it; it says Start, and the server resumes the run kept for the region (the stage's header says so). Saving the run (a `wrun` field) is the owner's to ask for and would give the panel its Resume.
+- **The tutorial's map step.** `wheel_campaign` let the tutorial's "map" step through but never ended it, as `campaignStart` does after a card start (`StationIntro.advance`, the intro's analytics reason and the funnel's battle step). A new player who pressed the Wheel's start would have kept the tutorial overlay and never been counted. It does both now, once the stage has started.
+
+**Not done (the flip's, P15b):** `WHEEL_OPEN` true; the old cards read through the conversion table (the owner's approval); the card campaign's start refused once the Wheel is open (`rumble_campaign` has no check on it, so an old client could still start it until P16 deletes it).
+
+**Not seen:** nothing here has run in the engine; the launch panel's look with the items gone is unseen.
