@@ -452,7 +452,7 @@ describe("WheelDuelRules data", function()
 			expect(W.BASE_N[kind]).toBe(tonumber(n))
 			found += 1
 		end
-		expect(found).toBe(9)
+		expect(found).toBe(12) -- (the nine first and the three later)
 		expect((string.find(fs.readFile("src/shared/WheelDuelRules.luau"), 'WheelQte"', 1, true))).toBeNil()
 	end)
 
@@ -544,6 +544,15 @@ describe("WheelDuelRules data", function()
 		expect(W.BASE_N.triple).toBe(3)
 		expect(W.BASE_N.reverse).toBe(2)
 		expect(W.BASE_N.echo).toBe(1)
+	end)
+
+	it("has the three later QTEs' base count (3 each) and deals none of them yet (P17a: P17c deals them)", function()
+		for _, kind in { "combo", "breakfree", "simon" } do
+			expect(W.BASE_N[kind]).toBe(3)
+			for _, class in { "attack", "defense", "utility" } do
+				expect(table.find(W.QTE_KINDS[class], kind)).toBeNil()
+			end
+		end
 	end)
 end)
 

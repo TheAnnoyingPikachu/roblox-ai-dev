@@ -62,7 +62,7 @@ export type Options = {
 	assist: boolean?,
 }
 
--- The nine first QTEs' minimum counts. Copied from WheelQte.BASE_N, which must keep equal to this table.
+-- The QTEs' minimum counts (the nine first and the three later). Copied from WheelQte.BASE_N, which must keep equal to this table.
 local BASE_N: { [string]: number } = {
 	strike = 1,
 	charge = 1,
@@ -73,6 +73,9 @@ local BASE_N: { [string]: number } = {
 	triple = 3,
 	reverse = 2,
 	echo = 1,
+	combo = 3,
+	breakfree = 3,
+	simon = 3,
 }
 -- Each class draws its QTEs from a shuffled bag of these (v5's bags also hold combo, breakfree and simon: later).
 local QTE_KINDS: { [string]: { string } } = {
