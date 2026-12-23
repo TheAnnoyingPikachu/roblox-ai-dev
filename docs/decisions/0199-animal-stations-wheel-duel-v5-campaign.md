@@ -125,7 +125,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P10b | the campaign's host and screens: `WHEEL_OPEN`, one admin request, `Rumble`'s campaign stage, keep, drop and sweep sites, the turn clock and round cap enforced, the mirror taking the sizing, a result panel; admin plays the real campaign | the campaign |
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them (STATION-378), P11d the fit onto the team's fighters (STATION-379) | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client (377) | modes |
-| P13 | the new intro, the one-time lesson, the register rows for sounds and art; split: P13a the lesson fight, pure (STATION-380), P13b the save's lesson flag (STATION-381, approved), P13c the host and the request, P13d the screens and the register rows | the intro |
+| P13 | the new intro, the one-time lesson, the register rows for sounds and art; split: P13a the lesson fight, pure (STATION-380), P13b the save's lesson flag (STATION-381, approved), P13c the host and the request (STATION-382), P13d the screens and the register rows | the intro |
 | P14 | gamepad play, QTE assist, reduce flashing | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
 | P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec` | |
@@ -578,6 +578,22 @@ The save field the one-time lesson needs (decision 16: "flagged in the save"), *
 **Open for the owner:** the lesson pays an old player nothing, as the replay pays nothing. A small gift for finishing it (coins, a reel card) is a payout and so his to say.
 
 **Not done:** the host and the request (P13c), the screens and the register rows (P13d). **Not seen:** nothing here has run in the engine; a server that reads or writes the field is not changed in this PR (the save store passes any field `sanitize` returns through).
+
+## P13c: the lesson's host and the intro's request (STATION-382)
+
+The server half of the lesson. **No screen yet** (P13d), so only an admin can reach it, by a request a person cannot press: nothing a player sees changes, and the card intro stays what the intro's request starts until the flip.
+
+- **`Rumble.wheelLesson`** stands the Professor's four on the Wheel stage as a level is stood (`WheelLesson.level`: plain, no reel cards), with its own judge, the turn clock and a `Campaign` of kind "lesson". It reads and writes no run (`remember` only writes a campaign's own), takes no cards and has no next level (`wheelNext` refuses it "over").
+- **The fight ends on `WheelLesson.verdict`** (a win, no round cap, never a loss) and `WheelMode.outcome("lesson", ...)` makes the win its own outcome (`kind` "lesson", no stars, no list, no run); a lesson cannot be lost, so a loss makes none. The answer's `done` carries `note = { lesson = true, saved, intro }`.
+- **Where the win is saved: `wheelStep`'s "lesson" branch**, and nowhere else. Only once `StationConfig.WHEEL_OPEN` (before it only an admin reaches the lesson, as a test, and **nothing is saved**, so the owed flag cannot be spent by a test); and only if the save has not won it (a replay saves nothing). It saves through `StationIntro.finishLesson`: a new player's intro (300 coins, nine starter cards, the tour begins, the Professor's four met) and the flag; an owed player's flag alone. It pays through nothing else (no bank, settle, claim or reel card). A new player's win logs the funnel's "intro battle won" as the card intro's does.
+- **The intro's request chooses by the flag.** `intro("fight")` starts the card battle as before while `WHEEL_OPEN` is false and the Wheel lesson (`introWheel`) once it is true, for a new player, for one who is owed the lesson and for a replay alike. Its gates are the card intro's (`in_run`, `busy`, `intro_done` mid-tutorial) and `in_battle` while a level of the Wheel campaign is on (the lesson would drop its run). A battle that cannot start for 30 seconds still counts as won for a new player (`passOver`), by `finishLesson` once the Wheel is open.
+- **One new request, `wheel_lesson`** (rule 8: remote contract), no argument, admin only, which starts the lesson through `introWheel`. The intro request's own arguments are unchanged. A test play before the flip saves nothing; after the flip an admin's win counts like anyone's.
+- **`finishLesson` also meets the borrowed legends** (as the card intro's win does), so the server's branch has nothing but the call.
+- **Specs:** `WheelMode.outcome` for the lesson (a win, no loss, no next); the lesson played whole through the real judge, QTE by QTE, with the person's mirror equal after every input and nobody down, also with the Legion at x80; source-text pins (the host's lines, the verdict line, the branch's whole gate and what it does not touch, the intro request's choice, the admin request, the place's list). The server cannot run in Lune.
+
+**Not done (P13d):** the screens: the stage's header and result for kind "lesson" (a hand-made `wheel_lesson` would show the climb's words and a CLIMB AGAIN button), the prompts for the seven steps (`WheelLesson.step`), the hand-over to the tutorial after the win (the card path's "intro" message tells the HUD the battle is over; the lesson's `done.note.lesson` is what the screens will read), the prompt that offers the lesson to a player who is owed it, an admin button for it, and the register rows (sounds and art). A player who lands nothing takes 7 to 13 rounds or more with no cap (the turn clock closes an idle stage and the intro's request starts it again); whether the lesson should end sooner for them is the screens' and the owner's to see.
+
+**Not seen:** nothing here has run in the engine; the server's branches are held by text and by the pure parts' specs.
 
 ## Not decided here
 

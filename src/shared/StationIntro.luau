@@ -257,8 +257,9 @@ function StationIntro.lessonOwed(p: Profile): boolean
 	return p.intro and p.tour == 0 and not p.lesson
 end
 
--- The lesson is won: a new player's intro is done as `finish` does it (the coins, the cards, the tour begins) and the flag is
--- set; a player who has the intro gets the flag and nothing else (it pays nothing). Once: a save with the flag is refused
+-- The lesson is won: a new player's intro is done as `finish` does it (the coins, the cards, the tour begins), the borrowed
+-- legends are met (decision 0118) and the flag is set; a player who has the intro gets the flag and nothing else (it pays
+-- nothing). Once: a save with the flag is refused
 -- "lesson_done" and nothing changes, so a replay pays nothing. The boolean says the intro was done by it.
 function StationIntro.finishLesson(p: Profile): (Profile, boolean, string?)
 	if p.lesson then
@@ -267,6 +268,9 @@ function StationIntro.finishLesson(p: Profile): (Profile, boolean, string?)
 	local first = not p.intro
 	if first then
 		StationIntro.finish(p)
+		for _, a in StationIntro.TEAM do
+			StationProgress.meet(p, a.s, a.v)
+		end
 	end
 	p.lesson = true
 	return p, first, nil

@@ -22,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local RumbleRules = require(Shared:WaitForChild("RumbleRules"))
 local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
+local WheelLesson = require(Shared:WaitForChild("WheelLesson"))
 local WheelMode = require(Shared:WaitForChild("WheelMode"))
 local WheelRun = require(Shared:WaitForChild("WheelRun"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
@@ -77,7 +78,8 @@ type Step = (player: Player, info: StepInfo) -> any?
 -- the fight earned and returns the `note` the HUD shows; `away` walks the player back to the portal when the turn clock
 -- closes the stage (as the idle sweep does); `turn` counts the turn clock's arming. `kind` (P12c) is "campaign" (the
 -- region's levels, with the run kept for the hour) or an aside that reads and writes no kept run: "bounty" (one fight,
--- `bounty` its day, level and twist) or "tower" (the floors of one region, a loss ending the climb).
+-- `bounty` its day, level and twist), "tower" (the floors of one region, a loss ending the climb) or "lesson" (P13c: the
+-- intro's scripted fight, which cannot be lost).
 type Campaign = {
 	kind: string,
 	bounty: { day: number, level: number, twist: string }?,
@@ -1030,6 +1032,51 @@ function Rumble.wheelMode(
 	return true, nil
 end
 
+-- The Wheel's lesson (decision 0199, P13c; StationsServer's `introWheel`): the Professor's `team` (the Titan at `titan`) fight
+-- the intro's scripted lesson (`WheelLesson`) on the stage as a level is stood, a fight nobody on the team can lose, with no
+-- round cap. It reads and writes no run (`remember` skips it, so the campaign's kept run is left alone) and has no next level
+-- (`wheelNext` refuses it "over"); `step` is told kind "lesson" when it is won, which is where the intro's win is saved. The
+-- "wheel" message's `campaign` has `kind = "lesson"`. Refused with `why` when no judge or run can be made or no stage stands.
+function Rumble.wheelLesson(
+	player: Player,
+	team: { Owned },
+	titan: number?,
+	arena: number,
+	send: (any) -> (),
+	step: Step,
+	away: (player: Player) -> ()
+): (boolean, string?)
+	local lv = WheelLesson.level(team, titan)
+	local judge, roundSeed, why = judgeOf(lv)
+	if judge == nil then
+		return false, why
+	end
+	local run = WheelRun.new(lv.stage, #team, os.time())
+	if run == nil then
+		return false, "run"
+	end
+	local sheet = sheetOf(team, lv.fighters, lv.fight.foes, lv.opts.foeHp, run.level)
+	local W, no = raise(player, team, titan, arena, send, sheet, judge)
+	if W == nil then
+		return false, no
+	end
+	local c: Campaign = {
+		kind = "lesson",
+		paid = { coins = 0 },
+		stage = lv.stage,
+		run = run,
+		level = lv,
+		out = nil,
+		step = step,
+		away = away,
+		turn = 0,
+	}
+	W.campaign = c
+	arm(W)
+	send(standing(W, WheelRun.sheet(lv), roundSeed, runOf(run, false, c)))
+	return true, nil
+end
+
 -- Whether `player` is on a level of the Wheel campaign itself (not a bounty or a climb) that is not over: starting
 -- anything else would back out of it and drop the run kept for it.
 function Rumble.wheelBusy(player: Player): boolean
@@ -1108,7 +1155,8 @@ function Rumble.wheelInput(player: Player, seq: number, kind: string, number: nu
 	local c = W.campaign
 	if c and c.out == nil then
 		local rules = W.judge.run
-		local verdict = WheelRun.verdict(rules)
+		-- (the lesson has no round cap and cannot be lost: only its win ends it)
+		local verdict = if c.kind == "lesson" then WheelLesson.verdict(rules) else WheelRun.verdict(rules)
 		if verdict then
 			W.judge.over = true -- (a fight past the round cap is lost: nothing more is taken from it)
 			local now = os.time()

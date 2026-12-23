@@ -1,0 +1,52 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-382",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P13c of the Wheel Duel v5 plan (the intro's scripted lesson, decision 0199): the server half. Rumble.wheelLesson stands the Professor's four on the Wheel stage as a campaign of kind lesson (plain, no kept run, no next level), the fight ends on WheelLesson.verdict (a win, no round cap) and WheelMode.outcome makes the win its own outcome. wheelStep's lesson branch is the only place the win is saved, once, only after StationConfig.WHEEL_OPEN, through StationIntro.finishLesson (a new player's intro and the Professor's four met, or an owed player's flag); a replay and a pre-flip admin test save nothing. The intro request starts the Wheel lesson instead of the card battle once WHEEL_OPEN is true. One new admin-only request wheel_lesson with no argument. No screen yet (P13d): nothing a player sees changes; WHEEL_OPEN stays false.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 16, the plan row P13, the P13a to P13c sections)",
+    "src/stations/Rumble.luau (wheelMode, wheelInput, remember), src/stations/StationsServer.server.luau (wheelStep, introRumble, the intro request), src/shared/WheelLesson.luau, StationIntro.luau (finishLesson)"
+  ],
+  "dependencies": [
+    "STATION-381",
+    "STATION-380"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelMode.luau",
+    "src/shared/StationIntro.luau",
+    "src/stations/Rumble.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations/CLAUDE.md",
+    "stations.project.json",
+    "tests/WheelMode.spec.luau",
+    "tests/WheelJudge.spec.luau",
+    "tests/StationIntro.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-382.json"
+  ],
+  "tests": [
+    "WheelMode.spec.luau",
+    "WheelJudge.spec.luau",
+    "StationIntro.spec.luau",
+    "StationRelease.spec.luau",
+    "WheelLesson.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Rumble.wheelLesson stands the lesson as a Campaign of kind lesson with the plain Professor's team and its own judge; it reads and writes no kept run and no card; wheelNext refuses it over.",
+    "The lesson ends on WheelLesson.verdict (no round cap, never lost) and WheelMode.outcome gives a win the outcome lesson with no stars, list or run, and a loss none.",
+    "wheelStep's lesson branch saves only after StationConfig.WHEEL_OPEN, only for a save that has not won the lesson, only through StationIntro.finishLesson, and pays through nothing else; a new player's win meets the Professor's four and logs the funnel's intro win; a replay and a pre-flip admin test save nothing.",
+    "The intro request starts introWheel when WHEEL_OPEN is true and the card battle when it is false; introWheel is refused in_run, busy and in_battle; wheel_lesson takes no argument and is admin only.",
+    "The whole lesson is taken by the real judge QTE by QTE with the mirror equal after every input and nobody down, also with the Legion hitting at x80."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P13c (decision 0199). Behind the flag: WHEEL_OPEN is still false, so the intro's request still starts the card battle and only an admin can start the lesson (by a request no screen presses yet). 12 files, stated plainly. The stage's header and result for kind lesson are P13d's."
+}

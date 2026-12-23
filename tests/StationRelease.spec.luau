@@ -396,7 +396,7 @@ describe("The Wheel's bounty and tower (decision 0199, P12c)", function()
 	it("makes the judge and the client's mirror from the same options, and sends the sheet with the redraws", function()
 		local rumble = codeOf("src/stations/Rumble.luau")
 		local _, sheets = string.gsub(rumble, "WheelRun%.sheet%(lv%)", "")
-		expect(sheets).toBe(3) -- (a campaign level, its next level, a bounty or a climb)
+		expect(sheets).toBe(4) -- (a campaign level, its next level, a bounty or a climb, the lesson)
 		expect(
 			has(
 				codeOf("src/stations-client/WheelRound.luau"),
@@ -580,7 +580,7 @@ describe("The Wheel's chest and what is logged (decision 0199, P11c)", function(
 		local wheel = functionAt(server, "local function wheelStep(")
 		local card = functionAt(server, "local function campaignStep(")
 		expect(count(wheel, "Analytics.event(")).toBe(2)
-		expect(count(wheel, "Analytics.step(")).toBe(1)
+		expect(count(wheel, "Analytics.step(")).toBe(2) -- (the funnel's battles, and the lesson's intro win)
 		-- the same names and arguments as the card campaign logs, so one dashboard reads both
 		for _, text in
 			{
@@ -604,7 +604,8 @@ describe("The Wheel's chest and what is logged (decision 0199, P11c)", function(
 			expect(has(wheel, text)).toBe(true)
 		end
 		-- (a bounty and a climb log none of it: they are not the campaign)
-		local aside = string.sub(wheel, 1, string.find(wheel, "elseif not won then", 1, true) :: number)
+		local from = string.find(wheel, 'if info.kind == "bounty" then', 1, true) :: number -- (after the lesson's own branch)
+		local aside = string.sub(wheel, from, string.find(wheel, "elseif not won then", 1, true) :: number)
 		expect(has(aside, "Analytics.event(") or has(aside, "Analytics.step(")).toBe(false)
 	end)
 
@@ -707,5 +708,114 @@ describe("The Wheel's fighters wear the saved reel cards (decision 0199, P11d)",
 		expect(has(preview, "WheelShow.setup(team, titan, foes)")).toBe(true)
 		expect(has(preview, "reels")).toBe(false)
 		expect(has(codeOf("src/shared/WheelShow.luau"), "ReelCards")).toBe(false)
+	end)
+end)
+
+describe("The Wheel's lesson is the intro's battle (decision 0199, P13c)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(
+		source: string
+	): string -- (one line, one space between words: how stylua wraps it does not matter)
+		return (string.gsub(source, "%s+", " "))
+	end
+
+	it("stands the lesson on the Wheel stage and reads and writes no kept run", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local lesson = functionAt(rumble, "function Rumble.wheelLesson(")
+		expect(has(lesson, "local lv = WheelLesson.level(team, titan)")).toBe(true) -- (plain: the cards are not worn)
+		expect(has(lesson, "judgeOf(lv)")).toBe(true)
+		expect(has(lesson, 'kind = "lesson",')).toBe(true)
+		expect(has(lesson, "W.campaign = c")).toBe(true)
+		expect(has(lesson, "arm(W)")).toBe(true)
+		expect(has(lesson, "reels")).toBe(false)
+		expect(has(lesson, "kept")).toBe(false)
+		expect(has(lesson, "remember")).toBe(false)
+		-- (a kept run is only written for a campaign's own level, so nothing the lesson does can lose one)
+		expect(has(flat(functionAt(rumble, "local function remember(")), 'if c.kind ~= "campaign" then return')).toBe(
+			true
+		)
+	end)
+
+	it("ends the lesson on its own verdict: no round cap, never a loss", function()
+		local rumble = codeOf("src/stations/Rumble.luau")
+		local input = flat(functionAt(rumble, "function Rumble.wheelInput("))
+		expect(
+			has(
+				input,
+				'local verdict = if c.kind == "lesson" then WheelLesson.verdict(rules) else WheelRun.verdict(rules)'
+			)
+		).toBe(true)
+		expect(has(input, "WheelMode.outcome(c.kind, c.run, verdict, rules.stats, WheelRun.shares(rules), now)")).toBe(
+			true
+		)
+	end)
+
+	it("saves the win only once the Wheel is open, once, through finishLesson", function()
+		local step = flat(functionAt(codeOf(SERVER), "local function wheelStep("))
+		local branch = string.sub(step, 1, string.find(step, 'if info.kind == "bounty" then', 1, true) :: number)
+		expect(has(branch, 'if info.kind == "lesson" then')).toBe(true)
+		expect(
+			has(
+				branch,
+				'local copy = if save and StationConfig.WHEEL_OPEN and info.out.kind == "lesson" then StationProgress.sanitize(save, os.time()) else nil'
+			)
+		).toBe(true)
+		expect(has(branch, "if copy == nil or copy.lesson then return { lesson = true, saved = false } end")).toBe(true)
+		expect(has(branch, "return (StationIntro.finishLesson(q))")).toBe(true)
+		expect(has(branch, "local first = not copy.intro")).toBe(true)
+		expect(has(branch, "Analytics.step(player, Analytics.INTRO_WON)")).toBe(true)
+		-- (it pays through nothing but the intro: no bank, no settle, no claim)
+		for _, text in { "WheelPay", "RumbleCampaign", "coins +=", "StationProgress.give", "addReels" } do
+			expect(has(branch, text)).toBe(false)
+		end
+	end)
+
+	it("starts the lesson for the intro's request from the flip on, and the card battle before it", function()
+		local server = codeOf(SERVER)
+		local intro = flat(functionAt(server, "local function introWheel("))
+		for _, text in
+			{
+				'if partyOf[player] then return false, "in_run"',
+				'elseif Rumble.wheelBusy(player) then return false, "in_battle"',
+				"Rumble.wheelLesson(player, team, #team, arena, function(payload)",
+				"StationIntro.team()",
+				"end, wheelStep, toPortal)",
+			}
+		do
+			expect(has(intro, text)).toBe(true)
+		end
+		local request = string.sub(server, string.find(server, "\t\tintro = {\n", 1, true) :: number)
+		request = flat(string.sub(request, 1, string.find(request, "\n\t\t},\n", 1, true) :: number))
+		expect(
+			has(
+				request,
+				"if StationConfig.WHEEL_OPEN then ok, why = introWheel(player) else ok, why = introRumble(player, won) end"
+			)
+		).toBe(true)
+		expect(
+			has(
+				request,
+				"apply(player, if StationConfig.WHEEL_OPEN then StationIntro.finishLesson else StationIntro.finish)"
+			)
+		).toBe(true)
+		-- (the card battle is still there, for the days before the flip)
+		expect(has(server, "local function introRumble(")).toBe(true)
+	end)
+
+	it("gives admins their own request, with no argument, and no one else", function()
+		local server = flat(codeOf(SERVER))
+		expect(
+			has(
+				server,
+				'wheel_lesson = { args = {}, handler = function(player) if not isAdmin(player) then return false, "admin" end return introWheel(player) end, },'
+			)
+		).toBe(true)
+	end)
+
+	it("is in the place the game is built from", function()
+		local project = fs.readFile("stations.project.json")
+		expect(has(project, '"WheelLesson": { "$path": "src/shared/WheelLesson.luau" }')).toBe(true)
 	end)
 end)

@@ -422,6 +422,9 @@ describe("StationIntro the Wheel's lesson (decision 0199, P13b)", function()
 		expect(p.tour).toBe(1)
 		expect(p.coins).toBe(coins + StationIntro.COINS)
 		expect(p.cards.a1).toBe(a1 + StationProgress.STARTER_CARDS.a1)
+		for _, a in StationIntro.TEAM do -- (the borrowed legends are met, as the card intro's win meets them)
+			expect(table.find(p.met, StationProgress.metKey(a.s, a.v)) ~= nil).toBe(true)
+		end
 		expect(StationIntro.lessonOwed(p)).toBe(false)
 	end)
 
@@ -432,7 +435,7 @@ describe("StationIntro the Wheel's lesson (decision 0199, P13b)", function()
 		expect(first).toBe(false)
 		expect(why).toBeNil()
 		expect(p.lesson).toBe(true)
-		expect(`{p.coins} {p.tour} {p.cards.a1}`).toBe(`{coins} {tour} {a1}`)
+		expect(`{p.coins} {p.tour} {p.cards.a1} {#p.met}`).toBe(`{coins} {tour} {a1} 0`) -- (and meets nobody)
 		expect(StationIntro.lessonOwed(p)).toBe(false)
 	end)
 

@@ -1214,7 +1214,8 @@ end
 -- same bank and settle (WheelPay); a lost fight pays nothing. The bounty's: a win claims the day's prize (`claim`, as
 -- `bountyStep` does). The tower's: each floor won counts for the week and pays its reward floors (`climbed`, as
 -- `towerStep` does) and what the climb has paid comes back with its best. The bounty and the tower pay through
--- those two alone, never the campaign's bank and settle, which would move `best`, the stars and the levels won. The fight
+-- those two alone, never the campaign's bank and settle, which would move `best`, the stars and the levels won. The
+-- lesson's (P13c) is the intro's win, saved by nothing else. The fight
 -- was judged by the server, input by input (rule 4). What it returns is the `note` the HUD shows with the result.
 local function wheelStep(
 	player: Player,
@@ -1229,6 +1230,29 @@ local function wheelStep(
 ): any?
 	local friend = player:GetAttribute("Friend") == true
 	local won = info.out.kind == "next" or info.out.kind == "cleared"
+	if info.kind == "lesson" then
+		-- The intro's lesson (decision 0199, P13c): its win is the intro for a new player (the coins, the cards, the tour)
+		-- and the flag for a player who is owed it; a replay saves nothing. Before StationConfig.WHEEL_OPEN only an admin
+		-- reaches it, as a test, and nothing is saved. The fight was judged by the server like any other (rule 4).
+		local save = saves.get(player)
+		local copy = if save
+				and StationConfig.WHEEL_OPEN
+				and info.out.kind == "lesson"
+			then StationProgress.sanitize(save, os.time())
+			else nil
+		if copy == nil or copy.lesson then
+			return { lesson = true, saved = false }
+		end
+		local first = not copy.intro
+		if first then
+			Analytics.step(player, Analytics.INTRO_WON)
+		end
+		Analytics.because(player, "intro")
+		saves.apply(player, function(q)
+			return (StationIntro.finishLesson(q))
+		end)
+		return { lesson = true, saved = true, intro = first }
+	end
 	if info.kind == "bounty" then
 		if not won or info.bounty == nil then
 			return nil
@@ -1528,6 +1552,29 @@ local function introRumble(player: Player, cleared: () -> ()): (boolean, string?
 			return nil
 		end
 	)
+end
+
+-- The intro's battle on the Wheel (decision 0199, P13c): the Professor's four fight the scripted lesson, which cannot be
+-- lost (`Rumble.wheelLesson`), on the Wheel stage. Nothing is paid in it: the win is saved by `wheelStep`'s "lesson" branch,
+-- which gives a new player the intro and a player who is owed it the flag. Refused as the card intro's is (`in_run`, `busy`),
+-- and `in_battle` while a level of the Wheel campaign is on, whose run it would drop.
+local function introWheel(player: Player): (boolean, string?)
+	if partyOf[player] then
+		return false, "in_run"
+	elseif Rumble.wheelBusy(player) then
+		return false, "in_battle"
+	end
+	rumbleOut(player) -- (a battle they are in makes way, and gives its arena back)
+	WaveShow.clear(player)
+	local arena = freeArena(nil)
+	if arena == nil then
+		return false, "busy"
+	end
+	makeWay(arena, { player })
+	local team = StationIntro.team()
+	return Rumble.wheelLesson(player, team, #team, arena, function(payload)
+		remotes.fx(player, "wheel", payload)
+	end, wheelStep, toPortal)
 end
 
 local function waveFight(player: Player, level: number, continuing: boolean?): (boolean, string?)
@@ -2840,6 +2887,19 @@ local router = Router.new({
 				end, wheelStep, fresh == 1, toPortal, copy.reels)
 			end,
 		},
+		-- The Wheel's lesson (decision 0199, P13c): the Professor's scripted fight, which cannot be lost, on the Wheel stage.
+		-- Admins only: everyone else reaches it through `intro` (a new player's battle, a player who is owed it, a replay)
+		-- once StationConfig.WHEEL_OPEN. Before then a win saves nothing (`wheelStep`), so an admin may test it as often as
+		-- they like.
+		wheel_lesson = {
+			args = {},
+			handler = function(player)
+				if not isAdmin(player) then
+					return false, "admin"
+				end
+				return introWheel(player)
+			end,
+		},
 		-- The Wheel's daily bounty (decision 0199, P12c): today's level of the highest region the player may start, under
 		-- the day's twist, with their own team, once a day; winning it claims the card bounty's prize. It reads and writes
 		-- no campaign progress and no kept run. Admins until StationConfig.WHEEL_OPEN.
@@ -3106,7 +3166,7 @@ local router = Router.new({
 					end
 					Analytics.step(player, Analytics.INTRO_WON)
 					Analytics.because(player, "intro")
-					apply(player, StationIntro.finish)
+					apply(player, if StationConfig.WHEEL_OPEN then StationIntro.finishLesson else StationIntro.finish)
 					saves.apply(player, function(q)
 						for _, a in StationIntro.team() do
 							q = StationProgress.meet(q, a.s, a.v)
@@ -3114,7 +3174,12 @@ local router = Router.new({
 						return q
 					end)
 				end
-				local ok, why = introRumble(player, won)
+				local ok, why
+				if StationConfig.WHEEL_OPEN then -- (decision 0199, P13c: the intro's battle is the Wheel's lesson from the flip on)
+					ok, why = introWheel(player)
+				else
+					ok, why = introRumble(player, won)
+				end
 				if ok then
 					player:SetAttribute("IntroStuck", nil)
 					if not copy.intro then

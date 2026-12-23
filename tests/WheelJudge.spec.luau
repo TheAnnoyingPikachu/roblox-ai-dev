@@ -4,6 +4,8 @@
 -- the order of the inputs or the rules do not allow.
 local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
+local StationIntro = require("../src/shared/StationIntro")
+local WheelLesson = require("../src/shared/WheelLesson")
 local WheelQte = require("../src/shared/WheelQte")
 local WheelShow = require("../src/shared/WheelShow")
 local WheelCampaign = require("../src/shared/WheelCampaign")
@@ -127,7 +129,7 @@ type Sim = {
 }
 
 -- A campaign fight in place of v5's: the fighters, the fight and the sizing (WheelCampaign.options) the two are made with.
-type Camp = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number, foeDmg: number }
+type Camp = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number, foeDmg: number, lesson: boolean? }
 
 local function sim(seed: number, charge: number, noisy: boolean, camp: Camp?): Sim
 	local team = if camp then camp.fighters else fighters(charge)
@@ -136,6 +138,7 @@ local function sim(seed: number, charge: number, noisy: boolean, camp: Camp?): S
 		fights = { if camp then camp.fight else FIGHT },
 		foeHp = if camp then camp.foeHp else nil,
 		foeDmg = if camp then camp.foeDmg else nil,
+		lesson = if camp then camp.lesson else nil,
 	})
 	return {
 		j = j,
@@ -756,4 +759,34 @@ describe("WheelJudge: the review's cases", function()
 			expect(seen > 20).toBeTruthy() -- (not 0 against 0)
 		end
 	)
+end)
+
+describe("WheelJudge: the intro's lesson (decision 0199, P13c)", function()
+	local lv = WheelLesson.level(StationIntro.team(), #StationIntro.team())
+
+	it("takes a whole lesson, QTE by QTE, and ends it won with nobody down", function()
+		for seed = 1, 4 do
+			local camp = { fighters = lv.fighters, fight = lv.fight, foeHp = 1, foeDmg = 1, lesson = true }
+			local s = sim(seed, 0, true, camp)
+			playOut(s)
+			expect(s.mirror.phase).toBe("over")
+			expect(WheelLesson.verdict(s.j.run)).toBe("won")
+			expect(s.j.run.stats.fell).toBe(0)
+			expect(s.qtes > 0).toBe(true)
+		end
+	end)
+
+	it("keeps every animal up in the judge's run and the mirror's even with the Legion hitting hard", function()
+		for seed = 1, 4 do
+			local camp = { fighters = lv.fighters, fight = lv.fight, foeHp = 1, foeDmg = 80, lesson = true }
+			local s = sim(seed, 0, true, camp)
+			playOut(s)
+			expect(WheelLesson.verdict(s.j.run)).toBe("won")
+			for i, u in s.j.run.me do
+				expect(u.down).toBe(false)
+				expect(u.hp >= 1).toBe(true)
+				expect(s.mirror.me[i].hp).toBe(u.hp)
+			end
+		end
+	end)
 end)
