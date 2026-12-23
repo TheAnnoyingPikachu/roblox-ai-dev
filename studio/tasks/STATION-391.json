@@ -1,0 +1,44 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-391",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P15b of the Wheel Duel v5 plan, with the owner's approval of the old-card conversion table (23 December): ReelCards.owned(reels, cards) is the view of what a person wears (reel cards held plus the old cards' worth through ReelCards.CONVERT, kept at 99, never saved); the server hands it to the Wheel host at a region's start, the next level, a bounty and a tower; campaignStart (the one way into the card campaign, bounty and tower) refuses everyone with 'wheel' once StationConfig.WHEEL_OPEN, and the client words the refusal. No save change, no new request, no payout change; the flag stays false (the flip is P15c).",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 10, the P11a table, the P15a section, the new P15b section)",
+    "src/shared/ReelCards.luau",
+    "src/stations/StationsServer.server.luau (campaignStart, wheel_campaign, wheel_next, wheelAside)"
+  ],
+  "dependencies": [
+    "STATION-390"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/ReelCards.luau",
+    "src/stations/StationsServer.server.luau",
+    "src/stations-client/Hud.client.luau",
+    "src/stations/CLAUDE.md",
+    "tests/ReelCards.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-391.json"
+  ],
+  "tests": [
+    "ReelCards.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "ReelCards.owned adds each reel card held to the old cards' worth through CONVERT, keeps each card at 99, gives every card of the pool, takes no junk for a count and changes neither table it is given.",
+    "The server hands the Wheel host ReelCards.owned(reels, cards) for a region's start, the next level, a bounty and a tower, built on its own copy of the sanitized save and never written back; no request takes it from the client.",
+    "With StationConfig.WHEEL_OPEN true, campaignStart refuses every card campaign, bounty, tower and replay start with 'wheel', the admin too, and the client words the refusal; the admin's rumble_start test battle is unchanged.",
+    "StationConfig.WHEEL_OPEN is still false and the save, its VERSION and the golden saves are unchanged."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "medium",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P15b (decision 0199). Pure helper, one server gate and four reads, one client word. 8 files. Nothing here has run in the engine."
+}

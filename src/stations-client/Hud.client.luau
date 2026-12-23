@@ -177,6 +177,7 @@ local REFUSED: { [string]: string } = {
 	closed = "Clear the region before it first",
 	in_run = "Leave your wave run first",
 	tutorial = "Finish the Professor's lesson first",
+	wheel = "The campaign has moved to the Wheel: open the War Map again",
 	in_battle = "Not during a battle: finish or leave it first",
 	busy = "The arena is busy: try again in a moment",
 	skip_party = "Your party watches this fight to its end",

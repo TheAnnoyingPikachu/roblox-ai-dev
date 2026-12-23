@@ -3,8 +3,9 @@
 -- animals' effect reels. A reel card is one of the rules' own upgrade-pool cards (`WheelDuelRules.CARD_POOL`), so the cards,
 -- their rules and their look already exist; what is here is owning them (a count of each, the save's `reels`), what a
 -- boss's chest holds (P11c: `holds`, `chest`), how an old card converts, and how owned cards are fitted to a team. Pure
--- and a leaf (it needs only the rules and the dice). `WheelRun.level` wears them on a team's fighters (P11d) and the
--- conversion is the flip's; every number and table below is a DRAFT for the owner to settle (see the P11a and P11c sections of the decision).
+-- and a leaf (it needs only the rules and the dice). `WheelRun.level` wears them on a team's fighters (P11d), and `owned`
+-- is what a person wears from: their reel cards and their old cards' worth (P15b); every number and table below is a DRAFT
+-- for the owner to settle (see the P11a and P11c sections of the decision), the conversion table now approved by him.
 
 local Rng = require("./Rng")
 local W = require("./WheelDuelRules")
@@ -112,8 +113,9 @@ end
 
 -- What each old card of the card combat becomes (the 12 kinds of `RumbleData.CARD_KINDS`). Draft, by what a card was
 -- for: attack cards (a1-a3) to bonuses that grow with its stars, defence cards (d1-d3) to the QTE aids, utility cards
--- (u1-u3) to team and pay cards, the three move cards to the amplifier or bonus nearest them. Nothing converts yet: the
--- card combat is live and reads the old cards, so the move is the flip's (P15), once he approves this table.
+-- (u1-u3) to team and pay cards, the three move cards to the amplifier or bonus nearest them. The owner approved this
+-- table (23 December). It is only ever a view (`owned`): the old cards stay in the save, as the card combat reads them
+-- until it is deleted (P16).
 ReelCards.CONVERT = {
 	a1 = "hunter",
 	a2 = "opener",
@@ -145,6 +147,17 @@ function ReelCards.fromCards(cards: { [string]: any }): Owned
 	end
 	for kind, id in ReelCards.CONVERT do
 		out[id] = math.min(ReelCards.MAX, out[id] + count(cards[kind]))
+	end
+	return out
+end
+
+-- What a person wears from (P15b): the reel cards they hold (`Profile.reels`) and what their old cards (`Profile.cards`) are
+-- worth through `CONVERT`, added per card and kept at MAX. A view over the save, never written back: the Wheel's host asks
+-- for it each time it makes a level, so a card won or paid since is worn at once and nothing in the save changes.
+function ReelCards.owned(reels: { [string]: any }, cards: { [string]: any }): Owned
+	local out = ReelCards.fromCards(cards)
+	for _, id in ReelCards.ORDER do
+		out[id] = math.min(ReelCards.MAX, out[id] + count(reels[id]))
 	end
 	return out
 end

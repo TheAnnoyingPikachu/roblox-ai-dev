@@ -307,3 +307,81 @@ describe("ReelCards.chest (P11c)", function()
 		expect(ReelCards.name("nothing")).toBe("nothing")
 	end)
 end)
+
+describe("ReelCards.owned (the view a person wears from, P15b)", function()
+	it("is what a person with no cards of either kind wears: every id there, none of them held", function()
+		local owned = ReelCards.owned({}, {})
+		for _, id in ReelCards.ORDER do
+			expect(owned[id]).toBe(0)
+		end
+	end)
+
+	it("adds the reel cards held to what the old cards are worth, per card", function()
+		local owned = ReelCards.owned({ hunter = 2, amp3 = 1 }, { a1 = 3, a3 = 4, d1 = 1 })
+		expect(owned.hunter).toBe(5) -- 2 held + a1 x3
+		expect(owned.amp3).toBe(5) -- 1 held + a3 x4
+		expect(owned.steady).toBe(1) -- d1 only
+		expect(owned.dbl).toBe(0)
+	end)
+
+	it("takes the starter cards of a new save as the three cards they are worth", function()
+		local owned = ReelCards.owned({}, StationProgress.STARTER_CARDS)
+		expect(owned.hunter).toBe(3)
+		expect(owned.steady).toBe(3)
+		expect(owned.cheer).toBe(3)
+		local total = 0
+		for _, n in owned do
+			total += n
+		end
+		expect(total).toBe(9)
+	end)
+
+	it("keeps a card at the most when the two kinds add up past it, and takes no junk for a count", function()
+		local owned = ReelCards.owned(
+			{ hunter = 90, opener = 0 / 0, amp3 = "3", dbl = -4, half = math.huge } :: any,
+			{ a1 = 40, a2 = 2.9, nope = 7 } :: any
+		)
+		expect(owned.hunter).toBe(ReelCards.MAX)
+		expect(owned.opener).toBe(2)
+		expect(owned.amp3).toBe(0)
+		expect(owned.dbl).toBe(0)
+		expect(owned.half).toBe(0)
+		expect(owned.nope).toBeNil()
+	end)
+
+	it("changes neither table it is given", function()
+		local reels, cards = { hunter = 2 }, { a1 = 3 }
+		ReelCards.owned(reels, cards)
+		expect(reels.hunter).toBe(2)
+		expect(cards.a1).toBe(3)
+		local kept = 0
+		for _ in reels do
+			kept += 1
+		end
+		for _ in cards do
+			kept += 1
+		end
+		expect(kept).toBe(2) -- (no key was added to either)
+	end)
+
+	it("fits a team the same as the cards held and the cards converted separately would", function()
+		local t = team()
+		local both = ReelCards.fit(t, ReelCards.owned({ amp3 = 1 }, { d1 = 1, u1 = 1 }))
+		local plain = ReelCards.fit(t, { amp3 = 1, steady = 1, cheer = 1 })
+		for i = 1, #t do
+			expect(table.concat(both[i].bot or {}, ",")).toBe(table.concat(plain[i].bot or {}, ","))
+		end
+		local first = both[1].bot :: { string }
+		expect(first[#first]).toBe("amp3")
+	end)
+
+	it("has a new save's team wear its best starter card first: hunters, one an animal, then a steady", function()
+		local fitted = ReelCards.fit(team(), ReelCards.owned({}, StationProgress.STARTER_CARDS))
+		local worn = {}
+		for _, f in fitted do
+			local bot = f.bot :: { string }
+			table.insert(worn, bot[#bot])
+		end
+		expect(table.concat(worn, ",")).toBe("hunter,hunter,hunter,steady")
+	end)
+end)
