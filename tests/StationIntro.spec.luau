@@ -398,6 +398,10 @@ describe("StationIntro the Wheel's lesson (decision 0199, P13b)", function()
 		local midTour = owed()
 		midTour.tour = 3
 		expect(StationIntro.lessonOwed(midTour)).toBe(false) -- (the tutorial first)
+		local past = owed()
+		past.tour = #StationIntro.STEPS + 1 -- (a step past the last: the server's own word for finished is `step` nil)
+		expect(StationIntro.step(past)).toBeNil()
+		expect(StationIntro.lessonOwed(past)).toBe(true)
 		local done = owed()
 		done.lesson = true
 		expect(StationIntro.lessonOwed(done)).toBe(false)

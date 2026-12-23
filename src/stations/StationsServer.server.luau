@@ -1142,8 +1142,10 @@ end
 -- An idle battle gives its arena back (SHANNON, 2026-12-09; QA sweep, SRV-4): one with no accepted turn, dodge or
 -- pick for ArenaRules.IDLE seconds ends as when its player leaves the game, so a campaign run is kept for the hour
 -- and can be resumed. The HUD says why ("idle") and the player stands before the portal again, as after LEAVE.
--- The intro's scripted battles are left alone: every player has an arena, so an idle lesson takes nobody's, and
--- ending it would leave a new player on an empty screen.
+-- The intro's scripted card battles are left alone: every player has an arena, so an idle lesson takes nobody's, and
+-- ending it would leave a new player on an empty screen. The Wheel's lesson (P13c) is a stage preview and no battle, so it
+-- is not: an idle one is closed by the turn clock (`WheelRun.TURN`) or by this sweep, the player stands at the portal and
+-- the intro's request starts it again.
 task.spawn(function()
 	while true do
 		task.wait(10)
@@ -1246,8 +1248,8 @@ local function wheelStep(
 		local first = not copy.intro
 		if first then
 			Analytics.step(player, Analytics.INTRO_WON)
+			Analytics.because(player, "intro") -- (the coins of the intro's win: an owed player's flag has none)
 		end
-		Analytics.because(player, "intro")
 		saves.apply(player, function(q)
 			return (StationIntro.finishLesson(q))
 		end)

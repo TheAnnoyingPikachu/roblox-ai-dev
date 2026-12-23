@@ -19,6 +19,7 @@
     "src/shared/StationIntro.luau",
     "src/stations/Rumble.luau",
     "src/stations/StationsServer.server.luau",
+    "src/stations-client/WheelRound.luau",
     "src/stations/CLAUDE.md",
     "stations.project.json",
     "tests/WheelMode.spec.luau",
@@ -41,12 +42,13 @@
     "The lesson ends on WheelLesson.verdict (no round cap, never lost) and WheelMode.outcome gives a win the outcome lesson with no stars, list or run, and a loss none.",
     "wheelStep's lesson branch saves only after StationConfig.WHEEL_OPEN, only for a save that has not won the lesson, only through StationIntro.finishLesson, and pays through nothing else; a new player's win meets the Professor's four and logs the funnel's intro win; a replay and a pre-flip admin test save nothing.",
     "The intro request starts introWheel when WHEEL_OPEN is true and the card battle when it is false; introWheel is refused in_run, busy and in_battle; wheel_lesson takes no argument and is admin only.",
-    "The whole lesson is taken by the real judge QTE by QTE with the mirror equal after every input and nobody down, also with the Legion hitting at x80."
+    "The whole lesson is taken by the real judge QTE by QTE with the mirror equal after every input and nobody down, also with the Legion hitting at x80.",
+    "The client's mirror (WheelRound) does not stop a lesson at the campaign's round cap, as the server has none; lessonOwed counts a tour past the last step as finished."
   ],
   "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
   "evidence": [],
-  "notes": "P13c (decision 0199). Behind the flag: WHEEL_OPEN is still false, so the intro's request still starts the card battle and only an admin can start the lesson (by a request no screen presses yet). 12 files, stated plainly. The stage's header and result for kind lesson are P13d's."
+  "notes": "P13c (decision 0199). Behind the flag: WHEEL_OPEN is still false, so the intro's request still starts the card battle and only an admin can start the lesson (by a request no screen presses yet). 13 files, stated plainly (one is a one-line client guard: the lesson has no round cap). The stage's header and result for kind lesson are P13d's."
 }

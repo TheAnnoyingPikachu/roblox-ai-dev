@@ -766,6 +766,15 @@ describe("The Wheel's lesson is the intro's battle (decision 0199, P13c)", funct
 		expect(has(branch, "return (StationIntro.finishLesson(q))")).toBe(true)
 		expect(has(branch, "local first = not copy.intro")).toBe(true)
 		expect(has(branch, "Analytics.step(player, Analytics.INTRO_WON)")).toBe(true)
+		-- (in this order: the gate that saves nothing comes before the save, and the reason is set only where coins are given)
+		local gate = string.find(branch, "if copy == nil or copy.lesson then", 1, true) :: number
+		local save = string.find(branch, "saves.apply(player", 1, true) :: number
+		expect(gate < save).toBe(true)
+		expect(
+			has(branch, 'if first then Analytics.step(player, Analytics.INTRO_WON) Analytics.because(player, "intro")')
+		).toBe(true)
+		local _, becauses = string.gsub(branch, "Analytics.because", "")
+		expect(becauses).toBe(1)
 		-- (it pays through nothing but the intro: no bank, no settle, no claim)
 		for _, text in { "WheelPay", "RumbleCampaign", "coins +=", "StationProgress.give", "addReels" } do
 			expect(has(branch, text)).toBe(false)
@@ -800,6 +809,13 @@ describe("The Wheel's lesson is the intro's battle (decision 0199, P13c)", funct
 				"apply(player, if StationConfig.WHEEL_OPEN then StationIntro.finishLesson else StationIntro.finish)"
 			)
 		).toBe(true)
+		-- (the gates come before the stage makes way, so a refused start leaves what is on as it was)
+		local busy = string.find(intro, "Rumble.wheelBusy(player)", 1, true) :: number
+		local way = string.find(intro, "rumbleOut(player)", 1, true) :: number
+		expect(busy < way).toBe(true)
+		-- (the client's mirror has no round cap for the lesson, which the server's has none of either)
+		local round = flat(codeOf("src/stations-client/WheelRound.luau"))
+		expect(has(round, "elseif run.round > ROUND_CAP and not show.lesson then")).toBe(true)
 		-- (the card battle is still there, for the days before the flip)
 		expect(has(server, "local function introRumble(")).toBe(true)
 	end)

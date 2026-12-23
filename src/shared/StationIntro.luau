@@ -254,7 +254,7 @@ end
 -- player's intro battle is it; a player who finished the intro and its tour on the card combat is owed it once, which the
 -- save's `lesson` records. (The card intro's `finish` does not set it: a save that played the card intro is owed.)
 function StationIntro.lessonOwed(p: Profile): boolean
-	return p.intro and p.tour == 0 and not p.lesson
+	return p.intro and StationIntro.step(p) == nil and not p.lesson
 end
 
 -- The lesson is won: a new player's intro is done as `finish` does it (the coins, the cards, the tour begins), the borrowed
