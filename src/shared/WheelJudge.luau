@@ -187,8 +187,8 @@ end
 ---------------------------------------------------------------------------------------------------------------------
 
 -- A judge of a round of `fighters` against `fight` (WheelShow.setup's two halves), from `seed`, begun at `now`.
--- `opts` (the campaign's `foeHp` and `foeDmg`, as `WheelCampaign.options` holds them, and a bounty's `redraws`) size the
--- foes and the redraws; the client's mirror is made with the same ones (`WheelShow.options`). Nil and the rules' reason
+-- `opts` (the campaign's `foeHp` and `foeDmg`, as `WheelCampaign.options` holds them, a bounty's `redraws` and the intro's
+-- `lesson`) size the foes and the redraws and keep the animals standing; the client's mirror is made with the same ones (`WheelShow.options`). Nil and the rules' reason
 -- when they cannot make a run.
 function WheelJudge.new(
 	fighters: { W.Fighter },

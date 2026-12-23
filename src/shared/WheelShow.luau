@@ -14,14 +14,16 @@ local WheelStats = require("./WheelStats")
 local K = W.K
 
 -- (`foeHp` and `foeDmg` are a campaign level's sizing, `WheelCampaign.options`; `redraws` is the bounty's Drought twist, 0, and
--- the rules' default when it is nil; the stage preview has none of them)
-export type Sizing = { foeHp: number?, foeDmg: number?, redraws: number? }
+-- the rules' default when it is nil; `lesson` is the intro's, a fight nobody on the team can lose (P13); the stage preview
+-- has none of them)
+export type Sizing = { foeHp: number?, foeDmg: number?, redraws: number?, lesson: boolean? }
 export type Sheet = {
 	fighters: { W.Fighter },
 	fight: W.Fight,
 	foeHp: number?,
 	foeDmg: number?,
 	redraws: number?,
+	lesson: boolean?,
 }
 export type Policy = { hit: number, aim: number }
 export type Unit = { hp: number, maxHp: number, down: boolean, pw: number }
@@ -37,6 +39,7 @@ function WheelShow.options(fight: W.Fight, sizing: Sizing?): W.Options
 		foeHp = if sizing then sizing.foeHp else nil,
 		foeDmg = if sizing then sizing.foeDmg else nil,
 		redraws = if sizing then sizing.redraws else nil,
+		lesson = if sizing then sizing.lesson else nil,
 	}
 end
 

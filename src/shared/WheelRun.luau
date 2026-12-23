@@ -148,7 +148,7 @@ function WheelRun.level(run: Run, team: { StationRules.Owned }, titan: number?, 
 end
 
 -- What the client is sent to play `level`: the fighters and the fight and the sizing the judge was made from (a Drought
--- bounty's `redraws` with them), so its mirror is the judge's twin (`WheelShow.options`).
+-- bounty's `redraws` and the intro's `lesson` with them), so its mirror is the judge's twin (`WheelShow.options`).
 function WheelRun.sheet(level: Level): WheelShow.Sheet
 	local opts = level.opts
 	return {
@@ -157,6 +157,7 @@ function WheelRun.sheet(level: Level): WheelShow.Sheet
 		foeHp = opts.foeHp,
 		foeDmg = opts.foeDmg,
 		redraws = opts.redraws,
+		lesson = opts.lesson,
 	}
 end
 

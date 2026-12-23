@@ -49,7 +49,9 @@ export type Input = { t: string, [string]: any }
 export type Foe = { id: string, name: string?, hp: number, boss: boolean? }
 export type Fight = { name: string, foes: { Foe }, top: { string }, bot: { string }, index: number? }
 -- `redraws`: the team's redraws at the start of each round, 0 to K.reel.REDRAWS (default K.reel.REDRAWS): the Drought twist's hook (P12).
-export type Options = { fights: { Fight }?, foeHp: number?, foeDmg: number?, redraws: number? }
+-- `lesson`: nobody on the team can fall (a hit leaves it at 1 health at least), so the fight can only be won: the
+-- intro's scripted lesson (P13).
+export type Options = { fights: { Fight }?, foeHp: number?, foeDmg: number?, redraws: number?, lesson: boolean? }
 
 -- The nine first QTEs' minimum counts. Copied from WheelQte.BASE_N, which must keep equal to this table.
 local BASE_N: { [string]: number } = {
@@ -504,7 +506,7 @@ local function hurt(run: any, ev: { Event }, side: string, i: number, amt: numbe
 		u.st.shield = shield - blocked
 		amt -= blocked
 	end
-	u.hp = math.max(0, u.hp - amt)
+	u.hp = math.max(if side == "me" and run.lesson then 1 else 0, u.hp - amt)
 	local ko = u.hp <= 0
 	if ko then
 		u.down, u.st = true, {}
@@ -1806,8 +1808,9 @@ end
 
 -- A run for `team` (one to four fighters; the Titan is a fourth, class "attack") with `seed`. Options: `fights` (one
 -- to three foes each; default DEFAULT_FIGHTS), `foeHp` and `foeDmg` (multipliers on every foe's health and hit,
--- default 1) and `redraws` (a round's redraws before the stamina stat's second one, default K.reel.REDRAWS, none for the
--- Drought bounty). The first fight and round have begun: `run.opening` holds their events and `run.phase` the next input.
+-- default 1), `redraws` (a round's redraws before the stamina stat's second one, default K.reel.REDRAWS, none for the
+-- Drought bounty) and `lesson` (nobody on the team can fall: default false). The first fight and round have begun:
+-- `run.opening` holds their events and `run.phase` the next input.
 -- Nil and a reason for a team or option that cannot fight.
 function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (any?, string?)
 	if opts ~= nil and type(opts) ~= "table" then
@@ -1826,6 +1829,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		or not finite(foeDmg)
 		or foeDmg <= 0
 		or not isInt(redraws, 0, K.reel.REDRAWS)
+		or (o.lesson ~= nil and type(o.lesson) ~= "boolean")
 	then
 		return nil, "options"
 	elseif type(fights) ~= "table" or #fights < 1 then
@@ -1935,6 +1939,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		foeHp = foeHp,
 		foeDmg = foeDmg,
 		redrawStart = redraws,
+		lesson = o.lesson == true,
 		foeMult = 1,
 		me = me,
 		foe = {},

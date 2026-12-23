@@ -1,0 +1,49 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-380",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P13a of the Wheel Duel v5 plan (the intro's scripted lesson that cannot be lost): the pure half. The rules gain a lesson option under which a hit leaves a team's animal at 1 health at least, so a fight can only be won; it travels to the judge and the client's mirror the way the Drought's redraws do (level options, sheet, WheelShow.options). A new shared module WheelLesson holds the fight (three Shadow Knights on reels with no Skull), its level for any team, a verdict with no round cap that is never lost, and the steps the screen will teach by phase. Nothing calls it yet: no host, request, save field, flag value or screen changes.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decisions 16 and the intro assumption, the plan row P13, the new P13a section)",
+    "src/shared/WheelDuelRules.luau (hurt, new), WheelShow.luau (options), WheelRun.luau (sheet), WheelJudge.luau"
+  ],
+  "dependencies": [
+    "STATION-379"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelShow.luau",
+    "src/shared/WheelRun.luau",
+    "src/shared/WheelJudge.luau",
+    "src/shared/WheelLesson.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelLesson.spec.luau",
+    "tests/run.luau",
+    "studio/tasks/STATION-380.json"
+  ],
+  "tests": [
+    "WheelLesson.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelJudge.spec.luau",
+    "WheelShow.spec.luau",
+    "WheelRun.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelDuelRules.new takes a lesson option (a boolean, default false; anything else is refused options); with it no animal of the team falls (every hit leaves it at 1 health or more, stats.fell stays 0, the result can only be won); without it nothing changes.",
+    "The lesson option reaches the judge and the client's mirror from one level (WheelRun.sheet and WheelShow.options carry it), and a spec plays both from one level with the Legion hitting hard and finds every animal's health the same after every input.",
+    "WheelLesson.level(team, titan) is a plain, whole level for a team of one to four; the fight is three Shadow Knights on reels with no Skull; verdict is won or nil and has no round cap; a perfect player always sees the Legion's turn and the parry; every step but the special is shown in every fight of a player who lands a third of the beats.",
+    "No host, remote request, save field, VERSION, flag value, payout or HP/damage number of the campaign changes."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P13a (decision 0199). Pure and behind everything: nothing calls WheelLesson yet. The lesson's health is a draft fitted with bots. The one-time lesson for a player already in the campaign needs a save field (decision 16) and so the owner's approval before P13b."
+}
