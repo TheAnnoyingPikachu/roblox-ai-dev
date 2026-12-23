@@ -1,12 +1,12 @@
 --!strict
--- Wheel Duel v5's quick-time events (decision 0199), nine of the twelve: strike, charge and flurry (an attacker's
--- timed hits), block and chain (a defender's button prompts), and the utility dial family: skill, triple, reverse
--- and echo. Each is a small state machine ported from the prototype's "QTE engine" (same constants and formulas),
+-- Wheel Duel v5's quick-time events (decision 0199), twelve: strike, charge and flurry (an attacker's timed hits),
+-- block and chain (a defender's button prompts), and the utility dial family: skill, triple, reverse and echo; and the
+-- three later ones (P17a, built but not yet drawn or dealt, `LATER`): combo (an attacker's bouncing orb), breakfree
+-- (a defender's left-right mash) and simon (a defender's pattern from memory). Each is a small state machine ported from the prototype's "QTE engine" (same constants and formulas),
 -- fed by `step` (time) and the player's inputs (`tap`, `release`, `dir`), so the one judge serves the admin QTE Lab
 -- now and the server later (it replays the reported press times with `replay`). A QTE is a list of exactly `n`
 -- hit-or-miss beats; `grade` turns hits into P, G, O or M.
 -- Randomness is seeded (`Rng`): the same kind, params and inputs give the same result. No Roblox APIs.
--- Not built yet: combo (the bouncing orb), breakfree and simon (the other three of v5's twelve).
 -- Draft numbers. One difference from the prototype: a timed window is never narrower than MIN_HALF seconds
 -- either side of its mark (the prototype's narrowest reach 0.05 s, which a phone's lag does not allow).
 
@@ -33,6 +33,9 @@ export type Run = {
 export type Result = { hits: number, n: number, grade: string }
 
 WheelQte.KINDS = { "strike", "charge", "flurry", "block", "chain", "skill", "triple", "reverse", "echo" }
+-- Built and judged, but not yet in `KINDS`: no widget draws them and no class deals them (P17b draws them, P17c deals them
+-- and moves them into `KINDS`, which the admin QTE Lab and the class bags read).
+WheelQte.LATER = { "combo", "breakfree", "simon" }
 WheelQte.CLASS = {
 	strike = "ATTACK",
 	charge = "ATTACK",
@@ -43,6 +46,9 @@ WheelQte.CLASS = {
 	triple = "UTILITY",
 	reverse = "UTILITY",
 	echo = "UTILITY",
+	combo = "ATTACK",
+	breakfree = "DEFENCE",
+	simon = "DEFENCE",
 } :: { [string]: string }
 WheelQte.BASE_N = {
 	strike = 1,
@@ -54,6 +60,9 @@ WheelQte.BASE_N = {
 	triple = 3,
 	reverse = 2,
 	echo = 1,
+	combo = 3,
+	breakfree = 3,
+	simon = 3,
 } :: { [string]: number }
 WheelQte.TITLE = {
 	strike = "RING STRIKE",
@@ -65,6 +74,9 @@ WheelQte.TITLE = {
 	triple = "TRIPLE ZONE",
 	reverse = "REVERSING CHECK",
 	echo = "ECHO CHECK",
+	combo = "COMBO CHAIN",
+	breakfree = "BREAK FREE",
+	simon = "COUNTER PATTERN",
 } :: { [string]: string }
 WheelQte.HELP = {
 	strike = "TAP when the ring meets the gold",
@@ -76,6 +88,9 @@ WheelQte.HELP = {
 	triple = "TAP in every gold zone as the needle passes",
 	reverse = "TAP in the gold. The needle flips each time",
 	echo = "REMEMBER the gold zone, then TAP where it was",
+	combo = "An orb bounces down a row of pads: TAP on every landing",
+	breakfree = "Alternate LEFT and RIGHT. The same side twice stumbles",
+	simon = "WATCH the pads light up, then repeat the pattern",
 } :: { [string]: string }
 WheelQte.WM = { wide = 1.55, norm = 1, narrow = 0.62 } :: { [string]: number } -- a move's window width
 WheelQte.WM_MIN = 0.42 -- no window multiplier goes below this
@@ -548,6 +563,179 @@ KINDS.echo = {
 		end
 		unit(q, math.abs(s.th - s.zone) <= s.half, if s.th < s.zone then "EARLY" else "LATE")
 		s.ph, s.t, s.wait = "pause", 0, 0.12
+	end,
+}
+
+-- The three later kinds (P17a) ------------------------------------------------------------------------------------
+
+-- combo: an orb bounces along a row of `n` pads and lands on one after another; tap as it lands. `L` are the landing
+-- times (seconds from the first frame), the first after `lead`, then `iv` apart and a half longer on every third (the orb's
+-- longer hop). A tap within `w` of the landing hits, a tap before it but within 0.35 s is EARLY (and uses the landing), a
+-- tap earlier still is ignored, and a landing no one tapped by `w` after it is LATE. `w` is never under MIN_HALF.
+KINDS.combo = {
+	init = function(q)
+		local lead, iv = 0.62 * q.sl, 0.40 * q.sl
+		local at, L = lead, {}
+		for k = 0, q.n - 1 do
+			if k > 0 then
+				at += iv * (if k % 3 == 2 then 1.5 else 1)
+			end
+			table.insert(L, at)
+		end
+		q.st = { t = 0, k = 0, L = L, iv = iv, w = math.max(0.115 * q.wm, WheelQte.MIN_HALF) }
+	end,
+	update = function(q, dt)
+		local s = q.st
+		s.t += dt
+		while not q.done and s.k < q.n and s.t > s.L[s.k + 1] + s.w do
+			unit(q, false, "LATE")
+			s.k += 1
+		end
+	end,
+	down = function(q)
+		local s = q.st
+		if s.k >= q.n then
+			return
+		end
+		local d = s.L[s.k + 1] - s.t
+		if d > 0.35 then
+			return
+		end
+		unit(q, math.abs(d) <= s.w, "EARLY")
+		s.k += 1
+	end,
+}
+
+-- breakfree: alternate left and right ("L" and "R") to fill the gauge before `D` runs out, as flurry's mash does, but
+-- the same side twice stumbles (a taps' worth of 0.6 lost). The gauge's tiers are the beats; no first tap in 1.3 s is stuck.
+local function breakFinish(q: Run)
+	local s = q.st
+	if s.ended then
+		return
+	end
+	s.ended = true
+	local hits = math.min(q.n, math.floor(s.fill * q.n + 1e-6))
+	for j = 1, q.n do
+		unit(q, j <= hits, if s.started then "SLOW" else "STUCK")
+	end
+end
+
+KINDS.breakfree = {
+	init = function(q)
+		local S = math.max(1, q.n / 3)
+		q.st = {
+			taps = 0,
+			need = math.max(4, math.floor(8 * (1 + 0.3 * (S - 1)) / q.wm ^ 0.3 + 0.5)),
+			D = 1.7 * q.sl * (1 + 0.35 * (S - 1)),
+			started = false,
+			tt = 0, -- seconds since the first tap
+			idle = 0, -- seconds waiting for it
+			last = "", -- the side tapped last
+			fill = 0,
+			stumble = 0, -- seconds the stumble still shows
+			ended = false,
+		}
+	end,
+	update = function(q, dt)
+		local s = q.st
+		if s.ended then
+			return
+		end
+		s.stumble = math.max(0, s.stumble - dt)
+		if not s.started then
+			s.idle += dt
+			if s.idle > 1.3 then
+				breakFinish(q)
+			end
+			return
+		end
+		s.tt += dt
+		if s.tt >= s.D then
+			breakFinish(q)
+		end
+	end,
+	dir = function(q, d)
+		local s = q.st
+		if s.ended or (d ~= "L" and d ~= "R") then
+			return
+		end
+		if s.last == d then
+			s.taps = math.max(0, s.taps - 0.6)
+			s.stumble = 0.25
+			s.fill = math.min(1, s.taps / s.need)
+			return
+		end
+		s.last, s.started = d, true
+		s.taps += 1
+		s.fill = math.min(1, s.taps / s.need)
+		if s.fill >= 1 then
+			breakFinish(q)
+		end
+	end,
+}
+
+-- simon: watch a pattern of up to three arrows light up, then press them back in order; a longer QTE is more waves. Each
+-- step answered is a beat, a wrong arrow is a miss that uses the step (no second try), and a step not answered in 1.15 s is
+-- LATE. Input while the pattern plays is ignored. `step` is how long each arrow lights (a narrower window plays it faster).
+local function simonWave(q: Run, s: any)
+	s.seq = {}
+	for _ = 1, s.sizes[s.w] do
+		local i
+		i, q.rng = Rng.int(q.rng, 1, 4)
+		table.insert(s.seq, DIRS[i])
+	end
+	s.ph, s.t, s.idx = "watch", 0, 0
+end
+
+local function simonAfter(q: Run, s: any)
+	if not q.done and s.idx >= #s.seq then
+		s.ph, s.t = "between", 0
+	end
+end
+
+KINDS.simon = {
+	init = function(q)
+		local sizes, rem = {}, q.n
+		while rem > 0 do
+			table.insert(sizes, math.min(3, rem))
+			rem -= 3
+		end
+		q.st = { sizes = sizes, w = 1, ph = "intro", t = 0, seq = {}, idx = 0, step = 0.30 * math.sqrt(q.wm) * q.sl }
+	end,
+	update = function(q, dt)
+		local s = q.st
+		s.t += dt
+		if s.ph == "intro" then
+			if s.t >= 0.1 then
+				simonWave(q, s)
+			end
+		elseif s.ph == "watch" then
+			if s.t > 0.12 + #s.seq * s.step + 0.05 then
+				s.ph, s.t, s.idx = "repeat", 0, 0
+			end
+		elseif s.ph == "repeat" then
+			if s.t > 1.15 then
+				unit(q, false, "LATE")
+				s.idx += 1
+				s.t = 0
+				simonAfter(q, s)
+			end
+		elseif s.ph == "between" then
+			if s.t >= 0.25 then
+				s.w += 1
+				simonWave(q, s)
+			end
+		end
+	end,
+	dir = function(q, d)
+		local s = q.st
+		if s.ph ~= "repeat" then
+			return
+		end
+		unit(q, d == s.seq[s.idx + 1], "WRONG")
+		s.idx += 1
+		s.t = 0
+		simonAfter(q, s)
 	end,
 }
 

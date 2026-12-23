@@ -1,0 +1,42 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-393",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P17a of the Wheel Duel v5 plan: the three later QTEs (decision 0199, decision 11) built in WheelQte as the other nine are: combo (an attacker's bouncing orb), breakfree (a defender's left-right mash on the existing L and R press codes) and simon (a defender's seeded pattern from memory), each a seeded state machine on the fixed clock that the server's replay judges. Held in WheelQte.LATER, not KINDS, so no fight deals them and no screen draws them yet (P17b draws them, P17c deals them). The rules' BASE_N copy gains their base count. No save, remote or payout change.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 11, the P17a section)",
+    "src/shared/WheelQte.luau",
+    "src/shared/WheelDuelRules.luau (BASE_N, QTE_KINDS)"
+  ],
+  "dependencies": [
+    "STATION-353"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelQte.luau",
+    "src/shared/WheelDuelRules.luau",
+    "tests/WheelQte.spec.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "studio/tasks/STATION-393.json"
+  ],
+  "tests": [
+    "WheelQte.spec.luau",
+    "WheelDuelRules.spec.luau",
+    "WheelJudge.spec.luau",
+    "Purity.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "combo, breakfree and simon are in WheelQte, judged by the existing replay with the existing press codes, seeded, and always end.",
+    "A perfect-play bot wins each of them at every size, window width and slowness; no input loses them; a flood of one press does not win them; the replay of the sent inputs gives the bot's result.",
+    "They are in WheelQte.LATER and not in WheelQte.KINDS or any class bag, so no fight deals them, and WheelDuelRules.BASE_N equals WheelQte.BASE_N.",
+    "No save, VERSION, remote or payout change."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [],
+  "notes": "P17a (decision 0199). Pure rules behind a list nothing reads. 6 files. Nothing here has run in the engine."
+}
