@@ -6,7 +6,9 @@ local T = require("./framework")
 local W = require("../src/shared/WheelDuelRules")
 local ReelCards = require("../src/shared/ReelCards")
 local WheelCampaign = require("../src/shared/WheelCampaign")
+local StationIntro = require("../src/shared/StationIntro")
 local WheelJudge = require("../src/shared/WheelJudge")
+local WheelLesson = require("../src/shared/WheelLesson")
 local WheelRun = require("../src/shared/WheelRun")
 local WheelShow = require("../src/shared/WheelShow")
 local RumbleRules = require("../src/shared/RumbleRules")
@@ -166,6 +168,66 @@ describe("WheelRun the sheet the client is sent", function()
 		lv.opts = { foeHp = 1 }
 		expect(WheelRun.sheet(lv).assist).toBeNil()
 	end)
+end)
+
+describe("WheelRun the QTE assist of a level (decision 0199, P14b)", function()
+	local function levelOf(stage: number): WheelRun.Level
+		local team, titan = WheelCampaign.reference(stage)
+		return WheelRun.level(make(stage, #team), team, titan) :: WheelRun.Level
+	end
+
+	it("sets it for a true, on the level's own sizing and nothing else, and hands the level back", function()
+		local lv = levelOf(3)
+		local before: { any } = { lv.opts.foeHp, lv.opts.foeDmg, lv.opts.redraws, lv.opts.lesson }
+		expect(WheelRun.assisted(lv, true)).toBe(lv)
+		expect(lv.opts.assist).toBe(true)
+		expect(lv.opts.foeHp).toBe(before[1])
+		expect(lv.opts.foeDmg).toBe(before[2])
+		expect(lv.opts.redraws).toBe(before[3])
+		expect(lv.opts.lesson).toBe(before[4])
+	end)
+
+	it("leaves a level alone for anything but a true", function()
+		for _, no in { false, "yes", 1, 0, {} } :: { any } do
+			local lv = levelOf(1)
+			WheelRun.assisted(lv, no)
+			expect(lv.opts.assist).toBeNil()
+		end
+		local lv = levelOf(1)
+		WheelRun.assisted(lv, nil)
+		expect(lv.opts.assist).toBeNil()
+	end)
+
+	it("never leaks from one person's level to another's: each level's sizing is its own table", function()
+		local a, b = levelOf(2), levelOf(2)
+		WheelRun.assisted(a, true)
+		expect(a.opts.assist).toBe(true)
+		expect(b.opts.assist).toBeNil()
+		expect(levelOf(2).opts.assist).toBeNil() -- (and the next one made is plain)
+		local team = StationIntro.team()
+		local one = WheelLesson.level(team, #team)
+		WheelRun.assisted(one, true)
+		expect(one.opts.lesson).toBe(true) -- (the lesson stays the lesson)
+		expect(WheelLesson.level(team, #team).opts.assist).toBeNil()
+	end)
+
+	it(
+		"reaches the judge's run and the client's sheet, on the lesson and on a campaign level, and only when set",
+		function()
+			local team = StationIntro.team()
+			for _, lv in { levelOf(4), WheelLesson.level(team, #team) } do
+				local plain = WheelJudge.new(lv.fighters, lv.fight, 5, 0, lv.opts) :: WheelJudge.Judge
+				expect(plain.run.assist).toBe(false)
+				expect(WheelRun.sheet(lv).assist).toBeNil()
+				WheelRun.assisted(lv, true)
+				local judge = WheelJudge.new(lv.fighters, lv.fight, 5, 0, lv.opts) :: WheelJudge.Judge
+				expect(judge.run.assist).toBe(true)
+				expect(WheelRun.sheet(lv).assist).toBe(true)
+				local mirror = W.new(lv.fighters, 5, WheelShow.options(lv.fight, WheelRun.sheet(lv)))
+				expect((mirror :: any).assist).toBe(true) -- (the client's twin is made from the sheet)
+			end
+		end
+	)
 end)
 
 describe("WheelRun the level to fight", function()
