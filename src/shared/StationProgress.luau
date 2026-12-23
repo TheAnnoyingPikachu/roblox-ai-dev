@@ -93,6 +93,7 @@ export type Profile = {
 	goals: { string }, -- ids of the goals finished and paid (decision 0115, StationGoals)
 	intro: boolean, -- the intro's battle is won (decision 0116, StationIntro): it never shows twice
 	tour: number, -- the step of the tutorial after it (decision 0170, StationIntro.STEPS), 0 when none is left
+	lesson: boolean, -- the Wheel's lesson battle is won (decision 0199, P13b, StationIntro.finishLesson): it is owed once to a save that has `intro` without it
 	receipts: { string }, -- the Robux purchases granted, newest last (decision 0117): a receipt is granted once
 	beta: boolean, -- the beta reward is given (decision 0117)
 	notices: { string }, -- ids of the notices read (decision 0150, StationNotices)
@@ -146,7 +147,7 @@ end
 -- The content version (beta blocker 6, SHANNON's pick A): bump it with every release that adds species, variants,
 -- eggs or coats. A server never loads a save whose `version` is above its own (`tooNew`, kit SaveStore): it would
 -- strip what it does not know. A save is stamped with the version of the server that last wrote it.
-StationProgress.VERSION = 24 -- 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
+StationProgress.VERSION = 25 -- 25: the Wheel's lesson flag (decision 0199, P13b); 24: the permanent reel cards (decision 0199, P11b); 23: the Shark Jackal (decision 0201); 22: the Anglerfish Rhino (decision 0200); 21: the Lionfish Lion (decision 0197); 20: the Ocean Egg and the Orca Elephant (decision 0196); 19: the Diplo Giraffe (decision 0195); 18: the Ptero Flamingo (decision 0194); 17: the Carno Cheetah (decision 0193); 16: the Frill Meerkat (decision 0192); 15: the Stego Tortoise (decision 0191); 14: the Raptor Jackal (decision 0190); 13: the Dino Lion (decision 0187); 12: the Ankylo Rhino (decision 0184); 11: the Dino Egg (decision 0182); 10: claimed families, redeemed codes and the tower's best (decisions 0178, 0179); 9: Rumble Turns' cards and its kept run (decision 0167); 8: the Fishing Hole (decision 0159); 7: the War Camp (decision 0145); 6: twelve new variants (decision 0136); 5: star levels to 140 (decision 0123); 2: goals and the intro (decisions 0115, 0116); 3: the eternal pair (decision 0117); 4: met
 -- and the Ranger's loan (0118, 0119)
 StationProgress.START_COINS = 300 -- three Meadow eggs: a first team
 StationProgress.MAX_COINS = 1e15
@@ -241,6 +242,7 @@ function StationProgress.defaults(now: number): Profile
 		goals = {},
 		intro = false,
 		tour = 0,
+		lesson = false,
 		receipts = {},
 		beta = false,
 		notices = {},
@@ -594,6 +596,9 @@ function StationProgress.sanitize(record: any, now: number?): Profile
 	-- the intro: done when the save says so, and for a save from before it that has already played
 	p.intro = record.intro == true or (record.intro == nil and (#p.animals > 0 or #p.eggs > 0 or p.best > 0))
 	p.tour = if p.intro then int(record.tour, 0, 100, 0) else 0 -- (a save from before the tutorial has finished it)
+	-- the Wheel's lesson (decision 0199, P13b): only a save that has the intro can have won it, and a save from before it
+	-- has not (nothing is granted by reading one: the lesson is owed once, StationIntro.lessonOwed)
+	p.lesson = p.intro and record.lesson == true
 	local seen: { [string]: boolean } = {}
 	for _, id in if type(record.goals) == "table" then record.goals else {} do -- which ids exist is StationGoals' business
 		if type(id) == "string" and #id <= 16 and not seen[id] and #p.goals < StationProgress.MAX_GOALS then
