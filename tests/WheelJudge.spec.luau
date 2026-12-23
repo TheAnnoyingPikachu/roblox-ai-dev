@@ -129,7 +129,14 @@ type Sim = {
 }
 
 -- A campaign fight in place of v5's: the fighters, the fight and the sizing (WheelCampaign.options) the two are made with.
-type Camp = { fighters: { W.Fighter }, fight: W.Fight, foeHp: number, foeDmg: number, lesson: boolean? }
+type Camp = {
+	fighters: { W.Fighter },
+	fight: W.Fight,
+	foeHp: number,
+	foeDmg: number,
+	lesson: boolean?,
+	assist: boolean?,
+}
 
 local function sim(seed: number, charge: number, noisy: boolean, camp: Camp?): Sim
 	local team = if camp then camp.fighters else fighters(charge)
@@ -139,6 +146,7 @@ local function sim(seed: number, charge: number, noisy: boolean, camp: Camp?): S
 		foeHp = if camp then camp.foeHp else nil,
 		foeDmg = if camp then camp.foeDmg else nil,
 		lesson = if camp then camp.lesson else nil,
+		assist = if camp then camp.assist else nil,
 	})
 	return {
 		j = j,
@@ -786,6 +794,36 @@ describe("WheelJudge: the intro's lesson (decision 0199, P13c)", function()
 				expect(u.down).toBe(false)
 				expect(u.hp >= 1).toBe(true)
 				expect(s.mirror.me[i].hp).toBe(u.hp)
+			end
+		end
+	end)
+end)
+
+describe("WheelJudge: the QTE assist (decision 18, P14b)", function()
+	local function camp(assist: boolean): Camp
+		return { fighters = fighters(0), fight = FIGHT, foeHp = 1, foeDmg = 1, assist = assist }
+	end
+
+	it("makes the judge's run and the mirror's both assisted from the same options", function()
+		local s = sim(2, 0, true, camp(true))
+		expect(s.j.run.assist).toBe(true)
+		expect(s.mirror.assist).toBe(true)
+		local plain = sim(2, 0, true, camp(false))
+		expect(plain.j.run.assist).toBe(false)
+		expect(plain.mirror.assist).toBe(false)
+	end)
+
+	it("takes whole fights, QTE by QTE, with the mirror equal to the judge to the end", function()
+		for seed = 1, 4 do
+			local s = sim(seed, 0, true, camp(true))
+			playOut(s)
+			expect(s.mirror.phase).toBe(s.j.run.phase)
+			expect(s.qtes > 0).toBe(true)
+			for i, u in s.j.run.me do
+				expect(s.mirror.me[i].hp).toBe(u.hp)
+			end
+			for i, u in s.j.run.foe do
+				expect(s.mirror.foe[i].hp).toBe(u.hp)
 			end
 		end
 	end)

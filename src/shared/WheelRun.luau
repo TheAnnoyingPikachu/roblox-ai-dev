@@ -158,6 +158,7 @@ function WheelRun.sheet(level: Level): WheelShow.Sheet
 		foeDmg = opts.foeDmg,
 		redraws = opts.redraws,
 		lesson = opts.lesson,
+		assist = opts.assist,
 	}
 end
 

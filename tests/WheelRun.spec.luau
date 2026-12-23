@@ -148,6 +148,26 @@ describe("WheelRun a new run and a kept one", function()
 	end)
 end)
 
+describe("WheelRun the sheet the client is sent", function()
+	it("carries the sizing the judge was made from, the QTE assist and the lesson with it", function()
+		local lv: any = {
+			stage = 1,
+			level = 1,
+			fighters = {},
+			fight = W.DEFAULT_FIGHTS[1],
+			opts = { foeHp = 2, foeDmg = 3, redraws = 0, lesson = true, assist = true },
+		}
+		local sheet = WheelRun.sheet(lv)
+		expect(sheet.foeHp).toBe(2)
+		expect(sheet.foeDmg).toBe(3)
+		expect(sheet.redraws).toBe(0)
+		expect(sheet.lesson).toBe(true)
+		expect(sheet.assist).toBe(true)
+		lv.opts = { foeHp = 1 }
+		expect(WheelRun.sheet(lv).assist).toBeNil()
+	end)
+end)
+
 describe("WheelRun the level to fight", function()
 	it("builds the campaign's fight and sizing for the battle, and the team's fighters at their real stats", function()
 		for _, at_ in { { 1, 1 }, { 3, 7 }, { 7, 10 }, { 10, 9 } } do

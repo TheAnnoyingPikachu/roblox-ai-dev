@@ -126,7 +126,7 @@ rounds of questions on 19 December; the answers are the Decisions section.
 | P11 | reel cards in the save, chests, picks, conversion of old cards, the version bump (owner's approval); split: P11a the pure model (STATION-372), P11b the save and the bump (approval given, STATION-376), P11c the chest paying them (STATION-378), P11d the fit onto the team's fighters (STATION-379) | chests |
 | P12 | bounty, tower (ten floors), Rift Dive made read-only for `best` and `stars`; split: P12a the pure modes (STATION-373), P12b Rift Dive read-only behind the flag (374), P12c the host and its two requests (375), P12d the client (377) | modes |
 | P13 | the new intro, the one-time lesson, the register rows for sounds and art; split: P13a the lesson fight, pure (STATION-380), P13b the save's lesson flag (STATION-381, approved), P13c the host and the request (STATION-382), P13d the screens (STATION-383; no register row was needed) | the intro |
-| P14 | gamepad play, QTE assist, reduce flashing; split: P14a gamepad (STATION-384), P14b the assist and P14c reduce flashing (both need the owner's yes: a save change), P14d the phone's swipe zone | settings |
+| P14 | gamepad play, QTE assist, reduce flashing; split: P14a gamepad (STATION-384), P14b the assist (P14b-1 the rules option, STATION-385, no save; the rest needs the owner's yes: a save change) and P14c reduce flashing (the owner's yes too), P14d the phone's swipe zone | settings |
 | gate | the owner's phone test, his approval of the save change, the content-questionnaire check, a publish of main | |
 | P15 | the flip: `WHEEL_OPEN = true`, pinned in `StationRelease.spec` | |
 | P16 | deletions after a stable publish: the card combat on the server and the client, the combat half of `RumbleRules`, its tests, its docs | |
@@ -639,6 +639,18 @@ The first third of P14 (decision 18: "before the switch is flipped: gamepad play
 **P14b and P14c need the owner** (rule 7: a save change): the QTE assist and the reduce-flashing-and-shake settings are the player's choices and have to be kept, which today means two booleans in the save beside `sound` (the volumes are kept there: decision 0122) and `StationProgress.VERSION` 26. The assist also changes what the server judges (wider windows), so the judge has to read it from the save, never from the client. Proposed: the assist widens every QTE window by half again (`wm` x 1.5; the speed stat already widens them, `WheelQte` takes `wm`), pays and counts exactly as without it (an accessibility choice is not a penalty), and the reduce-flashing setting turns off the camera shake, the screen flashes and the pulsing of the Wheel stage (nothing in the rules changes). Neither is built until the owner says.
 
 **Not seen:** nothing here has run in the engine or with a pad.
+
+## P14b-1: the QTE assist as a rules option (STATION-385)
+
+The part of the assist that needs no save: the rules' own option, carried to the judge and the client's mirror. **Nothing sets it yet** (no save field, no setting, no host), so no player sees a change; it is built first because it is where the judge's half of the feature has to be right, and the save half (the owner's yes, rule 7) is then one field and one line.
+
+- **`WheelDuelRules.Options.assist`** (a boolean, default false, anything else refused as `options`, kept as `run.assist`). With it, every QTE window of the person's is **`K.qte.ASSIST_WM` (1.5) times wider**: a play's QTE (after the floor, so a window the floor holds is widened from the floor: 0.42 becomes 0.63) and the parry. Nothing else changes (the count, the kind, the slowness, the foes' own windows, the reels, the pay); the same inputs give the same run up to the first window judged. The constant is half again as the proposal in P14a says, a number for the owner to change in one place.
+- **Carried** the way `lesson` is: `WheelShow.Sizing`/`Sheet` and `WheelShow.options` (so the judge and the client's mirror are the same run: both read `run.qte.wm`, which the rules make), and `WheelRun.sheet` from the level's `opts`. **Where the host sets it:** the one place a level's `opts` meet the judge and the sheet (`judgeOf` and `sheetOf` in `Rumble`), from the save's setting, on every kind of level (a campaign level, a bounty, a climb, the lesson), never from anything the client sends.
+- **Specs:** off by default and refused unless a boolean; the first QTE's `wm` is 1.5 times the plain run's and nothing else of it differs (six seeds); the floor first; the parry's; `WheelShow.options` and `WheelRun.sheet` carry it (and nothing when it is not given); the judge's run and the mirror are both assisted from the same options and agree to the end of whole fights played QTE by QTE with noisy presses.
+
+**Still waiting for the owner:** the save's `assist` and `calm` (VERSION 26) and the Sound panel's two switches; the host line; P14c's use of `calm`. Whether assist should leave a mark (a tower or bounty result that says it was assisted) is not proposed: the proposal is that it pays and counts the same.
+
+**Not seen:** nothing here has run in the engine.
 
 ## Not decided here
 
