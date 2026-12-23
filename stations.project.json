@@ -35,7 +35,12 @@
         "StationTrade": { "$path": "src/shared/StationTrade.luau" },
         "TrainFx": { "$path": "src/shared/TrainFx.luau" },
         "UiLayout": { "$path": "src/shared/UiLayout.luau" },
-        "ValleyMap": { "$path": "src/shared/ValleyMap.luau" },
+        "ValleyMap": {
+          "$path": "src/shared/ValleyMap.luau",
+          "$attributes": { "BasinPreview": true },
+          "SelectMap": { "$path": "src/stations-preview/SelectMap.luau" },
+          "WindyBasin": { "$path": "src/stations-preview/WindyBasin.luau" }
+        },
         "WaveRuns": { "$path": "src/shared/WaveRuns.luau" },
         "WheelCampaign": { "$path": "src/shared/WheelCampaign.luau" },
         "WheelCardLook": { "$path": "src/shared/WheelCardLook.luau" },
@@ -60,8 +65,16 @@
       },
       "BuildStamp": { "$path": "src/kit-roblox/BuildStamp.server.luau" }
     },
+    "ServerStorage": {
+      "LionMotionPreview": { "$path": "src/stations-archive/LionMotionPreview.client.luau", "$properties": { "Disabled": true } },
+      "SunLionShowcase": { "$path": "src/stations-archive/SunLionShowcase.client.luau", "$properties": { "Disabled": true } },
+      "SunLionRigR2": { "$path": "src/stations-archive/SunLionRigR2.client.luau", "$properties": { "Disabled": true } }
+    },
     "StarterPlayer": {
       "StarterPlayerScripts": {
+        "SavannahLife": { "$path": "src/stations-preview/SavannahLife.client.luau", "$attributes": { "Active": true } },
+        "CanyonPreview": { "$path": "src/stations-preview/CanyonPreview.client.luau", "$attributes": { "Active": true } },
+        "SunLionRigPreview": { "$path": "src/stations-preview/SunLionRigPreview.client.luau" },
         "StationsClient": { "$path": "src/stations-client" },
         "BuildStamp": { "$path": "src/kit-roblox/BuildStamp.client.luau" }
       }

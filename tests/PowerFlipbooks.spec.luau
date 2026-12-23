@@ -50,37 +50,51 @@ describe("PowerFlipbooks", function()
 		expect(math.abs(hit + after - (48 / 24 + PowerFlipbooks.TAIL)) < 1e-9).toBeTruthy()
 	end)
 
-	it("stages every book on its animal's baked clip, on the book's clock: lands on the hit, ends home", function()
-		local staged = 0
-		for asset, set in PowerFlipbooks.BOOKS do
-			for _, book in set do
-				expect(book.stage ~= nil).toBeTruthy() -- (STATION-272: every film is performed by its model)
-				local s = PowerFlipbooks.STAGES[book.stage :: string]
-				expect(s ~= nil).toBeTruthy()
-				staged += 1
-				local clips = (require :: any)("../src/stations-client/Clips/" .. asset).clips
-				local clip = clips[s.clip]
-				expect(clip ~= nil and not clip.loop).toBeTruthy()
-				local hit, length = book.impact / book.fps, book.frames / book.fps
-				if s.own then -- a game clip slowed to the book's hit: its own hit inside it
-					expect(s.own > 0 and s.own < hit and s.own < clip.length).toBeTruthy()
-				else -- a clip keyed to the book
-					expect(math.abs(clip.length - length) < 1e-9).toBeTruthy()
-				end
-				if s.path then
-					expect((s.reach or 0) >= 0.6).toBeTruthy() -- its front stops clear of the foes it rushes
-					local d, up = PowerFlipbooks.travel(s, hit, 40, 10)
-					expect(math.abs(d - 40) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
-					d, up = PowerFlipbooks.travel(s, length, 40, 10)
-					expect(math.abs(d) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
-				end
-				for _, k in s.shots do
-					expect(k.on == "home" or k.on == "wide" or k.on == "land").toBeTruthy()
+	it(
+		"stages every book on its animal's baked clip or elephant pose, on the book's clock: lands on the hit, ends home",
+		function()
+			local staged, procedural = 0, 0
+			for asset, set in PowerFlipbooks.BOOKS do
+				for _, book in set do
+					expect(book.stage ~= nil).toBeTruthy() -- (STATION-272: every film is performed by its model)
+					local s = PowerFlipbooks.STAGES[book.stage :: string]
+					expect(s ~= nil).toBeTruthy()
+					staged += 1
+					local clips = (require :: any)("../src/stations-client/Clips/" .. asset).clips
+					local hit, length = book.impact / book.fps, book.frames / book.fps
+					if s.clip == "tuskArc" or s.clip == "herdQuake" then
+						-- WildMotion overlays these two poses on the baked breathing loop.
+						procedural += 1
+						expect(asset:match("^creature_elephant_") ~= nil).toBeTruthy()
+						expect(clips.idle ~= nil and clips.idle.loop and clips.idle.length > 0).toBeTruthy()
+						expect(s.own == nil).toBeTruthy()
+						expect(hit).toBe(if s.clip == "tuskArc" then 19 / 24 else 82 / 24)
+						expect(length).toBe(if s.clip == "tuskArc" then 2 else 6)
+					else
+						local clip = clips[s.clip]
+						expect(clip ~= nil and not clip.loop).toBeTruthy()
+						if s.own then -- a game clip slowed to the book's hit: its own hit inside it
+							expect(s.own > 0 and s.own < hit and s.own < clip.length).toBeTruthy()
+						else -- a clip keyed to the book
+							expect(math.abs(clip.length - length) < 1e-9).toBeTruthy()
+						end
+					end
+					if s.path then
+						expect((s.reach or 0) >= 0.6).toBeTruthy() -- its front stops clear of the foes it rushes
+						local d, up = PowerFlipbooks.travel(s, hit, 40, 10)
+						expect(math.abs(d - 40) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
+						d, up = PowerFlipbooks.travel(s, length, 40, 10)
+						expect(math.abs(d) < 1e-9 and math.abs(up) < 1e-9).toBeTruthy()
+					end
+					for _, k in s.shots do
+						expect(k.on == "home" or k.on == "wide" or k.on == "land").toBeTruthy()
+					end
 				end
 			end
+			expect(procedural).toBe(8)
+			expect(staged).toBe(123 + 4 * 3) -- four elephant variants, three books each
 		end
-		expect(staged).toBe(123)
-	end)
+	)
 
 	it("charges a crash faster and faster, leaps on at its speed, lands on the hit and hops home", function()
 		local s, dist, tall = PowerFlipbooks.STAGES.caldera, 40, 10
