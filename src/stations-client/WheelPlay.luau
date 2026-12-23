@@ -107,6 +107,12 @@ function WheelPlay.new(gui: ScreenGui): Play
 	local running = false
 	local active = "" -- "reels" | "plan" | "qte" | ""
 
+	-- (a touch screen's swipe zone, P14d: the whole screen, behind everything, taking the QTE's presses wherever the thumb is;
+	-- only while a QTE is up. A button over it, the box itself and the HUD's own buttons take their own touches first)
+	local zone = Instance.new("TextButton")
+	zone.Name, zone.Size, zone.BackgroundTransparency, zone.Text = "SwipeZone", UDim2.fromScale(1, 1), 1, ""
+	zone.AutoButtonColor, zone.ZIndex, zone.Visible, zone.Selectable = false, -5, false, false
+	zone.Parent = gui
 	local overlay = Instance.new("Frame") -- (the rings over the models: the whole screen, no taps of its own)
 	overlay.Name, overlay.Size, overlay.BackgroundTransparency = "Rings", UDim2.fromScale(1, 1), 1
 	overlay.Parent = gui
@@ -159,7 +165,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 	local host: WheelJudge.Host? = nil
 	local qKind = "qte"
 	local sent = false
-	local view = WheelQteView.new(holder, {
+	local presses: WheelQteView.Input = {
 		tap = function()
 			if host then
 				WheelJudge.press(host, "tap")
@@ -175,7 +181,9 @@ function WheelPlay.new(gui: ScreenGui): Play
 				WheelJudge.press(host, d)
 			end
 		end,
-	})
+	}
+	local view = WheelQteView.new(holder, presses)
+	WheelQteView.bind(zone, presses)
 
 	local function show(which: string)
 		if which ~= "reels" then
@@ -188,6 +196,7 @@ function WheelPlay.new(gui: ScreenGui): Play
 			view.hide()
 			holder.Visible, host = false, nil
 		end
+		zone.Visible = which == "qte" and Style.touch()
 		active = which
 	end
 

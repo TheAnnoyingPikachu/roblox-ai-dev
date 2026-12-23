@@ -372,6 +372,18 @@ function WheelShow.moveTo(list: { number }, from: number, to: number): { number 
 	return out
 end
 
+-- The direction a finger or mouse moved by (`dx`, `dy`) pixels counts as, "U", "R", "D" or "L", or nil when it moved `min`
+-- pixels or fewer on both axes (a tap). The bigger axis wins and a tie goes to the vertical one (screen y grows downward, so a
+-- positive `dy` is "D"). The QTE's block and chain patterns take these (P14d).
+function WheelShow.swipe(dx: number, dy: number, min: number): string?
+	if math.abs(dx) <= min and math.abs(dy) <= min then
+		return nil
+	elseif math.abs(dx) > math.abs(dy) then
+		return if dx > 0 then "R" else "L"
+	end
+	return if dy > 0 then "D" else "U"
+end
+
 -- Whether the Wheel's stage is to be calm (decision 0199, P14c): no camera sway, no bobbing or pulsing, and every effect
 -- that flashes, shakes or pulses is left out. It is on for the player's own setting (the save's `calm`; `profile` is the
 -- client's copy of it, nil before it has arrived) and for the system's reduced-motion setting (`reduced`), which the stage's

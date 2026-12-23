@@ -7,6 +7,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local WheelQte = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelQte"))
+local WheelShow = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelShow"))
 local Style = require(script.Parent:WaitForChild("Style"))
 
 local N = Style.N
@@ -75,17 +76,10 @@ local function rad(deg: number): number
 	return math.rad(deg)
 end
 
-function WheelQteView.new(parent: Instance, input: Input): View
-	local root = frame(parent, Vector2.zero, Vector2.new(W, H), N.key)
-	root.Name = "WheelQte"
-	root.ClipsDescendants = true
-	Style.round(root, 18)
-	Style.stroke(root, N.edge, 2)
-
-	-- the whole view takes taps; a swipe lifts a direction (block and chain)
-	local area = Instance.new("TextButton")
-	area.Size, area.BackgroundTransparency, area.Text, area.AutoButtonColor = UDim2.fromScale(1, 1), 1, "", false
-	area.Parent = root
+-- `area` takes the QTE's presses: a touch or a click is a tap (and its release), and a swipe lifts a direction as well
+-- (`WheelShow.swipe`). The view's own box is one; on a touch screen the stage also puts one over the whole screen, behind
+-- everything else (WheelPlay, P14d), so a thumb need not find the box.
+function WheelQteView.bind(area: GuiButton, input: Input)
 	local downAt: Vector3? = nil
 	area.InputBegan:Connect(function(i: InputObject)
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
@@ -101,16 +95,26 @@ function WheelQteView.new(parent: Instance, input: Input): View
 		local from = downAt
 		downAt = nil
 		if from then
-			local dx, dy = i.Position.X - from.X, i.Position.Y - from.Y
-			if math.abs(dx) > SWIPE or math.abs(dy) > SWIPE then
-				if math.abs(dx) > math.abs(dy) then
-					input.dir(if dx > 0 then "R" else "L")
-				else
-					input.dir(if dy > 0 then "D" else "U")
-				end
+			local d = WheelShow.swipe(i.Position.X - from.X, i.Position.Y - from.Y, SWIPE)
+			if d then
+				input.dir(d)
 			end
 		end
 	end)
+end
+
+function WheelQteView.new(parent: Instance, input: Input): View
+	local root = frame(parent, Vector2.zero, Vector2.new(W, H), N.key)
+	root.Name = "WheelQte"
+	root.ClipsDescendants = true
+	Style.round(root, 18)
+	Style.stroke(root, N.edge, 2)
+
+	-- the whole view takes taps; a swipe lifts a direction (block and chain)
+	local area = Instance.new("TextButton")
+	area.Size, area.BackgroundTransparency, area.Text, area.AutoButtonColor = UDim2.fromScale(1, 1), 1, "", false
+	area.Parent = root
+	WheelQteView.bind(area, input)
 
 	local titleL = label(root, "", 22, N.gold, Vector2.new(14, 8), Vector2.new(380, 28))
 	titleL.TextXAlignment = Enum.TextXAlignment.Left

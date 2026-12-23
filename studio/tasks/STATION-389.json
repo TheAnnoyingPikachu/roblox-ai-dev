@@ -1,0 +1,48 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-389",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14d of the Wheel Duel v5 plan (decision 18 and P5b's note: a full-screen swipe zone on a phone): a transparent full-screen button behind everything, shown only while a QTE or parry is up and only on a touch screen, takes the same taps, releases and swipes as the QTE's box (WheelQteView.bind, shared by both), so a thumb need not find the box. The direction rule the box had inline is WheelShow.swipe (pure, under spec). No save change, no new request, no rules change. WHEEL_OPEN stays false. The owner's phone test is the gate.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, P5b's notes, the new P14d section)",
+    "src/stations-client/WheelQteView.luau, WheelPlay.luau"
+  ],
+  "dependencies": [
+    "STATION-384"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/WheelQteView.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelShow.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-389.json"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelShow.swipe returns the direction of the bigger axis (a tie to the vertical, screen y down being D), nil when both axes are within the distance, for any distance.",
+    "The QTE box and the screen's zone take presses through one function, WheelQteView.bind, and the direction rule is written once.",
+    "The zone covers the whole screen at ZIndex -5, is not selectable, and is shown only while a QTE or parry is up and only when Style.touch() is true.",
+    "A desk's mouse and a pad are unchanged."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1662/1662 passed (1659 on main; +3: one WheelShow spec for WheelShow.swipe with the edge cases (the distance itself is a tap, a tie goes to the vertical, the bigger axis wins on either sign, any distance), two StationRelease specs (the box and the zone share WheelQteView.bind and the direction rule is written once; the zone is full screen, behind everything, not selectable, shown only for a QTE on a touch screen)); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (458); rojo build + check-place matches stations.project.json; check-scope: 8 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (WheelShow 0, WheelQteView 5, WheelPlay 0, WheelShow.spec 6, StationRelease.spec 3); privacy scan of added lines clean",
+    "mutation: 15 mutants, all killed (the swipe's distance test as and/or, < for <=, the tie to the horizontal, each direction pair swapped, the smaller axis winning; the bind sending no swipe, no tap or no release; the box not bound; the zone not bound, above everything, shown on any device, shown outside a QTE, never shown)",
+    "review: none independent (stated plainly): a small client-input change over a pure helper, mutation tested, no save, request or rules change, and every press still reaches the server's judge as before",
+    "not checked: a phone (the owner's gate test): whether a swipe anywhere is read as it was in the box, whether a thumb resting on the screen presses by mistake while a QTE is up, whether 26 pixels suits a thumb; the engine. A tap anywhere outside the box and the buttons is now a QTE tap (stated in the decision record and the PR)"
+  ],
+  "notes": "P14d (decision 0199). Client input only; the owner's phone test is the gate. 8 files. Nothing here has run in the engine or on a phone."
+}
