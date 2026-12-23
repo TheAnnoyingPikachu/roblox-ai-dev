@@ -1,0 +1,52 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-385",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14b-1 of the Wheel Duel v5 plan (decision 18, the QTE assist): the rules' own option, with no save change and nothing setting it yet. WheelDuelRules.Options.assist (a boolean, default false) makes every QTE window of the person's (a play's, after the floor, and the parry) K.qte.ASSIST_WM (1.5) times wider; it is carried to the judge and the client's mirror through WheelShow.options and to the client's sheet through WheelRun.sheet, as the lesson option is. The save field, the setting and the host line wait for the owner's yes (rule 7). WHEEL_OPEN stays false.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, the P14a section's proposal)",
+    "src/shared/WheelDuelRules.luau, WheelShow.luau, WheelRun.luau, WheelJudge.luau"
+  ],
+  "dependencies": [
+    "STATION-384"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelDuelRules.luau",
+    "src/shared/WheelShow.luau",
+    "src/shared/WheelRun.luau",
+    "tests/WheelDuelRules.spec.luau",
+    "tests/WheelShow.spec.luau",
+    "tests/WheelRun.spec.luau",
+    "tests/WheelJudge.spec.luau",
+    "studio/tasks/STATION-385.json"
+  ],
+  "tests": [
+    "WheelDuelRules.spec.luau",
+    "WheelShow.spec.luau",
+    "WheelRun.spec.luau",
+    "WheelJudge.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "Options.assist is off by default, kept as run.assist, and anything but a boolean is refused as options.",
+    "With assist the person's first QTE has wm equal to K.qte.ASSIST_WM times the plain run's and the same kind, count, slowness and unit; the floor is applied first; the parry's wm is widened the same way.",
+    "WheelShow.options and WheelRun.sheet carry assist (and nothing when it is not given), so the judge's run and the client's mirror are both assisted and agree to the end of whole fights.",
+    "K.qte.ASSIST_WM is 1.5, pinned.",
+    "Nothing sets the option: no save field, request or screen reads or writes it."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1641/1641 passed (1633 on main; +8: 4 rules specs for the assist, 1 WheelShow.options, 1 WheelRun.sheet, 2 WheelJudge whole fights with the mirror equal to the judge); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (454); rojo build + check-place matches stations.project.json; check-scope: 9 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (WheelDuelRules 0, WheelShow 0, WheelRun 0, WheelDuelRules.spec 14, WheelShow.spec 6, WheelRun.spec 0, WheelJudge.spec 22; three new errors in the first draft of the rules spec, an untyped list, were fixed)",
+    "mutation: 10 mutants, all killed (the assist not applied to a play's QTE or to the parry, applied before the floor, any value accepted, always on, always off, the constant changed, dropped by WheelShow.options, dropped by WheelRun.sheet, the parry's always widened)",
+    "no independent review: the change is the lesson option's pattern again (a boolean on the rules' options, carried through the same three places, one multiplier at the two places a person's window is made), small, pure and mutation tested; the host, the save and the screens that would use it are not in it",
+    "not checked: the engine; a person's feel of 1.5 (the number is a proposal); the host line that would set it from the save, and the save field, which wait for the owner's yes (rule 7)"
+  ],
+  "notes": "P14b-1 (decision 0199). Pure and unread: WHEEL_OPEN is false and nothing sets assist. The save's assist and calm (VERSION 26), the setting's switches and the host line are P14b-2 and P14c and need the owner's yes. 9 files."
+}

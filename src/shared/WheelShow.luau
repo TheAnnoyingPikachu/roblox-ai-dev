@@ -15,8 +15,9 @@ local K = W.K
 
 -- (`foeHp` and `foeDmg` are a campaign level's sizing, `WheelCampaign.options`; `redraws` is the bounty's Drought twist, 0, and
 -- the rules' default when it is nil; `lesson` is the intro's, a fight nobody on the team can lose (P13); the stage preview
--- has none of them)
-export type Sizing = { foeHp: number?, foeDmg: number?, redraws: number?, lesson: boolean? }
+-- has none of them; `assist` is the player's own wider-QTE setting, P14b, which the host sets from the save on every level it
+-- stands)
+export type Sizing = { foeHp: number?, foeDmg: number?, redraws: number?, lesson: boolean?, assist: boolean? }
 export type Sheet = {
 	fighters: { W.Fighter },
 	fight: W.Fight,
@@ -24,6 +25,7 @@ export type Sheet = {
 	foeDmg: number?,
 	redraws: number?,
 	lesson: boolean?,
+	assist: boolean?,
 }
 export type Policy = { hit: number, aim: number }
 export type Unit = { hp: number, maxHp: number, down: boolean, pw: number }
@@ -40,6 +42,7 @@ function WheelShow.options(fight: W.Fight, sizing: Sizing?): W.Options
 		foeDmg = if sizing then sizing.foeDmg else nil,
 		redraws = if sizing then sizing.redraws else nil,
 		lesson = if sizing then sizing.lesson else nil,
+		assist = if sizing then sizing.assist else nil,
 	}
 end
 
