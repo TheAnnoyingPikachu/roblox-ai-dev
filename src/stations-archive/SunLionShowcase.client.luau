@@ -48,7 +48,7 @@ local function pose(r, id, mode, t, len)
 	local run = mode == "Run"
 	local phase = t / len % 1
 	local stride = if run then 2.6 else 1.22
-	local power = mode == "Signature" or mode == "Ultimate"
+	local _power = mode == "Signature" or mode == "Ultimate"
 	local side = if id == 2 or id == 4 then -1 else 1
 	local tailTime = t * tau / 4.8
 	if mode == "Idle" then
@@ -377,13 +377,13 @@ local function actor(source)
 	return m, rig(m)
 end
 local lion, r = actor(src)
-local foe, fr = actor(enemy)
+local foe, _fr = actor(enemy)
 local bones = {}
 for n, j in r do
 	bones[n] = { bone = j.b, turn = j.r }
 end
 local H = lion:GetExtentsSize().Y
-local floor = part(V(0, -2, 0), V(300, 3, 300), "916041", Enum.Material.Sand)
+local _floor = part(V(0, -2, 0), V(300, 3, 300), "916041", Enum.Material.Sand)
 local arena = circle(V(0, -0.36, 0), 89, 0.72, "b68252", Enum.Material.Sandstone)
 local ring = circle(V(0, 0.01, 0), 77, 0.04, "e7af61")
 local core = circle(V(0, 0.04, 0), 76, 0.05, "bf905d", Enum.Material.Sand)

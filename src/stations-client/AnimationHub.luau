@@ -75,7 +75,8 @@ function hub.open(onExit)
 	local root = Instance.new("Frame")
 	root.BackgroundTransparency = 1
 	root.Parent = gui
-	local scale = Instance.new("UIScale", root)
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
 	local rgb = Color3.fromRGB
 	local ink, panel, tile, white, mint, muted =
 		rgb(14, 25, 35), rgb(21, 37, 49), rgb(36, 57, 71), rgb(248, 249, 237), rgb(122, 234, 187), rgb(170, 199, 206)
@@ -339,8 +340,12 @@ function hub.open(onExit)
 				trail.LightEmission = 0.82
 				trail.Transparency = NumberSequence.new(0.14, 1)
 				trail.Color = ColorSequence.new(Color3.fromRGB(255, 246, 190), Color3.fromRGB(255, 174, 76))
-				trail.Attachment0 = Instance.new("Attachment", model.PrimaryPart)
-				trail.Attachment1 = Instance.new("Attachment", model.PrimaryPart)
+				local attachment0 = Instance.new("Attachment")
+				attachment0.Parent = model.PrimaryPart
+				trail.Attachment0 = attachment0
+				local attachment1 = Instance.new("Attachment")
+				attachment1.Parent = model.PrimaryPart
+				trail.Attachment1 = attachment1
 				trail.Enabled = false
 				trail:SetAttribute("Finger", i)
 				trail.Parent = model.PrimaryPart
@@ -401,7 +406,8 @@ function hub.open(onExit)
 	search.Position = UDim2.fromOffset(12, 58)
 	search.Size = UDim2.fromOffset(198, 38)
 	search.Parent = left
-	Instance.new("UICorner", search)
+	local corner = Instance.new("UICorner")
+	corner.Parent = search
 	local list = Instance.new("ScrollingFrame")
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
@@ -411,7 +417,8 @@ function hub.open(onExit)
 	list.CanvasSize = UDim2.new()
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	list.Parent = left
-	local stack = Instance.new("UIListLayout", list)
+	local stack = Instance.new("UIListLayout")
+	stack.Parent = list
 	stack.Padding = UDim.new(0, 5)
 	stack.SortOrder = Enum.SortOrder.Name
 	for a in active do

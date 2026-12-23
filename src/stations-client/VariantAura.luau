@@ -115,7 +115,7 @@ local function update(m, t, cam)
 			end
 			if variant == "blackhole" or variant == "moon" or variant == "island" then
 				r.orbs = {}
-				for i = 1, 3 do
+				for _i = 1, 3 do
 					local p = part(m.Parent, V(0.16, 0.16, 0.16), root.CFrame, r.color)
 					p.Shape = Enum.PartType.Ball
 					table.insert(r.orbs, p)
@@ -129,7 +129,7 @@ local function update(m, t, cam)
 		end
 		actors[m] = r
 	end
-	local state = m:GetAttribute("BarnActivity")
+	local _state = m:GetAttribute("BarnActivity")
 	local walking = m:GetAttribute("Anim") == "walk" or m:GetAttribute("PreviewWalk") == true
 	local pos = r.chest.TransformedWorldCFrame.Position
 	if r.em then

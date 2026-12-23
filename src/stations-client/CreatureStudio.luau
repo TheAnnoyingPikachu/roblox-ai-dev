@@ -680,20 +680,20 @@ function Creature.build(m, live)
 				if big then 82 / 24 else 19 / 24,
 				if big then 5.06 else 1.32,
 				if big then 5.54 else 1.72
-			local wind = beat(0, take * 0.8, take * 0.84, take + 0.1)
+			local windup = beat(0, take * 0.8, take * 0.84, take + 0.1)
 			local air = beat(take - 0.09, take + 0.13, hit - 0.12, hit + 0.07)
 			local land = beat(hit - 0.11, hit + 0.07, hit + 0.12, back - 0.05)
 			local retreat = beat(back - 0.1, back + 0.1, home - 0.08, home + 0.08)
-			local settle = beat(home - 0.08, home + 0.05, home + 0.08, home + 0.28)
-			cy += -0.94 * wind + 0.47 * air - 1.18 * land + 0.48 * retreat - 0.36 * settle
-			hy += -0.78 * wind + 0.12 * air - 0.62 * land - 0.4 * settle
-			hz += 0.55 * wind
-			cz += 0.6 * wind - 0.48 * land
+			local recovery = beat(home - 0.08, home + 0.05, home + 0.08, home + 0.28)
+			cy += -0.94 * windup + 0.47 * air - 1.18 * land + 0.48 * retreat - 0.36 * recovery
+			hy += -0.78 * windup + 0.12 * air - 0.62 * land - 0.4 * recovery
+			hz += 0.55 * windup
+			cz += 0.6 * windup - 0.48 * land
 			reach = air * (if big then 2.36 else 1.76) + 0.73 * land
 			lift = air * 1.46 + retreat * 1.1
 			fold = air * 0.44 + retreat * 0.27
-			pitch += -9 * wind + 11 * air - 13 * land
-			tail = wind * 19 - air * 12
+			pitch += -9 * windup + 11 * air - 13 * land
+			tail = windup * 19 - air * 12
 			lash = land
 		end
 		local sip = if key == "Drink" then beat(0.08, 1.12, 3.95, 4.96) else 0
@@ -818,9 +818,9 @@ function Creature.build(m, live)
 					then beat(7.08 - offset, 7.97 - offset, 8.29 - offset, 9.37 - offset)
 					else 0
 				breath = sin((if key == "Wake" then t + 6 else t) * pi / 3)
-				local settle = if key == "Sleep" or key == "Wake" then 0 else beat(1.68, 1.98, 2, 2.55)
-				cy = -0.13 - (if detail then plan[1] else 2.59) * fore + 0.049 * breath - 0.12 * settle
-				hy = -0.12 - (if detail then plan[2] else 2.62) * rear + 0.022 * breath - 0.07 * settle
+				local lowering = if key == "Sleep" or key == "Wake" then 0 else beat(1.68, 1.98, 2, 2.55)
+				cy = -0.13 - (if detail then plan[1] else 2.59) * fore + 0.049 * breath - 0.12 * lowering
+				hy = -0.12 - (if detail then plan[2] else 2.62) * rear + 0.022 * breath - 0.07 * lowering
 				hz = 0.44 * rear + 0.72 * stretchOut
 				cz = 0.34 * fore + 0.35 * stretchOut
 				sunFore = fore
@@ -1152,19 +1152,19 @@ function Creature.build(m, live)
 		end
 		-- The opposite foot carries the load until touchdown. Reversing the
 		-- phase retraces the same contacts in Wake and in the continuous Rest.
-		local function transfer(phase, front, side)
+		local function transfer(supportPhase, front, side)
 			local lead = if plan[7] < 0 then -1 else 1
 			if not front and not biped then
 				lead = -lead
 			end
 			local span = if biped then 0.45 elseif s == "giraffe" then 0.62 else 0.5
-			local u = math.clamp((phase - (if side == lead then 0 else 1 - span)) / span, 0, 1)
+			local u = math.clamp((supportPhase - (if side == lead then 0 else 1 - span)) / span, 0, 1)
 			return ease(u), sin(pi * u) ^ 2
 		end
 		if settling and stepShape then
-			local function support(phase, front)
-				local _, left = transfer(phase, front, -1)
-				local _, right = transfer(phase, front, 1)
+			local function support(supportPhase, front)
+				local _, left = transfer(supportPhase, front, -1)
+				local _, right = transfer(supportPhase, front, 1)
 				return (left - right) * stepShape[5]
 			end
 			hx = support(fold, false)
@@ -1426,29 +1426,33 @@ function Creature.build(m, live)
 				for j = 2, 4 do
 					remaining += (pos("trunk" .. j) - pos("trunk" .. (j - 1))).Magnitude
 				end
-				local prev = skull
+				local lastJoint = skull
 				for j = 1, 4 do
 					local n = "trunk" .. j
 					local restVec = pos(n) - pos(if j == 1 then "head" else "trunk" .. (j - 1))
 					local len = restVec.Magnitude
 					remaining = math.max(0, remaining - len)
-					local guide = world[n].Position / unit - prev
+					local guide = world[n].Position / unit - lastJoint
 					local y = guide.Y
 					if feeding then
 						local ratio = len / (len + remaining)
-						local ideal = y + (wanted - prev.Y - y) * ratio * 0.48
-						y = math.clamp(ideal, wanted - prev.Y - remaining * 0.999, wanted - prev.Y + remaining * 0.999)
+						local ideal = y + (wanted - lastJoint.Y - y) * ratio * 0.48
+						y = math.clamp(
+							ideal,
+							wanted - lastJoint.Y - remaining * 0.999,
+							wanted - lastJoint.Y + remaining * 0.999
+						)
 					end
-					y = math.clamp(math.max(y, 0.28 - prev.Y), -len, len)
+					y = math.clamp(math.max(y, 0.28 - lastJoint.Y), -len, len)
 					local flat = V(guide.X, 0, guide.Z)
 					local along = if flat.Magnitude > 0.0001 then flat.Unit else -Vector3.zAxis
-					local step = Vector3.yAxis * y + along * math.sqrt(math.max(0, len * len - y * y))
-					local at = prev + step
+					local offset = Vector3.yAxis * y + along * math.sqrt(math.max(0, len * len - y * y))
+					local at = lastJoint + offset
 					drive("Curl" .. j, n, at, world["Curl" .. j].Rotation)
-					prev = at
+					lastJoint = at
 				end
 				if feeding then
-					contact = (prev + tipRotation:VectorToWorldSpace(muzzle)) * unit
+					contact = (lastJoint + tipRotation:VectorToWorldSpace(muzzle)) * unit
 				end
 			end
 			for _, n in { "ear_l", "ear_r" } do
@@ -1513,11 +1517,11 @@ function Creature.build(m, live)
 			local hip = pos("leg_" .. d) + (if front then chest else pelvis)
 			local x, y, z, tilt = 0, 0, 0, 0
 			if key == "walk" then
-				local phase = (
+				local stridePhase = (
 					step + (if s == "giraffe" then ({ 0, 0.5, 0.08, 0.58 })[i] else ({ 0, 0.5, 0.24, 0.74 })[i])
 				) % 1
 				if running then
-					phase = (
+					stridePhase = (
 						step
 						+ (
 							if biped
@@ -1528,18 +1532,18 @@ function Creature.build(m, live)
 					) % 1
 				end
 				local stance = if sprint then 0.38 elseif running then 0.48 else 0.62
-				local u = math.clamp((phase - stance) / (1 - stance), 0, 1)
+				local u = math.clamp((stridePhase - stance) / (1 - stance), 0, 1)
 				local arc = sin(pi * u) ^ 2
-				z = if phase < stance then (phase / stance - 0.5) * cfg[2] else (0.5 - ease(u)) * cfg[2]
+				z = if stridePhase < stance then (stridePhase / stance - 0.5) * cfg[2] else (0.5 - ease(u)) * cfg[2]
 				z *= if sprint then 1.32 elseif running then 1.16 else 1
 				y = arc * (if running then 1.46 else 1) * cfg[3] * (if front then 1 else 0.89)
 				tilt = -22 * sin(pi * 2 * u) * arc
-				hip += V(0, 0.14 * arc, -0.28 * cos(phase * 2 * pi + 0.98))
+				hip += V(0, 0.14 * arc, -0.28 * cos(stridePhase * 2 * pi + 0.98))
 				if preview then
-					local roll = cos((phase - stance * 0.5) * 2 * pi)
+					local roll = cos((stridePhase - stance * 0.5) * 2 * pi)
 					local stride = cfg[2] * (if sprint then 1.32 elseif running then 1.16 else 1)
 					-- Match ground speed at both ends of the swing. Avoid a stop on landing.
-					if phase >= stance then
+					if stridePhase >= stance then
 						local sweep = (1 - stance) / stance
 						z = stride * (0.5 + sweep * u - (1 + sweep) * u * u * (3 - 2 * u))
 					end
@@ -1598,7 +1602,7 @@ function Creature.build(m, live)
 			local padYaw = 0
 			if preview then
 				if sleep > 0 and front and catPaw then
-					x -= (if hurricane then 0.09 else 0.35) * sleep
+					x -= (if m:GetAttribute("Asset") == "creature_cheetah_hurricane_forge" then 0.09 else 0.35) * sleep
 				elseif key == "Turn" then
 					local start = ({ 0.11, 0.69, 0.98, 0.4 })[i]
 					local reverse = ({ 0.69, 0.11, 0.4, 0.98 })[i] + 1.7
@@ -1645,15 +1649,15 @@ function Creature.build(m, live)
 				end
 				tilt = 0
 				if stepShape then
-					local phase = if front then frontFold else fold
-					local plant, arc = transfer(phase, front, side)
+					local foldPhase = if front then frontFold else fold
+					local plant, arc = transfer(foldPhase, front, side)
 					local distance = if biped
 						then -plan[4]
 						else socket.Z - foot.Z - (if front then plan[3] else plan[4])
 					local stride = math.clamp(math.abs(distance) * 0.14 + 0.83, 0.84, 1.23)
 					local height = stepShape[1] * stride * (if front or biped then 1 else 0.83)
 					local toe = stepShape[2] * arc
-					x = (if phase > 0.00001 then x * plant / phase else 0) + stepShape[4] * arc
+					x = (if foldPhase > 0.00001 then x * plant / foldPhase else 0) + stepShape[4] * arc
 					z = distance * plant
 					y = height * arc
 					tilt = toe
@@ -1666,17 +1670,17 @@ function Creature.build(m, live)
 				and (settling or detail and (key == "Rest" or key == "Lie" or key == "Wake" or key == "Sleep"))
 			then
 				-- Transfer weight across the diagonal before the other paw releases.
-				local phase = if front then (if detail then sunFore else frontFold) else fold
+				local pawPhase = if front then (if detail then sunFore else frontFold) else fold
 				local delay = if (side < 0) == front then 0 else 0.22
-				local u = math.clamp((phase - delay) / 0.78, 0, 1)
+				local u = math.clamp((pawPhase - delay) / 0.78, 0, 1)
 				local plant = u * u * (3 - 2 * u)
 				local arc = sin(pi * plant)
-				if phase > 0.00001 then
+				if pawPhase > 0.00001 then
 					local extra = if front
-						then (if detail then -2.4 * (stretch - 0.89 * phase) else -0.19 * extension)
+						then (if detail then -2.4 * (stretch - 0.89 * pawPhase) else -0.19 * extension)
 						else 0
-					z = (z - extra) * plant / phase + extra
-					x = x * plant / phase + 0.09 * arc
+					z = (z - extra) * plant / pawPhase + extra
+					x = x * plant / pawPhase + 0.09 * arc
 				end
 				local roll = (if front then 8 else 13) * plant
 				local radius = if s == "lion" then (if front then 0.79 else 0.65) else 0.51
@@ -1892,7 +1896,7 @@ function Creature.refine(m, valid)
 			parent[root(v[2])] = a
 			parent[root(v[3])] = a
 		end
-		local ids, weights = {}, {}
+		local vertexIds, weights = {}, {}
 		for index, v in vertices do
 			if index % 5500 == 0 then
 				task.wait()
@@ -1907,7 +1911,7 @@ function Creature.refine(m, valid)
 			groups[k] = g
 			g.n += 1
 			local list, w = edit:GetVertexBones(v), edit:GetVertexBoneWeights(v)
-			ids[v], weights[v] = list, w
+			vertexIds[v], weights[v] = list, w
 			for j, id in list do
 				g.score[id] = (g.score[id] or 0) + w[j]
 				if g.score[id] > g.max then
@@ -2009,7 +2013,7 @@ function Creature.refine(m, valid)
 				end
 			end
 			local g = groups[root(v)]
-			local list, w = ids[v], weights[v]
+			local list, w = vertexIds[v], weights[v]
 			local name = names[g.id] or ""
 			local anchor = nil
 			if species == "tortoise" and pos[v].Y > line and (name == "body" or name == "spine" or name == "chest") then

@@ -75,9 +75,10 @@ local function preview()
 			if not j then
 				return parent
 			end
-			local move = C(p or Vector3.zero) * A(rad(x), rad(y), rad(z))
+			local requested = C(p or Vector3.zero) * A(rad(x), rad(y), rad(z))
+			local move = requested
 			if j.goal then
-				j.goal.Transform = move
+				j.goal.Transform = requested
 				move = j.goal.Transform
 			end
 			j.b.Transform = j.inv * move * j.r
@@ -101,7 +102,7 @@ local function preview()
 		local run = mode == "Run"
 		local phase = t / len % 1
 		local stride = if run then 44.9 / (4 * h) else 21.08 / (4 * h)
-		local power = mode == "Signature" or mode == "Ultimate"
+		local _power = mode == "Signature" or mode == "Ultimate"
 		local side = if id == 2 or id == 4 then -1 else 1
 		local tailTime = t * tau / 4.8
 		if mode == "Idle" then
@@ -483,13 +484,13 @@ local function preview()
 	end
 	local lion, r = actor(src)
 	controls(lion, r)
-	local foe, fr = actor(enemy)
+	local foe, _fr = actor(enemy)
 	local bones = {}
 	for n, j in r do
 		bones[n] = { bone = j.b, turn = j.r }
 	end
 	local H = lion:GetExtentsSize().Y
-	local floor = part(V(0, -2, 0), V(300, 3, 300), "916041", Enum.Material.Sand)
+	local _floor = part(V(0, -2, 0), V(300, 3, 300), "916041", Enum.Material.Sand)
 	local arena = circle(V(0, -0.36, 0), 89, 0.72, "b68252", Enum.Material.Sandstone)
 	local ring = circle(V(0, 0.01, 0), 77, 0.04, "e7af61")
 	local core = circle(V(0, 0.04, 0), 76, 0.05, "bf905d", Enum.Material.Sand)
@@ -646,7 +647,7 @@ local function preview()
 		serial += 1
 		paused = false
 		local a = actions[n]
-		title.Text = "SUN LION   •   R2    /    " .. string.upper(a[2])
+		title.Text = "SUN LION   â€¢   R2    /    " .. string.upper(a[2])
 		for j, b in bars do
 			b.BackgroundColor3 = if n == j then gold else dark
 			b.TextColor3 = if n == j then dark else white
@@ -664,7 +665,7 @@ local function preview()
 			0.033 + ((j - 1) % 9) * 0.1045,
 			0.832 + math.floor((j - 1) / 9) * 0.071,
 			0.098,
-			if a[4] then string.rep("★", j) .. "  " .. a[2] else a[2],
+			if a[4] then string.rep("â˜…", j) .. "  " .. a[2] else a[2],
 			function()
 				auto = false
 				choose(j)
@@ -674,7 +675,7 @@ local function preview()
 	local pause = button(0.656, 0.029, 0.071, "Pause", function()
 		paused = not paused
 	end)
-	local speed = button(0.734, 0.029, 0.055, "1×", function()
+	local speed = button(0.734, 0.029, 0.055, "1Ã—", function()
 		rate = if rate == 1 then 0.5 elseif rate == 0.5 then 0.25 else 1
 	end)
 	local cycle = button(0.796, 0.029, 0.06, "Auto", function()
@@ -795,9 +796,9 @@ local function preview()
 			local k = ((t - 1.35) / 0.72) % 1
 			local radius = 0.13 + 1.5 * k
 			for j, p in rings do
-				local a = j * tau / 24
+				local ringAngle = j * tau / 24
 				p.Size = V(0.047, 0.025, radius * 0.27)
-				p.CFrame = C(O + V(7.55, 0.237, 0)) * A(0, a, 0) * C(radius, 0, 0)
+				p.CFrame = C(O + V(7.55, 0.237, 0)) * A(0, ringAngle, 0) * C(radius, 0, 0)
 				p.Transparency = 0.18 + 0.82 * k
 			end
 		end
@@ -843,7 +844,7 @@ local function preview()
 			)
 		status.TextColor3 = if impact then gold else white
 		pause.Text = if paused then "Play" else "Pause"
-		speed.Text = tostring(rate) .. "×"
+		speed.Text = tostring(rate) .. "Ã—"
 		cycle.Text = if auto then "Auto" else "Loop"
 	end
 	rs:BindToRenderStep("SunLionReel", Enum.RenderPriority.Last.Value, function(dt)

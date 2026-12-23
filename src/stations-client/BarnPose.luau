@@ -68,9 +68,10 @@ local function pose(r, id, mode, t, len)
 		if not j then
 			return parent
 		end
-		local move = C(p or Vector3.zero) * A(rad(x), rad(y), rad(z))
+		local requested = C(p or Vector3.zero) * A(rad(x), rad(y), rad(z))
+		local move = requested
 		if j.goal then
-			j.goal.Transform = move
+			j.goal.Transform = requested
 			move = j.goal.Transform
 		end
 		j.b.Transform = j.inv * move * j.r
@@ -94,7 +95,7 @@ local function pose(r, id, mode, t, len)
 	local run = mode == "Run"
 	local phase = t / len % 1
 	local stride = if run then 44.9 / (4 * h) else 21.08 / (4 * h)
-	local power = mode == "Signature" or mode == "Ultimate"
+	local _power = mode == "Signature" or mode == "Ultimate"
 	local side = if id == 2 or id == 4 then -1 else 1
 	local tailTime = t * tau / 4.8
 	if mode == "Idle" then

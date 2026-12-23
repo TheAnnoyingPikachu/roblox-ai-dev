@@ -18,7 +18,7 @@ for _, list in { cfg.EGGS, cfg.SECRET_EGGS, { cfg.STARTER_EGG } } do
 end
 
 local Wild = {}
-local V, A, C = Vector3.new, CFrame.Angles, CFrame.new
+local _V, A, C = Vector3.new, CFrame.Angles, CFrame.new
 local sin, rad = math.sin, math.rad
 local cache = setmetatable({}, { __mode = "k" })
 -- Species-specific breathing period, tail swing, neck mobility, wing/ear sweep, body compression.

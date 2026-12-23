@@ -337,7 +337,7 @@ local specials = { "pounce", "moonclaw", "nightfang", "clawrush" }
 local ultimates = { "sunfall", "eclipse", "shadowpride", "maul" }
 local id, stage, rate, clock, playing, auto, view = 1, 9, 1, 0, true, true, 1
 local variants, buttons, panels = {}, {}, {}
-local title = label(bg, "LION   /   MOTION STUDY", 0.075, 0.023, 0.206, 0.052, gold)
+local _title = label(bg, "LION   /   MOTION STUDY", 0.075, 0.023, 0.206, 0.052, gold)
 local info = label(bg, "", 0.13, 0.704, 0.74, 0.042, white)
 local bar = box("Frame", bg, 0.035, 0.675, 0.93, 0.006, slate)
 local fill = box("Frame", bar, 0, 0, 0, 1, gold)
@@ -378,7 +378,7 @@ local function spawnPair()
 	end
 	local asset = "creature_lion" .. tags[id] .. "_forge"
 	local src = portraits:FindFirstChild(asset)
-	for i, p in panels do
+	for _i, p in panels do
 		p.world:ClearAllChildren()
 		p.model = nil
 		if not src then
@@ -399,7 +399,7 @@ local function spawnPair()
 		local h = p.h
 		local scale = h / 1.45
 		m:SetAttribute("Scale", scale)
-		local disk = make("Part", p.world, {
+		local _disk = make("Part", p.world, {
 			Shape = Enum.PartType.Cylinder,
 			Anchored = true,
 			Size = V(0.09 * h, 5.6 * h, 5.6 * h),

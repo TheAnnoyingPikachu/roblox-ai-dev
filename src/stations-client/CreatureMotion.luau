@@ -87,7 +87,7 @@ return function(m, bones, anim, t, clock, dt, staged, speedHit)
 		and not r.claws
 	then
 		r.claws = {}
-		for i = -1, 1 do
+		for _i = -1, 1 do
 			local tr = Instance.new("Trail")
 			tr.Name = "StrikeTrace"
 			tr.Enabled = false
@@ -96,8 +96,12 @@ return function(m, bones, anim, t, clock, dt, staged, speedHit)
 			tr.LightEmission = 0.77
 			tr.Transparency = NumberSequence.new(0.19, 1)
 			tr.Color = ColorSequence.new(Color3.fromRGB(255, 246, 192), Color3.fromRGB(245, 157, 75))
-			tr.Attachment0 = Instance.new("Attachment", r.base)
-			tr.Attachment1 = Instance.new("Attachment", r.base)
+			local attachment0 = Instance.new("Attachment")
+			attachment0.Parent = r.base
+			tr.Attachment0 = attachment0
+			local attachment1 = Instance.new("Attachment")
+			attachment1.Parent = r.base
+			tr.Attachment1 = attachment1
 			tr.Parent = r.base
 			table.insert(r.claws, tr)
 		end

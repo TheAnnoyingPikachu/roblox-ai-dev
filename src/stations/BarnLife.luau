@@ -167,7 +167,7 @@ function Barn.live(m, i, frame, creatures, ranch)
 	local start = localPos(root.Position)
 	if not free(root.Position, m) or not clear(start, start) then
 		local best, top = nil, -math.huge
-		for n = 1, 90 do
+		for _n = 1, 90 do
 			local p = localPos(ranch.somewhere(i, rng))
 			if clear(p, p) then
 				local dist = 34 - p.Magnitude
