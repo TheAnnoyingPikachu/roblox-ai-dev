@@ -956,3 +956,107 @@ describe("The Wheel's lesson on the screen (decision 0199, P13d)", function()
 		).toBe(true)
 	end)
 end)
+
+describe("The Wheel on a gamepad (decision 0199, P14a)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+	local PLAY = "src/stations-client/WheelPlay.luau"
+	local VIEWS = { "src/stations-client/WheelPlanView.luau", "src/stations-client/WheelReelsView.luau" }
+
+	it("hands every view only actions the deck's key table makes", function()
+		local play = codeOf(PLAY)
+		local from = string.find(play, "local KEY_ACTION", 1, true) :: number
+		local block = string.sub(play, from, string.find(play, "} :: ", from, true) :: number)
+		local made: { [string]: boolean } = {}
+		for name in string.gmatch(block, '= "(%w+)"') do
+			made[name] = true
+		end
+		for _, view in VIEWS do
+			for name in string.gmatch(codeOf(view), 'k == "(%w+)"') do
+				expect(made[name]).toBe(true) -- (a view that waits for an action nothing sends would be dead code)
+			end
+		end
+	end)
+
+	it("gives a pad every way round the order board and the targets, and one place to bind them", function()
+		local play = codeOf(PLAY)
+		-- (the D-pad is also the QTE's arrows, as "L" and "R": the deck's table must have its own entries)
+		for code, action in
+			{
+				DPadLeft = "left",
+				DPadRight = "right",
+				ButtonL1 = "prev",
+				ButtonR1 = "next",
+				ButtonA = "go",
+				ButtonX = "r",
+				ButtonY = "c",
+				ButtonB = "s",
+			}
+		do
+			expect(has(play, `[Enum.KeyCode.{code}] = "{action}"`)).toBe(true)
+		end
+		expect(
+			has(
+				flat(play),
+				"BindActionAtPriority( KEYS, onKey, false, Enum.ContextActionPriority.High.Value + 10, unpack(BOUND) )"
+			)
+		).toBe(true) -- (the one list the binder takes, made from the tables)
+		local plan = flat(codeOf(VIEWS[1]))
+		expect(has(plan, 'k == "prev" or k == "next"')).toBe(true)
+		-- (the aim walks both ways over the rings that can be seen, and takes the highlighted one: a target with no model
+		-- has no ring, so the index is the ring's, not the list's)
+		expect(has(plan, 'elseif k == "left" or k == "prev" or k == "right" or k == "next" then walk(')).toBe(true)
+		expect(has(plan, "at = WheelShow.cycle(at, dir, #rings) if rings[at].btn.Visible then focus = at")).toBe(true)
+		expect(has(plan, "selected = order[WheelShow.cycle(")).toBe(true) -- (and the order board's choice)
+		expect(has(plan, "pick(if rings[focus] then rings[focus].t else aimList[1])")).toBe(true) -- (starts on the first)
+		expect(has(plan, "focus = 1 paintRings()")).toBe(true)
+	end)
+
+	it(
+		"lets a pad start, go on and leave the stage, with the deck's own binding keeping A and the rest in a round",
+		function()
+			local stage = flat(codeOf("src/stations-client/HudWheelStage.luau"))
+			-- (Select is not held to `processed`, which it must always get a player out of; A is, and waits out the verdict's first moments)
+			expect(
+				has(
+					stage,
+					"UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean) if not gui.Enabled then return"
+				)
+			).toBe(true)
+			expect(has(stage, "input.KeyCode == Enum.KeyCode.ButtonSelect then leaveNow()")).toBe(true)
+			expect(
+				has(
+					stage,
+					"input.KeyCode == Enum.KeyCode.ButtonA and not processed and os.clock() - askedAt > 0.6 then"
+				)
+			).toBe(true)
+			expect(has(stage, "if again.Visible then againNow() elseif play.Visible then begin(playHooks)")).toBe(true)
+			-- (the engine's own selection of a button must not fire it as well as A)
+			expect(
+				has(
+					stage,
+					"leave.Selectable, play.Selectable, watch.Selectable, again.Selectable = false, false, false, false"
+				)
+			).toBe(true)
+			-- (a level that is still on asks SURE? before it goes, as the card battle's LEAVE does; a result on the screen leaves at once)
+			expect(
+				has(
+					stage,
+					'if (kind == "campaign" or kind == "lesson") and done == nil and not sure then sure, leave.Text = true, "SURE?"'
+				)
+			).toBe(true)
+			expect(has(stage, 'leave = Style.button(gui, "LEAVE", leaveNow,')).toBe(true) -- (the button and Select are one function)
+			expect(has(stage, "elseif leaving then return end leaving = true")).toBe(true)
+			-- (the Professor's own Select yields to the stage while the Wheel's lesson is on, so one press is not two)
+			local intro = flat(codeOf("src/stations-client/HudIntro.luau"))
+			expect(has(intro, "key == Enum.KeyCode.ButtonSelect and not (StationConfig.WHEEL_OPEN and S.lesson) then")).toBe(
+				true
+			)
+			expect(has(stage, "UserInputService.PreferredInput == Enum.PreferredInput.Gamepad")).toBe(true) -- (the hint is the pad's only)
+		end
+	)
+end)

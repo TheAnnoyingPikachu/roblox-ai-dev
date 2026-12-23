@@ -258,6 +258,27 @@ describe("WheelShow for a person's screens", function()
 		expect(a9).toBe(0.3)
 	end)
 
+	it("walks a list a step at a time for a pad, round the ends", function()
+		expect(WheelShow.cycle(nil, 1, 4)).toBe(1) -- (nothing chosen: the first going on, the last going back)
+		expect(WheelShow.cycle(nil, -1, 4)).toBe(4)
+		expect(WheelShow.cycle(1, 1, 4)).toBe(2)
+		expect(WheelShow.cycle(4, 1, 4)).toBe(1)
+		expect(WheelShow.cycle(1, -1, 4)).toBe(4)
+		expect(WheelShow.cycle(3, -1, 4)).toBe(2)
+		expect(WheelShow.cycle(1, 1, 1)).toBe(1) -- (one entry: it stays)
+		expect(WheelShow.cycle(1, -1, 1)).toBe(1)
+		expect(WheelShow.cycle(5, 1, 4)).toBe(1) -- (a stale index is held to the list: 5 is the last, going on wraps to the first)
+		expect(WheelShow.cycle(0, -1, 4)).toBe(4) -- (and 0 is the first, going back wraps to the last)
+		expect(WheelShow.cycle(nil, 1, 0)).toBe(0)
+		local seen: { [number]: boolean } = {}
+		local at: number? = nil
+		for _ = 1, 4 do
+			at = WheelShow.cycle(at, 1, 4)
+			seen[at :: number] = true
+		end
+		expect(seen[1] and seen[2] and seen[3] and seen[4]).toBeTruthy() -- (four steps visit all four)
+	end)
+
 	it("moves a dragged entry and lets the others close up", function()
 		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 1, 3), ",")).toBe("2,3,1,4")
 		expect(table.concat(WheelShow.moveTo({ 1, 2, 3, 4 }, 4, 1), ",")).toBe("4,1,2,3")

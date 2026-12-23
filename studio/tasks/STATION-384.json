@@ -1,0 +1,52 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-384",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14a of the Wheel Duel v5 plan (decision 18: gamepad play before the switch is flipped): a gamepad can walk the order board's cards (L1/R1, then the D-pad moves the chosen card) and the aim's targets (the D-pad or bumpers walk a highlighted ring, A takes it), and on the Wheel stage A starts the round or takes the button on offer and Select leaves, with a hint for a pad. The walking is a new pure helper, WheelShow.cycle. No save change (the assist and reduce-flashing settings, P14b and P14c, need the owner's yes). WHEEL_OPEN stays false.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, the plan row P14, the keys paragraph of P5b)",
+    "src/stations-client/WheelPlay.luau, WheelPlanView.luau, HudWheelStage.luau"
+  ],
+  "dependencies": [
+    "STATION-383"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/stations/CLAUDE.md",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/WheelPlay.luau",
+    "src/stations-client/WheelPlanView.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations-client/HudIntro.luau",
+    "tests/WheelShow.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-384.json"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelShow.cycle walks a list one step round the ends: nothing chosen going on gives the first and going back the last, a one-entry list stays, a stale index is held to the list, an empty list gives 0.",
+    "WheelPlay's key table makes every action name the plan and reels views wait for, and includes the D-pad's left and right and the bumpers' prev and next.",
+    "On the order board a pad's bumpers walk the chosen card and, with a card chosen, the D-pad moves it; on the aim the D-pad or bumpers walk a highlighted ring and go takes the highlighted target, which starts on the first.",
+    "The stage's pad handler ignores processed input (so nothing fires during a round), takes A for the button on offer and Select for LEAVE, and its hint shows only when the gamepad is the preferred input.",
+    "Keyboard, mouse and touch play are unchanged.",
+    "LEAVE (button and Select, one function) asks SURE? for a campaign level or the lesson while it is on and leaves at once otherwise; the aim's highlight walks only rings that can be seen and A takes the highlighted ring's target; the stage's buttons are not Selectable; HudIntro's Select yields to the stage while the Wheel's lesson is on."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1633/1633 passed (1629 on main; +4: WheelShow.cycle, and three source-text pin groups in StationRelease.spec: the views' actions are the key table's, the pad's keys and the aim's walk, the stage's handler); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (453); rojo build + check-place matches stations.project.json; check-scope: 10 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (WheelShow 0, WheelPlay 0, WheelPlanView 0, HudWheelStage 3, HudIntro 0, WheelShow.spec 6, StationRelease.spec 3)",
+    "mutation: 30 mutants (4 of WheelShow.cycle, key-table entries, the plan view's walking, focus and pick, the stage's pad handler, LEAVE's confirm and guard, Selectable, HudIntro's Select), all killed; 3 first survived because the pins were loose (a stale index, the D-pad entry also in the QTE's table, the aim's second direction) and were tightened",
+    "independent review (one reviewer, not told my conclusions; read-only): one major: a stray Select (or a click) on LEAVE sent a campaign run back to level 1 with no confirm, which the card battle's LEAVE asks about: fixed (SURE? for a campaign level or the lesson while it is on, button and Select one function, a result on the screen leaves at once). Also fixed: the aim's highlight was an index of the target list but the rings are only the targets with a model (A could take a target not seen: now the rings, and only those on the screen); the stage buttons are not Selectable (the engine's pad selection could fire one as well as A); a mashed A at the end of a QTE could skip the verdict (0.6 s wait); Select is not held to processed; HudIntro's Select yields to the stage while the Wheel's lesson is on; a busy guard on leave; the order board's pad line shortened. Left as it is: the pad's walking is list order, not screen order; the keyboard's arrows with nothing chosen now choose a card (before they did nothing); the hint's words are fixed (L1, A, SELECT), not read from GetImageForKeyCode",
+    "not checked: the engine, Studio or a real pad (whether a ContextActionService Sink makes `processed` true for UserInputService, which A's guard leans on, was not confirmed from the docs: A is inert in a round either way, since the buttons are hidden then); the thumbstick is not a QTE direction (the D-pad is); the Input Action System move and the phone's swipe zone are not done"
+  ],
+  "notes": "P14a (decision 0199). Behind the flag: WHEEL_OPEN is still false. Client code cannot run in Lune, so it is held by source-text pins and the pure helper's spec; the Studio pass with a pad is owed before the flip. 10 files (HudIntro: one line, so its Select yields to the stage)."
+}

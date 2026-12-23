@@ -792,7 +792,7 @@ UserInputService.InputBegan:Connect(function(input)
 	end
 	if key == Enum.KeyCode.Space or key == Enum.KeyCode.Return or key == Enum.KeyCode.ButtonA then
 		advance()
-	elseif key == Enum.KeyCode.ButtonSelect then
+	elseif key == Enum.KeyCode.ButtonSelect and not (StationConfig.WHEEL_OPEN and S.lesson) then -- (the Wheel's stage has Select)
 		leaveReplay()
 	end
 end)

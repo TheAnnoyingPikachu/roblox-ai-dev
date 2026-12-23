@@ -15,6 +15,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Style = require(script.Parent:WaitForChild("Style"))
@@ -232,10 +234,13 @@ local function modeVerdict(d: any, kind: string, floor: number): (string, string
 	return `THE CLIMB ENDS ON FLOOR {floor}`, pay, "CLIMB AGAIN", "wheel_tower"
 end
 
+local leave: TextButton
+local sure = false -- LEAVE has been pressed once on a level that is still on, and asks again
 local function close()
 	if not gui.Enabled then
 		return
 	end
+	sure, leave.Text = false, "LEAVE"
 	WheelRound.stop()
 	noteBox.Visible = false
 	gui.Enabled = false
@@ -249,10 +254,37 @@ local function close()
 	end
 end
 
-local leave = Style.button(gui, "LEAVE", function()
+-- LEAVE. Backing out of a campaign level that is still on ends the run (the card battle's LEAVE asks first, QA sweep PLAY-42),
+-- and out of the intro's lesson loses it, so those ask once: the button reads SURE? and the next press leaves. A result on
+-- the screen (the run is kept between levels), a bounty, a climb and an admin's preview leave at once.
+local leaving = false
+local function leaveNow()
+	local kind = if info then info.kind or "campaign" else nil
+	if (kind == "campaign" or kind == "lesson") and done == nil and not sure then
+		sure, leave.Text = true, "SURE?"
+		Style.toast(
+			screen,
+			if kind == "lesson"
+				then "Leaving ends the lesson: the Professor starts it again."
+				else "Leaving ends this run: it goes back to level 1. Coins and XP are kept.",
+			5,
+			"info"
+		)
+		task.delay(5, function()
+			if sure then
+				sure, leave.Text = false, "LEAVE"
+			end
+		end)
+		return
+	elseif leaving then
+		return
+	end
+	leaving = true
 	request:InvokeServer("rumble_leave") -- (the server's closed message comes too: close is safe twice)
+	leaving = false
 	close()
-end, "ghost", UDim2.fromOffset(120, 44))
+end
+leave = Style.button(gui, "LEAVE", leaveNow, "ghost", UDim2.fromOffset(120, 44))
 leave.AnchorPoint, leave.Position, leave.ZIndex = Vector2.new(1, 0), UDim2.new(1, -14, 0, 10), 50 -- (over the deck)
 
 local watchHooks: WheelRound.Hooks = {
@@ -344,7 +376,7 @@ watch = Style.button(gui, "WATCH BOT", function()
 	begin(watchHooks)
 end, "night", UDim2.fromOffset(170, 44))
 watch.AnchorPoint, watch.Position, watch.Visible = Vector2.new(1, 1), UDim2.new(0.5, -6, 1, -18), false
-again = Style.button(gui, "AGAIN", function()
+local function againNow()
 	again.Visible = false
 	if info then -- (a campaign: the level after this one, or the region again; a climb's next floor or a new climb)
 		local ok, code = request:InvokeServer(againAsk)
@@ -355,8 +387,47 @@ again = Style.button(gui, "AGAIN", function()
 		return
 	end
 	request:InvokeServer("wheel_stage", last.stage, last.n, last.boss) -- (stands it afresh: the models are whole again)
-end, "primary", UDim2.fromOffset(250, 44))
+end
+again = Style.button(gui, "AGAIN", againNow, "primary", UDim2.fromOffset(250, 44))
 again.AnchorPoint, again.Position, again.Visible = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -18), false
+-- (the pad has A and Select for these, below: the engine's own selection of a button would fire it as well, or in its place)
+leave.Selectable, play.Selectable, watch.Selectable, again.Selectable = false, false, false, false
+
+-- A pad's way through the stage (P14a): A takes the button on offer (the round, or what follows it) and Select leaves, as the
+-- Professor's bubbles do. During a round the deck's own binding takes A and the rest (it sinks them: `processed`), so only
+-- Select reaches this, and a pad player who wants out is not caught.
+local padHint = Style.small(gui, "", 16, N.muted, UDim2.fromOffset(240, 44))
+padHint.TextXAlignment, padHint.AnchorPoint = Enum.TextXAlignment.Right, Vector2.new(1, 0)
+padHint.Position, padHint.Visible = UDim2.new(1, -14, 0, 58), false
+local askedAt = math.huge -- when the button on offer came up: a press made in the verdict's first moments (a mashed A) is not for it
+UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+	if not gui.Enabled then
+		return
+	elseif input.KeyCode == Enum.KeyCode.ButtonSelect then
+		leaveNow() -- (not held to `processed`: the deck does not bind it, and it must always get a player out)
+	elseif input.KeyCode == Enum.KeyCode.ButtonA and not processed and os.clock() - askedAt > 0.6 then
+		if again.Visible then
+			againNow()
+		elseif play.Visible then
+			begin(playHooks)
+		end
+	end
+end)
+RunService.Heartbeat:Connect(function()
+	local ask = if gui.Enabled
+		then (if again.Visible then again.Text elseif play.Visible then play.Text else nil)
+		else nil
+	if ask == nil then
+		askedAt = math.huge
+	elseif askedAt == math.huge then
+		askedAt = os.clock()
+	end
+	local pad = gui.Enabled and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	padHint.Visible = pad
+	if pad then
+		padHint.Text = (if ask then `A  {ask}\n` else "") .. "SELECT  LEAVE"
+	end
+end)
 
 local viewCam = Workspace.CurrentCamera
 if viewCam then
@@ -404,6 +475,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	show, seed = payload.show, payload.seed
 	info, done = payload.campaign, nil
 	taught, notePhase, noteBox.Visible = {}, nil, false
+	sure, leave.Text = false, "LEAVE"
 	againAsk = "wheel_next"
 	if info and info.kind == "bounty" then
 		local twist = RumbleData.TWISTS[info.twist]
