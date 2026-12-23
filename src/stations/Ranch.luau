@@ -973,8 +973,8 @@ function Ranch.render(i: number, levels: { [string]: number })
 		local p = polar(r, deg) + V(0, LAWN, 0)
 		return CFrame.lookAt(cf * p, cf * (p + polar(1, deg))) * CFrame.Angles(0, rad(turn or 0), 0)
 	end
-	plot:SetAttribute("HabitatTier",math.clamp(math.floor(total/12),0,3))
- local paved = total >= PAVED
+	plot:SetAttribute("HabitatTier", math.clamp(math.floor(total / 12), 0, 3))
+	local paved = total >= PAVED
 
 	-- the herd's meadow: leafy grass inside a low kerb with a gap at every way, a pond, a shade tree, a
 	-- trough and hay. The ring path lies round it.

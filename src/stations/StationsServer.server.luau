@@ -3555,11 +3555,7 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local den = if titan then Ranch.den(i) else nil
 	local wanted: { [number]: StationProgress.Animal } = BarnLife.select(i, animals, team, titan, unseen[i])
 	for _, a in animals do -- one that trains is in its training area, not here
-		if
-			a.at == nil
-			and den and a.id == titan
-			and not (unseen[i] and unseen[i][a.id])
-		then
+		if a.at == nil and den and a.id == titan and not (unseen[i] and unseen[i][a.id]) then
 			wanted[a.id] = a
 		end
 	end
@@ -3601,12 +3597,12 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 end
 
 task.spawn(function()
- while task.wait(120) do
-  for i in owners do
-   BarnLife.rotate(i)
-   resyncHerd(i)
-  end
- end
+	while task.wait(120) do
+		for i in owners do
+			BarnLife.rotate(i)
+			resyncHerd(i)
+		end
+	end
 end)
 
 for i, owner in owners do -- anyone whose profile loaded before this point

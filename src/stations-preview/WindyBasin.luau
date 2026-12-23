@@ -241,14 +241,14 @@ end
 
 -- The land's height at (x, z).
 -- Windy Bluff: a bowed ascent with a level arrival and a broad saddle.
-local mill=ValleyMap.LINKS[1]
-local function bend(x:number,z:number):number
- local t=math.clamp((x*.9781476-z*.2079117-167)/183,0,1)
- return 33*math.sin(math.pi*t)^2
+local mill = ValleyMap.LINKS[1]
+local function bend(x: number, z: number): number
+	local t = math.clamp((x * 0.9781476 - z * 0.2079117 - 167) / 183, 0, 1)
+	return 33 * math.sin(math.pi * t) ^ 2
 end
-local function stream(x:number,z:number):number
- local u=math.clamp((-x-225)/123,0,1)
- return dist(x,z,-225-123*u,212-51*u+13*math.sin(u*7))
+local function stream(x: number, z: number): number
+	local u = math.clamp((-x - 225) / 123, 0, 1)
+	return dist(x, z, -225 - 123 * u, 212 - 51 * u + 13 * math.sin(u * 7))
 end
 function ValleyMap.height(x: number, z: number): number
 	local r = math.sqrt(x * x + z * z)
@@ -257,20 +257,26 @@ function ValleyMap.height(x: number, z: number): number
 	local h = (12 * swell + 5 * math.noise(x * 0.011, z * 0.011, 9.1)) * smooth(160, 360, r)
 	h += (8 * math.noise(x * 0.004, z * 0.004, 3.3) + 6) * smooth(380, 520, r)
 	-- the ring of dunes round the oasis, and the ridges between the valleys out to the mountains
-	local n=math.noise(x*.008,z*.008,5.2)
- local cross=math.noise(x*.004,z*.004,2.5)
- local crest=365+72*cross+28*math.sin(z*.016+x*.013)
- local belt=math.exp(-((r-crest)/(62+20*n))^2)
- h+=belt*(28+36*n+24*cross)+smooth(163,295,r)*smooth(580,400,r)*(13*n+9*math.sin(x*.022+cross*4)*math.cos(z*.017))
- if r<510 then
-  h+=smooth(170,290,r)*math.max(0,math.noise(x*.011,z*.011,12.3))*25
-  h=math.max(-4,h)
- end
+	local n = math.noise(x * 0.008, z * 0.008, 5.2)
+	local cross = math.noise(x * 0.004, z * 0.004, 2.5)
+	local crest = 365 + 72 * cross + 28 * math.sin(z * 0.016 + x * 0.013)
+	local belt = math.exp(-((r - crest) / (62 + 20 * n)) ^ 2)
+	h += belt * (28 + 36 * n + 24 * cross) + smooth(163, 295, r) * smooth(580, 400, r) * (13 * n + 9 * math.sin(
+		x * 0.022 + cross * 4
+	) * math.cos(z * 0.017))
+	if r < 510 then
+		h += smooth(170, 290, r) * math.max(0, math.noise(x * 0.011, z * 0.011, 12.3)) * 25
+		h = math.max(-4, h)
+	end
 	if r > 440 then
 		local a = math.deg(math.atan2(z, x))
 		for _, split in ValleyMap.SPLITS do
 			local side = r * math.sin(math.rad(math.min(math.abs((a - split + 180) % 360 - 180), 90)))
-			h += (110 + 40 * math.noise(x * 0.008, z * 0.008, 7.7)) * smooth(81, 13, math.abs(side+22*n)) * smooth(440, 560, r)
+			h += (110 + 40 * math.noise(x * 0.008, z * 0.008, 7.7)) * smooth(81, 13, math.abs(side + 22 * n)) * smooth(
+				440,
+				560,
+				r
+			)
 		end
 	end
 	-- the valleys' shapes. The Salt Flats: one white pan
@@ -295,8 +301,14 @@ function ValleyMap.height(x: number, z: number): number
 		end
 	end
 	-- the mountains all round
-	h+=(241+126*math.noise(x*.002,z*.002,5.5)+78*n+32*math.sin(x*.024+z*.019))*smooth(ValleyMap.DUNES+20*cross, CREST+38*n,r)
- if r>724 then h+=smooth(724,803,r)*(9*math.sin(h*.091)+22*math.noise(x*.021,z*.021,8.6)) end
+	h += (241 + 126 * math.noise(x * 0.002, z * 0.002, 5.5) + 78 * n + 32 * math.sin(x * 0.024 + z * 0.019)) * smooth(
+		ValleyMap.DUNES + 20 * cross,
+		CREST + 38 * n,
+		r
+	)
+	if r > 724 then
+		h += smooth(724, 803, r) * (9 * math.sin(h * 0.091) + 22 * math.noise(x * 0.021, z * 0.021, 8.6))
+	end
 	-- Crystal Mountain
 	d = dist(x, z, PEAK.x, PEAK.z)
 	if d < PEAK.foot then
@@ -317,28 +329,28 @@ function ValleyMap.height(x: number, z: number): number
 	-- down to the level of the land outside, at the edge
 	h += (-22 - h) * smooth(ValleyMap.HALF - 80, ValleyMap.HALF - 6, r)
 	-- Eroded stream bank and grassy west bank.
- if x< -204 and x> -380 and z>110 and z<252 then
-  local bank=stream(x,z)
-  h+=(-10-h)*smooth(24,6,bank)
- end
- if x>150 and x<520 and z<90 and z> -280 then
-  local along=x*.9781476-z*.2079117
-  local lateral=x*.2079117+z*.9781476+bend(x,z)
-  local shelf=math.clamp((along-169)/176,0,1)
-  local shape=smooth(144,240,along)*smooth(500,392,along)*smooth(135,25,math.abs(lateral))
-  local shoulder=80*shelf+10*math.sin(4*math.pi*shelf)+13*n
-  h+=(shoulder-h)*shape
- end
- -- the pond's hollow
+	if x < -204 and x > -380 and z > 110 and z < 252 then
+		local bank = stream(x, z)
+		h += (-10 - h) * smooth(24, 6, bank)
+	end
+	if x > 150 and x < 520 and z < 90 and z > -280 then
+		local along = x * 0.9781476 - z * 0.2079117
+		local lateral = x * 0.2079117 + z * 0.9781476 + bend(x, z)
+		local shelf = math.clamp((along - 169) / 176, 0, 1)
+		local shape = smooth(144, 240, along) * smooth(500, 392, along) * smooth(135, 25, math.abs(lateral))
+		local shoulder = 80 * shelf + 10 * math.sin(4 * math.pi * shelf) + 13 * n
+		h += (shoulder - h) * shape
+	end
+	-- the pond's hollow
 	h += (-30 - h) * smooth(POND.rim, POND.deep, dist(x, z, POND.x, POND.z))
 	-- the paths, and the ring road round the homestead
 	for _, w in ways do
-		local curve=if w==mill then bend(x,z) else 0
-		local wd, wt = near(x+curve*.2079117, z+curve*.9781476, w.ax, w.az, w.bx, w.bz)
-		if w==mill and wd<49 then
-   local k=math.clamp(wt/.879,0,1)
-   h+=(80*(k-.06*math.sin(k*2*math.pi))-h)*smooth(49,13,wd)
-  elseif wd < 44 then
+		local curve = if w == mill then bend(x, z) else 0
+		local wd, wt = near(x + curve * 0.2079117, z + curve * 0.9781476, w.ax, w.az, w.bx, w.bz)
+		if w == mill and wd < 49 then
+			local k = math.clamp(wt / 0.879, 0, 1)
+			h += (80 * (k - 0.06 * math.sin(k * 2 * math.pi)) - h) * smooth(49, 13, wd)
+		elseif wd < 44 then
 			h += (w.h0 + (w.h1 - w.h0) * math.min(1, wt / w.rise) - h) * smooth(44, 11, wd)
 		end
 	end
@@ -390,8 +402,10 @@ end
 
 -- The top of the water over (x, z): the pond's or the lagoon's, or nil where there is none.
 function ValleyMap.water(x: number, z: number, h: number): number?
-	if x< -204 and x> -380 and z>110 and z<252 and stream(x,z)<25 and h<POND.water then return POND.water end
- if dist(x, z, POND.x, POND.z) < POND.rim then
+	if x < -204 and x > -380 and z > 110 and z < 252 and stream(x, z) < 25 and h < POND.water then
+		return POND.water
+	end
+	if dist(x, z, POND.x, POND.z) < POND.rim then
 		return if h < POND.water then POND.water else nil
 	elseif h < ValleyMap.LAKE and dist(x, z, LAGOON.x, LAGOON.z) < LAGOON.rim then
 		return ValleyMap.LAKE
@@ -414,8 +428,8 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	end
 	local r = math.sqrt(x * x + z * z)
 	for _, w in ways do
-		local curve=if w==mill then bend(x,z) else 0
-  if near(x+curve*.2079117, z+curve*.9781476, w.sx, w.sz, w.bx, w.bz) < 7 then
+		local curve = if w == mill then bend(x, z) else 0
+		if near(x + curve * 0.2079117, z + curve * 0.9781476, w.sx, w.sz, w.bx, w.bz) < 7 then
 			return "path"
 		end
 	end
@@ -441,15 +455,31 @@ function ValleyMap.kind(x: number, z: number, h: number, steep: number): string
 	then
 		return "sand" -- a shore
 	end
-	if x< -204 and x> -390 and z>100 and z<262 and stream(x,z)<36 then return if h<0 then "sand" else "grass" end
- if r>175 and r<475 and h<125 and dist(x,z,GYM.x,GYM.z)>ValleyMap.BASIN and dist(x,z,SPRING.x,SPRING.z)>ValleyMap.TERRACES then
-  local n=math.noise(x*.012,z*.012,5.6)
-  if steep>.53 then return if h>42 then "redrock" else "rock" end
-  if x>181 and z<0 and math.abs(x*.2079117+z*.9781476+bend(x,z))<41+24*n then return "grass" end
-  if h>19 and n>-.24 then return "savanna" end
-  if n>.28 or h<1 then return "grass" end
- end
- if h > 300 and steep < 0.5 then
+	if x < -204 and x > -390 and z > 100 and z < 262 and stream(x, z) < 36 then
+		return if h < 0 then "sand" else "grass"
+	end
+	if
+		r > 175
+		and r < 475
+		and h < 125
+		and dist(x, z, GYM.x, GYM.z) > ValleyMap.BASIN
+		and dist(x, z, SPRING.x, SPRING.z) > ValleyMap.TERRACES
+	then
+		local n = math.noise(x * 0.012, z * 0.012, 5.6)
+		if steep > 0.53 then
+			return if h > 42 then "redrock" else "rock"
+		end
+		if x > 181 and z < 0 and math.abs(x * 0.2079117 + z * 0.9781476 + bend(x, z)) < 41 + 24 * n then
+			return "grass"
+		end
+		if h > 19 and n > -0.24 then
+			return "savanna"
+		end
+		if n > 0.28 or h < 1 then
+			return "grass"
+		end
+	end
+	if h > 300 and steep < 0.5 then
 		return "snow"
 	end
 	if dist(x, z, PEAK.x, PEAK.z) < PEAK.foot and h > 60 then

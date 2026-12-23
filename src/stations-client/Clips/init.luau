@@ -147,11 +147,11 @@ end
 -- Whether `asset` has a baked clip `name` (HudRumble stages a power attack on its model only then).
 function Clips.has(asset: string, name: string): boolean
 	local data = dataOf(asset)
-	if data and asset:match("^creature_elephant_") and (name=="tuskArc" or name=="herdQuake") then
-  return data.clips.idle~=nil
- end
+	if data and asset:match("^creature_elephant_") and (name == "tuskArc" or name == "herdQuake") then
+		return data.clips.idle ~= nil
+	end
 
-return data ~= nil and data.clips[name] ~= nil
+	return data ~= nil and data.clips[name] ~= nil
 end
 
 -- Poses `model` for `anim`, `t` seconds in (`time` is the clock its loops run on). False when its asset has no baked
@@ -211,7 +211,7 @@ function Clips.pose(model: Model, anim: string?, t: number, time: number): (bool
 		end
 		bone.Transform = it.back[j] * goal * it.turn[j]
 	end
-	return true, it.named, if name == 'walk' then at / clip.length else nil
+	return true, it.named, if name == "walk" then at / clip.length else nil
 end
 
 return Clips

@@ -254,12 +254,14 @@ do
 			end)
 		end
 		Style.tab(admin, "Animations", false, function()
-   if player:GetAttribute("Admin")==true then
-    show(nil)
-    require(script.Parent:WaitForChild("AnimationHub")).open(function() show("admin") end)
-   end
-  end)
-  adminTabs.tests.Visible, adminTabs.foes.Visible = adminTab == "tests", adminTab == "foes"
+			if player:GetAttribute("Admin") == true then
+				show(nil)
+				require(script.Parent:WaitForChild("AnimationHub")).open(function()
+					show("admin")
+				end)
+			end
+		end)
+		adminTabs.tests.Visible, adminTabs.foes.Visible = adminTab == "tests", adminTab == "foes"
 		adminAdd.body.Visible = adminTab == "add"
 		if adminTab == "add" and not drawn then
 			drawn = true
