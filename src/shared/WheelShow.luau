@@ -372,6 +372,14 @@ function WheelShow.moveTo(list: { number }, from: number, to: number): { number 
 	return out
 end
 
+-- Whether the Wheel's stage is to be calm (decision 0199, P14c): no camera sway, no bobbing or pulsing, and every effect
+-- that flashes, shakes or pulses is left out. It is on for the player's own setting (the save's `calm`; `profile` is the
+-- client's copy of it, nil before it has arrived) and for the system's reduced-motion setting (`reduced`), which the stage's
+-- camera already honoured. Nothing in the rules reads it: only what is drawn changes.
+function WheelShow.calm(profile: { calm: boolean? }?, reduced: boolean?): boolean
+	return reduced == true or (profile ~= nil and profile.calm == true)
+end
+
 -- The index a pad lands on when it walks a list of `n` entries one step (`dir` 1 or -1) from `at` (nil when nothing is chosen
 -- yet: the first going on, the last going back), wrapping round the ends. 0 for an empty list. The order board's cards and
 -- the aim's targets are walked with it (P14a).

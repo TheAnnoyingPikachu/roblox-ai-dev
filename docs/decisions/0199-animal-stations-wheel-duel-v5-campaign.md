@@ -656,6 +656,17 @@ The part of the assist that needs no save: the rules' own option, carried to the
 
 Breach stays as it is. The conversion table of old cards is for P11. The weekly tower's pay and the bounty's twists are P12a's defaults above, open to the owner. Any change to the monetisation (none is planned) needs its own record.
 
+## P14c: the Wheel's stage is calm when asked (STATION-388)
+
+What the save's `calm` (STATION-386, approved by the owner on 23 December) does. Nothing in the rules reads it and no save or request changes: only what is drawn.
+
+- **`WheelShow.calm(profile, reduced)`** (pure): true for the player's own setting or the system's reduced-motion setting (which the stage's camera already honoured). `HudWheelStage` sets the stage's calm from it as a stage opens (`WheelStage.setCalm`, from `S.profile`; the setting cannot change while a stage is up, the Sound panel being hidden then); every effect asks `WheelStage.calm()`.
+- **Off with it:** the camera's slow sway (`WheelStage.step`) and the bob of the arrow over the aim's rings (`WheelPlanView`, 5 pixels at 8 radians a second).
+- **What the stage has today is little of what the setting is for.** There is no camera shake, no screen flash and no pulsing light on the Wheel stage in this build: the art and the effects are placeholders (the visual overhaul comes later). So `calm` removes the sway and the bob now, and the setting is the rule every effect of the overhaul has to follow: a spec counts each Wheel client file's time-driven marks (a sine of the clock, a tween, a started tween, a per-frame connection) and fails when one is added, which says to read `WheelStage.calm()` in the new effect and change the count.
+- **Not changed:** the camera still sweeps to a new shot (a cut instead is one line in `WheelStage.home`: the owner's to say), a model's lunge and the floating words (movement, not shaking or flashing), the QTE's needle and rings (the game itself) and the reels' spin.
+
+**Not seen:** nothing here has run in the engine.
+
 ## P14b-2: the access settings in the save (STATION-386)
 
 **Approved by the owner on 23 December** (repo rule 7): two booleans in the save beside `sound`, `StationProgress.VERSION` 26, and the assist paying and counting exactly as without it. This is the save half of the QTE assist and the reduce-flashing setting; what each does is P14b-3 and P14c.

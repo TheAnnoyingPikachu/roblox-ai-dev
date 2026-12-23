@@ -1,0 +1,49 @@
+{
+  "project_id": "STATION-001",
+  "task_id": "STATION-388",
+  "owner": "A01",
+  "verifier": "CI",
+  "task_type": "implementation",
+  "objective": "P14c of the Wheel Duel v5 plan (decision 18, the reduce-flashing-and-shake setting), approved by the owner on 23 December (STATION-386 made the save's calm): WheelShow.calm(profile, reduced) is true for the player's setting or the system's reduced motion; HudWheelStage sets the stage's calm from the save as a stage opens; the camera's sway and the aim rings' arrow bob ask WheelStage.calm(). The stage has no shake, flash or pulse today (placeholder art), so a spec counts the Wheel client files' time-driven marks and fails when an effect is added, making each new one read the setting. No save change, no new request, no rules change. WHEEL_OPEN stays false.",
+  "inputs": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md (decision 18, the P14a proposal, the P14b-2 and new P14c sections)",
+    "src/stations-client/WheelStage.luau, WheelPlanView.luau, HudWheelStage.luau"
+  ],
+  "dependencies": [
+    "STATION-386"
+  ],
+  "files": [
+    "docs/decisions/0199-animal-stations-wheel-duel-v5-campaign.md",
+    "src/shared/WheelShow.luau",
+    "src/stations-client/WheelStage.luau",
+    "src/stations-client/WheelPlanView.luau",
+    "src/stations-client/HudWheelStage.luau",
+    "src/stations/CLAUDE.md",
+    "tests/WheelShow.spec.luau",
+    "tests/StationRelease.spec.luau",
+    "studio/tasks/STATION-388.json"
+  ],
+  "tests": [
+    "WheelShow.spec.luau",
+    "StationRelease.spec.luau",
+    "Purity.spec.luau",
+    "Compile.spec.luau"
+  ],
+  "acceptance_criteria": [
+    "WheelShow.calm is true for a profile whose calm is a true or for reduced motion a true, and false for nil, a false, a missing field and any other value.",
+    "HudWheelStage sets WheelStage's calm from S.profile and the system's reduced motion just before the stage is entered.",
+    "With calm the camera's sway and the aim rings' arrow bob are off; without it they are as before.",
+    "A count of the time-driven marks in each Wheel client file is pinned, so a new effect fails it and must read WheelStage.calm()."
+  ],
+  "verification": "lune run tests/run; stylua --check; selene; node tools/validate-tasks.mjs; node tools/check-scope.mjs origin/main; rojo build and tools/check-place.mjs; luau-lsp on the changed files",
+  "output_artifacts": [],
+  "risk_level": "low",
+  "status": "in_review",
+  "evidence": [
+    "lune run tests/run: 1652/1652 passed (1649 on main; +3: one WheelShow spec for WheelShow.calm, two StationRelease specs: the wiring (the stage sets its calm from the save and the system's setting before it is entered; the sway and the bob ask) and the count of each Wheel client file's time-driven marks); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (456); rojo build + check-place matches stations.project.json; check-scope: 9 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (WheelShow 0, WheelStage 1, WheelPlanView 0, HudWheelStage 3, WheelShow.spec 6, StationRelease.spec 3); privacy scan of added lines clean; the doc and spec blocks sit mid-file so this and the open P14b-3 PR merge cleanly in either order (git merge-tree checked)",
+    "mutation: 16 mutants, all killed (calm from the profile alone, the system alone, any profile, any value; the sway ignoring it; the getter ignoring either source; setCalm doing nothing; the bob always on or inverted; the stage's setting always plain, set after the stage is entered, or dropping the system's; a new sine in the plan view and a new tween in the actors, both caught by the count)",
+    "review: none independent (stated plainly): a small client-only change over a pure helper, mutation tested, no save, request or rules change",
+    "not checked: the engine (the sway and the bob have not been seen with the setting on); a profile that arrives after the stage opens (the setting cannot change while a stage is up, the Sound panel being hidden then, so it is read once as the stage opens); the stage has no shake, flash or pulse yet, so the setting removes little today and is the rule the visual overhaul must follow"
+  ],
+  "notes": "P14c (decision 0199). Client drawing only. 9 files. Nothing here has run in the engine."
+}

@@ -15,6 +15,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -28,6 +29,7 @@ local ReelCards = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local RumbleData = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RumbleData"))
 local StationRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StationRules"))
 local WheelLesson = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelLesson"))
+local WheelShow = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelShow"))
 local WheelMode = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WheelMode"))
 local remotes = ReplicatedStorage:WaitForChild("StationsRemotes")
 local request = remotes:WaitForChild("Request") :: RemoteFunction
@@ -507,6 +509,7 @@ fx.OnClientEvent:Connect(function(kind: string, payload: any)
 	if cam then
 		payload.rect = WheelPlay.rect(cam.ViewportSize) -- (the stage keeps clear of the deck the round draws)
 	end
+	WheelStage.setCalm(WheelShow.calm(S.profile, GuiService.ReducedMotionEnabled)) -- (the player's setting, as it is as the stage opens)
 	WheelStage.enter(payload)
 	if info and info.kind == "lesson" then -- (the lesson is the person's and starts itself: no button between the Professor and it)
 		begin(playHooks)
