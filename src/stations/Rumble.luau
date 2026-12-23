@@ -27,6 +27,10 @@ local WheelMode = require(Shared:WaitForChild("WheelMode"))
 local WheelRun = require(Shared:WaitForChild("WheelRun"))
 local WheelShow = require(Shared:WaitForChild("WheelShow"))
 local PowerFlipbooks = require(Shared:WaitForChild("PowerFlipbooks"))
+local PREVIEW = require(game:GetService("ReplicatedStorage"):WaitForChild("Preview"))
+if not PREVIEW then
+	PowerFlipbooks.dropPreview()
+end
 local StationAssets = require(Shared:WaitForChild("StationAssets"))
 local StationConfig = require(Shared:WaitForChild("StationConfig"))
 local StationRules = require(Shared:WaitForChild("StationRules"))

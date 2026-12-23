@@ -25,6 +25,13 @@ describe("Release switches (change one only on purpose, with its line here)", fu
 		expect(StationConfig.store("StationsProfile")).toBe("StationsProfile2")
 	end)
 
+	it("keeps the preview map and scenery out of the public game (decision 0203)", function()
+		for _, file in { "SelectMap.luau", "SavannahLife.client.luau", "CanyonPreview.client.luau" } do
+			local source = fs.readFile("src/stations-preview/" .. file)
+			expect(string.find(source, "PRODUCTION_UNIVERSE", 1, true) ~= nil).toBe(true)
+		end
+	end)
+
 	it("gives the public universe unsuffixed stores, every one of them (decision 0181)", function()
 		expect(StationConfig.PRODUCTION_UNIVERSE).toBe(10778849796)
 		local source = fs.readFile(SERVER)

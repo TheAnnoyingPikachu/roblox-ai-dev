@@ -3668,12 +3668,10 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 end)
 
--- The herd (decisions 0037, 0080): a ranch owner's team walks the pen in the meadow; the rest are off
--- the ranch unless they train (then they are in their training area). Each wanders on its own: it
--- walks to a spot, stands a while, and now and then shows an attack. A hatch never walks out of its nest: it goes
--- to the barn (decision 0153).
--- shortcut: the server tweens each Root, which replicates at network rate, move them on the
--- client if it looks rough online.
+-- The public game: the team walks the pen (decisions 0037, 0080). With PREVIEW, the rest of the herd roams the
+-- barn instead (decision 0203).
+local PREVIEW = require(game:GetService("ReplicatedStorage"):WaitForChild("Preview"))
+local BarnLife = require(script.Parent:WaitForChild("BarnLife"))
 local herds: { [number]: { [number]: Model | boolean } } = {} -- false while its model loads
 local dice = Random.new()
 
@@ -3829,7 +3827,7 @@ local function syncTrainers(i: number, animals: { StationProgress.Animal }, leve
 end
 
 -- `titan`: the id of the Titan that stands in its den (decision 0072) and does not roam.
--- `team`: the ids of the team, the only ones in the pen.
+-- `team`: the ids of the team, excluded from barn roaming.
 function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: number, titan: number?, team: { number })
 	syncTrainers(i, animals, grounds)
 	local herd = herds[i] or {}
@@ -3837,13 +3835,12 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 	local placed = places[i] or {}
 	places[i] = placed
 	local den = if titan then Ranch.den(i) else nil
-	local wanted: { [number]: StationProgress.Animal } = {}
+	local wanted: { [number]: StationProgress.Animal } = if PREVIEW
+		then BarnLife.select(i, animals, team, titan, unseen[i])
+		else {}
 	for _, a in animals do -- one that trains is in its training area, not here
-		if
-			a.at == nil
-			and ((den and a.id == titan) or table.find(team, a.id))
-			and not (unseen[i] and unseen[i][a.id])
-		then
+		local penned = not PREVIEW and table.find(team, a.id) ~= nil
+		if a.at == nil and ((den and a.id == titan) or penned) and not (unseen[i] and unseen[i][a.id]) then
 			wanted[a.id] = a
 		end
 	end
@@ -3866,7 +3863,8 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 			local home = if id == titan then den else nil
 			placed[id] = home ~= nil
 			task.spawn(function()
-				local at = home or CFrame.new(somewhere(i))
+				local at = home
+					or CFrame.new(if PREVIEW then BarnLife.spawn(World.ranchFrame(i), Ranch, i, dice) else somewhere(i))
 				local model = Creatures.spawn(Creatures.asset(a.s, a.v), at, plot, nil, a.coat or a.rainbow)
 				if model and herd[id] == false then
 					herd[id] = model
@@ -3874,7 +3872,11 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 					if home then
 						Creatures.play(model, "sleep") -- the Titan sleeps in its den (Creatures.client's TRAIN)
 					else
-						wander(model, i)
+						if PREVIEW then
+							BarnLife.live(model, i, World.ranchFrame(i), Creatures, Ranch)
+						else
+							wander(model, i)
+						end
 					end
 				elseif model then
 					model:Destroy() -- sold or gone while it loaded
@@ -3883,6 +3885,15 @@ function syncHerd(i: number, animals: { StationProgress.Animal }, grounds: numbe
 		end
 	end
 end
+
+task.spawn(function()
+	while PREVIEW and task.wait(120) do
+		for i in owners do
+			BarnLife.rotate(i)
+			resyncHerd(i)
+		end
+	end
+end)
 
 for i, owner in owners do -- anyone whose profile loaded before this point
 	local p = saves.get(owner)

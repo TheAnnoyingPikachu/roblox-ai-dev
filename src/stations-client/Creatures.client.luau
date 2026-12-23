@@ -24,6 +24,11 @@ local AnimalMoves = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local AnimalRig = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AnimalRig"))
 local Spells = require(script.Parent:WaitForChild("Spells"))
 local Clips = require(script.Parent:WaitForChild("Clips"))
+local WildMotion = require(script.Parent:WaitForChild("WildMotion"))
+local CreatureMotion = require(script.Parent:WaitForChild("CreatureMotion"))
+local BarnPose = require(script.Parent:WaitForChild("BarnPose"))
+local TitanSleep = require(script.Parent:WaitForChild("TitanSleep"))
+local PREVIEW = require(ReplicatedStorage:WaitForChild("Preview"))
 
 type Pose = { [string]: { number } }
 type Clip = { length: number, keys: { { any } } }
@@ -61,6 +66,8 @@ local MAGIC_IMPACT = 0.92 -- seconds into "magic" when the front feet land
 -- its time in `StageT` (set each frame, so it keeps the battle's speed), its spell `<asset>@<name>` drawn round it.
 -- (PowerFlipbooks.STAGES' own clips; a stage that replays "magic" sets StageT on it alone, slowed to the book's hit.)
 local STAGED = {
+	tuskArc = true,
+	herdQuake = true,
 	caldera = true,
 	cinder = true,
 	pounce = true,
@@ -4529,7 +4536,32 @@ RunService.PreSimulation:Connect(function(dt: number)
 		end
 		-- an animal with baked clips (decision 0133) is posed from them, bone by bone; what the effects and the spells
 		-- read of its bones is theirs too
-		local baked, named = Clips.pose(model, anim, t, time)
+		-- A sleeping Titan uses its own bones before baked clips can fall back to idle.
+		if PREVIEW and anim == "sleep" and TitanSleep.pose(model, t) then
+			continue
+		elseif PREVIEW and asleep[model] and anim ~= "sleep" then
+			TitanSleep.release(model)
+			asleep[model] = nil
+			local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			if gui then
+				for _, tag in gui:GetChildren() do
+					if tag:IsA("BillboardGui") and tag.Name == "Zzz" and tag.Adornee == base then
+						tag:Destroy()
+					end
+				end
+			end
+		end
+
+		local baked, named, walkPhase = Clips.pose(model, anim, t, time)
+		if PREVIEW and baked and named then
+			local barn = model:GetAttribute("BarnRoamer") == true and anim == "idle"
+			local posed, phase =
+				CreatureMotion(model, named, anim, t, time, dt, staged, rig.heldFor == at and rig.held > 0.035)
+			if not posed and barn then
+				BarnPose(model, t)
+			end
+			WildMotion.step(model, anim, t, time, barn, phase or walkPhase, posed)
+		end
 		if named then
 			rig.bones = named
 			if staged then
