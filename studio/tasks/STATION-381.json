@@ -40,6 +40,11 @@
   "output_artifacts": [],
   "risk_level": "medium",
   "status": "in_review",
-  "evidence": [],
+  "evidence": [
+    "lune run tests/run: 1610/1610 passed (1601 on main; 9 new: 5 in StationIntro.spec, 4 in StationSaves.spec; the two version pins moved to 25); stylua --check clean; selene 0 errors 0 warnings 0 parse errors; validate-tasks valid (450); rojo build + check-place matches stations.project.json; check-scope: all 7 changed files in scope; luau-lsp: the same TypeError counts as main on every changed file (StationProgress 4, StationIntro 2, StationProgress.spec 62, StationIntro.spec 2, StationSaves.spec 2)",
+    "mutation: 16 mutants, all killed (sanitize without the intro condition, reading any non-nil, always true, never read; defaults true; VERSION left at 24; public dropping the flag; lessonOwed ignoring the tour, the flag or the intro; finishLesson allowing a replay, not finishing a new player's intro, always saying first, not setting the flag, paying an old player; the card intro's finish setting the flag)",
+    "golden saves (VERSION 11 and 21, made by those commits' own code): both still load through sanitize and the save store, are read as owed the lesson, and are written back as 25",
+    "not checked: the engine or Studio; no server code reads or writes the field yet (P13c); a real DataStore write of a version 25 save (the fake store and the save store's own spec stand in)"
+  ],
   "notes": "P13b (decision 0199). A save schema change, approved by the owner (23 December): a boolean and the version bump. The lesson pays nothing to a player who is owed it; a gift is a payout and the owner's to say."
 }
