@@ -382,7 +382,8 @@ function WheelPlanView.new(
 				for i, r in rings do
 					r.btn.Size = UDim2.fromOffset(size, size)
 					r.btn.Position = UDim2.fromOffset(at[i].X, at[i].Y)
-					r.arrow.Position = UDim2.new(0.5, 0, 0, -38 + 5 * math.sin(now * 8))
+					r.arrow.Position =
+						UDim2.new(0.5, 0, 0, -38 + (if WheelStage.calm() then 0 else 5 * math.sin(now * 8)))
 					r.num.Position = UDim2.new(0.5, 0, 0, size + 2)
 				end
 			end

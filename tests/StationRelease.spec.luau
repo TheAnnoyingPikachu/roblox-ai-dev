@@ -1061,6 +1061,78 @@ describe("The Wheel on a gamepad (decision 0199, P14a)", function()
 	)
 end)
 
+describe("The Wheel's stage is calm when asked (decision 0199, P14c)", function()
+	local function has(source: string, text: string): boolean
+		return string.find(source, text, 1, true) ~= nil
+	end
+	local function flat(source: string): string
+		return (string.gsub(source, "%s+", " "))
+	end
+	local DIR = "src/stations-client/"
+
+	it(
+		"sets the stage's calm from the player's setting as the stage opens, and honours it in the sway and the bob",
+		function()
+			local stage = flat(codeOf(DIR .. "HudWheelStage.luau"))
+			expect(
+				has(
+					stage,
+					"WheelStage.setCalm(WheelShow.calm(S.profile, GuiService.ReducedMotionEnabled)) WheelStage.enter(payload)"
+				)
+			).toBe(true)
+			local view = flat(codeOf(DIR .. "WheelStage.luau"))
+			expect(
+				has(view, "function WheelStage.calm(): boolean return R.calm or GuiService.ReducedMotionEnabled end")
+			).toBe(true)
+			expect(has(view, "function WheelStage.setCalm(on: boolean) R.calm = on end")).toBe(true)
+			expect(has(view, "if base == nil or WheelStage.calm() then return end local t = os.clock() - R.still")).toBe(
+				true
+			) -- (no sway)
+			local plan = flat(codeOf(DIR .. "WheelPlanView.luau"))
+			expect(has(plan, "-38 + (if WheelStage.calm() then 0 else 5 * math.sin(now * 8))")).toBe(true) -- (no bob)
+		end
+	)
+
+	it("has no other moving, bobbing or flashing effect than the ones that ask: a new one must decide", function()
+		-- Each file's count of the marks of a time-driven effect (a sine of the clock or geometry, a tween, a started tween, a
+		-- per-frame connection). A new effect changes a count and fails this: read WheelStage.calm() in it (reduce the
+		-- flashing, shaking, bobbing and pulsing, as the sway and the bob do), then change the count here.
+		-- WheelStage: the sway (asks) and the camera's own geometry; WheelPlanView: the bob (asks); WheelQteView: the ring's geometry;
+		-- WheelActors: a model's lunge and a floating word (movement, not shaking or flashing); WheelPlay: the QTE's clock;
+		-- HudWheelStage: the buttons and the hint; HudWheelLab: the admin's lab.
+		local MARKS = { "math.sin(", "TweenService", ":Play()", "RenderStepped", "Heartbeat" }
+		local WANT: { [string]: string } = {
+			WheelStage = "4 3 1 0 0",
+			WheelActors = "0 6 4 0 0",
+			WheelPlanView = "1 0 0 0 0",
+			WheelPlay = "0 0 0 1 0",
+			WheelQteView = "1 0 0 0 0",
+			WheelReelsView = "0 0 0 0 0",
+			WheelRound = "0 0 0 0 0",
+			WheelHudKit = "0 0 0 0 0",
+			HudWheelStage = "0 0 0 0 1",
+			HudWheelLab = "0 0 0 1 0",
+		}
+		for file, want in WANT do
+			local code = codeOf(DIR .. file .. ".luau")
+			local counts = {}
+			for _, mark in MARKS do
+				local n, at = 0, 1
+				while true do
+					local i = string.find(code, mark, at, true)
+					if i == nil then
+						break
+					end
+					n += 1
+					at = i + #mark
+				end
+				table.insert(counts, tostring(n))
+			end
+			expect(`{file} {table.concat(counts, " ")}`).toBe(`{file} {want}`)
+		end
+	end)
+end)
+
 describe("The Wheel's access settings, the request and the switches (decision 0199, P14b)", function()
 	local function has(source: string, text: string): boolean
 		return string.find(source, text, 1, true) ~= nil

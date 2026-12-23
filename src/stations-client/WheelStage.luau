@@ -38,6 +38,7 @@ type State = {
 	tween: Tween?,
 	fov: number,
 	live: boolean,
+	calm: boolean, -- no sway, no bobbing, no flash or shake (WheelShow.calm, P14c)
 	pills: { BillboardGui },
 }
 local R: State = {
@@ -49,6 +50,7 @@ local R: State = {
 	tween = nil,
 	fov = 70,
 	live = false,
+	calm = false,
 	pills = {},
 }
 
@@ -225,7 +227,7 @@ local function step()
 		WheelStage.home()
 		return
 	end
-	if base == nil or GuiService.ReducedMotionEnabled then
+	if base == nil or WheelStage.calm() then
 		return
 	end
 	local t = os.clock() - R.still
@@ -243,6 +245,16 @@ end
 
 function WheelStage.active(): boolean
 	return R.live
+end
+
+-- Whether the stage is calm now (WheelShow.calm, P14c). Every effect on it that sways, bobs, pulses, flashes or shakes asks
+-- this first; the owner of the stage (HudWheelStage) sets it as a stage opens, from the player's setting.
+function WheelStage.calm(): boolean
+	return R.calm or GuiService.ReducedMotionEnabled
+end
+
+function WheelStage.setCalm(on: boolean)
+	R.calm = on
 end
 
 -- Take the camera for the arena `f` names, waiting up to five seconds for its models (`f.team` and `f.foes` of them)
