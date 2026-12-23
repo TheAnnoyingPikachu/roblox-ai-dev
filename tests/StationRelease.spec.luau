@@ -681,8 +681,10 @@ describe("The Wheel's fighters wear the saved reel cards (decision 0199, P11d)",
 		).toBe(true)
 		expect(has(nextLevel, "levelOf(run, W.owned, W.titan, reels, assist)")).toBe(true)
 		-- (the server reads the save's cards in the three places and takes no argument for them from the client)
-		expect(has(server, "end, wheelStep, fresh == 1, toPortal, copy.reels, copy.assist)")).toBe(true)
-		expect(has(server, "Rumble.wheelNext(player, copy.reels, copy.assist)")).toBe(true)
+		expect(
+			has(server, "end, wheelStep, fresh == 1, toPortal, ReelCards.owned(copy.reels, copy.cards), copy.assist)")
+		).toBe(true) -- (the view of the reel cards and the old cards' worth, P15b)
+		expect(has(server, "Rumble.wheelNext(player, ReelCards.owned(copy.reels, copy.cards), copy.assist)")).toBe(true)
 		local aside = functionAt(server, "local function wheelAside(")
 		expect(has(aside, 'Rumble.wheelMode(player, if tower then "tower" else "bounty", p, day, team, titan, arena')).toBe(
 			true
@@ -1275,7 +1277,7 @@ describe("The Wheel's QTE assist is the save's, read by the host (decision 0199,
 		expect(
 			has(
 				server,
-				"local copy = StationProgress.sanitize(save, os.time()) return Rumble.wheelNext(player, copy.reels, copy.assist)"
+				"local copy = StationProgress.sanitize(save, os.time()) return Rumble.wheelNext(player, ReelCards.owned(copy.reels, copy.cards), copy.assist)"
 			)
 		).toBe(true)
 		-- (no request of the Wheel takes an argument for it: the campaign's two are the region and the fresh start, the others
@@ -1358,3 +1360,90 @@ describe("The War Map starts the Wheel's region once the Wheel is open (decision
 		end
 	)
 end)
+
+describe(
+	"The old cards are what a person wears on the Wheel, and the card combat starts no more once it is open (decision 0199, P15b)",
+	function()
+		local function has(source: string, text: string): boolean
+			return string.find(source, text, 1, true) ~= nil
+		end
+		local function flat(source: string): string
+			return (string.gsub(source, "%s+", " "))
+		end
+		local function count(source: string, text: string): number
+			local n, from = 0, 1
+			while true do
+				local at = string.find(source, text, from, true)
+				if at == nil then
+					return n
+				end
+				n += 1
+				from = at + #text
+			end
+		end
+
+		it(
+			"hands the host the reel cards and the old cards' worth added up, for a region, the next level, a bounty and a tower",
+			function()
+				local server = flat(codeOf(SERVER))
+				expect(has(server, "toPortal, ReelCards.owned(copy.reels, copy.cards), copy.assist)")).toBe(true) -- (a region)
+				expect(
+					has(server, "return Rumble.wheelNext(player, ReelCards.owned(copy.reels, copy.cards), copy.assist)")
+				).toBe(true)
+				local aside = flat(functionAt(codeOf(SERVER), "local function wheelAside("))
+				expect(has(aside, "p.reels = ReelCards.owned(p.reels, p.cards)")).toBe(true) -- (the copy wheelMode reads: not saved)
+				-- (before the host takes the profile, and after the copy is made)
+				local made = string.find(aside, "local p = StationProgress.sanitize(", 1, true) :: number
+				local owned = string.find(aside, "p.reels = ReelCards.owned(", 1, true) :: number
+				local host = string.find(aside, "return Rumble.wheelMode(", 1, true) :: number
+				expect(made < owned and owned < host).toBe(true)
+				-- (every read of a reel count in the server is one of these three: a fourth would have to be added here too)
+				expect(count(server, ".reels")).toBe(4)
+				expect(count(server, "ReelCards.owned(")).toBe(3)
+				expect(has(server, 'local ReelCards = require(Shared:WaitForChild("ReelCards"))')).toBe(true)
+			end
+		)
+
+		it(
+			"writes nothing back: the view is built in the server's copies and none of them goes to a save call",
+			function()
+				local server = flat(codeOf(SERVER))
+				expect(count(server, "= ReelCards.owned(")).toBe(1) -- (the one assignment, on the bounty's and tower's own copy)
+				local aside = flat(functionAt(codeOf(SERVER), "local function wheelAside("))
+				expect(has(aside, "saves.apply(")).toBe(false) -- (the copy the host reads is never handed to a save)
+				expect(has(aside, "StationProgress.addReels(")).toBe(false)
+			end
+		)
+
+		it("starts no card campaign, bounty or tower once the Wheel is open, for anyone", function()
+			local start = flat(functionAt(codeOf(SERVER), "local function campaignStart("))
+			expect(
+				has(
+					start,
+					'if StationConfig.WHEEL_OPEN then return false, "wheel" elseif not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then return false, "admin"'
+				)
+			).toBe(true)
+			-- (the card combat's three starts, and which each is: this gate's function, the intro's battle, and the admin's test)
+			local server = flat(codeOf(SERVER))
+			expect(count(server, "Rumble.start(")).toBe(3)
+			expect(count(start, "Rumble.start(")).toBe(1)
+			expect(count(flat(functionAt(codeOf(SERVER), "local function introRumble(")), "Rumble.start(")).toBe(1)
+			local test = string.find(server, "rumble_start = {", 1, true) :: number
+			local testStart = string.find(server, "Rumble.start(", test, true) :: number
+			local testGate =
+				string.find(server, 'if not isAdmin(player) then return false, "admin"', test, true) :: number
+			expect(testGate < testStart and testStart - test < 1500).toBe(true) -- (the third is the admin-only test battle)
+			-- (the client says why a refused start was refused)
+			expect(
+				has(
+					flat(codeOf("src/stations-client/Hud.client.luau")),
+					'wheel = "The campaign has moved to the Wheel: open the War Map again",'
+				)
+			).toBe(true)
+		end)
+
+		it("keeps the flag where it was: the flip is its own change", function()
+			expect(StationConfig.WHEEL_OPEN).toBe(false)
+		end)
+	end
+)

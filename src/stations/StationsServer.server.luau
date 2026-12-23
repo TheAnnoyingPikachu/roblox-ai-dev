@@ -245,6 +245,7 @@ local BreachRules = require(Shared:WaitForChild("BreachRules"))
 local ArenaRules = require(Shared:WaitForChild("ArenaRules"))
 local WheelJudge = require(Shared:WaitForChild("WheelJudge"))
 local WheelPay = require(Shared:WaitForChild("WheelPay"))
+local ReelCards = require(Shared:WaitForChild("ReelCards"))
 
 local rng = Rng.seed(os.time(), Random.new():NextInteger(1, 2 ^ 30))
 local saves
@@ -1387,7 +1388,9 @@ local function campaignStart(
 	day: number?,
 	tower: boolean?
 ): (boolean, string?)
-	if not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
+	if StationConfig.WHEEL_OPEN then -- (decision 0199, P15b: the campaign, bounty and tower are the Wheel's; this combat goes in P16)
+		return false, "wheel"
+	elseif not (StationConfig.RUMBLE_OPEN or isAdmin(player)) then
 		return false, "admin"
 	elseif partyOf[player] then
 		return false, "in_run"
@@ -1500,6 +1503,7 @@ local function wheelAside(player: Player, tower: boolean): (boolean, string?)
 	end
 	rumbleOut(player) -- (only after the checks above: a refused start leaves what is on as it was)
 	local p = StationProgress.sanitize(saves.get(player) :: any, now)
+	p.reels = ReelCards.owned(p.reels, p.cards) -- (what they wear: their reel cards and their old cards' worth; this copy is not saved)
 	local team = StationProgress.fighters(p)
 	local titan = nil
 	for i, a in team do
@@ -2898,7 +2902,7 @@ local router = Router.new({
 				makeWay(a, { player })
 				local started, no = Rumble.wheelCampaign(player, team, titan, stage, a, function(payload)
 					remotes.fx(player, "wheel", payload)
-				end, wheelStep, fresh == 1, toPortal, copy.reels, copy.assist)
+				end, wheelStep, fresh == 1, toPortal, ReelCards.owned(copy.reels, copy.cards), copy.assist)
 				if started then -- (as the card campaign's start does: the tutorial's map step is done, and the funnel's battle)
 					if at == "map" then
 						Analytics.because(player, "intro")
@@ -2957,7 +2961,7 @@ local router = Router.new({
 				-- (the reel cards worn and the QTE assist are the save's as they are now, read here: nothing of them comes from
 				-- the client)
 				local copy = StationProgress.sanitize(save, os.time())
-				return Rumble.wheelNext(player, copy.reels, copy.assist)
+				return Rumble.wheelNext(player, ReelCards.owned(copy.reels, copy.cards), copy.assist)
 			end,
 		},
 		-- Rumble Turns' campaign (decision 0167): region `stage` with the player's own team, or the run kept for it;
