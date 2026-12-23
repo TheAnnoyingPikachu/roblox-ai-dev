@@ -216,7 +216,8 @@ local function lab(classes: { string }, foeReels: { top: { string }, bot: { stri
 				index = opt.index,
 			},
 		}
-	local run, why = W.new(team, opt.seed or 1, { fights = fights, foeHp = opt.foeHpMult, foeDmg = opt.foeDmg })
+	local run, why =
+		W.new(team, opt.seed or 1, { fights = fights, foeHp = opt.foeHpMult, foeDmg = opt.foeDmg, assist = opt.assist })
 	assert(run, why)
 	return run
 end
@@ -4053,6 +4054,68 @@ describe("WheelDuelRules the redraws option (P12)", function()
 			local run, why = W.new(W.DEFAULT_TEAM, 3, { redraws = bad :: any })
 			expect(run).toBeNil()
 			expect(why).toBe("options")
+		end
+	end)
+end)
+
+describe("WheelDuelRules the QTE assist option (decision 18, P14b)", function()
+	local MORE = { top = { "eclaw" }, bot = { "half" } } -- (a foe that strikes every round, so there is a parry)
+
+	it("is off unless it is given, and refuses anything but a boolean", function()
+		local plain = W.new(W.DEFAULT_TEAM, 3, {})
+		assert(plain, "the default team must make a run")
+		expect(plain.assist).toBe(false)
+		local on = W.new(W.DEFAULT_TEAM, 3, { assist = true })
+		assert(on, "the default team must make a run")
+		expect(on.assist).toBe(true)
+		local off = W.new(W.DEFAULT_TEAM, 3, { assist = false })
+		assert(off, "the default team must make a run")
+		expect(off.assist).toBe(false)
+		for _, bad in { "yes", 1, 0, {} } :: { any } do
+			local run, why = W.new(W.DEFAULT_TEAM, 3, { assist = bad } :: any)
+			expect(run).toBeNil()
+			expect(why).toBe("options")
+		end
+	end)
+
+	it("widens the person's first QTE by K.qte.ASSIST_WM and changes nothing else about it", function()
+		expect(W.K.qte.ASSIST_WM).toBe(1.5) -- (half again: the proposal in decision 0199, P14a, for the owner to change)
+		for seed = 1, 6 do
+			local a = lab({ "attack", "utility" }, MORE, { seed = seed })
+			local b = lab({ "attack", "utility" }, MORE, { seed = seed, assist = true })
+			playRound(a, nil, "qte")
+			playRound(b, nil, "qte")
+			expect(a.phase).toBe("qte")
+			expect(b.phase).toBe("qte")
+			expect(b.qte.wm).toBe(a.qte.wm * W.K.qte.ASSIST_WM)
+			expect(b.qte.kind).toBe(a.qte.kind)
+			expect(b.qte.n).toBe(a.qte.n)
+			expect(b.qte.sl).toBe(a.qte.sl)
+			expect(b.qte.unit).toBe(a.qte.unit)
+		end
+	end)
+
+	it("takes the floor first: a window the floor holds is widened from the floor", function()
+		local pin = { pins = { { top = "bite", bot = "amp3" } } } -- (a narrow move with a scaled amp: under the floor)
+		local a = lab({ "attack" }, MORE, {})
+		local b = lab({ "attack" }, MORE, { assist = true })
+		playRound(a, pin, "qte")
+		playRound(b, pin, "qte")
+		expect(a.qte.wm).toBe(W.K.qte.WM_FLOOR)
+		expect(b.qte.wm).toBe(W.K.qte.WM_FLOOR * W.K.qte.ASSIST_WM)
+	end)
+
+	it("widens the parry too, and the same run reaches the same parry without it", function()
+		for seed = 1, 6 do
+			local a = lab({ "attack", "defense" }, MORE, { seed = seed })
+			local b = lab({ "attack", "defense" }, MORE, { seed = seed, assist = true })
+			playRound(a, nil, "parry")
+			playRound(b, nil, "parry")
+			expect(a.phase).toBe("parry")
+			expect(b.phase).toBe("parry")
+			expect(b.qte.wm).toBe(a.qte.wm * W.K.qte.ASSIST_WM)
+			expect(b.qte.foe).toBe(a.qte.foe)
+			expect(b.qte.n).toBe(a.qte.n)
 		end
 	end)
 end)

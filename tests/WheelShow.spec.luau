@@ -258,6 +258,23 @@ describe("WheelShow for a person's screens", function()
 		expect(a9).toBe(0.3)
 	end)
 
+	it(
+		"carries the sizing to the rules' options, the assist and the lesson with it, and nothing when there is none",
+		function()
+			local fight = W.DEFAULT_FIGHTS[1]
+			local o = WheelShow.options(fight, { foeHp = 2, foeDmg = 3, redraws = 0, lesson = true, assist = true })
+			expect(o.foeHp).toBe(2)
+			expect(o.foeDmg).toBe(3)
+			expect(o.redraws).toBe(0)
+			expect(o.lesson).toBe(true)
+			expect(o.assist).toBe(true)
+			local none = WheelShow.options(fight, nil)
+			expect(none.assist).toBeNil()
+			expect(none.lesson).toBeNil()
+			expect(#(none.fights :: { any })).toBe(1)
+		end
+	)
+
 	it("walks a list a step at a time for a pad, round the ends", function()
 		expect(WheelShow.cycle(nil, 1, 4)).toBe(1) -- (nothing chosen: the first going on, the last going back)
 		expect(WheelShow.cycle(nil, -1, 4)).toBe(4)

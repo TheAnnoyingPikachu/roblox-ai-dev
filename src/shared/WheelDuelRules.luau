@@ -51,7 +51,16 @@ export type Fight = { name: string, foes: { Foe }, top: { string }, bot: { strin
 -- `redraws`: the team's redraws at the start of each round, 0 to K.reel.REDRAWS (default K.reel.REDRAWS): the Drought twist's hook (P12).
 -- `lesson`: nobody on the team can fall (a hit leaves it at 1 health at least), so the fight can only be won: the
 -- intro's scripted lesson (P13).
-export type Options = { fights: { Fight }?, foeHp: number?, foeDmg: number?, redraws: number?, lesson: boolean? }
+-- `assist`: every QTE window of the person's (a play's, and the parry) is K.qte.ASSIST_WM times wider: the player's own
+-- accessibility setting (decision 18, P14b), which the judge reads from the save, never from the client.
+export type Options = {
+	fights: { Fight }?,
+	foeHp: number?,
+	foeDmg: number?,
+	redraws: number?,
+	lesson: boolean?,
+	assist: boolean?,
+}
 
 -- The nine first QTEs' minimum counts. Copied from WheelQte.BASE_N, which must keep equal to this table.
 local BASE_N: { [string]: number } = {
@@ -322,6 +331,7 @@ WheelDuelRules.K = {
 		FOE_SCALE_WM = 0.7, -- the same against a foe's scaled attack (L2022)
 		PASS_WM = 1.25, -- Steady Pass widens the next ally's windows (L1631)
 		DEFENCE_PARRY_WM = 1.4, -- the parry window is wider when the animal parrying is a defender (L2024)
+		ASSIST_WM = 1.5, -- the QTE assist setting widens every window of the person's by half again (not v5's: P14b, decision 18)
 	},
 	-- the limits of what a fighter's stats may do (P8): not v5's, which has none, so a stat can never break a number
 	stat = {
@@ -1013,7 +1023,7 @@ local function qteStart(run: any, ev: { Event }, plan: any)
 		unit = plan.unit,
 		kind = kind,
 		n = WheelDuelRules.qteCount(kind, m.inputs, c.qadd),
-		wm = math.max(K.qte.WM_FLOOR, wm),
+		wm = math.max(K.qte.WM_FLOOR, wm) * (if run.assist then K.qte.ASSIST_WM else 1), -- (the floor, then the assist)
 		sl = c.slow or 1,
 		clutch = amp ~= nil and amp.clutch,
 		special = plan.special,
@@ -1462,6 +1472,9 @@ function nextEnemy(run: any, ev: { Event })
 			wm *= K.qte.DEFENCE_PARRY_WM
 		end
 		wm *= run.me[primary].wide
+		if run.assist then
+			wm *= K.qte.ASSIST_WM
+		end
 		run.eb = { foe = j, move = m, card = c, amp = amp, targets = targets, primary = primary }
 		run.qte = {
 			unit = primary,
@@ -1809,7 +1822,7 @@ end
 -- A run for `team` (one to four fighters; the Titan is a fourth, class "attack") with `seed`. Options: `fights` (one
 -- to three foes each; default DEFAULT_FIGHTS), `foeHp` and `foeDmg` (multipliers on every foe's health and hit,
 -- default 1), `redraws` (a round's redraws before the stamina stat's second one, default K.reel.REDRAWS, none for the
--- Drought bounty) and `lesson` (nobody on the team can fall: default false). The first fight and round have begun:
+-- Drought bounty), `lesson` (nobody on the team can fall: default false) and `assist` (the person's QTE windows wider: default false). The first fight and round have begun:
 -- `run.opening` holds their events and `run.phase` the next input.
 -- Nil and a reason for a team or option that cannot fight.
 function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (any?, string?)
@@ -1830,6 +1843,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		or foeDmg <= 0
 		or not isInt(redraws, 0, K.reel.REDRAWS)
 		or (o.lesson ~= nil and type(o.lesson) ~= "boolean")
+		or (o.assist ~= nil and type(o.assist) ~= "boolean")
 	then
 		return nil, "options"
 	elseif type(fights) ~= "table" or #fights < 1 then
@@ -1940,6 +1954,7 @@ function WheelDuelRules.new(team: { Fighter }, seed: number, opts: Options?): (a
 		foeDmg = foeDmg,
 		redrawStart = redraws,
 		lesson = o.lesson == true,
+		assist = o.assist == true,
 		foeMult = 1,
 		me = me,
 		foe = {},
