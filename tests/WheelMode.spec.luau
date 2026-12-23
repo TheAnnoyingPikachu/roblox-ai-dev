@@ -631,3 +631,34 @@ describe("WheelMode.nextRun (P12c)", function()
 		expect((WheelMode.nextRun("", 4, 3, up, 60))).toBeNil()
 	end)
 end)
+
+describe("WheelMode.outcome the intro's lesson (P13c)", function()
+	local run = WheelRun.new(1, 4, 0) :: WheelRun.Run
+	local SHARES = { 1, 1, 1, 1 }
+
+	it("is its own outcome for a win: no stars, no list, no run to go on with", function()
+		local out = WheelMode.outcome("lesson", run, "won", WON, SHARES, 50) :: WheelRun.Outcome
+		expect(out.kind).toBe("lesson")
+		expect(out.stars).toBe(0)
+		expect(#out.list).toBe(0)
+		expect(out.run).toBeNil()
+	end)
+
+	it("has no loss and no other result: it cannot be lost", function()
+		expect(WheelMode.outcome("lesson", run, "lost", WON, SHARES, 50)).toBeNil()
+		expect(WheelMode.outcome("lesson", run, "draw", WON, SHARES, 50)).toBeNil()
+	end)
+
+	it("never goes on to another level, whatever the outcome", function()
+		local out = WheelMode.outcome("lesson", run, "won", WON, SHARES, 50) :: WheelRun.Outcome
+		local next, why = WheelMode.nextRun("lesson", 1, 4, out, 60)
+		expect(next).toBeNil()
+		expect(why).toBe("over")
+	end)
+
+	it("leaves the run it is given as it was", function()
+		WheelMode.outcome("lesson", run, "won", WON, SHARES, 50)
+		expect(run.level).toBe(1)
+		expect(#run.stars).toBe(0)
+	end)
+end)

@@ -105,9 +105,10 @@ function WheelMode.finish(
 	return WheelRun.finish(run, result, stats, shares, now)
 end
 
--- How a fight of `kind` ("campaign", "bounty" or "tower") that ended `result` moves `run` on, as `finish` has it for each:
--- the campaign's own, the tower's, and for the bounty's single fight a win clears it ("cleared") and a loss ends it ("lost"),
--- with no stars and no run to go on with. Nil for a result or a kind that is not one.
+-- How a fight of `kind` ("campaign", "bounty", "tower" or "lesson") that ended `result` moves `run` on, as `finish` has it for
+-- each: the campaign's own, the tower's, for the bounty's single fight a win clears it ("cleared") and a loss ends it
+-- ("lost"), and for the intro's lesson (P13c) a win is its own "lesson" with no stars and no run, and a loss is not one (it
+-- cannot be lost). Nil for a result or a kind that is not one.
 function WheelMode.outcome(
 	kind: string,
 	run: WheelRun.Run,
@@ -122,6 +123,8 @@ function WheelMode.outcome(
 		return WheelMode.finish(run, result, stats, shares, now)
 	elseif kind == "bounty" and (result == "won" or result == "lost") then
 		return { kind = if result == "won" then "cleared" else "lost", stars = 0, list = {}, run = nil }
+	elseif kind == "lesson" and result == "won" then
+		return { kind = "lesson", stars = 0, list = {}, run = nil }
 	end
 	return nil
 end

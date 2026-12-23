@@ -290,7 +290,7 @@ function WheelRound.begin(show: WheelShow.Sheet, seed: number, hooks: Hooks)
 				return
 			elseif run.phase == "over" then
 				break
-			elseif run.round > ROUND_CAP then
+			elseif run.round > ROUND_CAP and not show.lesson then -- (the intro's lesson has no cap: only its win ends it)
 				hooks.caption("TOO LONG", `no end after {ROUND_CAP} rounds`)
 				break
 			end
